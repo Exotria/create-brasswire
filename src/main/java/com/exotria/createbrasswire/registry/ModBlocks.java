@@ -1,6 +1,10 @@
 package com.exotria.createbrasswire.registry;
 
 import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.content.create.WireDisplaySourceBlock;
+import com.exotria.createbrasswire.content.create.WireDisplayTargetBlock;
+import com.exotria.createbrasswire.content.create.WireLogisticsBridgeBlock;
+import com.exotria.createbrasswire.content.create.WireRedstoneLinkBlock;
 import com.exotria.createbrasswire.content.gate.WireGateBlock;
 import com.exotria.createbrasswire.content.io.ConstantValueBlock;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlock;
@@ -26,6 +30,7 @@ public final class ModBlocks {
                 .noOcclusion();
     }
 
+    // Phase 1: Core logic & I/O
     public static final DeferredBlock<WireGateBlock> WIRE_GATE =
             BLOCKS.register("wire_gate", () -> new WireGateBlock(wireProps()));
 
@@ -40,6 +45,19 @@ public final class ModBlocks {
 
     public static final DeferredBlock<RedstoneBridgeBlock> REDSTONE_BRIDGE =
             BLOCKS.register("redstone_bridge", () -> new RedstoneBridgeBlock(wireProps()));
+
+    // Phase 2: Create 6.0 Display Links, Redstone Links & Stock Logistics bridges
+    public static final DeferredBlock<WireDisplayTargetBlock> WIRE_DISPLAY_TARGET =
+            BLOCKS.register("wire_display_target", () -> new WireDisplayTargetBlock(wireProps()));
+
+    public static final DeferredBlock<WireDisplaySourceBlock> WIRE_DISPLAY_SOURCE =
+            BLOCKS.register("wire_display_source", () -> new WireDisplaySourceBlock(wireProps()));
+
+    public static final DeferredBlock<WireRedstoneLinkBlock> WIRE_REDSTONE_LINK =
+            BLOCKS.register("wire_redstone_link", () -> new WireRedstoneLinkBlock(wireProps()));
+
+    public static final DeferredBlock<WireLogisticsBridgeBlock> WIRE_LOGISTICS_BRIDGE =
+            BLOCKS.register("wire_logistics_bridge", () -> new WireLogisticsBridgeBlock(wireProps()));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);

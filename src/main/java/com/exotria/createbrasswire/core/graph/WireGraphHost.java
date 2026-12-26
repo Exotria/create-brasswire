@@ -1,6 +1,7 @@
 package com.exotria.createbrasswire.core.graph;
 
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.WireNode;
 
 /**
@@ -17,9 +18,9 @@ public interface WireGraphHost {
     boolean isPositionLoaded(GridPos pos);
 
     /**
-     * Returns the {@link WireNode} at {@code pos} if loaded and valid, or {@code null} otherwise.
+     * Returns the {@link WireNode} at {@code addr} (block position + sub-slot) if loaded and valid, or {@code null}.
      */
-    WireNode getNode(GridPos pos);
+    WireNode getNode(NodeAddr addr);
 
     /**
      * Returns the scope key for budget isolation (e.g. {@link GridPos#chunkKey()} for world chunks,
@@ -32,11 +33,11 @@ public interface WireGraphHost {
     /**
      * Notifies the host that a node's state or outputs changed (mark NBT dirty / schedule throttled client sync).
      */
-    void markNodeChanged(GridPos pos);
+    void markNodeChanged(NodeAddr addr);
 
     /**
-     * Removes a stale connection from {@code receiverPos}'s {@code inputPortId} when the loaded remote
+     * Removes a stale connection from {@code receiverAddr}'s {@code inputPortId} when the loaded remote
      * source has been confirmed missing or incompatible.
      */
-    void pruneConnection(GridPos receiverPos, String inputPortId);
+    void pruneConnection(NodeAddr receiverAddr, String inputPortId);
 }

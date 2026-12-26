@@ -2,13 +2,13 @@
 
 A point-to-point typed signal, logic, and analog telemetry addon for **Create 6.0** on **Minecraft 1.21.1 (NeoForge)**, with native support for **moving Create contraptions** and **Create Aeronautics / Sable** sublevels.
 
-> **Status:** Phase 1 (Core Engine & MVP) implemented on `1.21.1` NeoForge.  
+> **Status:** Phase 1 (Core Engine & MVP) & Phase 2 (Create 6.0 Display Links, Wireless Redstone Links, Stock Logistics Bridge, Clipboard, Engineer's Goggles HUD, 2×2 Multi-Slot Surface Wire Gates, and optional Jade integration) implemented on `1.21.1` NeoForge.  
 > Run `./gradlew test` for headless core tests or `./gradlew build` to assemble `build/libs/create_brasswire-*.jar`.  
 > Read the full specification in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Key Capabilities
 
-- **Universal Wire Gate:** A single configurable `Wire Gate` block covering arithmetic, comparison, logic, memory/time (including smoother & PID controller), string, and vector operations.
+- **Multi-Slot Compact Surface Wire Gates:** Place up to **4 independent `Wire Gate` chips** side-by-side in a 2×2 grid on a single block face (floor, ceiling, or wall), configurable to 67 operations across 6 categories and able to wire both to each other within the same blockspace and to external nodes (with per-chip Jade & Engineer's Goggles inspection).
 - **Typed Point-to-Point Wiring:** `Number` (`double`), `String`, and `Vector3` signals routed with a two-step Wiring Tool, scroll-wheel port selector HUD, dyeable catenary wires, and live inspection tooltips.
 - **Clean Analog Redstone (`0–15`) & Create 6.0 Links:**
   - Non-self-feedback **Redstone Bridge** with exact `0–15` analog, digital, and comparator modes, built-in scaling (`Raw 0–15`, `Normalized 0.0–1.0`, custom `[Min, Max]`), and hysteresis/deadband anti-chatter.

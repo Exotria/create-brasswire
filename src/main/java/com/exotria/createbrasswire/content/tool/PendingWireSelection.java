@@ -12,17 +12,20 @@ import net.minecraft.network.codec.StreamCodec;
  */
 public record PendingWireSelection(
         BlockPos receiverPos,
+        int receiverSlot,
         String inputPortId,
         String dimensionId
 ) {
     public static final Codec<PendingWireSelection> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BlockPos.CODEC.fieldOf("receiver_pos").forGetter(PendingWireSelection::receiverPos),
+            Codec.INT.optionalFieldOf("receiver_slot", 0).forGetter(PendingWireSelection::receiverSlot),
             Codec.STRING.fieldOf("input_port").forGetter(PendingWireSelection::inputPortId),
             Codec.STRING.fieldOf("dimension").forGetter(PendingWireSelection::dimensionId)
     ).apply(instance, PendingWireSelection::new));
 
     public static final StreamCodec<FriendlyByteBuf, PendingWireSelection> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, PendingWireSelection::receiverPos,
+            ByteBufCodecs.VAR_INT, PendingWireSelection::receiverSlot,
             ByteBufCodecs.STRING_UTF8, PendingWireSelection::inputPortId,
             ByteBufCodecs.STRING_UTF8, PendingWireSelection::dimensionId,
             PendingWireSelection::new

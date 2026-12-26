@@ -31,6 +31,14 @@ repositories {
             includeGroup('dev.ryanhcode.sable-companion')
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://api.modrinth.com/maven' }
+        }
+        filter {
+            includeGroup('maven.modrinth')
+        }
+    }
 }
 
 neoForge {
@@ -96,6 +104,8 @@ dependencies {
     jarJar(api("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:[${sable_companion_version},)")) {
         version { prefer(project.sable_companion_version) }
     }
+
+    compileOnly("maven.modrinth:jade:${jade_version}")
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

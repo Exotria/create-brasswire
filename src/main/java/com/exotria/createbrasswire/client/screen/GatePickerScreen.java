@@ -12,7 +12,6 @@ import com.exotria.createbrasswire.network.GateConfigPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -23,13 +22,16 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Searchable, categorized Gate Picker + per-port constant override configuration screen.
+ * Searchable, categorized Gate Picker + per-port constant override screen for a specific
+ * chip slot on a {@link WireGateBlockEntity}. Uses {@link AbstractBrasswireScreen} for crisp,
+ * non-blurred rendering.
  */
-public class GatePickerScreen extends Screen {
+public class GatePickerScreen extends AbstractBrasswireScreen {
 
     private static final int VISIBLE_ROWS = 7;
 
     private final WireGateBlockEntity gateBe;
+    private final int slot;
 
     private String selectedGateId;
     private GateCategory filterCategory = null; // null = All
@@ -42,10 +44,11 @@ public class GatePickerScreen extends Screen {
     private final List<Button> gateRowButtons = new ArrayList<>();
     private List<WireGateOp> filteredGates = new ArrayList<>();
 
-    public GatePickerScreen(WireGateBlockEntity gateBe) {
+    public GatePickerScreen(WireGateBlockEntity gateBe, int slot) {
         super(Component.translatable("screen.create_brasswire.gate_picker"));
         this.gateBe = gateBe;
-        this.selectedGateId = gateBe.getGateId();
+        this.slot = slot;
+        this.selectedGateId = gateBe.getSlot(slot).getGateId();
     }
 
     @Override
@@ -54,10 +57,10 @@ public class GatePickerScreen extends Screen {
         constantBoxes.clear();
         gateRowButtons.clear();
 
-        int left = (width - 360) / 2;
-        int top = (height - 230) / 2;
+        int left = (width - 364) / 2;
+        int top = (height - 232) / 2;
 
-        searchBox = new EditBox(font, left + 8, top + 20, 150, 16, Component.literal("Search"));
+        searchBox = new EditBox(font, left + 8, top + 22, 152, 16, Component.literal("Search"));
         searchBox.setValue(searchQuery);
         searchBox.setResponder(s -> {
             searchQuery = s;
@@ -66,7 +69,6 @@ public class GatePickerScreen extends Screen {
         });
         addRenderableWidget(searchBox);
 
-        // Category cycle button
         String catLabel = filterCategory == null ? "Cat: All" : filterCategory.displayName();
         addRenderableWidget(Button.builder(Component.literal(catLabel), btn -> {
             GateCategory[] cats = GateCategory.values();
@@ -79,24 +81,22 @@ public class GatePickerScreen extends Screen {
             }
             scrollOffset = 0;
             init();
-        }).bounds(left + 162, top + 18, 86, 20).build());
+        }).bounds(left + 164, top + 20, 88, 20).build());
 
-        // Scroll buttons
         addRenderableWidget(Button.builder(Component.literal("^"), btn -> {
             if (scrollOffset > 0) {
                 scrollOffset--;
                 refreshGateList();
             }
-        }).bounds(left + 162, top + 42, 20, 20).build());
+        }).bounds(left + 164, top + 44, 20, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("v"), btn -> {
             if (scrollOffset + VISIBLE_ROWS < filteredGates.size()) {
                 scrollOffset++;
                 refreshGateList();
             }
-        }).bounds(left + 162, top + 160, 20, 20).build());
+        }).bounds(left + 164, top + 162, 20, 20).build());
 
-        // Gate list rows
         for (int i = 0; i < VISIBLE_ROWS; i++) {
             int rowIdx = i;
             Button rowBtn = Button.builder(Component.empty(), btn -> {
@@ -105,27 +105,28 @@ public class GatePickerScreen extends Screen {
                     selectedGateId = filteredGates.get(idx).id();
                     init();
                 }
-            }).bounds(left + 8, top + 42 + i * 20, 150, 18).build();
+            }).bounds(left + 8, top + 44 + i * 20, 152, 18).build();
             gateRowButtons.add(rowBtn);
             addRenderableWidget(rowBtn);
         }
 
-        // Right pane: label + per-port constant overrides for selected gate
-        labelBox = new EditBox(font, left + 190, top + 54, 160, 16, Component.literal("Label"));
+        WireGateBlockEntity.GateSlot gs = gateBe.getSlot(slot);
+
+        labelBox = new EditBox(font, left + 192, top + 56, 162, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);
-        labelBox.setValue(gateBe.getCustomLabel());
+        labelBox.setValue(gs.getLabel());
         addRenderableWidget(labelBox);
 
         WireGateOp selectedOp = GateRegistry.get(selectedGateId);
-        int cy = top + 84;
+        int cy = top + 86;
         int shownInputs = 0;
         for (PortSpec spec : selectedOp.ports()) {
             if (spec.direction() != PortDirection.INPUT || shownInputs >= 5) {
                 continue;
             }
-            EditBox box = new EditBox(font, left + 250, cy, 100, 16, Component.literal(spec.displayName()));
+            EditBox box = new EditBox(font, left + 252, cy, 102, 16, Component.literal(spec.displayName()));
             box.setMaxLength(64);
-            WireValue existing = gateBe.getConstantOverride(spec.id());
+            WireValue existing = gs.getConstantOverride(spec.id());
             if (existing != null) {
                 box.setValue(existing.asString());
             } else {
@@ -137,11 +138,10 @@ public class GatePickerScreen extends Screen {
             shownInputs++;
         }
 
-        // Save & Cancel
         addRenderableWidget(Button.builder(Component.literal("Apply"), btn -> applyAndClose())
-                .bounds(left + 190, top + 198, 76, 20).build());
+                .bounds(left + 192, top + 200, 78, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
-                .bounds(left + 274, top + 198, 76, 20).build());
+                .bounds(left + 276, top + 200, 78, 20).build());
 
         refreshGateList();
     }
@@ -193,6 +193,7 @@ public class GatePickerScreen extends Screen {
         }
         PacketDistributor.sendToServer(new GateConfigPayload(
                 gateBe.getBlockPos(),
+                slot,
                 selectedGateId,
                 constants,
                 labelBox.getValue()
@@ -238,32 +239,29 @@ public class GatePickerScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
-        int left = (width - 360) / 2;
-        int top = (height - 230) / 2;
-
-        graphics.fill(left, top, left + 360, top + 230, 0xE8161920);
-        graphics.renderOutline(left, top, 360, 230, 0xFFD97706);
-
-        WireGateOp op = GateRegistry.get(selectedGateId);
-        graphics.drawString(font, "Wire Gate: " + op.displayName(), left + 8, top + 6, 0xFBBF24, false);
-        graphics.drawString(font, "Label:", left + 190, top + 43, 0xCBD5E1, false);
-        graphics.drawString(font, "Const Overrides:", left + 190, top + 73, 0xCBD5E1, false);
-
-        int cy = top + 88;
-        for (String portId : constantBoxes.keySet()) {
-            graphics.drawString(font, portId, left + 192, cy, 0x94A3B8, false);
-            cy += 20;
-        }
-
-        graphics.drawWordWrap(font, Component.literal(op.description()), left + 8, top + 190, 175, 0x94A3B8);
-
-        super.render(graphics, mouseX, mouseY, partialTick);
+    protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int left = (width - 364) / 2;
+        int top = (height - 232) / 2;
+        drawBrassPanel(graphics, left, top, 364, 232);
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        int left = (width - 364) / 2;
+        int top = (height - 232) / 2;
+
+        WireGateOp op = GateRegistry.get(selectedGateId);
+        graphics.drawString(font, "Wire Gate [#" + (slot + 1) + "]: " + op.displayName(), left + 8, top + 5, 0xFBBF24, false);
+        graphics.drawString(font, "Label:", left + 192, top + 45, 0xCBD5E1, false);
+        graphics.drawString(font, "Const Overrides:", left + 192, top + 75, 0xCBD5E1, false);
+
+        int cy = top + 90;
+        for (String portId : constantBoxes.keySet()) {
+            graphics.drawString(font, portId, left + 194, cy, 0x94A3B8, false);
+            cy += 20;
+        }
+
+        graphics.drawWordWrap(font, Component.literal(op.description()), left + 8, top + 190, 178, 0x94A3B8);
     }
 }

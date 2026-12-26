@@ -5,6 +5,7 @@ import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.graph.WireGraphHost;
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.WireNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -60,41 +61,43 @@ public final class LevelWireGraphHost implements WireGraphHost {
 
     @Override
     public boolean isPositionLoaded(GridPos pos) {
-        // Strictly check isLoaded() without ever triggering a chunk load
         return level.isLoaded(PosUtil.toBlock(pos));
     }
 
     @Override
-    public WireNode getNode(GridPos pos) {
-        BlockPos bp = PosUtil.toBlock(pos);
+    public WireNode getNode(NodeAddr addr) {
+        BlockPos bp = PosUtil.toBlock(addr.pos());
         if (!level.isLoaded(bp)) {
             return null;
         }
         BlockEntity be = level.getBlockEntity(bp);
-        return be instanceof WireNode node ? node : null;
+        if (be instanceof AbstractWireBlockEntity wireBe) {
+            return wireBe.getNodeForSlot(addr.slot());
+        }
+        return addr.slot() == 0 && be instanceof WireNode node ? node : null;
     }
 
     @Override
-    public void markNodeChanged(GridPos pos) {
-        BlockPos bp = PosUtil.toBlock(pos);
+    public void markNodeChanged(NodeAddr addr) {
+        BlockPos bp = PosUtil.toBlock(addr.pos());
         if (!level.isLoaded(bp)) {
             return;
         }
         BlockEntity be = level.getBlockEntity(bp);
         if (be instanceof AbstractWireBlockEntity wireBe) {
-            wireBe.onGraphOutputsUpdated();
+            wireBe.onGraphOutputsUpdated(addr.slot());
         }
     }
 
     @Override
-    public void pruneConnection(GridPos receiverPos, String inputPortId) {
-        BlockPos bp = PosUtil.toBlock(receiverPos);
+    public void pruneConnection(NodeAddr receiverAddr, String inputPortId) {
+        BlockPos bp = PosUtil.toBlock(receiverAddr.pos());
         if (!level.isLoaded(bp)) {
             return;
         }
         BlockEntity be = level.getBlockEntity(bp);
         if (be instanceof AbstractWireBlockEntity wireBe) {
-            wireBe.removeConnectionInternal(inputPortId);
+            wireBe.removeConnectionInternal(receiverAddr.slot(), inputPortId);
         }
     }
 }

@@ -6,6 +6,7 @@ import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.WireConnection;
+import com.exotria.createbrasswire.core.port.WireNode;
 import com.exotria.createbrasswire.world.PosUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -24,13 +25,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Level-pass catenary wire renderer with:
- * <ul>
- *     <li>Smooth distance fade ({@code wireFadeStart} -> {@code wireVisualCutoff})</li>
- *     <li>Complete invisibility past {@code wireVisualCutoff} (for both camera distance and global span across Sable sublevels)</li>
- *     <li>Optional tiny endpoint pin stubs when holding the Wiring Tool</li>
- *     <li>Client {@code wireVisibilityMode} and per-frame {@code maxRenderedWiresPerFrame} cap</li>
- * </ul>
+ * Level-pass catenary wire renderer with per-slot 3D chip anchors, same-block jumper arcs,
+ * smooth distance fade, invisibility past {@code wireVisualCutoff}, and Sable sublevel projection.
  */
 public final class WireLevelRenderer {
 
@@ -40,7 +36,8 @@ public final class WireLevelRenderer {
             double camDistSqr,
             double spanLength,
             int colorRgb,
-            boolean stubOnly
+            boolean stubOnly,
+            boolean sameBlockJumper
     ) {}
 
     private WireLevelRenderer() {}
@@ -88,33 +85,47 @@ public final class WireLevelRenderer {
             if (!(level.getBlockEntity(receiverPos) instanceof AbstractWireBlockEntity be)) {
                 continue;
             }
-            if (be.getInputConnections().isEmpty()) {
-                continue;
-            }
-            Vec3 endGlobal = SableHelper.projectToGlobal(level, receiverPos);
             GridPos recvGrid = PosUtil.toGrid(receiverPos);
+            int slotCount = be.getSlotCount();
 
-            for (WireConnection conn : be.getInputConnections().values()) {
-                BlockPos srcPos = PosUtil.toBlock(conn.resolveSourcePos(recvGrid));
-                if (!level.isLoaded(srcPos)) {
+            for (int recvSlot = 0; recvSlot < slotCount; recvSlot++) {
+                if (!be.isSlotOccupied(recvSlot)) {
                     continue;
                 }
-                Vec3 startGlobal = SableHelper.projectToGlobal(level, srcPos);
-                double span = startGlobal.distanceTo(endGlobal);
-                Vec3 mid = startGlobal.add(endGlobal).scale(0.5);
-                double camDistSqr = camPos.distanceToSqr(mid);
+                WireNode recvNode = be.getNodeForSlot(recvSlot);
+                if (recvNode == null || recvNode.getInputConnections().isEmpty()) {
+                    continue;
+                }
+                Vec3 endGlobal = SableHelper.projectToGlobal(level, be.getWireAnchorWorld(recvSlot));
 
-                boolean pastCutoff = span > cutoff || camDistSqr > cutoff * cutoff;
-                if (pastCutoff) {
-                    // Long or distant cross-sublevel wires become invisible; only draw tiny stubs if holding tool
-                    if (holdingTool && camPos.distanceToSqr(endGlobal) <= cutoff * cutoff) {
-                        edges.add(new RenderEdge(startGlobal, endGlobal, camPos.distanceToSqr(endGlobal), span, conn.colorRgb(), true));
+                for (WireConnection conn : recvNode.getInputConnections().values()) {
+                    BlockPos srcPos = PosUtil.toBlock(conn.resolveSourcePos(recvGrid));
+                    if (!level.isLoaded(srcPos)) {
+                        continue;
                     }
-                    continue;
-                }
+                    Vec3 srcLocalWorld;
+                    if (level.getBlockEntity(srcPos) instanceof AbstractWireBlockEntity srcBe) {
+                        srcLocalWorld = srcBe.getWireAnchorWorld(conn.sourceSlot());
+                    } else {
+                        srcLocalWorld = Vec3.atCenterOf(srcPos);
+                    }
+                    Vec3 startGlobal = SableHelper.projectToGlobal(level, srcLocalWorld);
+                    double span = startGlobal.distanceTo(endGlobal);
+                    Vec3 mid = startGlobal.add(endGlobal).scale(0.5);
+                    double camDistSqr = camPos.distanceToSqr(mid);
 
-                boolean stubOnly = (mode == BrasswireConfig.WireVisibilityMode.STUBS_ONLY);
-                edges.add(new RenderEdge(startGlobal, endGlobal, camDistSqr, span, conn.colorRgb(), stubOnly));
+                    boolean pastCutoff = span > cutoff || camDistSqr > cutoff * cutoff;
+                    if (pastCutoff) {
+                        if (holdingTool && camPos.distanceToSqr(endGlobal) <= cutoff * cutoff) {
+                            edges.add(new RenderEdge(startGlobal, endGlobal, camPos.distanceToSqr(endGlobal), span, conn.colorRgb(), true, false));
+                        }
+                        continue;
+                    }
+
+                    boolean stubOnly = (mode == BrasswireConfig.WireVisibilityMode.STUBS_ONLY);
+                    boolean sameBlock = srcPos.equals(receiverPos);
+                    edges.add(new RenderEdge(startGlobal, endGlobal, camDistSqr, span, conn.colorRgb(), stubOnly, sameBlock));
+                }
             }
         }
 
@@ -140,8 +151,8 @@ public final class WireLevelRenderer {
                 alpha = 0.85f;
                 drawStub(consumer, pose, edge.globalEnd, edge.globalStart, edge.colorRgb, alpha);
             } else if (alpha > 0.02f) {
-                int segments = chooseLodSegments(edge.camDistSqr);
-                drawCatenary(consumer, pose, edge.globalStart, edge.globalEnd, edge.colorRgb, alpha, segments);
+                int segments = edge.sameBlockJumper ? 6 : chooseLodSegments(edge.camDistSqr);
+                drawWireCurve(consumer, pose, edge.globalStart, edge.globalEnd, edge.colorRgb, alpha, segments, edge.sameBlockJumper);
             }
         }
 
@@ -183,22 +194,24 @@ public final class WireLevelRenderer {
         emitLine(consumer, pose, anchor, tip, rgb, alpha);
     }
 
-    private static void drawCatenary(
+    private static void drawWireCurve(
             VertexConsumer consumer,
             PoseStack.Pose pose,
             Vec3 start,
             Vec3 end,
             int rgb,
             float alpha,
-            int segments
+            int segments,
+            boolean sameBlockJumper
     ) {
         double dist = start.distanceTo(end);
-        double sag = Math.min(1.5, dist * 0.08);
+        // Same-block chip-to-chip jumper wires arch gently upward so they don't clip into the block surface
+        double verticalBend = sameBlockJumper ? -0.10 : Math.min(1.5, dist * 0.08);
         Vec3 prev = start;
         for (int i = 1; i <= segments; i++) {
             double t = (double) i / segments;
             double x = start.x + (end.x - start.x) * t;
-            double y = start.y + (end.y - start.y) * t - sag * 4.0 * t * (1.0 - t);
+            double y = start.y + (end.y - start.y) * t - verticalBend * 4.0 * t * (1.0 - t);
             double z = start.z + (end.z - start.z) * t;
             Vec3 next = new Vec3(x, y, z);
             emitLine(consumer, pose, prev, next, rgb, alpha);

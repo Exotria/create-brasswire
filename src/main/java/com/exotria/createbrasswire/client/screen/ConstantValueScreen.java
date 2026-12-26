@@ -7,7 +7,6 @@ import com.exotria.createbrasswire.network.ConstantConfigPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -17,7 +16,7 @@ import java.util.List;
 /**
  * 4-slot constant value configuration screen (Number, String, or Vector per slot).
  */
-public class ConstantValueScreen extends Screen {
+public class ConstantValueScreen extends AbstractBrasswireScreen {
 
     private final ConstantValueBlockEntity be;
     private final PortType[] slotTypes = new PortType[ConstantValueBlockEntity.SLOT_COUNT];
@@ -99,24 +98,22 @@ public class ConstantValueScreen extends Screen {
     }
 
     @Override
+    protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int left = (width - 280) / 2;
+        int top = (height - 180) / 2;
+        drawBrassPanel(graphics, left, top, 280, 180);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - 280) / 2;
         int top = (height - 180) / 2;
 
-        graphics.fill(left, top, left + 280, top + 180, 0xE8161920);
-        graphics.renderOutline(left, top, 280, 180, 0xFFD97706);
-
-        graphics.drawString(font, "Constant Value Emitter", left + 10, top + 7, 0xFBBF24, false);
+        graphics.drawString(font, "Constant Value Emitter", left + 10, top + 5, 0xFBBF24, false);
         graphics.drawString(font, "Label:", left + 10, top + 26, 0xCBD5E1, false);
         for (int i = 0; i < ConstantValueBlockEntity.SLOT_COUNT; i++) {
             graphics.drawString(font, "Out" + (i + 1), left + 10, top + 52 + i * 24, slotTypes[i].colorRgb(), false);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
     }
 }

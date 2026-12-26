@@ -4,9 +4,11 @@ import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
+import com.exotria.createbrasswire.core.port.WireNode;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
@@ -34,10 +36,12 @@ public final class InspectSubscriptionManager {
 
     private static final class Subscription {
         final BlockPos pos;
+        final int slot;
         InspectValuesPayload lastSent;
 
-        Subscription(BlockPos pos) {
+        Subscription(BlockPos pos, int slot) {
             this.pos = pos;
+            this.slot = slot;
         }
     }
 
@@ -45,8 +49,8 @@ public final class InspectSubscriptionManager {
 
     private InspectSubscriptionManager() {}
 
-    public static void subscribe(ServerPlayer player, BlockPos pos) {
-        SUBSCRIPTIONS.put(player.getUUID(), new Subscription(pos));
+    public static void subscribe(ServerPlayer player, BlockPos pos, int slot) {
+        SUBSCRIPTIONS.put(player.getUUID(), new Subscription(pos, Math.max(0, slot)));
         pushIfChanged(player, SUBSCRIPTIONS.get(player.getUUID()));
     }
 
@@ -86,8 +90,12 @@ public final class InspectSubscriptionManager {
         if (!level.isLoaded(sub.pos) || !(level.getBlockEntity(sub.pos) instanceof AbstractWireBlockEntity be)) {
             return false;
         }
+        WireNode node = be.getNodeForSlot(sub.slot);
+        if (node == null) {
+            return false;
+        }
 
-        InspectValuesPayload snapshot = buildSnapshot(level, sub.pos, be);
+        InspectValuesPayload snapshot = buildSnapshot(level, sub.pos, sub.slot, be, node);
         if (!Objects.equals(sub.lastSent, snapshot)) {
             sub.lastSent = snapshot;
             PacketDistributor.sendToPlayer(player, snapshot);
@@ -95,34 +103,42 @@ public final class InspectSubscriptionManager {
         return true;
     }
 
-    private static InspectValuesPayload buildSnapshot(ServerLevel level, BlockPos pos, AbstractWireBlockEntity be) {
+    private static InspectValuesPayload buildSnapshot(
+            ServerLevel level,
+            BlockPos pos,
+            int slot,
+            AbstractWireBlockEntity be,
+            WireNode node
+    ) {
         LevelWireGraphHost host = LevelWireGraphHost.get(level);
         GridPos gridPos = PosUtil.toGrid(pos);
+        NodeAddr addr = NodeAddr.of(gridPos, slot);
         List<InspectValuesPayload.PortLine> inputs = new ArrayList<>();
         List<InspectValuesPayload.PortLine> outputs = new ArrayList<>();
         List<String> badges = new ArrayList<>();
 
         boolean anyUnloaded = false;
-        Map<String, WireConnection> conns = be.getInputConnections();
-        for (PortSpec spec : be.getPorts()) {
+        Map<String, WireConnection> conns = node.getInputConnections();
+        for (PortSpec spec : node.getPorts()) {
             if (spec.direction() == PortDirection.INPUT) {
                 WireConnection conn = conns.get(spec.id());
                 String srcInfo;
                 WireValue val;
                 if (conn != null) {
                     GridPos srcPos = conn.resolveSourcePos(gridPos);
+                    String slotSuffix = conn.sourceSlot() > 0 ? "#" + (conn.sourceSlot() + 1) : "";
                     if (!host.isPositionLoaded(srcPos)) {
                         anyUnloaded = true;
-                        val = be.getCachedInputValue(spec.id());
+                        val = node.getCachedInputValue(spec.id());
                         if (val == null) val = spec.defaultValue();
-                        srcInfo = "<- " + conn.sourcePort() + " (unloaded)";
+                        srcInfo = "<- " + conn.sourcePort() + slotSuffix + " (unloaded)";
                     } else {
-                        val = be.getCachedInputValue(spec.id());
+                        val = node.getCachedInputValue(spec.id());
                         if (val == null) val = spec.defaultValue();
-                        srcInfo = "<- " + conn.sourcePort();
+                        srcInfo = "<- " + conn.sourcePort() + slotSuffix;
                     }
                 } else {
-                    WireValue c = be.getConstantOverride(spec.id());
+                    WireValue c = node.getConstantOverride(spec.id());
                     if (c != null) {
                         val = c;
                         srcInfo = "[const]";
@@ -134,7 +150,7 @@ public final class InspectSubscriptionManager {
                 inputs.add(new InspectValuesPayload.PortLine(
                         spec.displayName(), spec.type().colorRgb(), val.formatCompact(), srcInfo));
             } else {
-                WireValue val = be.getOutputValue(spec.id());
+                WireValue val = node.getOutputValue(spec.id());
                 outputs.add(new InspectValuesPayload.PortLine(
                         spec.displayName(), spec.type().colorRgb(), val.formatCompact(), ""));
             }
@@ -143,7 +159,7 @@ public final class InspectSubscriptionManager {
         if (anyUnloaded) {
             badges.add("Unloaded Source");
         }
-        if (host.engine().wasDeferredForCycle(gridPos)) {
+        if (host.engine().wasDeferredForCycle(addr)) {
             badges.add("Deferred (Cycle)");
         }
         if (host.engine().isScopeThrottled(host.getScopeKey(gridPos))) {
@@ -152,11 +168,11 @@ public final class InspectSubscriptionManager {
         if (SableHelper.isInSubLevel(level, pos)) {
             badges.add("Sublevel");
         }
-        String extra = be.getExtraStatusBadge();
+        String extra = be.getExtraStatusBadge(slot);
         if (extra != null && !extra.isEmpty()) {
             badges.add(extra);
         }
 
-        return new InspectValuesPayload(pos, be.getInspectTitle(), inputs, outputs, badges);
+        return new InspectValuesPayload(pos, slot, be.getInspectTitle(slot), inputs, outputs, badges);
     }
 }

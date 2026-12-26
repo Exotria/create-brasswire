@@ -1,6 +1,7 @@
 package com.exotria.createbrasswire.core.graph;
 
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
@@ -21,18 +22,12 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Event-driven dirty-queue wire propagation engine with:
- * <ul>
- *     <li>Deduplicated FIFO evaluation queue</li>
- *     <li>Deterministic 1-tick cycle deferral on same-tick re-entry</li>
- *     <li>Global and per-scope (chunk / contraption) evaluation budgets with isolated throttling</li>
- *     <li>Ephemeral reverse subscriber index with periodic lazy sweeping (zero memory leaks)</li>
- *     <li>Chunk-unload resilience (holds last known value, never force-loads, prunes only confirmed loaded missing endpoints)</li>
- * </ul>
+ * Event-driven dirty-queue wire propagation engine supporting both single-node blocks and
+ * multi-slot surface blocks via {@link NodeAddr}.
  */
 public final class WireGraphEngine {
 
-    public record SubscriberRef(GridPos receiverPos, String inputPortId, String sourcePortId) {}
+    public record SubscriberRef(NodeAddr receiverAddr, String inputPortId, String sourcePortId) {}
 
     private static final class ScopeThrottleState {
         int consecutiveBudgetHits;
@@ -42,19 +37,19 @@ public final class WireGraphEngine {
     private final WireGraphHost host;
     private final Supplier<WireGraphConfig> configSupplier;
 
-    private final Map<GridPos, Set<SubscriberRef>> reverseIndex = new HashMap<>();
-    private final Map<GridPos, List<GridPos>> registeredSourcesByReceiver = new HashMap<>();
+    private final Map<NodeAddr, Set<SubscriberRef>> reverseIndex = new HashMap<>();
+    private final Map<NodeAddr, List<NodeAddr>> registeredSourcesByReceiver = new HashMap<>();
 
-    private final ArrayDeque<GridPos> activeQueue = new ArrayDeque<>();
-    private final Set<GridPos> activeQueuedSet = new HashSet<>();
+    private final ArrayDeque<NodeAddr> activeQueue = new ArrayDeque<>();
+    private final Set<NodeAddr> activeQueuedSet = new HashSet<>();
 
-    private final LinkedHashSet<GridPos> nextTickQueue = new LinkedHashSet<>();
-    private final Set<GridPos> evaluatedThisTick = new HashSet<>();
-    private final Set<GridPos> deferredCycleNodes = new HashSet<>();
+    private final LinkedHashSet<NodeAddr> nextTickQueue = new LinkedHashSet<>();
+    private final Set<NodeAddr> evaluatedThisTick = new HashSet<>();
+    private final Set<NodeAddr> deferredCycleNodes = new HashSet<>();
 
     private final Map<Long, ScopeThrottleState> scopeThrottles = new HashMap<>();
 
-    private Iterator<Map.Entry<GridPos, Set<SubscriberRef>>> sweepCursor = null;
+    private Iterator<Map.Entry<NodeAddr, Set<SubscriberRef>>> sweepCursor = null;
 
     public WireGraphEngine(WireGraphHost host, Supplier<WireGraphConfig> configSupplier) {
         this.host = host;
@@ -65,11 +60,15 @@ public final class WireGraphEngine {
         this(host, () -> config);
     }
 
+    public void registerNode(GridPos receiverPos, WireNode node) {
+        registerNode(NodeAddr.of(receiverPos), node);
+    }
+
     /**
      * Registers or refreshes a receiving node's outgoing subscriptions in the ephemeral reverse index.
      */
-    public void registerNode(GridPos receiverPos, WireNode node) {
-        unregisterReceiverSubscriptions(receiverPos);
+    public void registerNode(NodeAddr receiverAddr, WireNode node) {
+        unregisterReceiverSubscriptions(receiverAddr);
         if (node == null) {
             return;
         }
@@ -77,44 +76,47 @@ public final class WireGraphEngine {
         if (connections.isEmpty()) {
             return;
         }
-        List<GridPos> sources = new ArrayList<>(connections.size());
+        List<NodeAddr> sources = new ArrayList<>(connections.size());
         for (Map.Entry<String, WireConnection> entry : connections.entrySet()) {
             String inputPortId = entry.getKey();
             WireConnection conn = entry.getValue();
-            GridPos sourcePos = conn.resolveSourcePos(receiverPos);
-            sources.add(sourcePos);
+            NodeAddr sourceAddr = conn.resolveSourceAddr(receiverAddr.pos());
+            sources.add(sourceAddr);
             reverseIndex
-                    .computeIfAbsent(sourcePos, ignored -> new LinkedHashSet<>())
-                    .add(new SubscriberRef(receiverPos, inputPortId, conn.sourcePort()));
+                    .computeIfAbsent(sourceAddr, ignored -> new LinkedHashSet<>())
+                    .add(new SubscriberRef(receiverAddr, inputPortId, conn.sourcePort()));
         }
-        registeredSourcesByReceiver.put(receiverPos, sources);
+        registeredSourcesByReceiver.put(receiverAddr, sources);
+    }
+
+    public void unregisterNode(GridPos pos) {
+        unregisterNode(NodeAddr.of(pos));
     }
 
     /**
      * Removes a node from the reverse subscriber index (called on unload or removal).
      */
-    public void unregisterNode(GridPos pos) {
-        unregisterReceiverSubscriptions(pos);
-        // Notify any loaded receivers subscribed to this node if it was removed (chunk still loaded)
-        Set<SubscriberRef> subs = reverseIndex.get(pos);
+    public void unregisterNode(NodeAddr addr) {
+        unregisterReceiverSubscriptions(addr);
+        Set<SubscriberRef> subs = reverseIndex.get(addr);
         if (subs != null) {
             for (SubscriberRef ref : new ArrayList<>(subs)) {
-                if (host.isPositionLoaded(ref.receiverPos())) {
-                    scheduleDirty(ref.receiverPos());
+                if (host.isPositionLoaded(ref.receiverAddr().pos())) {
+                    scheduleDirty(ref.receiverAddr());
                 }
             }
         }
     }
 
-    private void unregisterReceiverSubscriptions(GridPos receiverPos) {
-        List<GridPos> prevSources = registeredSourcesByReceiver.remove(receiverPos);
+    private void unregisterReceiverSubscriptions(NodeAddr receiverAddr) {
+        List<NodeAddr> prevSources = registeredSourcesByReceiver.remove(receiverAddr);
         if (prevSources == null) {
             return;
         }
-        for (GridPos src : prevSources) {
+        for (NodeAddr src : prevSources) {
             Set<SubscriberRef> subs = reverseIndex.get(src);
             if (subs != null) {
-                subs.removeIf(ref -> ref.receiverPos().equals(receiverPos));
+                subs.removeIf(ref -> ref.receiverAddr().equals(receiverAddr));
                 if (subs.isEmpty()) {
                     reverseIndex.remove(src);
                 }
@@ -122,20 +124,24 @@ public final class WireGraphEngine {
         }
     }
 
-    /**
-     * Checks whether adding another subscriber to {@code (sourcePos, sourcePort)} respects the configured fan-out cap.
-     */
     public boolean canAddSubscriber(GridPos sourcePos, String sourcePort, GridPos receiverPos, String inputPortId) {
+        return canAddSubscriber(NodeAddr.of(sourcePos), sourcePort, NodeAddr.of(receiverPos), inputPortId);
+    }
+
+    /**
+     * Checks whether adding another subscriber to {@code (sourceAddr, sourcePort)} respects the configured fan-out cap.
+     */
+    public boolean canAddSubscriber(NodeAddr sourceAddr, String sourcePort, NodeAddr receiverAddr, String inputPortId) {
         WireGraphConfig cfg = configSupplier.get();
-        Set<SubscriberRef> subs = reverseIndex.get(sourcePos);
+        Set<SubscriberRef> subs = reverseIndex.get(sourceAddr);
         if (subs == null) {
             return true;
         }
         int count = 0;
         for (SubscriberRef ref : subs) {
             if (ref.sourcePortId().equals(sourcePort)) {
-                if (ref.receiverPos().equals(receiverPos) && ref.inputPortId().equals(inputPortId)) {
-                    return true; // replacing existing connection on same input port
+                if (ref.receiverAddr().equals(receiverAddr) && ref.inputPortId().equals(inputPortId)) {
+                    return true;
                 }
                 count++;
             }
@@ -143,8 +149,8 @@ public final class WireGraphEngine {
         return count < cfg.maxFanOutPerPort();
     }
 
-    public int getFanOutCount(GridPos sourcePos, String sourcePort) {
-        Set<SubscriberRef> subs = reverseIndex.get(sourcePos);
+    public int getFanOutCount(NodeAddr sourceAddr, String sourcePort) {
+        Set<SubscriberRef> subs = reverseIndex.get(sourceAddr);
         if (subs == null) {
             return 0;
         }
@@ -161,43 +167,49 @@ public final class WireGraphEngine {
         return reverseIndex.size();
     }
 
-    public Set<SubscriberRef> getSubscribers(GridPos sourcePos) {
-        Set<SubscriberRef> subs = reverseIndex.get(sourcePos);
+    public Set<SubscriberRef> getSubscribers(NodeAddr sourceAddr) {
+        Set<SubscriberRef> subs = reverseIndex.get(sourceAddr);
         return subs == null ? Collections.emptySet() : Collections.unmodifiableSet(subs);
+    }
+
+    public void scheduleDirty(GridPos pos) {
+        scheduleDirty(NodeAddr.of(pos));
     }
 
     /**
      * Schedules a node for evaluation during the current tick (or defers to next tick if already evaluated this tick).
      */
-    public void scheduleDirty(GridPos pos) {
-        if (evaluatedThisTick.contains(pos)) {
-            nextTickQueue.add(pos);
-            deferredCycleNodes.add(pos);
+    public void scheduleDirty(NodeAddr addr) {
+        if (evaluatedThisTick.contains(addr)) {
+            nextTickQueue.add(addr);
+            deferredCycleNodes.add(addr);
             return;
         }
-        if (activeQueuedSet.add(pos)) {
-            activeQueue.addLast(pos);
+        if (activeQueuedSet.add(addr)) {
+            activeQueue.addLast(addr);
         }
     }
 
-    /**
-     * Explicitly schedules a node to evaluate on the next server tick (timers, smoothers, delays, PIDs).
-     */
     public void scheduleNextTick(GridPos pos) {
-        nextTickQueue.add(pos);
+        scheduleNextTick(NodeAddr.of(pos));
     }
 
-    /**
-     * Notifies all loaded subscribers of {@code sourcePos} that one or more of its outputs changed.
-     */
+    public void scheduleNextTick(NodeAddr addr) {
+        nextTickQueue.add(addr);
+    }
+
     public void notifyOutputsChanged(GridPos sourcePos) {
-        Set<SubscriberRef> subs = reverseIndex.get(sourcePos);
+        notifyOutputsChanged(NodeAddr.of(sourcePos));
+    }
+
+    public void notifyOutputsChanged(NodeAddr sourceAddr) {
+        Set<SubscriberRef> subs = reverseIndex.get(sourceAddr);
         if (subs == null || subs.isEmpty()) {
             return;
         }
         for (SubscriberRef ref : new ArrayList<>(subs)) {
-            if (host.isPositionLoaded(ref.receiverPos())) {
-                scheduleDirty(ref.receiverPos());
+            if (host.isPositionLoaded(ref.receiverAddr().pos())) {
+                scheduleDirty(ref.receiverAddr());
             }
         }
     }
@@ -208,23 +220,24 @@ public final class WireGraphEngine {
     }
 
     public boolean wasDeferredForCycle(GridPos pos) {
-        return deferredCycleNodes.contains(pos);
+        return wasDeferredForCycle(NodeAddr.of(pos));
+    }
+
+    public boolean wasDeferredForCycle(NodeAddr addr) {
+        return deferredCycleNodes.contains(addr);
     }
 
     /**
      * Executes one server tick of dirty-queue propagation, enforcing cycle deferral and global/scoped budgets.
-     *
-     * @return number of node evaluations executed this tick
      */
     public int tick() {
         WireGraphConfig cfg = configSupplier.get();
         long tick = host.getCurrentTick();
 
-        // Promote next-tick queue items into active queue
         if (!nextTickQueue.isEmpty()) {
-            for (GridPos pos : nextTickQueue) {
-                if (activeQueuedSet.add(pos)) {
-                    activeQueue.addLast(pos);
+            for (NodeAddr addr : nextTickQueue) {
+                if (activeQueuedSet.add(addr)) {
+                    activeQueue.addLast(addr);
                 }
             }
             nextTickQueue.clear();
@@ -239,27 +252,26 @@ public final class WireGraphEngine {
 
         while (!activeQueue.isEmpty()) {
             if (globalEvals >= cfg.globalEvalBudgetPerTick()) {
-                // Defer remaining queued nodes to next tick
                 while (!activeQueue.isEmpty()) {
-                    GridPos remaining = activeQueue.pollFirst();
+                    NodeAddr remaining = activeQueue.pollFirst();
                     activeQueuedSet.remove(remaining);
                     nextTickQueue.add(remaining);
                 }
                 break;
             }
 
-            GridPos pos = activeQueue.pollFirst();
-            activeQueuedSet.remove(pos);
+            NodeAddr addr = activeQueue.pollFirst();
+            activeQueuedSet.remove(addr);
 
-            if (!host.isPositionLoaded(pos)) {
+            if (!host.isPositionLoaded(addr.pos())) {
                 continue;
             }
 
-            long scopeKey = host.getScopeKey(pos);
+            long scopeKey = host.getScopeKey(addr.pos());
             ScopeThrottleState throttleState = scopeThrottles.get(scopeKey);
             if (throttleState != null && throttleState.throttledUntilTick >= tick) {
                 if (tick % cfg.throttledStepIntervalTicks() != 0) {
-                    nextTickQueue.add(pos);
+                    nextTickQueue.add(addr);
                     continue;
                 }
             }
@@ -267,29 +279,29 @@ public final class WireGraphEngine {
             int usedInScope = scopeEvals.getOrDefault(scopeKey, 0);
             if (usedInScope >= cfg.scopeEvalBudgetPerTick()) {
                 scopesHitBudgetThisTick.add(scopeKey);
-                nextTickQueue.add(pos);
+                nextTickQueue.add(addr);
                 continue;
             }
 
-            if (evaluatedThisTick.contains(pos)) {
-                deferredCycleNodes.add(pos);
-                nextTickQueue.add(pos);
+            if (evaluatedThisTick.contains(addr)) {
+                deferredCycleNodes.add(addr);
+                nextTickQueue.add(addr);
                 continue;
             }
 
-            WireNode node = host.getNode(pos);
+            WireNode node = host.getNode(addr);
             if (node == null) {
                 continue;
             }
 
-            evaluatedThisTick.add(pos);
+            evaluatedThisTick.add(addr);
             globalEvals++;
             scopeEvals.put(scopeKey, usedInScope + 1);
 
-            boolean outputsChanged = evaluateNode(pos, node, tick);
+            boolean outputsChanged = evaluateNode(addr, node, tick);
             if (outputsChanged) {
-                host.markNodeChanged(pos);
-                notifyOutputsChanged(pos);
+                host.markNodeChanged(addr);
+                notifyOutputsChanged(addr);
             }
         }
 
@@ -323,7 +335,7 @@ public final class WireGraphEngine {
         }
     }
 
-    private boolean evaluateNode(GridPos pos, WireNode node, long tick) {
+    private boolean evaluateNode(NodeAddr addr, WireNode node, long tick) {
         Map<String, WireConnection> connections = node.getInputConnections();
         Map<String, WireValue> resolvedInputs = new HashMap<>();
         Set<String> unloadedPorts = new HashSet<>();
@@ -336,22 +348,19 @@ public final class WireGraphEngine {
             String inputId = spec.id();
             WireConnection conn = connections.get(inputId);
             if (conn != null) {
-                GridPos sourcePos = conn.resolveSourcePos(pos);
-                if (!host.isPositionLoaded(sourcePos)) {
-                    // Chunk unloaded: hold last known value, NEVER prune or force-load
+                NodeAddr sourceAddr = conn.resolveSourceAddr(addr.pos());
+                if (!host.isPositionLoaded(sourceAddr.pos())) {
                     unloadedPorts.add(inputId);
                     WireValue cached = node.getCachedInputValue(inputId);
                     resolvedInputs.put(inputId, cached != null ? cached : spec.defaultValue());
                 } else {
-                    WireNode sourceNode = host.getNode(sourcePos);
+                    WireNode sourceNode = host.getNode(sourceAddr);
                     if (sourceNode == null || !sourceNode.hasOutputPort(conn.sourcePort())) {
-                        // Confirmed missing/replaced while chunk IS loaded -> prune stale edge
                         if (stalePortsToPrune == null) {
                             stalePortsToPrune = new ArrayList<>();
                         }
                         stalePortsToPrune.add(inputId);
-                        WireValue fallback = resolveUnconnectedInput(node, spec);
-                        resolvedInputs.put(inputId, fallback);
+                        resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
                     } else {
                         WireValue liveVal = sourceNode.getOutputValue(conn.sourcePort());
                         if (liveVal == null) {
@@ -368,9 +377,9 @@ public final class WireGraphEngine {
 
         if (stalePortsToPrune != null) {
             for (String stalePort : stalePortsToPrune) {
-                host.pruneConnection(pos, stalePort);
+                host.pruneConnection(addr, stalePort);
             }
-            registerNode(pos, node);
+            registerNode(addr, node);
         }
 
         WireEvaluationContext evalCtx = new WireEvaluationContext() {
@@ -401,7 +410,7 @@ public final class WireGraphEngine {
 
             @Override
             public void requestNextTick() {
-                scheduleNextTick(pos);
+                scheduleNextTick(addr);
             }
         };
 
@@ -414,11 +423,7 @@ public final class WireGraphEngine {
     }
 
     /**
-     * Periodic bounded lazy sweep that removes dead/unloaded entries from the ephemeral reverse index
-     * so deleted Sable sublevels or unloaded chunks cannot leak memory.
-     *
-     * @param maxSourcesToInspect maximum number of map buckets to inspect in this slice
-     * @return number of stale subscriber references removed
+     * Periodic bounded lazy sweep that removes dead/unloaded entries from the ephemeral reverse index.
      */
     public int sweepStaleEntries(int maxSourcesToInspect) {
         if (reverseIndex.isEmpty() || maxSourcesToInspect <= 0) {
@@ -431,18 +436,18 @@ public final class WireGraphEngine {
         int inspected = 0;
         int removed = 0;
         while (sweepCursor.hasNext() && inspected < maxSourcesToInspect) {
-            Map.Entry<GridPos, Set<SubscriberRef>> entry = sweepCursor.next();
+            Map.Entry<NodeAddr, Set<SubscriberRef>> entry = sweepCursor.next();
             inspected++;
             Set<SubscriberRef> subs = entry.getValue();
             Iterator<SubscriberRef> subIt = subs.iterator();
             while (subIt.hasNext()) {
                 SubscriberRef ref = subIt.next();
-                if (!host.isPositionLoaded(ref.receiverPos())) {
+                if (!host.isPositionLoaded(ref.receiverAddr().pos())) {
                     subIt.remove();
-                    registeredSourcesByReceiver.remove(ref.receiverPos());
+                    registeredSourcesByReceiver.remove(ref.receiverAddr());
                     removed++;
                 } else {
-                    WireNode recv = host.getNode(ref.receiverPos());
+                    WireNode recv = host.getNode(ref.receiverAddr());
                     if (recv == null || !recv.getInputConnections().containsKey(ref.inputPortId())) {
                         subIt.remove();
                         removed++;

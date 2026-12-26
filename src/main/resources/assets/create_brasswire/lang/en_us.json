@@ -25,5 +25,15 @@
   "message.create_brasswire.fanout_limit": "Output port fan-out limit reached (%s).",
   "message.create_brasswire.wire_linked": "Linked %s -> %s.",
   "message.create_brasswire.button_mode_toggle": "Wire Button mode: Toggle",
-  "message.create_brasswire.button_mode_momentary": "Wire Button mode: Momentary"
+  "message.create_brasswire.button_mode_momentary": "Wire Button mode: Momentary",
+  "block.create_brasswire.wire_display_target": "Wire Display Target",
+  "block.create_brasswire.wire_display_source": "Wire Display Source",
+  "block.create_brasswire.wire_redstone_link": "Wire Redstone Link",
+  "block.create_brasswire.wire_logistics_bridge": "Wire Stock Logistics Bridge",
+  "screen.create_brasswire.display_target": "Configure Wire Display Target",
+  "screen.create_brasswire.display_source": "Configure Wire Display Source",
+  "screen.create_brasswire.redstone_link": "Configure Wire Redstone Link",
+  "screen.create_brasswire.logistics_bridge": "Configure Wire Stock Logistics Bridge",
+  "create_brasswire.display_source.wire_display_source": "Brasswire Signal",
+  "config.jade.plugin_create_brasswire.wire_node_info": "Brasswire Node & Gate Slot Info"
 }
