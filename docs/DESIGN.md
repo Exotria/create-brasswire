@@ -1,32 +1,33 @@
-# Create: Wiremod — Technical Design Document
+# Create: Brasswire — Technical Design Document
 
-**Version:** 1.0 (Pre-Implementation Specification)  
+**Version:** 1.1 (Pre-Implementation Specification)  
 **Target:** Minecraft `1.21.1` · NeoForge `21.1.x` · Java `21`  
-**Mod ID:** `create_wiremod` · **Base Package:** `com.exotria.createwiremod`  
-**Repository:** `Exotria/create-wiremod` (Private)  
+**Mod ID:** `create_brasswire` · **Base Package:** `com.exotria.createbrasswire`  
+**Repository:** `Exotria/create-brasswire` (Private)  
 
 ---
 
 ## 1. Overview, Goals & Non-Goals
 
-**Create: Wiremod** is a partial port of Garry's Mod's **Wiremod** into modern Minecraft (`1.21.1` NeoForge), designed around Create 6.0's aesthetic, tooling, contraptions, and the **Create Aeronautics / Sable** physics sublevel ecosystem.
+**Create: Brasswire** is a point-to-point typed signal, logic, and analog telemetry addon for **Create 6.0** on Minecraft `1.21.1` (NeoForge), designed natively around Create's aesthetic, tooling, moving contraptions, and the **Create Aeronautics / Sable** physics sublevel ecosystem.
 
-Historically, mods like *GreenStone Wire Mod* (1.2.5) and *I/O* (1.12) demonstrated the appeal of tactile, point-to-point wiring without writing scripts or managing bulky cable grids. Create: Wiremod delivers that workflow with native support for modern Create logistics and moving vehicles.
+Inspired historically by tactile wiring systems such as Garry's Mod's *Wiremod* and Minecraft's *GreenStone Wire Mod* (1.2.5) / *I/O* (1.12), Create: Brasswire delivers direct port-to-port wiring without forcing players to write scripts or manage bulky cable grids—while keeping visual clutter and server overhead tightly bounded.
 
 ### 1.1 Goals
 
-- **Tactile Point-to-Point Typed Wiring:** Named `Input` and `Output` ports carrying `Number`, `String`, or `Vector3` signals, connected directly with a Wiring Tool and rendered as dyeable catenary wires.
-- **Universal Configurable Wire Gate:** One `Wire Gate` block mirroring GMod's Gate tool, configurable to any arithmetic, comparison, logic, memory/time, string, or vector operation via a searchable GUI, with per-port constant overrides and Create Clipboard copy/paste.
-- **Redstone & Create 6.0 Links:** Native analog/digital/comparator Redstone Bridge, bidirectional Display Link bridge (with numeric auto-parsing), Redstone Link bridge, and Stock/Logistics Link bridge.
+- **Tactile Point-to-Point Typed Wiring:** Named `Input` and `Output` ports carrying `Number`, `String`, or `Vector3` signals, connected directly with a Wiring Tool and rendered as dyeable catenary wires that automatically fade out and disappear at long/cross-sublevel distances.
+- **Universal Configurable Wire Gate:** One `Wire Gate` block configurable to any arithmetic, comparison, logic, memory/time, string, or vector operation via a searchable GUI, with per-port constant overrides and Create Clipboard copy/paste.
+- **Clean Analog Redstone (`0–15`) & Create 6.0 Links:** Non-self-feedback Redstone Bridge and Create Redstone Link bridge with exact `0–15` fidelity, built-in scaling, and hysteresis anti-chatter, plus bidirectional Display Link bridge (with numeric auto-parsing) and Stock/Logistics Link bridge.
 - **Full Motion Support:** Circuits built with relative offsets and driven by a shared `WireGraphHost` engine so they run on **stationary world chunks**, **moving Create contraptions** (trains, bearings, gantries, pistons), and **Create Aeronautics / Sable sublevels**.
 - **Sable Vehicle Telemetry:** A dedicated `Sable Vehicle Sensor` exposing global position, orientation (pitch/yaw/roll), and velocity.
+- **Server-Safe & Anti-Pollution by Design:** Zero forced chunk loads, zero global `SavedData` sprawl, Redstone/lighting storm protection, hard configurable caps, and per-chunk/per-contraption budget circuit breakers.
 - **Clean Soft-Compat Extensibility:** Optional runtime-loaded compatibility modules for *Create: Radars* (`5.0+` Data Link) and *Create Aeronautics: Gadgets & Gizmos* (`2.0+` Advanced Data Link).
 
 ### 1.2 Non-Goals (Explicitly Out of Scope)
 
-- **CPU / GPU / SPU Emulation:** No ZCPU, ZGPU, ZSPU, virtual RAM/HDD, or assembly/binary interpreters.
-- **Scripting VMs:** No Expression 2, Starfall, or Lua scripting language (users wanting Lua already have *CC:Tweaked*).
-- **Physics Actuators & Holograms:** No Wiremod thrusters, wheels, gyros, hydraulic pistons, or holographic emitters (Create, Create Aeronautics, and Gadgets & Gizmos already own propulsion and physical actuation).
+- **CPU / GPU / SPU Emulation:** No virtual CPUs, GPUs, SPUs, RAM/HDD simulation, or assembly/binary interpreters.
+- **Scripting VMs:** No embedded scripting languages (players wanting Lua already have *CC:Tweaked*).
+- **Physics Actuators & Holograms:** No custom thrusters, wheels, gyros, hydraulic pistons, or holographic emitters (Create, Create Aeronautics, and Gadgets & Gizmos already own propulsion and physical actuation).
 - **Multi-Loader Fabric/Forge Ports in v1:** Strictly targets Minecraft `1.21.1` NeoForge first, where Create 6.0 and Sable are actively maintained.
 
 ---
@@ -39,7 +40,7 @@ Historically, mods like *GreenStone Wire Mod* (1.2.5) and *I/O* (1.12) demonstra
 | :--- | :--- | :--- |
 | Minecraft | `1.21.1` | Target runtime |
 | NeoForge | `21.1.x` | Mod loader (Java `21`) |
-| Mod ID | `create_wiremod` | Package root `com.exotria.createwiremod` |
+| Mod ID | `create_brasswire` | Package root `com.exotria.createbrasswire` |
 | Gradle / Java | Java `21` | Matches MC 1.21.1 and NeoForge toolchain |
 
 ### 2.2 Required Build & Runtime Dependencies
@@ -69,7 +70,7 @@ dependencies {
 
 Production `neoforge.mods.toml` constraint:
 ```toml
-[[dependencies.create_wiremod]]
+[[dependencies.create_brasswire]]
 modId = "create"
 type = "required"
 versionRange = "[6.0.10,6.1.0)"
@@ -112,6 +113,17 @@ Sable Companion provides safe no-op defaults when Sable is not installed and aut
 
 > **Note:** Optional compat modules are never referenced directly from core classes. They are instantiated strictly behind `WireCompatModule` after verifying `ModList.get().isLoaded(...)` so missing addons never cause `ClassNotFoundException` or `NoClassDefFoundError`.
 
+### 2.4 Licensing & Asset Independence
+
+Create uses a **dual license** (`LICENSE.md` on `mc1.21.1/dev`):
+
+- **Code License — MIT:** Permissive for building, linking against, and distributing addons targeting Create's APIs and Maven artifacts.
+- **Assets License — All Rights Reserved (ARR):** Applies strictly to `./src/main/resources/assets/` (Create's textures, models, sounds, and related art assets).
+
+**Create: Brasswire Compliance Rules:**
+- Ship **100% original** textures, models, sounds, localization files, and Ponder scenes—never copy or derive directly from Create's `src/main/resources/assets/` directory.
+- Include a clear **unofficial addon disclaimer** in `README.md`, `neoforge.mods.toml`, and store listings stating that Create: Brasswire is not affiliated with or endorsed by The Create Team / The Creators of Create.
+
 ---
 
 ## 3. Typed Signal Model (`WireValue`)
@@ -140,8 +152,8 @@ public sealed interface WireValue permits NumberValue, StringValue, VectorValue 
 ### 3.2 Coercion & Safety Rules
 
 - **Numeric Sanitization:** `NumberValue` and `VectorValue` compact constructors sanitize `Double.isNaN(v)` and `!Double.isFinite(v)` to `0.0`. No `NaN` or `Infinity` may ever enter the wire graph, preventing cascading corruption across smoothers, PIDs, and display strings.
-- **Wiremod Truthiness (`asBoolean()`):**
-  - `NumberValue`: `value != 0.0` (matches GMod Wiremod; optional epsilon only in comparison gates).
+- **Truthiness (`asBoolean()`):**
+  - `NumberValue`: `value != 0.0` (optional epsilon only in comparison gates).
   - `StringValue`: `!value.isEmpty()`
   - `VectorValue`: `(x * x + y * y + z * z) != 0.0`
 - **Cross-Type Conversion:**
@@ -167,7 +179,7 @@ flowchart TB
         WV["WireValue (Number | String | Vector)"]
         IN["IWireNode & PortSpec"]
         WG["WireGateOp Registry"]
-        WGH["WireGraphHost (Queue, Cycle Defer, Budget)"]
+        WGH["WireGraphHost (Queue, Cycle Defer, Budgets)"]
         WV --> IN
         WG --> IN
         IN --> WGH
@@ -179,7 +191,7 @@ flowchart TB
     end
 
     subgraph Bridges["I/O & Integration Layer"]
-        RS["Redstone Bridge"]
+        RS["Analog Redstone Bridge (0-15)"]
         CR["Create 6.0 (Display / Redstone / Stock Links)"]
         SB["Sable Vehicle Sensor"]
         OP["Soft-Compat (Radars 5.0 / Gadgets & Gizmos 2.0)"]
@@ -245,18 +257,18 @@ public interface WireGraphHost {
     boolean isPositionLoaded(BlockPos pos);
     void scheduleDirty(BlockPos pos);
     void scheduleNextTick(BlockPos pos);
-    void markNodeChanged(BlockPos pos); // NBT dirty + client sync
+    void markNodeChanged(BlockPos pos); // NBT dirty + throttled client sync
 }
 ```
 
 | Implementation | Backing Store | Node Key | Lifetime |
 | :--- | :--- | :--- | :--- |
-| `LevelWireGraphHost` | `ServerLevel` attachment / capability per dimension | `BlockPos` (works transparently inside both main world and Sable sublevel plot grids) | Loaded world lifetime |
+| `LevelWireGraphHost` | Ephemeral in-memory attachment per `ServerLevel` | `BlockPos` (works transparently inside both main world and Sable sublevel plot grids) | Loaded world lifetime (periodic lazy sweep removes stale/unloaded refs) |
 | `ContraptionWireGraphHost` | In-memory map attached to `AbstractContraptionEntity` / `Contraption` | Local contraption `BlockPos` | Active contraption lifetime (flushed to `MovementContext.blockEntityData`) |
 
 ### 4.5 Event-Driven Dirty-Queue Propagation & Cycle Safety
 
-To prevent both tick spam on idle circuits and `StackOverflowError` / TPS lockups on feedback loops, propagation uses a **deduplicated FIFO dirty queue with per-tick cycle deferral**:
+To prevent both tick spam on idle circuits and `StackOverflowError` / TPS lockups on feedback loops, propagation uses a **deduplicated FIFO dirty queue with per-tick cycle deferral and scoped budgets**:
 
 ```mermaid
 sequenceDiagram
@@ -268,9 +280,11 @@ sequenceDiagram
 
     Src->>Host: Output changed (val != prev)
     Host->>Queue: Enqueue subscribers (if not already queued)
-    loop While Queue not empty & evals < MAX_EVALS_PER_TICK
+    loop While Queue not empty & budgets allow
         Queue->>Dst: Pop node
-        alt Dst already evaluated >= 1 time in Tick T
+        alt Dst chunk/contraption is throttled or over budget
+            Host->>Next: Defer Dst to Tick T+1+backoff (flag Throttled)
+        else Dst already evaluated >= 1 time in Tick T
             Host->>Next: Defer Dst to Tick T+1 (1-tick cycle break)
         else First evaluation in Tick T
             Host->>Dst: Resolve inputs (or cached/constant fallback)
@@ -278,17 +292,17 @@ sequenceDiagram
             Dst-->>Host: If any output changed, enqueue Dst's subscribers
         end
     end
-    Note over Queue,Next: At end of Tick T, swap Next into Queue for Tick T+1
+    Note over Queue,Next: At end of Tick T, swap eligible Next items into Queue for Tick T+1
 ```
 
 #### Key Guarantees
 
-- **Reverse Subscriber Index:** Each `WireGraphHost` maintains `Map<BlockPos, Set<SubscriberRef>>` mapping a source node to all receivers listening to it. Rebuilt lazily when a receiving block entity loads (`onLoad()`), so there is zero duplicated disk state to go out of sync.
+- **Reverse Subscriber Index:** Each `WireGraphHost` maintains an ephemeral `Map<BlockPos, Set<SubscriberRef>>` mapping a source node to receivers listening to it. Rebuilt lazily when a receiving block entity loads (`onLoad()`), with periodic lazy sweeping to drop dead/unloaded entries. Zero duplicated disk state.
 - **Deduplication:** A `Set<BlockPos>` tracks nodes currently queued so fan-in updates (e.g., both `A` and `B` of an `Add` gate changing in the same tick) evaluate the gate once.
 - **Deterministic 1-Tick Feedback Deferral:** Any node re-enqueued after already evaluating during tick `T` is placed into `nextTickQueue` for tick `T + 1`. Self-oscillators (e.g., `NOT` wired to itself) oscillate cleanly at a controlled 10 Hz (20 TPS / 2 ticks) instead of crashing the server.
-- **Per-Tick Evaluation Budget:** Configurable server cap (default `4096` node evaluations per level per tick). Exceeding the budget defers remaining nodes to `T + 1` and logs a rate-limited diagnostic warning.
+- **Global & Scoped Evaluation Budgets:** Configurable global cap (default `4096` evals/level/tick) **plus** per-chunk and per-contraption budgets (see Section 11.3) so a runaway build only slows down itself.
 - **Chunk Unload Resilience:**
-  - If `host.isPositionLoaded(sourcePos)` is `false` (remote endpoint unloaded across chunk border), the receiver **holds its last cached input value** (`lastReceivedValue` persisted in NBT) and **never deletes the wire**.
+  - If `host.isPositionLoaded(sourcePos)` is `false` (remote endpoint unloaded across chunk border), the receiver **holds its last cached input value** (`lastReceivedValue` persisted in NBT) and **never deletes the wire** or force-loads the chunk.
   - When the remote chunk loads, `onLoad()` registers the endpoint and reconciles current values.
   - A wire is pruned **only** when the source position's chunk IS loaded and either no block entity exists there, it is not an `IWireNode`, or the named `sourcePort` no longer exists on that node.
 
@@ -296,7 +310,7 @@ sequenceDiagram
 
 ## 5. Universal "Wire Gate" Block & Full Gate Specification
 
-Following user preference, logic and math operations live inside **one universal `WireGateBlock` + `WireGateBlockEntity`** (closest to GMod's Gate tool), rather than 60+ individual blocks.
+Logic and math operations live inside **one universal `WireGateBlock` + `WireGateBlockEntity`**, rather than 60+ individual blocks.
 
 ### 5.1 Block Behavior & Configuration UX
 
@@ -304,7 +318,7 @@ Following user preference, logic and math operations live inside **one universal
 - **Gate Picker GUI:** Right-clicking opens a clean, searchable, categorized screen listing all registered `WireGateOp` definitions with live port previews and short descriptions.
 - **Constant Fallback Overrides:** Each input port on a gate can optionally be assigned a constant literal value used whenever no wire is attached to that port (e.g., wire `A` to a Speedometer and set `B = 60` directly on a `Divide` gate without placing a separate `ConstantValueBlock`).
 - **Create Clipboard Copy/Paste:** Shift-right-click or right-click with Create's Clipboard copies the gate's `gateId`, constant input overrides, and custom label onto the clipboard and pastes it onto other `WireGateBlock`s (validating/clearing incompatible ports cleanly).
-- **Dynamic Display:** Small front indicator LED glows when the primary output is truthy; optional label renders on inspection or via Create goggles.
+- **Dynamic Display:** Small front indicator LED glows when the primary output is truthy (without spamming blockstate light-level updates); optional label renders on inspection or via Create goggles.
 - **Custom State Persistence:** Stateful gates (latches, counters, delays, PIDs) serialize their `CompoundTag` state cleanly inside the block entity and `MovementContext.blockEntityData` so state survives chunk unloads and contraption disassembly.
 
 ### 5.2 Complete v1 Gate Table
@@ -372,7 +386,7 @@ All gates are pure registered `WireGateOp` entries with declarative `PortSpec` a
 | `d_latch` | `Data`, `Clk` | `Out` | Captures `Data` on rising edge of `Clk` |
 | `toggle_ff` | `Clk`, `Reset` | `Out` | Toggles `0/1` on rising edge of `Clk` |
 | `counter` | `Inc`, `Dec`, `Reset`, `Step` (def `1`) | `Out` | Increments/decrements on rising edges |
-| `delay_ticks` | `In` (`ANY`), `Ticks` (max `200`) | `Out` (`ANY`) | Ring-buffer delay line |
+| `delay_ticks` | `In` (`ANY`), `Ticks` (max `200`) | `Out` (`ANY`) | Ring-buffer delay line (capped to prevent RAM bloat) |
 | `timer_oscillator` | `Run`, `IntervalTicks`, `Duty` | `Out` | Periodic pulse/square wave generator |
 | `edge_detector` | `In` | `Rising`, `Falling`, `Changed` | 1-tick pulses on signal transitions |
 | `pulse_extender` | `In`, `HoldTicks` | `Out` | Extends any pulse for `HoldTicks` ticks |
@@ -421,25 +435,45 @@ All gates are pure registered `WireGateOp` entries with declarative `PortSpec` a
   - Shift + right-click on a selected input port removes that wire.
   - Shift + right-click in air cancels a pending wire.
   - Right-click with empty target on a node holding a dye item (or offhand dye) tints the next wire created; default wire color is derived from the port type (`NUMBER` green, `STRING` amber, `VECTOR` blue) unless dyed.
-- **Reach & Max Wire Length:** Computed using `SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, a, b)` against configurable server limits (default: `32.0` blocks max wire length; `10.0` blocks tool reach).
+- **Reach & Max Wire Length:** Computed using `SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, a, b)` against configurable server limits (default: `32.0` blocks max local wire length; `10.0` blocks tool reach; separate cap for `CROSS_FRAME` links).
 
 ### 6.2 Live Inspection HUD
 
-- Looking at any `IWireNode` while holding the **Wiring Tool** or wearing **Create's Engineer's Goggles** renders a GMod-style compact floating panel showing:
+- Looking at any `IWireNode` while holding the **Wiring Tool** or wearing **Create's Engineer's Goggles** renders a compact floating panel showing:
   - Block name & configured gate/mode label
   - **Inputs:** `[Type] Name: <live value> <- sourcePort` (or `[const: X]`)
   - **Outputs:** `[Type] Name: <live value>`
-  - Status badges (e.g., `Unloaded Source`, `Deferred (Cycle)`, `On Contraption`, `Sublevel`)
+  - Status badges (`Unloaded Source`, `Deferred (Cycle)`, `Throttled`, `Rate Limited`, `On Contraption`, `Sublevel`)
 - **Bandwidth Optimization:** Clients send `InspectSubscribePayload` only for the block they are currently looking at; the server pushes `InspectValuesPayload` snapshots at up to 5–10 Hz only to subscribed players (never broadcast globally).
 
-### 6.3 Core I/O Blocks
+### 6.3 Core I/O Blocks & Clean Analog Redstone (`0–15`)
 
 | Block | Role | Ports | Configuration |
 | :--- | :--- | :--- | :--- |
 | **`ConstantValueBlock`** | Multi-slot static emitter | `Out1`..`Out4` (`NUMBER` / `STRING` / `VECTOR`) | Right-click GUI sets type, label, and literal value per slot |
 | **`WireButtonBlock`** | Interactive trigger | `Out` (`NUMBER`) | Momentary (pulse duration) or Toggle mode; configurable `OnValue` / `OffValue` (works on contraptions via `MovingInteractionBehaviour`) |
-| **`WireIndicatorBlock`** | Lamp & readout | `Value` (`ANY`), `Color` (`NUM` optional) | Lamp mode (threshold-lit), Analog brightness (`0–15`), or Text/Numeric face readout |
-| **`RedstoneBridgeBlock`** | Vanilla Redstone ↔ Wire | In: `OutStrength` (`NUM`) · Out: `InStrength` (`NUM`), `InActive` (`NUM`) | Modes: Analog (`0–15`), Digital (`0` vs `15` threshold), Comparator (reads behind-block analog level); configurable side/face mask |
+| **`WireIndicatorBlock`** | Lamp & readout | `Value` (`ANY`), `Color` (`NUM` optional) | Lamp mode (emissive texture/overlay without light-level blockstate churn), Analog level bar (`0–15`), or Text/Numeric face readout |
+| **`RedstoneBridgeBlock`** | Analog Redstone (`0–15`) ↔ Brasswire | In: `OutStrength` (`NUM`) · Out: `InStrength` (`NUM`), `InActive` (`NUM`) | See detailed Analog Redstone specification below |
+
+#### `RedstoneBridgeBlock` — Clean Analog Redstone (`0–15`) Specification
+
+Vanilla Redstone dust and Create's analog devices (Analog Levers, Aeronautics Throttle Levers, Threshold Switches, Nixie Tubes, comparators) rely on exact integer signal strengths from `0` to `15`. `RedstoneBridgeBlock` treats analog fidelity as a first-class requirement:
+
+- **Non-Self-Feedback Directional Design:**
+  - Configurable direction mode: **`Read` (Input Only)**, **`Write` (Output Only)**, or **`Directional Split`** (separate designated Input face and Output face, e.g., back = Input, front = Output).
+  - Input polling strictly ignores the block's own emitted signal and excludes any face assigned to Output, preventing accidental self-latching or runaway feedback loops.
+- **Full `0–15` Fidelity:**
+  - **Input:** Reads exact `0–15` strength via `level.getSignal(neighborPos, side)` / `getBestNeighborSignal` (excluding own Output face). Includes a dedicated **Comparator mode** that reads a behind-block's `getAnalogOutputSignal(level, pos)` directly (works cleanly on chests, vaults, barrels, depots, tanks, and other comparator-aware blocks without placing an extra vanilla Comparator).
+  - **Output:** Emits exact `0–15` integer strength via both `getSignal` (weak) and optional `getDirectSignal` (strong) only on configured Output face(s).
+- **Built-In Scaling Modes (Input & Output Independently):**
+  - **`RAW_0_15` (Default):** Exact 1:1 integer pass-through (output clamped to `[0, 15]` and rounded).
+  - **`NORMALIZED_0_1`:** Maps `0.0–1.0` ↔ `0–15` (`strength = round(clamp(v, 0, 1) * 15)` / `value = strength / 15.0`).
+  - **`CUSTOM_RANGE`:** Maps user-defined `[Min, Max]` ↔ `0–15` (safe when `Min == Max`).
+- **Hysteresis / Deadband Anti-Chatter:**
+  - Configurable analog output deadband (default `0.25` strength steps, settable to `0.0` for strict rounding). Once integer level `L` is emitted, the continuous signal must move by at least `0.5 + deadband` beyond `L` before transitioning to `L ± 1`. This eliminates jitter when noisy floating-point telemetry (such as airship pitch/velocity) hovers near a rounding boundary (e.g., `7.49 ↔ 7.51`).
+- **Redstone Storm Protection:**
+  - Calls `updateNeighborsAt` **only** when the final clamped integer `0–15` output actually changes.
+  - Subject to the per-node Redstone output rate limiter (default `10` transitions/sec configurable cooldown; see Section 11.3).
 
 ---
 
@@ -449,7 +483,7 @@ All base Create integrations live in `compat/create` and use official Create 6.0
 
 ### 7.1 Display Link Bridge (Bidirectional)
 
-#### `WireDisplayTargetBlock` (Create → Wiremod)
+#### `WireDisplayTargetBlock` (Create → Brasswire)
 - Registered in Create 6.0's `DisplayTarget` registry (`SimpleRegistry`).
 - Receives lines pushed by any Create Display Link (Speedometer, Stressometer, Fluid Tank, Train Station, Threshold Switch, Stock/Factory Gauge, etc.).
 - **Ports:**
@@ -458,7 +492,7 @@ All base Create integrations live in `compat/create` and use official Create 6.0
   - `Valid` (`NUMBER`): `1` if numeric parse succeeded, else `0`.
   - `Updated` (`NUMBER`): `1`-tick pulse whenever a new Display Link update arrives.
 
-#### `WireDisplaySourceBlock` (Wiremod → Create)
+#### `WireDisplaySourceBlock` (Brasswire → Create)
 - Registered in Create 6.0's `DisplaySource` registry (`SimpleRegistry`).
 - Any Display Link attached to this block can target Display Boards, Nixie Tubes, Signs, or Lecterns.
 - **Ports:** `In` (`ANY`), `Label` (`STRING`, optional override).
@@ -466,18 +500,21 @@ All base Create integrations live in `compat/create` and use official Create 6.0
 
 ### 7.2 Redstone Link Bridge
 
-#### `WireRedstoneLinkBlock` (Create Wireless Redstone ↔ Wiremod)
+#### `WireRedstoneLinkBlock` (Create Wireless Redstone ↔ Brasswire)
 - Hooks into `RedstoneLinkNetworkHandler` using `IRedstoneLinkable`.
 - Supports Create's **2-item frequency slots** (copied/edited using Create's standard item-click interactions and wrench mode toggle for `TRANSMIT` / `RECEIVE`).
 - **Ports:**
-  - `Send` (`NUMBER`): Clamped `0–15` (rounded) in Analog mode, or `value != 0 ? 15 : 0` in Digital mode.
-  - `Received` (`NUMBER`): `0–15` signal strength heard on the frequency.
+  - `Send` (`NUMBER`): Converted to `0–15` using the same scaling & hysteresis controls as `RedstoneBridgeBlock`.
+  - `Received` (`NUMBER`): Exact `0–15` signal strength heard on the frequency (or scaled to `0.0–1.0` / custom `[Min, Max]`).
   - `Active` (`NUMBER`): `1` if received signal `> 0`.
+- **Analog `0–15` Fidelity & Anti-Chatter:**
+  - Shares the exact same **`RAW_0_15`**, **`NORMALIZED_0_1`**, **`CUSTOM_RANGE`**, and **Hysteresis / Deadband** configuration module as `RedstoneBridgeBlock`.
+  - Suppresses redundant network transmissions when the clamped integer `0–15` level has not changed, and honors the per-node transition rate limiter.
 - **Sable-Aware Range Check:** Evaluates wireless link range using `SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, a, b)` so transmitters in the main world and receivers on a flying Sable sublevel communicate accurately when within global range (avoiding raw plot-grid distance failures).
 
 ### 7.3 Stock / Logistics Link Bridge (Create 6.0)
 
-#### `WireLogisticsBridgeBlock` (Create Logistics Network ↔ Wiremod)
+#### `WireLogisticsBridgeBlock` (Create Logistics Network ↔ Brasswire)
 - Uses Create 6.0's `LogisticallyLinkedBehaviour` and `LogisticsManager.getSummaryOfNetwork(...)`.
 - Shares the standard Create logistics frequency UUID (linked by right-clicking an existing Stock Link / Stock Ticker before placing).
 - **Filter Item Slot:** Selects the target item stack to monitor/request.
@@ -503,7 +540,7 @@ Create contraptions (trains, mechanical bearings, gantry carriages, pistons, min
 
 ### 8.1 Registration
 
-- **`WireMovementBehaviour`** implementing Create's `MovementBehaviour` is registered for every Wiremod block type (`WireGateBlock`, `ConstantValueBlock`, `WireButtonBlock`, `WireIndicatorBlock`, `RedstoneBridgeBlock`, `WireDisplaySourceBlock`, `WireDisplayTargetBlock`, `WireRedstoneLinkBlock`, `ContraptionSensorBlock`, etc.).
+- **`WireMovementBehaviour`** implementing Create's `MovementBehaviour` is registered for every Brasswire block type (`WireGateBlock`, `ConstantValueBlock`, `WireButtonBlock`, `WireIndicatorBlock`, `RedstoneBridgeBlock`, `WireDisplaySourceBlock`, `WireDisplayTargetBlock`, `WireRedstoneLinkBlock`, `ContraptionSensorBlock`, etc.).
 - **`WireMovingInteractionBehaviour`** implementing `MovingInteractionBehaviour` handles right-clicking `WireButtonBlock` (and optional manual gate triggers) while in motion.
 
 ### 8.2 `ContraptionWireNetwork` Lifecycle
@@ -519,16 +556,16 @@ flowchart LR
     G --> H["BlockEntities Restored with Intact Offsets & State"]
 ```
 
-- **Keying:** One `ContraptionWireNetwork` per active `Contraption` instance, stored via a WeakHashMap (or attached data) so unloaded/discarded contraptions are garbage-collected automatically.
+- **Keying:** One `ContraptionWireNetwork` per active `Contraption` instance, stored via a `WeakHashMap` (or attached data) so unloaded/discarded contraptions are garbage-collected automatically with zero memory leaks.
 - **Single Tick Ownership:** Only the contraption's designated network owner ticks the `ContraptionWireGraphHost` once per server tick (not once per block actor), preventing redundant evaluations.
-- **State Sync:** Dirty output values (e.g., indicator lamp states, display text, cached gate memory) are serialized back into `MovementContext.blockEntityData` so disassembly restores live state and clients receive updates smoothly.
+- **State Sync:** Dirty output values (e.g., indicator lamp states, display text, cached gate memory) are serialized back into `MovementContext.blockEntityData` at a throttled visual sync rate (`<= 5 Hz`) so disassembly restores live state and clients update smoothly without packet spam.
 - **Cross-Contraption Redstone Links:** `WireRedstoneLinkBlock`'s `MovementBehaviour` registers a contraption-backed `IRedstoneLinkable` whose reported position is the live transformed `MovementContext.position` (projected out of any Sable sublevel if nested).
 - **Display Links on Contraptions:** Contraption-local Display Sources/Targets evaluate directly inside the contraption's network tick and hand off text buffers cleanly to any co-located Display Link actor.
 - **Optional `ContraptionSensorBlock`:** When mounted on a contraption, exposes `Speed` (`NUM`), `Velocity` (`VEC`), `Angle` (`NUM`, for bearings), `IsStalled` (`NUM`), and `IsMoving` (`NUM`).
 
 ### 8.3 Rendering in Motion
 
-`WireMovementBehaviour.renderInContraption(...)` renders all `LOCAL_RELATIVE` wires in the contraption's local transformed `PoseStack`, ensuring wires rotate and translate rigidly with trains, cranes, and bearings with zero lag or jitter.
+`WireMovementBehaviour.renderInContraption(...)` renders `LOCAL_RELATIVE` wires in the contraption's local transformed `PoseStack` (respecting the client's `wireVisibilityMode` and `wireVisualCutoff`), ensuring wires rotate and translate rigidly with trains, cranes, and bearings.
 
 ---
 
@@ -554,16 +591,16 @@ flowchart LR
     end
 
     RLW <-->|"distanceSquaredWithSubLevels(level, a, b)"| S1
-    S1 -.->|"Optional CROSS_FRAME Tether (renderPose projected)"| W1
+    S1 -.->|"Optional CROSS_FRAME link (cable invisible past visual cutoff)"| W1
 ```
 
 ### 9.2 Policy: Same-Sublevel vs. Cross-Frame Links
 
-| Link Scenario | Link Mode | Behavior |
+| Link Scenario | Link Mode | Behavior & Visibility |
 | :--- | :--- | :--- |
-| **Same Sublevel → Same Sublevel** | `LOCAL_RELATIVE` | Stored strictly as `sourcePos.subtract(selfPos)`. Survives flight, rotation, teleportation, save/load, and assembly/disassembly. Wires rendered inside `subLevelAccess.renderPose()`. |
-| **Sublevel ↔ World (Wireless)** | Redstone Link / Stock Link / Soft-Compat | Always supported. Distance checks use `SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, a, b)`. |
-| **Sublevel ↔ World / Sublevel ↔ Sublevel (Physical Wire)** | `CROSS_FRAME` (Optional Tether) | Opt-in config/tool mode. Stores dimension + absolute plot position of source endpoint, verifies global distance each second, breaks gracefully if stretched past configured tether max length (default `48` blocks), and renders catenary curve between both endpoints projected via `renderPose()`. |
+| **Same Sublevel → Same Sublevel** | `LOCAL_RELATIVE` | Stored strictly as `sourcePos.subtract(selfPos)`. Survives flight, rotation, teleportation, save/load, and assembly/disassembly. Rendered inside `subLevelAccess.renderPose()`, fading out cleanly past `wireVisualCutoff`. |
+| **Sublevel ↔ World (Wireless)** | Redstone Link / Stock Link / Soft-Compat | Always supported and preferred for long-range vehicle links. Distance checks use `SableCompanion.INSTANCE.distanceSquaredWithSubLevels(level, a, b)`. |
+| **Sublevel ↔ World / Sublevel ↔ Sublevel (Physical Wire)** | `CROSS_FRAME` (Optional) | Gated by server config `allowCrossSubLevelPhysicalWires`. Stores dimension + absolute plot position of source endpoint and checks global distance periodically without force-loading chunks. **Any cable whose global distance exceeds `wireVisualCutoff` (default `32` blocks) automatically becomes completely invisible** (no sky-spanning spaghetti cables), optionally showing tiny endpoint pin stubs only while holding the Wiring Tool or Engineer's Goggles. Breaks gracefully if stretched past the separate `maxCrossFrameLength` cap (default `48` blocks). |
 
 ### 9.3 `SableVehicleSensorBlock`
 
@@ -598,12 +635,12 @@ public interface WireCompatModule {
 ### 10.1 Create: Radars (`5.0+`) Module — `compat/radars`
 
 - **Block:** `RadarDataBridgeBlock` (connectable via *Create: Radars*' `Data Link` / Network Controller).
-- **Outputs (Radar → Wiremod):**
+- **Outputs (Radar → Brasswire):**
   - `TargetPos` (`VECTOR`): Global coordinates of currently selected target.
   - `TargetValid` (`NUMBER`): `1` when a target is actively locked.
   - `TargetDistance` (`NUMBER`): Distance from bridge/controller to target.
   - `TargetId` (`STRING`): Selected target identifier/type label.
-- **Inputs (Wiremod → Radar Controllers / Mounts):**
+- **Inputs (Brasswire → Radar Controllers / Mounts):**
   - `Yaw` (`NUMBER`): Desired turret/mount yaw angle (degrees).
   - `Pitch` (`NUMBER`): Desired elevation angle (degrees).
   - `Fire` (`NUMBER`): Truthy triggers fire signal when supported by the linked controller.
@@ -613,44 +650,73 @@ public interface WireCompatModule {
 ### 10.2 Create Aeronautics: Gadgets & Gizmos (`2.0+`) Module — `compat/gadgetsgizmos`
 
 - **Block:** `GadgetsDataBridgeBlock` (adapter for *Gadgets & Gizmos*' `Advanced Data Link`).
-- **Inputs (Wiremod → G&G Actuators):**
+- **Inputs (Brasswire → G&G Actuators):**
   - Maps `NUMBER` / `VECTOR` channels (`Ch0`..`Ch3`, `Vec`) into G&G's ranged/clamped numeric control payloads (e.g., Thrusters, Servo Bearings, Vector Bearings, Aileron Bearings, Smart Gearbox).
-- **Outputs (G&G Sensors / Controls → Wiremod):**
-  - Reads numeric outputs from Joystick, Basic/Advanced Control Computers, and gimbal/servo sensors into typed Wiremod output ports.
+- **Outputs (G&G Sensors / Controls → Brasswire):**
+  - Reads numeric outputs from Joystick, Basic/Advanced Control Computers, and gimbal/servo sensors into typed Brasswire output ports.
 
 > **API Verification Note:** *Gadgets & Gizmos* `2.0+` updated its Advanced Data Link and Advanced Control Computer internals (including its own Display Link Input node). Exact mod ID, class names, and Advanced Data Link API hooks will be verified directly against the G&G `2.0` NeoForge `1.21.1` JAR during Phase 4.
 
 ---
 
-## 11. Rendering, Networking & Performance
+## 11. Rendering, Visibility, Networking & Server Anti-Pollution
 
-### 11.1 Catenary Wire Renderer
+### 11.1 Catenary Wire Renderer & Distance Invisibility
 
 Standard `BlockEntityRenderer`s are frustum-culled as soon as the owning block leaves the camera frustum, causing long wires to pop out of view.
 
 - **Level Render Pass:** Register a client handler on NeoForge's `RenderLevelStageEvent` (`AFTER_TRANSLUCENT_BLOCKS` or `AFTER_PARTICLES`) iterating visible wire edges in a client-side spatial chunk cache.
-- **Catenary Curve:** Lightweight parabolic/hyperbolic-cosine sag approximation with distance-based segment LOD:
+- **Smooth Distance Fade & Invisibility Cutoff:**
+  - Wires render at full opacity up to `wireFadeStart` (default `24.0` blocks).
+  - Alpha fades smoothly to `0` between `wireFadeStart` and `wireVisualCutoff` (default `32.0` blocks).
+  - **Completely Invisible Past Cutoff:** Any wire whose camera-to-midpoint distance **or** total global endpoint span (computed across Sable sublevels) exceeds `wireVisualCutoff` is skipped entirely—preventing distant cross-sublevel cables from drawing distracting lines across the sky.
+  - **Optional Endpoint Stubs:** When a long/cross-sublevel wire is hidden, tiny connector pin stubs appear at each endpoint *only* while the player holds the Wiring Tool or wears Engineer's Goggles.
+- **Client Visibility Modes (`wireVisibilityMode`):**
+  - `NORMAL` (default): Renders nearby cables with distance fade; hides long/cross-sublevel cables.
+  - `TOOL_ONLY`: Cables appear only while holding the Wiring Tool or wearing Engineer's Goggles.
+  - `STUBS_ONLY`: Never renders hanging cables; displays color-coded endpoint pin stubs only.
+  - `HIDDEN`: Disables all wire/stub geometry.
+- **Per-Frame Render Cap:** Configurable `maxRenderedWiresPerFrame` (default `512`), prioritized by distance from camera.
+- **Catenary Curve LOD:**
   - `< 16m`: 12 segments
-  - `16m – 48m`: 6 segments
-  - `> 48m`: 2 segments (culled beyond configurable render distance, default `96m`)
-- **Dyeable & Lit:** Supports per-wire RGB tint (subtle emissive highlight when holding the Wiring Tool so dense circuits are easy to trace) and samples midpoint light level (respecting sublevel lighting).
-- **Flywheel Compatibility:** Core block models are standard baked models; wire segments render via `VertexConsumer` batches using `RenderType.lines()` / thin quad strips to remain compatible with Flywheel instancing and shader packs.
+  - `16m – 24m`: 6 segments
+  - `24m – 32m`: 3 segments (fading out)
+- **Dyeable & Flywheel-Friendly:** Per-wire RGB tint rendered via `VertexConsumer` batches (`RenderType.lines()` / thin quad strips) compatible with Flywheel instancing and shader packs.
 
 ### 11.2 NeoForge 1.21.1 `CustomPacketPayload` Table
 
 | Payload | Direction | Purpose | Validation |
 | :--- | :--- | :--- | :--- |
-| `WireGraphSyncPayload` | S2C | Sends node's `WireConnection` map & active visual state (lamp/label) to tracking clients | Chunk tracking |
+| `WireGraphSyncPayload` | S2C | Sends node's `WireConnection` map & active visual state (lamp/label) to tracking clients (throttled `<= 5 Hz`) | Chunk tracking |
 | `GateConfigPayload` | C2S | Updates `WireGateBlockEntity` gate ID, constant input overrides, and custom label | Distance check (Sable-aware), permission check, `WireGateOp` ID whitelist, string cap |
-| `ToolPortSelectPayload` | C2S | Commits pending input port / finalizes wire link / clears wire via Wiring Tool | Server re-validates both endpoints loaded, within reach/max wire length (Sable-aware), valid port names & type compatibility |
+| `ToolPortSelectPayload` | C2S | Commits pending input port / finalizes wire link / clears wire via Wiring Tool | Server re-validates both endpoints loaded, within reach/length caps (Sable-aware), fan-out cap, valid port names & type compatibility |
 | `InspectSubscribePayload` | C2S | Subscribes/unsubscribes player to live HUD port snapshots for a single `BlockPos` (or contraption local pos) | Reach check; max 1 active subscription per player |
 | `InspectValuesPayload` | S2C | Pushes compact formatted port snapshot (`5–10 Hz`, only when values changed) | Sent strictly to subscribed player |
 
-### 11.3 Performance & Security Budgets
+### 11.3 Server Anti-Pollution Safeguards & Budgets
 
-- **Zero Idle CPU:** Unchanging circuits enqueue zero evaluations.
-- **No Unbounded Queues:** Evaluation budget (`4096` evals/tick default) + 1-tick cycle deferral prevents tick freezes from malicious or accidental feedback loops.
-- **Multiplayer Hardening:** All C2S packets validate interaction range using `SableCompanion.INSTANCE.distanceSquaredWithSubLevels(...)`, enforce claim/block-modification checks via NeoForge events where appropriate, clamp string lengths, sanitize `NaN`/`Infinity`, and rate-limit request triggers on `WireLogisticsBridgeBlock`.
+To keep multiplayer servers fast, clean, and grief-resistant even with heavy Create Aeronautics fleets and complex contraptions, five layers of defense are built into the core engine:
+
+1. **Zero Forced Chunk Loads**
+   - Brasswire **never** calls chunk-loading APIs to follow, evaluate, update, or prune wires. Unloaded remote sources simply hold their last cached value until their chunk naturally loads again.
+2. **Zero Global `SavedData` Sprawl & Leak-Free Lifecycle**
+   - Connection topology lives strictly on the receiving `BlockEntity`'s NBT (no global world `SavedData` file that grows forever or drifts out of sync when regions/sublevels are deleted).
+   - In-memory reverse subscriber indexes in `LevelWireGraphHost` are ephemeral caches rebuilt lazily on `onLoad()`.
+   - A periodic lazy sweep (e.g., every 200 ticks, bounded per-tick slice) removes stale/unloaded subscriber references so deleted/split Sable sublevels or discarded contraptions never leak memory or trigger zombie updates.
+   - `ContraptionWireNetwork` instances are keyed via `WeakHashMap` and disappear automatically with their `Contraption`.
+3. **Redstone & Lighting Storm Protection**
+   - Change-only neighbor updates: `RedstoneBridgeBlock` calls `updateNeighborsAt` **only** when the final clamped integer `0–15` output actually changes.
+   - Configurable per-node Redstone output rate limiter / debounce (default max `10` transitions/sec, i.e., `2`-tick minimum cooldown; shows `Rate Limited` in the HUD when triggered).
+   - `WireIndicatorBlock` renders brightness/color changes via emissive textures/overlays rather than rapidly cycling blockstate light levels, preventing server/client relighting storms.
+4. **Hard Server Caps & Per-Chunk / Per-Contraption Circuit Breakers**
+   - `maxFanOutPerPort` (default `32`): Caps outgoing subscribers from any single output port.
+   - `maxWireNodesPerChunk` (default `64`, optional `0` = unlimited): Prevents extreme chunk density.
+   - Separate wire length caps: `maxLocalWireLength` (default `32.0`) vs. `maxCrossFrameLength` (default `48.0`), plus server toggle `allowCrossSubLevelPhysicalWires` (admins can disable physical cross-sublevel tethers and require wireless Redstone/Stock Links instead).
+   - **Per-Chunk & Per-Contraption Evaluation Budgets:** Alongside the global cap (`4096` evals/level/tick), each chunk (default `128` evals/tick) and contraption (default `256` evals/tick) has its own budget. If a circuit repeatedly trips its budget, **only that chunk or contraption is throttled** (e.g., stepped down from `20 Hz` to `5 Hz`) and flagged with a `Throttled` badge in the inspection HUD—leaving the rest of the server unaffected.
+5. **Packet, NBT & Input Hygiene**
+   - On-demand inspection subscriptions only (max 1 per player); throttled visual-state sync (`<= 5 Hz`).
+   - Hard caps on `StringValue` length (`1024` chars) and `delay_ticks` ring buffers (`200` ticks).
+   - Strict `NaN`/`Infinity` sanitization, cooldown-gated Stock Bridge requests (`>= 20` ticks), and Sable-aware distance + permission checks on every C2S packet.
 
 ---
 
@@ -659,12 +725,13 @@ Standard `BlockEntityRenderer`s are frustum-culled as soon as the owning block l
 ### 12.1 Package Layout
 
 ```text
-com.exotria.createwiremod
-├── CreateWiremod.java                 // @Mod entry point & event bus wiring
+com.exotria.createbrasswire
+├── CreateBrasswire.java               // @Mod entry point & event bus wiring
 ├── core
 │   ├── value/                         // WireValue, NumberValue, StringValue, VectorValue, codecs
 │   ├── port/                          // PortSpec, PortDirection, PortType, IWireNode
-│   ├── graph/                         // WireConnection, WireLinkMode, WireGraphHost, LevelWireGraphHost
+│   ├── graph/                         // WireConnection, WireLinkMode, WireGraphHost, LevelWireGraphHost, budgets/sweeper
+│   ├── analog/                        // AnalogScaler (RAW_0_15, NORMALIZED, CUSTOM_RANGE, hysteresis, rate limiter)
 │   └── gate/                          // WireGateOp, GateRegistry, category impls (Math/Logic/Mem/Str/Vec)
 ├── content
 │   ├── tool/                          // WiringToolItem
@@ -672,7 +739,7 @@ com.exotria.createwiremod
 │   ├── io/                            // ConstantValueBlock, WireButtonBlock, WireIndicatorBlock, RedstoneBridgeBlock
 │   └── sensor/                        // ContraptionSensorBlock
 ├── client
-│   ├── render/                        // WireLevelRenderer, catenary geometry, Contraption wire renderer
+│   ├── render/                        // WireLevelRenderer, fade/cutoff & visibility modes, Contraption wire renderer
 │   ├── hud/                           // PortSelectorHud, LiveInspectHud
 │   └── screen/                        // GatePickerScreen, ConstantValueScreen, BridgeConfigScreens
 ├── network/                           // CustomPacketPayload records & handlers
@@ -688,27 +755,30 @@ com.exotria.createwiremod
 
 1. **Headless JUnit 5 Unit Tests (Pure Java — runs in milliseconds without Minecraft):**
    - `WireValue`: NaN/Infinity sanitization, truthiness, string truncation, cross-type coercions, round-trip formatting.
-   - `WireGateOp`: Exhaustive tests for every gate across all 6 categories (including division by zero, `remap` degenerate ranges, `PIDController` anti-windup, `delay_ticks` ring buffer wrap, `parse_number` extraction on Create Display Link strings like `"128 RPM"` and `"64.5%"`).
+   - `AnalogScaler`: Exact `0–15` round-trip in `RAW_0_15`, `NORMALIZED_0_1`, and `CUSTOM_RANGE` modes; hysteresis deadband preventing `7.49 ↔ 7.51` chatter; degenerate `Min == Max` safety; transition rate limiter cooldowns.
+   - `WireGateOp`: Exhaustive tests for every gate across all 6 categories (including division by zero, `remap` degenerate ranges, `PIDController` anti-windup, `delay_ticks` ring buffer wrap/cap, `parse_number` extraction on Create Display Link strings like `"128 RPM"` and `"64.5%"`).
    - `WireGraphHost` (mocked host):
      - Diamond fan-in deduplication (single evaluation per tick).
      - Direct cycle (`NOT` self-loop) defers 1 tick without stack overflow.
-     - Per-tick evaluation budget spillover into `T + 1`.
+     - Per-chunk and per-contraption budget throttling slows down *only* the offending scope and surfaces the `Throttled` status flag.
+     - Stale-subscriber lazy sweep removes dead/unloaded entries without leaking references.
      - Unloaded chunk holds last value and does NOT prune wire; loaded missing/incompatible block DOES prune wire.
    - `ContraptionWireNetwork` (mocked block map): Assembly transform rotation of `sourceOffset`s, multi-gate evaluation, state persistence round-trip.
 2. **NeoForge GameTests (In-Engine Verification):**
-   - Wiring Tool end-to-end link + unlink + dye + type filter validation.
-   - Redstone Bridge analog (`0–15`), digital, and comparator modes.
+   - Wiring Tool end-to-end link + unlink + dye + type filter + fan-out cap validation.
+   - `RedstoneBridgeBlock`: exact `0–15` analog transfer, Comparator mode, non-self-feedback in Directional Split mode, and zero redundant neighbor updates when output level is unchanged.
    - Create Display Link round-trip (Speedometer → `WireDisplayTargetBlock` → `Add` gate → `WireDisplaySourceBlock` → Display Board).
+   - Create Redstone Link analog `0–15` scaling, hysteresis, and Sable-aware range checks.
    - Create Stock Bridge `contributingLinks == 0` guard suppressing false `0`-stock orders.
    - Rotating Bearing contraption carrying a button → gate → indicator preserving relative wiring and state across assemble/rotate/disassemble.
-   - Sable sublevel test (when Sable is present in test env): `SableVehicleSensorBlock` telemetry and Redstone Link range check.
+   - Sable sublevel test (when Sable is present in test env): `SableVehicleSensorBlock` telemetry, distant wire invisibility past `wireVisualCutoff`, and Redstone Link range check.
 
 ### 12.3 Phased Implementation Roadmap
 
 | Phase | Scope | Verification Criteria |
 | :--- | :--- | :--- |
-| **Phase 1: Core Engine & MVP** | Gradle/NeoForge `1.21.1` project, `WireValue`, `WireGraphHost`, `LevelWireGraphHost`, `WireGateBlock` (all core gates), `WiringToolItem`, `ConstantValueBlock`, `WireButtonBlock`, `WireIndicatorBlock`, `RedstoneBridgeBlock`, basic networking & HUD | All headless JUnit tests pass; `./gradlew build` succeeds; in-game stationary circuits work with live inspection HUD |
-| **Phase 2: Create 6.0 Links** | `WireDisplayTargetBlock` (auto-parse + regex), `WireDisplaySourceBlock`, `WireRedstoneLinkBlock`, `WireLogisticsBridgeBlock` (with `contributingLinks` guard), Create Clipboard config copy/paste, Engineer's Goggles HUD compat | Display Link, Redstone Link, and Stock Bridge GameTests pass against Create `6.0.10-280` |
-| **Phase 3: Contraptions & Sable** | `TransformableBlockEntity` offset rotation, `WireMovementBehaviour`, `ContraptionWireNetwork`, `ContraptionSensorBlock`, `SableCompanion` `1.6.0` integration, `SableVehicleSensorBlock`, optional `CROSS_FRAME` tether mode | Verify `SubLevelAccess` 1.6.0 JAR signatures; Contraption assemble/rotate/disassemble GameTests pass; wire rendering works in contraptions and sublevels |
+| **Phase 1: Core Engine & MVP** | Gradle/NeoForge `1.21.1` project, `WireValue`, `AnalogScaler`, `WireGraphHost`, `LevelWireGraphHost` (with budgets & lazy sweeper), `WireGateBlock` (core gates), `WiringToolItem`, `ConstantValueBlock`, `WireButtonBlock`, `WireIndicatorBlock`, `RedstoneBridgeBlock`, basic networking & HUD | All headless JUnit tests pass; `./gradlew build` succeeds; in-game stationary circuits & analog `0–15` I/O work with live inspection HUD |
+| **Phase 2: Create 6.0 Links** | `WireDisplayTargetBlock` (auto-parse + regex), `WireDisplaySourceBlock`, `WireRedstoneLinkBlock` (analog `0–15` + scaling/hysteresis), `WireLogisticsBridgeBlock` (with `contributingLinks` guard), Create Clipboard config copy/paste, Engineer's Goggles HUD compat | Display Link, Redstone Link, and Stock Bridge GameTests pass against Create `6.0.10-280` |
+| **Phase 3: Contraptions & Sable** | `TransformableBlockEntity` offset rotation, `WireMovementBehaviour`, `ContraptionWireNetwork`, `ContraptionSensorBlock`, `SableCompanion` `1.6.0` integration, `SableVehicleSensorBlock`, optional `CROSS_FRAME` links with distance invisibility cutoff | Verify `SubLevelAccess` 1.6.0 JAR signatures; Contraption assemble/rotate/disassemble GameTests pass; wire rendering respects visibility rules in contraptions and sublevels |
 | **Phase 4: Optional Addon Soft-Compat** | `WireCompatModule` loader, `compat/radars` (`Create: Radars 5.0+`), `compat/gadgetsgizmos` (`Gadgets & Gizmos 2.0+`) | Verify both target JAR APIs directly; mod loads cleanly BOTH with and without each optional addon installed |
-| **Phase 5: Polish & Release Prep** | Catenary level renderer with LOD & dyes, remaining extended gates (`PID`, `Format`, full Vector suite), recipes/loot tables/tags, Create Ponder scenes, config file & balancing | Full unit + GameTest suite green; clean multiplayer & dedicated server smoke test |
+| **Phase 5: Polish & Release Prep** | Catenary level renderer with fade/cutoff/visibility modes/LOD/dyes/frame cap, remaining extended gates (`PID`, `Format`, full Vector suite), 100% original assets, recipes/loot tables/tags, Create Ponder scenes, config file & balancing | Full unit + GameTest suite green; clean multiplayer & dedicated server smoke test; zero Create asset copying confirmed |

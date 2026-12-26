@@ -1,21 +1,22 @@
-# Create: Wiremod
+# Create: Brasswire
 
-A Wiremod-inspired point-to-point logic, sensor, and signal routing mod for **Minecraft 1.21.1 (NeoForge)**, built natively for **Create 6.0**, moving **Create contraptions**, and **Create Aeronautics / Sable** sublevels.
+A point-to-point typed signal, logic, and analog telemetry addon for **Create 6.0** on **Minecraft 1.21.1 (NeoForge)**, with native support for **moving Create contraptions** and **Create Aeronautics / Sable** sublevels.
 
-> **Status:** Design phase (docs-only repository). No mod source code has been committed yet.
+> **Status:** Design phase (docs-only repository). No mod source code has been committed yet.  
 > Read the full specification in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Key Capabilities
 
-- **Universal Wire Gate:** A single configurable `Wire Gate` block mirroring Garry's Mod Wiremod's Gate tool—covering arithmetic, comparison, logic, memory/time (including smoother & PID controller), string, and vector operations.
+- **Universal Wire Gate:** A single configurable `Wire Gate` block covering arithmetic, comparison, logic, memory/time (including smoother & PID controller), string, and vector operations.
 - **Typed Point-to-Point Wiring:** `Number` (`double`), `String`, and `Vector3` signals routed with a two-step Wiring Tool, scroll-wheel port selector HUD, dyeable catenary wires, and live inspection tooltips.
-- **Redstone & Create 6.0 Link Integration:**
-  - Analog (`0–15`), digital, and comparator Redstone Bridge.
+- **Clean Analog Redstone (`0–15`) & Create 6.0 Links:**
+  - Non-self-feedback **Redstone Bridge** with exact `0–15` analog, digital, and comparator modes, built-in scaling (`Raw 0–15`, `Normalized 0.0–1.0`, custom `[Min, Max]`), and hysteresis/deadband anti-chatter.
   - Bidirectional **Display Link** bridge (`DisplayTarget` with auto-parsed numeric extraction + `DisplaySource`).
-  - Wireless **Redstone Link** bridge with 2-item frequency slots and Sable-aware range checks.
+  - Wireless **Redstone Link** bridge with 2-item frequency slots, exact `0–15` analog fidelity, scaling/hysteresis, and Sable-aware range checks.
   - **Stock / Logistics Link** bridge (with safeguards against empty cache summaries on chunk load).
 - **Moving Create Contraptions:** Shared `WireGraphHost` engine driving relative-offset wire graphs inside trains, bearings, gantries, and pistons via `MovementBehaviour`.
 - **Create Aeronautics / Sable Sublevels:** First-class `SableCompanion` integration for sublevel-safe distances, assembly/disassembly/rotation persistence, and a **Sable Vehicle Sensor** block exposing global position, pitch/yaw/roll, and velocity.
+- **Clean Visuals & Server Safety:** Long-distance and cross-sublevel wires fade out and become **invisible** past the visual cutoff (no sky-spanning spaghetti), paired with zero forced chunk loads, zero global `SavedData` sprawl, Redstone rate limiting, and per-chunk/contraption budget circuit breakers.
 - **Optional Addon Soft-Compat:** Modular integration targets for *Create: Radars* (`5.0+` Data Link) and *Create Aeronautics: Gadgets & Gizmos* (`2.0+` Advanced Data Link).
 
 ## Target Platform & Dependencies
@@ -25,10 +26,15 @@ A Wiremod-inspired point-to-point logic, sensor, and signal routing mod for **Mi
 | Minecraft | `1.21.1` |
 | Mod Loader | NeoForge `21.1.x` |
 | Java | `21` |
-| Mod ID | `create_wiremod` |
+| Mod ID | `create_brasswire` |
 | Create | `6.0.10-280` (with Ponder `1.0.82`, Flywheel `1.0.6`, Registrate `MC1.21-1.3.0+67`) |
 | Sable Companion | `1.6.0` (bundled via `jarJar`) |
 | Optional Soft-Compat | Create: Radars `5.0+`, Create Aeronautics: Gadgets & Gizmos `2.0+` |
+
+## License & Attribution
+
+- **Create Compatibility:** Create's source code is licensed under the **MIT License**, while Create's assets (`src/main/resources/assets/`) are **All Rights Reserved**. **Create: Brasswire** ships 100% original textures, models, sounds, and Ponder scenes and does not redistribute Create assets.
+- **Disclaimer:** Create: Brasswire is an unofficial community addon and is not affiliated with or endorsed by The Create Team / The Creators of Create.
 
 ## Documentation
 
