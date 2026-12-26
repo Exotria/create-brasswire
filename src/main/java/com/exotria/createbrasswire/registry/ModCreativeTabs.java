@@ -1,0 +1,35 @@
+package com.exotria.createbrasswire.registry;
+
+import com.exotria.createbrasswire.CreateBrasswire;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModCreativeTabs {
+    private ModCreativeTabs() {}
+
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CreateBrasswire.MOD_ID);
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN_TAB =
+            CREATIVE_TABS.register("brasswire", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.create_brasswire"))
+                    .icon(() -> new ItemStack(ModItems.WIRING_TOOL.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(ModItems.WIRING_TOOL.get());
+                        output.accept(ModItems.WIRE_GATE.get());
+                        output.accept(ModItems.CONSTANT_VALUE.get());
+                        output.accept(ModItems.WIRE_BUTTON.get());
+                        output.accept(ModItems.WIRE_INDICATOR.get());
+                        output.accept(ModItems.REDSTONE_BRIDGE.get());
+                    })
+                    .build());
+
+    public static void register(IEventBus modBus) {
+        CREATIVE_TABS.register(modBus);
+    }
+}

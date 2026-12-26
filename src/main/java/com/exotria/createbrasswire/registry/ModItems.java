@@ -1,0 +1,37 @@
+package com.exotria.createbrasswire.registry;
+
+import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.content.tool.WiringToolItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModItems {
+    private ModItems() {}
+
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateBrasswire.MOD_ID);
+
+    public static final DeferredItem<WiringToolItem> WIRING_TOOL =
+            ITEMS.register("wiring_tool", () -> new WiringToolItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<BlockItem> WIRE_GATE =
+            ITEMS.registerSimpleBlockItem("wire_gate", ModBlocks.WIRE_GATE);
+
+    public static final DeferredItem<BlockItem> CONSTANT_VALUE =
+            ITEMS.registerSimpleBlockItem("constant_value", ModBlocks.CONSTANT_VALUE);
+
+    public static final DeferredItem<BlockItem> WIRE_BUTTON =
+            ITEMS.registerSimpleBlockItem("wire_button", ModBlocks.WIRE_BUTTON);
+
+    public static final DeferredItem<BlockItem> WIRE_INDICATOR =
+            ITEMS.registerSimpleBlockItem("wire_indicator", ModBlocks.WIRE_INDICATOR);
+
+    public static final DeferredItem<BlockItem> REDSTONE_BRIDGE =
+            ITEMS.registerSimpleBlockItem("redstone_bridge", ModBlocks.REDSTONE_BRIDGE);
+
+    public static void register(IEventBus modBus) {
+        ITEMS.register(modBus);
+    }
+}

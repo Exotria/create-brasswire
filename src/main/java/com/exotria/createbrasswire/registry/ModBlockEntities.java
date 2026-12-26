@@ -1,0 +1,44 @@
+package com.exotria.createbrasswire.registry;
+
+import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
+import com.exotria.createbrasswire.content.io.ConstantValueBlockEntity;
+import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
+import com.exotria.createbrasswire.content.io.WireButtonBlockEntity;
+import com.exotria.createbrasswire.content.io.WireIndicatorBlockEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModBlockEntities {
+    private ModBlockEntities() {}
+
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CreateBrasswire.MOD_ID);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireGateBlockEntity>> WIRE_GATE =
+            BLOCK_ENTITIES.register("wire_gate", () ->
+                    BlockEntityType.Builder.of(WireGateBlockEntity::new, ModBlocks.WIRE_GATE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ConstantValueBlockEntity>> CONSTANT_VALUE =
+            BLOCK_ENTITIES.register("constant_value", () ->
+                    BlockEntityType.Builder.of(ConstantValueBlockEntity::new, ModBlocks.CONSTANT_VALUE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireButtonBlockEntity>> WIRE_BUTTON =
+            BLOCK_ENTITIES.register("wire_button", () ->
+                    BlockEntityType.Builder.of(WireButtonBlockEntity::new, ModBlocks.WIRE_BUTTON.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireIndicatorBlockEntity>> WIRE_INDICATOR =
+            BLOCK_ENTITIES.register("wire_indicator", () ->
+                    BlockEntityType.Builder.of(WireIndicatorBlockEntity::new, ModBlocks.WIRE_INDICATOR.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RedstoneBridgeBlockEntity>> REDSTONE_BRIDGE =
+            BLOCK_ENTITIES.register("redstone_bridge", () ->
+                    BlockEntityType.Builder.of(RedstoneBridgeBlockEntity::new, ModBlocks.REDSTONE_BRIDGE.get()).build(null));
+
+    public static void register(IEventBus modBus) {
+        BLOCK_ENTITIES.register(modBus);
+    }
+}
