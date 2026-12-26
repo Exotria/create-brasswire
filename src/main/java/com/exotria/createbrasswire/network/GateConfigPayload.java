@@ -22,6 +22,7 @@ import java.util.Map;
 
 public record GateConfigPayload(
         BlockPos pos,
+        int slot,
         String gateId,
         Map<String, WireValue> constants,
         String label
@@ -34,6 +35,7 @@ public record GateConfigPayload(
         @Override
         public GateConfigPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
+            int slot = Math.max(0, Math.min(3, buf.readVarInt()));
             String gateId = buf.readUtf(64);
             int count = Math.min(16, Math.max(0, buf.readVarInt()));
             Map<String, WireValue> constants = new LinkedHashMap<>();
@@ -43,12 +45,13 @@ public record GateConfigPayload(
                 constants.put(k, v);
             }
             String label = buf.readUtf(48);
-            return new GateConfigPayload(pos, gateId, constants, label);
+            return new GateConfigPayload(pos, slot, gateId, constants, label);
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, GateConfigPayload payload) {
             buf.writeBlockPos(payload.pos());
+            buf.writeVarInt(Math.max(0, payload.slot()));
             buf.writeUtf(payload.gateId(), 64);
             int count = Math.min(16, payload.constants().size());
             buf.writeVarInt(count);
@@ -81,7 +84,7 @@ public record GateConfigPayload(
                 return;
             }
             if (level.isLoaded(payload.pos()) && level.getBlockEntity(payload.pos()) instanceof WireGateBlockEntity gateBe) {
-                gateBe.configure(payload.gateId(), payload.constants(), payload.label());
+                gateBe.configureSlot(payload.slot(), payload.gateId(), payload.constants(), payload.label());
             }
         });
     }

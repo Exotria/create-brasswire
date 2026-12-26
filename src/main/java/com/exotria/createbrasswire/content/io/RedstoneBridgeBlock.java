@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -14,9 +15,11 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Clean analog (0-15) Redstone <-> Brasswire bridge with non-self-feedback directional modes,
@@ -26,6 +29,20 @@ public class RedstoneBridgeBlock extends AbstractWireBlock {
 
     public RedstoneBridgeBlock(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        BlockState state = super.getStateForPlacement(ctx);
+        if (state == null) {
+            return null;
+        }
+        // On floor/ceiling, point FACING (red output arrow) forward away from the player
+        // so placing a bridge facing a lamp/piston/machine immediately powers it.
+        if (state.getValue(FACE) != AttachFace.WALL) {
+            state = state.setValue(FACING, ctx.getHorizontalDirection());
+        }
+        return state;
     }
 
     @Override
@@ -77,7 +94,37 @@ public class RedstoneBridgeBlock extends AbstractWireBlock {
     }
 
     @Override
+    protected void onRemove(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            BlockState newState,
+            boolean movedByPiston
+    ) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+            super.onRemove(state, level, pos, newState, movedByPiston);
+            level.updateNeighborsAt(pos, this);
+            for (Direction dir : Direction.values()) {
+                level.updateNeighborsAt(pos.relative(dir), this);
+            }
+            return;
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
     protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+        if (direction == null) {
+            return true;
+        }
+        if (level.getBlockEntity(pos) instanceof RedstoneBridgeBlockEntity bridge) {
+            return bridge.canConnectRedstoneOnSide(state, direction);
+        }
         return true;
     }
 

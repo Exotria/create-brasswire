@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.content.base;
 
 import com.exotria.createbrasswire.client.render.ClientWireRegistry;
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
@@ -12,6 +13,7 @@ import com.exotria.createbrasswire.core.value.WireValueCodecs;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -24,6 +26,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -33,8 +37,8 @@ import java.util.Objects;
 /**
  * Base {@link BlockEntity} for all Create: Brasswire nodes.
  *
- * <p>Stores input connections strictly as relative {@link GridPos} offsets on the receiver so
- * circuits survive schematics, contraption assembly/disassembly, and Sable sublevel motion.
+ * <p>Stores input connections strictly as relative {@link GridPos} offsets + source sub-slot indices
+ * on the receiver so circuits survive schematics, contraption assembly/disassembly, and Sable motion.
  */
 public abstract class AbstractWireBlockEntity extends BlockEntity implements WireNode {
 
@@ -51,6 +55,82 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     protected AbstractWireBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
     }
+
+    // ---- Multi-slot container hooks (default: 1 slot at index 0) ----
+
+    public int getSlotCount() {
+        return 1;
+    }
+
+    public boolean isSlotOccupied(int slot) {
+        return slot == 0;
+    }
+
+    public WireNode getNodeForSlot(int slot) {
+        return slot == 0 ? this : null;
+    }
+
+    public void setConnection(int slot, String inputPortId, WireConnection connection) {
+        if (slot == 0) {
+            setConnection(inputPortId, connection);
+        }
+    }
+
+    public boolean removeConnection(int slot, String inputPortId) {
+        return slot == 0 && removeConnection(inputPortId);
+    }
+
+    public void removeConnectionInternal(int slot, String inputPortId) {
+        if (slot == 0) {
+            removeConnectionInternal(inputPortId);
+        }
+    }
+
+    public void onGraphOutputsUpdated(int slot) {
+        onGraphOutputsUpdated();
+    }
+
+    public String getInspectTitle(int slot) {
+        return getInspectTitle();
+    }
+
+    public String getExtraStatusBadge(int slot) {
+        return getExtraStatusBadge();
+    }
+
+    /**
+     * Local [0..1]^3 wire terminal anchor point for {@code slot} within this blockspace.
+     */
+    public Vec3 getWireAnchorLocal(int slot) {
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return new Vec3(0.5, 0.5, 0.5);
+        }
+        AttachFace face = state.getValue(AbstractWireBlock.FACE);
+        Direction facing = state.getValue(AbstractWireBlock.FACING);
+        return switch (face) {
+            case FLOOR -> new Vec3(0.5, 0.25, 0.5);
+            case CEILING -> new Vec3(0.5, 0.75, 0.5);
+            case WALL -> switch (facing) {
+                case NORTH -> new Vec3(0.5, 0.5, 0.75);
+                case SOUTH -> new Vec3(0.5, 0.5, 0.25);
+                case WEST -> new Vec3(0.75, 0.5, 0.5);
+                case EAST -> new Vec3(0.25, 0.5, 0.5);
+                default -> new Vec3(0.5, 0.5, 0.5);
+            };
+        };
+    }
+
+    public Vec3 getWireAnchorWorld(int slot) {
+        Vec3 local = getWireAnchorLocal(slot);
+        return new Vec3(
+                worldPosition.getX() + local.x,
+                worldPosition.getY() + local.y,
+                worldPosition.getZ() + local.z
+        );
+    }
+
+    // ---- Single-slot WireNode default implementation ----
 
     public String getCustomLabel() {
         return customLabel;
@@ -142,9 +222,6 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         return false;
     }
 
-    /**
-     * Internal prune callback invoked by {@link LevelWireGraphHost} when a loaded remote endpoint is gone.
-     */
     public void removeConnectionInternal(String inputPortId) {
         if (inputConnections.remove(inputPortId) != null) {
             cachedInputs.remove(inputPortId);
@@ -153,38 +230,53 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         }
     }
 
-    /**
-     * Hook invoked after {@link com.exotria.createbrasswire.core.graph.WireGraphEngine} evaluates this node
-     * and detects output changes.
-     */
     public void onGraphOutputsUpdated() {
         setChanged();
         syncVisualThrottled();
     }
 
     public void markDirtyAndSchedule() {
+        markDirtyAndSchedule(0);
+    }
+
+    public void markDirtyAndSchedule(int slot) {
         setChanged();
         if (level instanceof ServerLevel sl) {
-            LevelWireGraphHost.get(sl).engine().scheduleDirty(PosUtil.toGrid(worldPosition));
+            LevelWireGraphHost.get(sl).engine().scheduleDirty(NodeAddr.of(PosUtil.toGrid(worldPosition), slot));
         }
     }
 
     public void notifyOutputsChanged() {
+        notifyOutputsChanged(0);
+    }
+
+    public void notifyOutputsChanged(int slot) {
         setChanged();
         if (level instanceof ServerLevel sl) {
-            LevelWireGraphHost.get(sl).engine().notifyOutputsChanged(PosUtil.toGrid(worldPosition));
+            LevelWireGraphHost.get(sl).engine().notifyOutputsChanged(NodeAddr.of(PosUtil.toGrid(worldPosition), slot));
         }
     }
 
     protected void registerInHost() {
         if (level instanceof ServerLevel sl) {
-            LevelWireGraphHost.get(sl).engine().registerNode(PosUtil.toGrid(worldPosition), this);
+            GridPos gp = PosUtil.toGrid(worldPosition);
+            for (int s = 0; s < getSlotCount(); s++) {
+                WireNode node = getNodeForSlot(s);
+                if (node != null && isSlotOccupied(s)) {
+                    LevelWireGraphHost.get(sl).engine().registerNode(NodeAddr.of(gp, s), node);
+                } else {
+                    LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(gp, s));
+                }
+            }
         }
     }
 
     protected void unregisterFromHost() {
         if (level instanceof ServerLevel sl) {
-            LevelWireGraphHost.get(sl).engine().unregisterNode(PosUtil.toGrid(worldPosition));
+            GridPos gp = PosUtil.toGrid(worldPosition);
+            for (int s = 0; s < getSlotCount(); s++) {
+                LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(gp, s));
+            }
         }
     }
 
@@ -215,6 +307,32 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         return "";
     }
 
+    /**
+     * Populates concise human-readable status lines for optional WAILA/Jade tooltips (zero Jade dependency here).
+     */
+    public void appendJadeSummary(java.util.List<net.minecraft.network.chat.Component> lines, int slot) {
+        if (!customLabel.isEmpty()) {
+            lines.add(net.minecraft.network.chat.Component.literal("Label: " + customLabel)
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        WireNode node = getNodeForSlot(slot);
+        if (node != null) {
+            StringBuilder sb = new StringBuilder();
+            int shown = 0;
+            for (PortSpec spec : node.getPorts()) {
+                if (spec.direction() == PortDirection.OUTPUT && shown < 2) {
+                    if (shown > 0) sb.append(" | ");
+                    sb.append(spec.displayName()).append(": ").append(node.getOutputValue(spec.id()).formatCompact());
+                    shown++;
+                }
+            }
+            if (sb.length() > 0) {
+                lines.add(net.minecraft.network.chat.Component.literal(sb.toString())
+                        .withStyle(net.minecraft.ChatFormatting.AQUA));
+            }
+        }
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
@@ -223,8 +341,17 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
                 ClientWireRegistry.register(level, worldPosition);
             } else if (level instanceof ServerLevel sl) {
                 LevelWireGraphHost host = LevelWireGraphHost.get(sl);
-                host.engine().registerNode(PosUtil.toGrid(worldPosition), this);
-                host.engine().scheduleDirty(PosUtil.toGrid(worldPosition));
+                GridPos gp = PosUtil.toGrid(worldPosition);
+                for (int s = 0; s < getSlotCount(); s++) {
+                    if (isSlotOccupied(s)) {
+                        WireNode node = getNodeForSlot(s);
+                        if (node != null) {
+                            NodeAddr addr = NodeAddr.of(gp, s);
+                            host.engine().registerNode(addr, node);
+                            host.engine().scheduleDirty(addr);
+                        }
+                    }
+                }
             }
         }
     }
@@ -249,58 +376,92 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         super.onChunkUnloaded();
     }
 
+    // ---- Shared NBT helpers for connection & value maps ----
+
+    public static ListTag writeConnectionsTag(Map<String, WireConnection> map) {
+        ListTag connList = new ListTag();
+        for (Map.Entry<String, WireConnection> entry : map.entrySet()) {
+            WireConnection c = entry.getValue();
+            CompoundTag ct = new CompoundTag();
+            ct.putString("InPort", entry.getKey());
+            ct.putInt("Ox", c.sourceOffset().x());
+            ct.putInt("Oy", c.sourceOffset().y());
+            ct.putInt("Oz", c.sourceOffset().z());
+            if (c.sourceSlot() != 0) {
+                ct.putInt("SrcSlot", c.sourceSlot());
+            }
+            ct.putString("SrcPort", c.sourcePort());
+            ct.putInt("Color", c.colorRgb());
+            ct.putString("Mode", c.linkMode().serializedName());
+            if (c.linkMode() == WireLinkMode.CROSS_FRAME && c.absoluteSourcePos() != null) {
+                ct.putString("Dim", c.dimensionId());
+                ct.putInt("Ax", c.absoluteSourcePos().x());
+                ct.putInt("Ay", c.absoluteSourcePos().y());
+                ct.putInt("Az", c.absoluteSourcePos().z());
+            }
+            connList.add(ct);
+        }
+        return connList;
+    }
+
+    public static void readConnectionsTag(CompoundTag parent, String key, Map<String, WireConnection> out) {
+        out.clear();
+        if (!parent.contains(key, Tag.TAG_LIST)) {
+            return;
+        }
+        ListTag connList = parent.getList(key, Tag.TAG_COMPOUND);
+        for (int i = 0; i < connList.size(); i++) {
+            CompoundTag ct = connList.getCompound(i);
+            String inPort = ct.getString("InPort");
+            GridPos offset = new GridPos(ct.getInt("Ox"), ct.getInt("Oy"), ct.getInt("Oz"));
+            int srcSlot = Math.max(0, ct.getInt("SrcSlot"));
+            String srcPort = ct.getString("SrcPort");
+            int color = ct.getInt("Color");
+            WireLinkMode mode = WireLinkMode.byName(ct.getString("Mode"));
+            String dim = ct.getString("Dim");
+            GridPos abs = mode == WireLinkMode.CROSS_FRAME && ct.contains("Ax")
+                    ? new GridPos(ct.getInt("Ax"), ct.getInt("Ay"), ct.getInt("Az"))
+                    : null;
+            out.put(inPort, new WireConnection(offset, srcSlot, srcPort, color, mode, dim, abs));
+        }
+    }
+
+    public static CompoundTag writeValueMapTag(Map<String, WireValue> map) {
+        CompoundTag out = new CompoundTag();
+        for (Map.Entry<String, WireValue> entry : map.entrySet()) {
+            out.put(entry.getKey(), WireValueCodecs.toTag(entry.getValue()));
+        }
+        return out;
+    }
+
+    public static void readValueMapTag(CompoundTag parent, String key, Map<String, WireValue> out) {
+        out.clear();
+        if (!parent.contains(key, Tag.TAG_COMPOUND)) {
+            return;
+        }
+        CompoundTag tag = parent.getCompound(key);
+        for (String k : tag.getAllKeys()) {
+            out.put(k, WireValueCodecs.fromTag(tag.getCompound(k)));
+        }
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (!customLabel.isEmpty()) {
             tag.putString("Label", customLabel);
         }
-
         if (!inputConnections.isEmpty()) {
-            ListTag connList = new ListTag();
-            for (Map.Entry<String, WireConnection> entry : inputConnections.entrySet()) {
-                WireConnection c = entry.getValue();
-                CompoundTag ct = new CompoundTag();
-                ct.putString("InPort", entry.getKey());
-                ct.putInt("Ox", c.sourceOffset().x());
-                ct.putInt("Oy", c.sourceOffset().y());
-                ct.putInt("Oz", c.sourceOffset().z());
-                ct.putString("SrcPort", c.sourcePort());
-                ct.putInt("Color", c.colorRgb());
-                ct.putString("Mode", c.linkMode().serializedName());
-                if (c.linkMode() == WireLinkMode.CROSS_FRAME && c.absoluteSourcePos() != null) {
-                    ct.putString("Dim", c.dimensionId());
-                    ct.putInt("Ax", c.absoluteSourcePos().x());
-                    ct.putInt("Ay", c.absoluteSourcePos().y());
-                    ct.putInt("Az", c.absoluteSourcePos().z());
-                }
-                connList.add(ct);
-            }
-            tag.put("Connections", connList);
+            tag.put("Connections", writeConnectionsTag(inputConnections));
         }
-
         if (!cachedInputs.isEmpty()) {
-            CompoundTag cachedTag = new CompoundTag();
-            for (Map.Entry<String, WireValue> entry : cachedInputs.entrySet()) {
-                cachedTag.put(entry.getKey(), WireValueCodecs.toTag(entry.getValue()));
-            }
-            tag.put("CachedInputs", cachedTag);
+            tag.put("CachedInputs", writeValueMapTag(cachedInputs));
         }
-
         if (!constantOverrides.isEmpty()) {
-            CompoundTag constTag = new CompoundTag();
-            for (Map.Entry<String, WireValue> entry : constantOverrides.entrySet()) {
-                constTag.put(entry.getKey(), WireValueCodecs.toTag(entry.getValue()));
-            }
-            tag.put("Constants", constTag);
+            tag.put("Constants", writeValueMapTag(constantOverrides));
         }
-
         if (!outputs.isEmpty()) {
-            CompoundTag outTag = new CompoundTag();
-            for (Map.Entry<String, WireValue> entry : outputs.entrySet()) {
-                outTag.put(entry.getKey(), WireValueCodecs.toTag(entry.getValue()));
-            }
-            tag.put("Outputs", outTag);
+            tag.put("Outputs", writeValueMapTag(outputs));
         }
     }
 
@@ -308,48 +469,10 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         customLabel = tag.getString("Label");
-
-        inputConnections.clear();
-        if (tag.contains("Connections", Tag.TAG_LIST)) {
-            ListTag connList = tag.getList("Connections", Tag.TAG_COMPOUND);
-            for (int i = 0; i < connList.size(); i++) {
-                CompoundTag ct = connList.getCompound(i);
-                String inPort = ct.getString("InPort");
-                GridPos offset = new GridPos(ct.getInt("Ox"), ct.getInt("Oy"), ct.getInt("Oz"));
-                String srcPort = ct.getString("SrcPort");
-                int color = ct.getInt("Color");
-                WireLinkMode mode = WireLinkMode.byName(ct.getString("Mode"));
-                String dim = ct.getString("Dim");
-                GridPos abs = mode == WireLinkMode.CROSS_FRAME && ct.contains("Ax")
-                        ? new GridPos(ct.getInt("Ax"), ct.getInt("Ay"), ct.getInt("Az"))
-                        : null;
-                inputConnections.put(inPort, new WireConnection(offset, srcPort, color, mode, dim, abs));
-            }
-        }
-
-        cachedInputs.clear();
-        if (tag.contains("CachedInputs", Tag.TAG_COMPOUND)) {
-            CompoundTag cachedTag = tag.getCompound("CachedInputs");
-            for (String k : cachedTag.getAllKeys()) {
-                cachedInputs.put(k, WireValueCodecs.fromTag(cachedTag.getCompound(k)));
-            }
-        }
-
-        constantOverrides.clear();
-        if (tag.contains("Constants", Tag.TAG_COMPOUND)) {
-            CompoundTag constTag = tag.getCompound("Constants");
-            for (String k : constTag.getAllKeys()) {
-                constantOverrides.put(k, WireValueCodecs.fromTag(constTag.getCompound(k)));
-            }
-        }
-
-        outputs.clear();
-        if (tag.contains("Outputs", Tag.TAG_COMPOUND)) {
-            CompoundTag outTag = tag.getCompound("Outputs");
-            for (String k : outTag.getAllKeys()) {
-                outputs.put(k, WireValueCodecs.fromTag(outTag.getCompound(k)));
-            }
-        }
+        readConnectionsTag(tag, "Connections", inputConnections);
+        readValueMapTag(tag, "CachedInputs", cachedInputs);
+        readValueMapTag(tag, "Constants", constantOverrides);
+        readValueMapTag(tag, "Outputs", outputs);
     }
 
     @Override

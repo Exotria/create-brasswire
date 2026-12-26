@@ -17,6 +17,7 @@ import java.util.List;
  */
 public record InspectValuesPayload(
         BlockPos pos,
+        int slot,
         String title,
         List<PortLine> inputs,
         List<PortLine> outputs,
@@ -32,6 +33,7 @@ public record InspectValuesPayload(
         @Override
         public InspectValuesPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
+            int slot = Math.max(0, Math.min(3, buf.readVarInt()));
             String title = buf.readUtf(80);
             List<PortLine> inputs = readLines(buf);
             List<PortLine> outputs = readLines(buf);
@@ -40,12 +42,13 @@ public record InspectValuesPayload(
             for (int i = 0; i < badgeCount; i++) {
                 badges.add(buf.readUtf(32));
             }
-            return new InspectValuesPayload(pos, title, inputs, outputs, badges);
+            return new InspectValuesPayload(pos, slot, title, inputs, outputs, badges);
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, InspectValuesPayload payload) {
             buf.writeBlockPos(payload.pos());
+            buf.writeVarInt(Math.max(0, payload.slot()));
             buf.writeUtf(payload.title(), 80);
             writeLines(buf, payload.inputs());
             writeLines(buf, payload.outputs());

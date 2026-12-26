@@ -1,12 +1,15 @@
 package com.exotria.createbrasswire.client.hud;
 
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.content.gate.WireGateBlock;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.port.WireNode;
 import com.exotria.createbrasswire.network.InspectValuesPayload;
 import com.exotria.createbrasswire.registry.ModDataComponents;
+import com.simibubi.create.content.equipment.goggles.GogglesItem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -14,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -21,10 +25,13 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.List;
 
 /**
- * Renders the crosshair-adjacent Port Selector and Live Inspection tooltip panel when aiming
- * at a Brasswire node while holding the Wiring Tool.
+ * Renders the crosshair-adjacent Port Selector (when holding the Wiring Tool) and Live Inspection
+ * telemetry panel (when holding the Wiring Tool OR wearing Create's Engineer's Goggles),
+ * with full per-slot support for multi-chip {@link WireGateBlock} surfaces.
  */
 public final class BrasswireHudOverlay {
+
+    private record AimedTarget(BlockPos pos, int slot, AbstractWireBlockEntity be, WireNode node) {}
 
     private BrasswireHudOverlay() {}
 
@@ -35,13 +42,17 @@ public final class BrasswireHudOverlay {
             LiveInspectState.clear();
             return;
         }
-        boolean holdingTool = isHoldingWiringTool(player);
-        if (!holdingTool) {
-            LiveInspectState.setTarget(null);
+        boolean canInspect = isHoldingWiringTool(player) || GogglesItem.isWearingGoggles(player);
+        if (!canInspect) {
+            LiveInspectState.setTarget(null, 0);
             return;
         }
-        BlockPos aimed = getAimedWireNodePos(mc);
-        LiveInspectState.setTarget(aimed);
+        AimedTarget aimed = getAimedTarget(mc);
+        if (aimed == null) {
+            LiveInspectState.setTarget(null, 0);
+        } else {
+            LiveInspectState.setTarget(aimed.pos(), aimed.slot());
+        }
     }
 
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
@@ -50,15 +61,15 @@ public final class BrasswireHudOverlay {
         if (player == null || mc.level == null || mc.screen != null || !isHoldingWiringTool(player)) {
             return;
         }
-        BlockPos pos = getAimedWireNodePos(mc);
-        if (pos == null || !(mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity node)) {
+        AimedTarget aimed = getAimedTarget(mc);
+        if (aimed == null) {
             return;
         }
         ItemStack tool = getHeldWiringTool(player);
         PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
         PortDirection dir = (pending == null || player.isShiftKeyDown()) ? PortDirection.INPUT : PortDirection.OUTPUT;
-        PortSelectorState.ensureTarget(pos, dir);
-        List<PortSpec> ports = PortSelectorState.getPortsFor(node, dir, pending, mc.level);
+        PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
+        List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
         if (ports.size() > 1) {
             int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
             PortSelectorState.scroll(delta, ports.size());
@@ -69,11 +80,16 @@ public final class BrasswireHudOverlay {
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (player == null || mc.level == null || mc.options.hideGui || !isHoldingWiringTool(player)) {
+        if (player == null || mc.level == null || mc.options.hideGui) {
             return;
         }
-        BlockPos pos = getAimedWireNodePos(mc);
-        if (pos == null || !(mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity node)) {
+        boolean holdingTool = isHoldingWiringTool(player);
+        boolean wearingGoggles = GogglesItem.isWearingGoggles(player);
+        if (!holdingTool && !wearingGoggles) {
+            return;
+        }
+        AimedTarget aimed = getAimedTarget(mc);
+        if (aimed == null) {
             return;
         }
 
@@ -81,44 +97,49 @@ public final class BrasswireHudOverlay {
         int centerX = graphics.guiWidth() / 2;
         int centerY = graphics.guiHeight() / 2;
 
-        // 1. Port selector list (right of crosshair)
-        ItemStack tool = getHeldWiringTool(player);
-        PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-        PortDirection dir = (pending == null || player.isShiftKeyDown()) ? PortDirection.INPUT : PortDirection.OUTPUT;
-        PortSelectorState.ensureTarget(pos, dir);
-        List<PortSpec> ports = PortSelectorState.getPortsFor(node, dir, pending, mc.level);
-        int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
+        // 1. Port selector list (right of crosshair, only when holding Wiring Tool)
+        if (holdingTool) {
+            ItemStack tool = getHeldWiringTool(player);
+            PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
+            PortDirection dir = (pending == null || player.isShiftKeyDown()) ? PortDirection.INPUT : PortDirection.OUTPUT;
+            PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
+            List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
+            int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
 
-        int px = centerX + 14;
-        int py = centerY - 24;
-        String header = dir == PortDirection.INPUT ? "Select Input (Scroll):" : "Select Output (Scroll):";
-        graphics.fill(px - 4, py - 4, px + 145, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xB0121418);
-        graphics.drawString(font, header, px, py, 0xF59E0B, false);
-        py += 12;
-        if (ports.isEmpty()) {
-            graphics.drawString(font, "(none compatible)", px, py, 0x94A3B8, false);
-        } else {
-            for (int i = 0; i < ports.size(); i++) {
-                PortSpec spec = ports.get(i);
-                boolean sel = (i == selectedIdx);
-                if (sel) {
-                    graphics.fill(px - 2, py - 1, px + 141, py + 9, 0x50FBBF24);
+            int px = centerX + 14;
+            int py = centerY - 24;
+            String header = dir == PortDirection.INPUT ? "Select Input (Scroll):" : "Select Output (Scroll):";
+            graphics.fill(px - 4, py - 4, px + 148, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xCC121418);
+            graphics.renderOutline(px - 4, py - 4, 152, 12 + Math.max(1, ports.size()) * 11 + 8, 0x99D97706);
+            graphics.drawString(font, header, px, py, 0xF59E0B, false);
+            py += 12;
+            if (ports.isEmpty()) {
+                graphics.drawString(font, "(none compatible)", px, py, 0x94A3B8, false);
+            } else {
+                for (int i = 0; i < ports.size(); i++) {
+                    PortSpec spec = ports.get(i);
+                    boolean sel = (i == selectedIdx);
+                    if (sel) {
+                        graphics.fill(px - 2, py - 1, px + 144, py + 9, 0x55FBBF24);
+                    }
+                    String prefix = sel ? "> " : "  ";
+                    graphics.drawString(font, prefix + spec.displayName(), px, py, spec.type().colorRgb(), false);
+                    py += 11;
                 }
-                String prefix = sel ? "> " : "  ";
-                graphics.drawString(font, prefix + spec.displayName(), px, py, spec.type().colorRgb(), false);
-                py += 11;
             }
         }
 
-        // 2. Live Inspection HUD (left of crosshair)
+        // 2. Live Inspection HUD (left of crosshair, for both Wiring Tool & Create Engineer's Goggles)
         InspectValuesPayload snap = LiveInspectState.getLatest();
-        if (snap != null && snap.pos().equals(pos)) {
+        if (snap != null && snap.pos().equals(aimed.pos()) && snap.slot() == aimed.slot()) {
             int lineCount = 1 + snap.inputs().size() + snap.outputs().size() + (snap.badges().isEmpty() ? 0 : 1);
-            int boxW = 178;
-            int ix = Math.max(6, centerX - 14 - boxW);
+            int boxW = 186;
+            int ix = holdingTool ? Math.max(6, centerX - 14 - boxW) : centerX + 14;
             int iy = centerY - 24;
-            graphics.fill(ix - 4, iy - 4, ix + boxW, iy + lineCount * 11 + 6, 0xB0121418);
-            graphics.drawString(font, snap.title(), ix, iy, 0xF8FAFC, false);
+            int boxH = lineCount * 11 + 10;
+            graphics.fill(ix - 4, iy - 4, ix + boxW, iy - 4 + boxH, 0xCC121418);
+            graphics.renderOutline(ix - 4, iy - 4, boxW + 4, boxH, 0x99D97706);
+            graphics.drawString(font, trimWidth(font, snap.title(), boxW - 4), ix, iy, 0xFBBF24, false);
             iy += 12;
             for (InspectValuesPayload.PortLine in : snap.inputs()) {
                 String txt = "IN " + in.name() + ": " + in.valueText() + (in.sourceInfo().isEmpty() ? "" : " " + in.sourceInfo());
@@ -158,12 +179,19 @@ public final class BrasswireHudOverlay {
         return ItemStack.EMPTY;
     }
 
-    private static BlockPos getAimedWireNodePos(Minecraft mc) {
+    private static AimedTarget getAimedTarget(Minecraft mc) {
         HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult bhr && mc.level != null) {
             BlockPos pos = bhr.getBlockPos();
-            if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity) {
-                return pos;
+            if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+                BlockState state = mc.level.getBlockState(pos);
+                int slot = state.getBlock() instanceof WireGateBlock
+                        ? WireGateBlock.getHitSlot(state, pos, bhr.getLocation())
+                        : 0;
+                WireNode node = be.getNodeForSlot(slot);
+                if (node != null) {
+                    return new AimedTarget(pos, slot, be, node);
+                }
             }
         }
         return null;

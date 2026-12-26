@@ -1,6 +1,10 @@
 package com.exotria.createbrasswire.registry;
 
 import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.content.create.WireDisplaySourceBlockEntity;
+import com.exotria.createbrasswire.content.create.WireDisplayTargetBlockEntity;
+import com.exotria.createbrasswire.content.create.WireLogisticsBridgeBlockEntity;
+import com.exotria.createbrasswire.content.create.WireRedstoneLinkBlockEntity;
 import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import com.exotria.createbrasswire.content.io.ConstantValueBlockEntity;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
@@ -37,6 +41,23 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RedstoneBridgeBlockEntity>> REDSTONE_BRIDGE =
             BLOCK_ENTITIES.register("redstone_bridge", () ->
                     BlockEntityType.Builder.of(RedstoneBridgeBlockEntity::new, ModBlocks.REDSTONE_BRIDGE.get()).build(null));
+
+    // Phase 2: Create 6.0 bridges
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireDisplayTargetBlockEntity>> WIRE_DISPLAY_TARGET =
+            BLOCK_ENTITIES.register("wire_display_target", () ->
+                    BlockEntityType.Builder.of(WireDisplayTargetBlockEntity::new, ModBlocks.WIRE_DISPLAY_TARGET.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireDisplaySourceBlockEntity>> WIRE_DISPLAY_SOURCE =
+            BLOCK_ENTITIES.register("wire_display_source", () ->
+                    BlockEntityType.Builder.of(WireDisplaySourceBlockEntity::new, ModBlocks.WIRE_DISPLAY_SOURCE.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireRedstoneLinkBlockEntity>> WIRE_REDSTONE_LINK =
+            BLOCK_ENTITIES.register("wire_redstone_link", () ->
+                    BlockEntityType.Builder.of(WireRedstoneLinkBlockEntity::new, ModBlocks.WIRE_REDSTONE_LINK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireLogisticsBridgeBlockEntity>> WIRE_LOGISTICS_BRIDGE =
+            BLOCK_ENTITIES.register("wire_logistics_bridge", () ->
+                    BlockEntityType.Builder.of(WireLogisticsBridgeBlockEntity::new, ModBlocks.WIRE_LOGISTICS_BRIDGE.get()).build(null));
 
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);

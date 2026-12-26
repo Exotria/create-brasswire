@@ -26,6 +26,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRE_BUTTON.get());
                         output.accept(ModItems.WIRE_INDICATOR.get());
                         output.accept(ModItems.REDSTONE_BRIDGE.get());
+                        output.accept(ModItems.WIRE_DISPLAY_TARGET.get());
+                        output.accept(ModItems.WIRE_DISPLAY_SOURCE.get());
+                        output.accept(ModItems.WIRE_REDSTONE_LINK.get());
+                        output.accept(ModItems.WIRE_LOGISTICS_BRIDGE.get());
                     })
                     .build());
 

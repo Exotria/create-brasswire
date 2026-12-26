@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.registry;
 
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
+import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +31,20 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> REDSTONE_BRIDGE =
             ITEMS.registerSimpleBlockItem("redstone_bridge", ModBlocks.REDSTONE_BRIDGE);
+
+    // Phase 2: Create 6.0 bridges
+    public static final DeferredItem<BlockItem> WIRE_DISPLAY_TARGET =
+            ITEMS.registerSimpleBlockItem("wire_display_target", ModBlocks.WIRE_DISPLAY_TARGET);
+
+    public static final DeferredItem<BlockItem> WIRE_DISPLAY_SOURCE =
+            ITEMS.registerSimpleBlockItem("wire_display_source", ModBlocks.WIRE_DISPLAY_SOURCE);
+
+    public static final DeferredItem<BlockItem> WIRE_REDSTONE_LINK =
+            ITEMS.registerSimpleBlockItem("wire_redstone_link", ModBlocks.WIRE_REDSTONE_LINK);
+
+    public static final DeferredItem<LogisticallyLinkedBlockItem> WIRE_LOGISTICS_BRIDGE =
+            ITEMS.register("wire_logistics_bridge", () ->
+                    new LogisticallyLinkedBlockItem(ModBlocks.WIRE_LOGISTICS_BRIDGE.get(), new Item.Properties()));
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);

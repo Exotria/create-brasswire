@@ -1,5 +1,6 @@
 package com.exotria.createbrasswire;
 
+import com.exotria.createbrasswire.compat.create.ModCreateCompat;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.network.InspectSubscriptionManager;
 import com.exotria.createbrasswire.network.ModNetworking;
@@ -36,6 +37,7 @@ public class CreateBrasswire {
         ModItems.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
+        ModCreateCompat.register(modEventBus);
 
         modEventBus.addListener(ModNetworking::register);
 

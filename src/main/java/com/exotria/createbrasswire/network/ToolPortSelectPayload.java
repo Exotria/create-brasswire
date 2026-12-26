@@ -12,6 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record ToolPortSelectPayload(
         BlockPos pos,
+        int slot,
         String portId,
         Action action
 ) implements CustomPacketPayload {
@@ -29,14 +30,16 @@ public record ToolPortSelectPayload(
         @Override
         public ToolPortSelectPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
+            int slot = Math.max(0, Math.min(3, buf.readVarInt()));
             String portId = buf.readUtf(64);
             Action action = buf.readEnum(Action.class);
-            return new ToolPortSelectPayload(pos, portId, action);
+            return new ToolPortSelectPayload(pos, slot, portId, action);
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, ToolPortSelectPayload value) {
             buf.writeBlockPos(value.pos());
+            buf.writeVarInt(Math.max(0, value.slot()));
             buf.writeUtf(value.portId() == null ? "" : value.portId(), 64);
             buf.writeEnum(value.action());
         }
@@ -50,7 +53,7 @@ public record ToolPortSelectPayload(
     public static void handle(ToolPortSelectPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer sp) {
-                WiringToolItem.handleServerAction(sp, payload.pos(), payload.portId(), payload.action());
+                WiringToolItem.handleServerAction(sp, payload.pos(), payload.slot(), payload.portId(), payload.action());
             }
         });
     }

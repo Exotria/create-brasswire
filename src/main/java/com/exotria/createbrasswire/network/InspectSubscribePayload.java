@@ -14,7 +14,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record InspectSubscribePayload(
         boolean subscribe,
-        BlockPos pos
+        BlockPos pos,
+        int slot
 ) implements CustomPacketPayload {
 
     public static final Type<InspectSubscribePayload> TYPE =
@@ -25,7 +26,8 @@ public record InspectSubscribePayload(
         public InspectSubscribePayload decode(FriendlyByteBuf buf) {
             boolean sub = buf.readBoolean();
             BlockPos pos = sub ? buf.readBlockPos() : BlockPos.ZERO;
-            return new InspectSubscribePayload(sub, pos);
+            int slot = sub ? Math.max(0, Math.min(3, buf.readVarInt())) : 0;
+            return new InspectSubscribePayload(sub, pos, slot);
         }
 
         @Override
@@ -33,6 +35,7 @@ public record InspectSubscribePayload(
             buf.writeBoolean(payload.subscribe());
             if (payload.subscribe()) {
                 buf.writeBlockPos(payload.pos());
+                buf.writeVarInt(Math.max(0, payload.slot()));
             }
         }
     };
@@ -46,7 +49,7 @@ public record InspectSubscribePayload(
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer sp) {
                 if (payload.subscribe()) {
-                    InspectSubscriptionManager.subscribe(sp, payload.pos());
+                    InspectSubscriptionManager.subscribe(sp, payload.pos(), payload.slot());
                 } else {
                     InspectSubscriptionManager.unsubscribe(sp);
                 }

@@ -8,6 +8,7 @@ import com.exotria.createbrasswire.core.graph.WireGraphConfig;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.graph.WireGraphHost;
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
@@ -91,13 +92,17 @@ class WireGraphEngineTest {
 
     private static final class MockHost implements WireGraphHost {
         long tick = 1;
-        final Map<GridPos, TestNode> nodes = new HashMap<>();
+        final Map<NodeAddr, TestNode> nodes = new HashMap<>();
         final Set<GridPos> unloaded = new HashSet<>();
-        final Map<GridPos, List<String>> prunedLog = new HashMap<>();
+        final Map<NodeAddr, List<String>> prunedLog = new HashMap<>();
 
         void put(GridPos pos, TestNode node, WireGraphEngine engine) {
-            nodes.put(pos, node);
-            engine.registerNode(pos, node);
+            put(NodeAddr.of(pos), node, engine);
+        }
+
+        void put(NodeAddr addr, TestNode node, WireGraphEngine engine) {
+            nodes.put(addr, node);
+            engine.registerNode(addr, node);
         }
 
         @Override
@@ -111,20 +116,20 @@ class WireGraphEngineTest {
         }
 
         @Override
-        public WireNode getNode(GridPos pos) {
-            return unloaded.contains(pos) ? null : nodes.get(pos);
+        public WireNode getNode(NodeAddr addr) {
+            return unloaded.contains(addr.pos()) ? null : nodes.get(addr);
         }
 
         @Override
-        public void markNodeChanged(GridPos pos) {}
+        public void markNodeChanged(NodeAddr addr) {}
 
         @Override
-        public void pruneConnection(GridPos receiverPos, String inputPortId) {
-            TestNode n = nodes.get(receiverPos);
+        public void pruneConnection(NodeAddr receiverAddr, String inputPortId) {
+            TestNode n = nodes.get(receiverAddr);
             if (n != null) {
                 n.conns.remove(inputPortId);
             }
-            prunedLog.computeIfAbsent(receiverPos, ignored -> new java.util.ArrayList<>()).add(inputPortId);
+            prunedLog.computeIfAbsent(receiverAddr, ignored -> new java.util.ArrayList<>()).add(inputPortId);
         }
     }
 
@@ -160,9 +165,57 @@ class WireGraphEngineTest {
         engine.scheduleDirty(pSrc);
         engine.tick();
 
-        // left = 5*2 = 10, right = 5+3 = 8, sink = 10+8 = 18 evaluated ONCE
         assertEquals(18.0, sink.getOutputValue("Out").asNumber(), 1e-9);
         assertEquals(1, sink.evalCount);
+    }
+
+    @Test
+    void multiSlotSameBlockAndExternalGatesPropagateCleanly() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos sharedBlock = new GridPos(10, 64, 10);
+        NodeAddr slot0 = NodeAddr.of(sharedBlock, 0);
+        NodeAddr slot1 = NodeAddr.of(sharedBlock, 1);
+        NodeAddr slot2 = NodeAddr.of(sharedBlock, 2);
+        NodeAddr external = NodeAddr.of(new GridPos(12, 64, 10), 0);
+
+        // Slot 0: 7 + 3 = 10
+        TestNode g0 = new TestNode("add");
+        g0.constants.put("A", WireValue.ofNumber(7));
+        g0.constants.put("B", WireValue.ofNumber(3));
+
+        // Slot 1 (same block): slot0 * 4 = 40
+        TestNode g1 = new TestNode("multiply");
+        g1.constants.put("B", WireValue.ofNumber(4));
+        g1.conns.put("A", WireConnection.local(slot1, slot0, "Out", 0xFFFFFF));
+
+        // Slot 2 (same block): slot1 + slot0 = 50
+        TestNode g2 = new TestNode("add");
+        g2.conns.put("A", WireConnection.local(slot2, slot1, "Out", 0xFFFFFF));
+        g2.conns.put("B", WireConnection.local(slot2, slot0, "Out", 0xFFFFFF));
+
+        // External block wired from slot 2 of sharedBlock: 50 + 5 = 55
+        TestNode ext = new TestNode("add");
+        ext.constants.put("B", WireValue.ofNumber(5));
+        ext.conns.put("A", WireConnection.local(external, slot2, "Out", 0xFFFFFF));
+
+        host.put(slot0, g0, engine);
+        host.put(slot1, g1, engine);
+        host.put(slot2, g2, engine);
+        host.put(external, ext, engine);
+
+        engine.scheduleDirty(slot0);
+        engine.tick();
+
+        assertEquals(10.0, g0.getOutputValue("Out").asNumber(), 1e-9);
+        assertEquals(40.0, g1.getOutputValue("Out").asNumber(), 1e-9);
+        assertEquals(50.0, g2.getOutputValue("Out").asNumber(), 1e-9);
+        assertEquals(55.0, ext.getOutputValue("Out").asNumber(), 1e-9);
+        // Same-block wires keep sourceOffset = (0,0,0) with distinct sourceSlot
+        assertEquals(GridPos.ZERO, g1.conns.get("A").sourceOffset());
+        assertEquals(0, g1.conns.get("A").sourceSlot());
+        assertEquals(2, ext.conns.get("A").sourceSlot());
     }
 
     @Test
@@ -195,7 +248,7 @@ class WireGraphEngineTest {
         WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
 
         GridPos pSrc = new GridPos(0, 64, 0);
-        GridPos pDst = new GridPos(32, 64, 0); // different chunk
+        GridPos pDst = new GridPos(32, 64, 0);
 
         TestNode src = new TestNode("add");
         src.constants.put("A", WireValue.ofNumber(42));
@@ -210,7 +263,6 @@ class WireGraphEngineTest {
         engine.tick();
         assertEquals(42.0, dst.getOutputValue("Out").asNumber(), 1e-9);
 
-        // Unload source chunk -> receiver must keep cached 42 and NOT prune wire
         host.unloaded.add(pSrc);
         host.tick++;
         engine.scheduleDirty(pDst);
@@ -218,9 +270,8 @@ class WireGraphEngineTest {
         assertEquals(42.0, dst.getOutputValue("Out").asNumber(), 1e-9);
         assertTrue(dst.conns.containsKey("A"));
 
-        // Reload chunk, but source block was broken -> MUST prune stale wire
         host.unloaded.remove(pSrc);
-        host.nodes.remove(pSrc);
+        host.nodes.remove(NodeAddr.of(pSrc));
         host.tick++;
         engine.scheduleDirty(pDst);
         engine.tick();
@@ -231,24 +282,20 @@ class WireGraphEngineTest {
     @Test
     void perChunkBudgetThrottlesOffendingChunkOnly() {
         MockHost host = new MockHost();
-        // Tiny per-chunk budget of 2 evals/tick, 2 strikes to throttle, 4-tick backoff
         WireGraphConfig cfg = new WireGraphConfig(4096, 2, 2, 4, 20, 32);
         WireGraphEngine engine = new WireGraphEngine(host, cfg);
 
-        // Chunk A (0,0): 4 nodes scheduled every tick -> trips budget of 2
         long chunkA = new GridPos(0, 64, 0).chunkKey();
         for (int i = 0; i < 4; i++) {
             GridPos p = new GridPos(i, 64, 0);
             host.put(p, new TestNode("add"), engine);
         }
 
-        // Chunk B (32,0): 1 clean node
         GridPos cleanPos = new GridPos(32, 64, 0);
         long chunkB = cleanPos.chunkKey();
         TestNode cleanNode = new TestNode("add");
         host.put(cleanPos, cleanNode, engine);
 
-        // Run 2 ticks to trigger throttle strike threshold on Chunk A
         for (int t = 1; t <= 2; t++) {
             host.tick = t;
             for (int i = 0; i < 4; i++) {
@@ -261,7 +308,6 @@ class WireGraphEngineTest {
         assertTrue(engine.isScopeThrottled(chunkA));
         assertFalse(engine.isScopeThrottled(chunkB));
 
-        // On non-multiple-of-4 tick, clean chunk B still evaluates immediately while chunk A is throttled
         int cleanBefore = cleanNode.evalCount;
         host.tick = 3;
         engine.scheduleDirty(cleanPos);
@@ -272,7 +318,7 @@ class WireGraphEngineTest {
     @Test
     void lazySweeperCleansUpUnloadedSubscribersAndFanOutCapEnforced() {
         MockHost host = new MockHost();
-        WireGraphConfig cfg = new WireGraphConfig(4096, 128, 3, 4, 40, 2); // fan-out cap = 2
+        WireGraphConfig cfg = new WireGraphConfig(4096, 128, 3, 4, 40, 2);
         WireGraphEngine engine = new WireGraphEngine(host, cfg);
 
         GridPos pSrc = new GridPos(0, 64, 0);
@@ -291,9 +337,8 @@ class WireGraphEngineTest {
         host.put(r2, n2, engine);
 
         assertFalse(engine.canAddSubscriber(pSrc, "Out", r3, "A"));
-        assertTrue(engine.canAddSubscriber(pSrc, "Out", r1, "A")); // replacing existing slot is allowed
+        assertTrue(engine.canAddSubscriber(pSrc, "Out", r1, "A"));
 
-        // Unload r1 and r2, sweep removes dead reverse-index entries completely
         host.unloaded.add(r1);
         host.unloaded.add(r2);
         int removed = engine.sweepStaleEntries(16);

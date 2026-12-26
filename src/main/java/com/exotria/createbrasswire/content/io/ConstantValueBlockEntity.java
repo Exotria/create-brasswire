@@ -7,10 +7,13 @@ import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.core.value.WireValueCodecs;
 import com.exotria.createbrasswire.registry.ModBlockEntities;
+import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -19,7 +22,7 @@ import java.util.List;
 /**
  * Emits up to 4 configurable constant outputs ({@code Out1}..{@code Out4}).
  */
-public class ConstantValueBlockEntity extends AbstractWireBlockEntity {
+public class ConstantValueBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
 
     public static final int SLOT_COUNT = 4;
 
@@ -77,6 +80,47 @@ public class ConstantValueBlockEntity extends AbstractWireBlockEntity {
             }
         }
         return changed;
+    }
+
+    @Override
+    public String getClipboardKey() {
+        return "create_brasswire_constant";
+    }
+
+    @Override
+    public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
+        CompoundTag slotsTag = new CompoundTag();
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            slotsTag.put("S" + i, WireValueCodecs.toTag(slots[i]));
+        }
+        tag.put("Slots", slotsTag);
+        tag.putString("Label", customLabel);
+        return true;
+    }
+
+    @Override
+    public boolean readFromClipboard(
+            HolderLookup.Provider registries,
+            CompoundTag tag,
+            Player player,
+            Direction side,
+            boolean simulate
+    ) {
+        if (!tag.contains("Slots", Tag.TAG_COMPOUND)) {
+            return false;
+        }
+        if (!simulate) {
+            CompoundTag slotsTag = tag.getCompound("Slots");
+            List<WireValue> next = new ArrayList<>(SLOT_COUNT);
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                String k = "S" + i;
+                next.add(slotsTag.contains(k, Tag.TAG_COMPOUND)
+                        ? WireValueCodecs.fromTag(slotsTag.getCompound(k))
+                        : WireValue.ZERO);
+            }
+            configureSlots(next, tag.getString("Label"));
+        }
+        return true;
     }
 
     @Override
