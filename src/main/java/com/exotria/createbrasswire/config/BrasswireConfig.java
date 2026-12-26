@@ -1,0 +1,140 @@
+package com.exotria.createbrasswire.config;
+
+import com.exotria.createbrasswire.core.graph.WireGraphConfig;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Server and client configuration specs for Create: Brasswire.
+ */
+public final class BrasswireConfig {
+
+    public enum WireVisibilityMode {
+        NORMAL,
+        TOOL_ONLY,
+        STUBS_ONLY,
+        HIDDEN
+    }
+
+    public static final ModConfigSpec SERVER_SPEC;
+    public static final Server SERVER;
+
+    public static final ModConfigSpec CLIENT_SPEC;
+    public static final Client CLIENT;
+
+    static {
+        ModConfigSpec.Builder serverBuilder = new ModConfigSpec.Builder();
+        SERVER = new Server(serverBuilder);
+        SERVER_SPEC = serverBuilder.build();
+
+        ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
+        CLIENT = new Client(clientBuilder);
+        CLIENT_SPEC = clientBuilder.build();
+    }
+
+    private BrasswireConfig() {}
+
+    public static WireGraphConfig snapshotGraphConfig() {
+        if (!SERVER_SPEC.isLoaded()) {
+            return WireGraphConfig.DEFAULT;
+        }
+        return new WireGraphConfig(
+                SERVER.globalTickEvalBudget.get(),
+                SERVER.perChunkTickEvalBudget.get(),
+                SERVER.throttleStrikeThreshold.get(),
+                SERVER.throttledStepIntervalTicks.get(),
+                SERVER.throttleCooldownTicks.get(),
+                SERVER.maxFanOutPerPort.get()
+        );
+    }
+
+    public static final class Server {
+        public final ModConfigSpec.DoubleValue maxLocalWireLength;
+        public final ModConfigSpec.DoubleValue maxCrossFrameLength;
+        public final ModConfigSpec.BooleanValue allowCrossSubLevelPhysicalWires;
+        public final ModConfigSpec.DoubleValue toolReach;
+        public final ModConfigSpec.IntValue maxFanOutPerPort;
+        public final ModConfigSpec.IntValue maxWireNodesPerChunk;
+        public final ModConfigSpec.IntValue globalTickEvalBudget;
+        public final ModConfigSpec.IntValue perChunkTickEvalBudget;
+        public final ModConfigSpec.IntValue throttleStrikeThreshold;
+        public final ModConfigSpec.IntValue throttledStepIntervalTicks;
+        public final ModConfigSpec.IntValue throttleCooldownTicks;
+        public final ModConfigSpec.IntValue redstoneMinTransitionTicks;
+        public final ModConfigSpec.IntValue maxStringLength;
+        public final ModConfigSpec.IntValue maxDelayTicks;
+
+        Server(ModConfigSpec.Builder b) {
+            b.push("wiring");
+            maxLocalWireLength = b
+                    .comment("Maximum allowed length (in blocks) for local same-frame physical wires.")
+                    .defineInRange("maxLocalWireLength", 32.0, 2.0, 256.0);
+            maxCrossFrameLength = b
+                    .comment("Maximum allowed global distance (in blocks) for cross-sublevel / cross-frame wires.")
+                    .defineInRange("maxCrossFrameLength", 48.0, 2.0, 256.0);
+            allowCrossSubLevelPhysicalWires = b
+                    .comment("If false, physical wires cannot span across different Sable sublevels (use wireless bridges instead).")
+                    .define("allowCrossSubLevelPhysicalWires", false);
+            toolReach = b
+                    .comment("Maximum server-validated interaction distance for the Wiring Tool and config screens.")
+                    .defineInRange("toolReach", 10.0, 4.0, 32.0);
+            maxFanOutPerPort = b
+                    .comment("Maximum number of receivers that may subscribe to a single output port.")
+                    .defineInRange("maxFanOutPerPort", 32, 1, 256);
+            maxWireNodesPerChunk = b
+                    .comment("Maximum Brasswire nodes allowed per 16x16 chunk (0 = unlimited).")
+                    .defineInRange("maxWireNodesPerChunk", 64, 0, 1024);
+            b.pop();
+
+            b.push("budgets");
+            globalTickEvalBudget = b
+                    .comment("Maximum total wire node evaluations per dimension per server tick.")
+                    .defineInRange("globalTickEvalBudget", 4096, 64, 65536);
+            perChunkTickEvalBudget = b
+                    .comment("Maximum wire node evaluations per chunk scope per server tick before throttling strikes.")
+                    .defineInRange("perChunkTickEvalBudget", 128, 8, 4096);
+            throttleStrikeThreshold = b
+                    .comment("Consecutive ticks a chunk/contraption must exceed its budget before entering throttled backoff.")
+                    .defineInRange("throttleStrikeThreshold", 3, 1, 20);
+            throttledStepIntervalTicks = b
+                    .comment("Evaluation interval (in ticks) applied to a throttled chunk/contraption.")
+                    .defineInRange("throttledStepIntervalTicks", 4, 2, 20);
+            throttleCooldownTicks = b
+                    .comment("Duration (in ticks) a chunk/contraption stays in throttled mode after tripping its budget.")
+                    .defineInRange("throttleCooldownTicks", 40, 10, 600);
+            redstoneMinTransitionTicks = b
+                    .comment("Minimum ticks between analog Redstone output neighbor updates per bridge block.")
+                    .defineInRange("redstoneMinTransitionTicks", 2, 0, 40);
+            maxStringLength = b
+                    .comment("Maximum character length for String wire values.")
+                    .defineInRange("maxStringLength", 1024, 32, 4096);
+            maxDelayTicks = b
+                    .comment("Maximum delay buffer length (in ticks) for Delay and Pulse Extender gates.")
+                    .defineInRange("maxDelayTicks", 200, 1, 1200);
+            b.pop();
+        }
+    }
+
+    public static final class Client {
+        public final ModConfigSpec.EnumValue<WireVisibilityMode> wireVisibilityMode;
+        public final ModConfigSpec.DoubleValue wireFadeStart;
+        public final ModConfigSpec.DoubleValue wireVisualCutoff;
+        public final ModConfigSpec.IntValue maxRenderedWiresPerFrame;
+
+        Client(ModConfigSpec.Builder b) {
+            b.push("rendering");
+            wireVisibilityMode = b
+                    .comment("Controls wire visibility: NORMAL, TOOL_ONLY, STUBS_ONLY, or HIDDEN.")
+                    .defineEnum("wireVisibilityMode", WireVisibilityMode.NORMAL);
+            wireFadeStart = b
+                    .comment("Distance (in blocks) where wire alpha starts fading out.")
+                    .defineInRange("wireFadeStart", 24.0, 4.0, 128.0);
+            wireVisualCutoff = b
+                    .comment("Distance or global wire length (in blocks) beyond which wires become completely invisible.")
+                    .defineInRange("wireVisualCutoff", 32.0, 8.0, 192.0);
+            maxRenderedWiresPerFrame = b
+                    .comment("Hard cap on catenary wires drawn per client frame.")
+                    .defineInRange("maxRenderedWiresPerFrame", 512, 16, 4096);
+            b.pop();
+        }
+    }
+}

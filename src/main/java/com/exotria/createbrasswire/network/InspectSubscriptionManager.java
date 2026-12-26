@@ -1,0 +1,162 @@
+package com.exotria.createbrasswire.network;
+
+import com.exotria.createbrasswire.compat.sable.SableHelper;
+import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.PortDirection;
+import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.port.WireConnection;
+import com.exotria.createbrasswire.core.value.WireValue;
+import com.exotria.createbrasswire.world.LevelWireGraphHost;
+import com.exotria.createbrasswire.world.PosUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Manages on-demand live HUD inspection subscriptions (max 1 target per player, pushed at <= 5 Hz on change).
+ */
+public final class InspectSubscriptionManager {
+
+    private static final int PUSH_INTERVAL_TICKS = 4; // 5 Hz
+
+    private static final class Subscription {
+        final BlockPos pos;
+        InspectValuesPayload lastSent;
+
+        Subscription(BlockPos pos) {
+            this.pos = pos;
+        }
+    }
+
+    private static final Map<UUID, Subscription> SUBSCRIPTIONS = new ConcurrentHashMap<>();
+
+    private InspectSubscriptionManager() {}
+
+    public static void subscribe(ServerPlayer player, BlockPos pos) {
+        SUBSCRIPTIONS.put(player.getUUID(), new Subscription(pos));
+        pushIfChanged(player, SUBSCRIPTIONS.get(player.getUUID()));
+    }
+
+    public static void unsubscribe(ServerPlayer player) {
+        SUBSCRIPTIONS.remove(player.getUUID());
+    }
+
+    public static void onPlayerLoggedOut(UUID playerId) {
+        SUBSCRIPTIONS.remove(playerId);
+    }
+
+    public static void tickServer(MinecraftServer server) {
+        if (SUBSCRIPTIONS.isEmpty() || server.getTickCount() % PUSH_INTERVAL_TICKS != 0) {
+            return;
+        }
+        Iterator<Map.Entry<UUID, Subscription>> it = SUBSCRIPTIONS.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Subscription> entry = it.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player == null || player.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            if (!pushIfChanged(player, entry.getValue())) {
+                it.remove();
+            }
+        }
+    }
+
+    private static boolean pushIfChanged(ServerPlayer player, Subscription sub) {
+        ServerLevel level = player.serverLevel();
+        double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        double maxDist = maxReach + 4.0;
+        if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(sub.pos)) > maxDist * maxDist) {
+            return false;
+        }
+        if (!level.isLoaded(sub.pos) || !(level.getBlockEntity(sub.pos) instanceof AbstractWireBlockEntity be)) {
+            return false;
+        }
+
+        InspectValuesPayload snapshot = buildSnapshot(level, sub.pos, be);
+        if (!Objects.equals(sub.lastSent, snapshot)) {
+            sub.lastSent = snapshot;
+            PacketDistributor.sendToPlayer(player, snapshot);
+        }
+        return true;
+    }
+
+    private static InspectValuesPayload buildSnapshot(ServerLevel level, BlockPos pos, AbstractWireBlockEntity be) {
+        LevelWireGraphHost host = LevelWireGraphHost.get(level);
+        GridPos gridPos = PosUtil.toGrid(pos);
+        List<InspectValuesPayload.PortLine> inputs = new ArrayList<>();
+        List<InspectValuesPayload.PortLine> outputs = new ArrayList<>();
+        List<String> badges = new ArrayList<>();
+
+        boolean anyUnloaded = false;
+        Map<String, WireConnection> conns = be.getInputConnections();
+        for (PortSpec spec : be.getPorts()) {
+            if (spec.direction() == PortDirection.INPUT) {
+                WireConnection conn = conns.get(spec.id());
+                String srcInfo;
+                WireValue val;
+                if (conn != null) {
+                    GridPos srcPos = conn.resolveSourcePos(gridPos);
+                    if (!host.isPositionLoaded(srcPos)) {
+                        anyUnloaded = true;
+                        val = be.getCachedInputValue(spec.id());
+                        if (val == null) val = spec.defaultValue();
+                        srcInfo = "<- " + conn.sourcePort() + " (unloaded)";
+                    } else {
+                        val = be.getCachedInputValue(spec.id());
+                        if (val == null) val = spec.defaultValue();
+                        srcInfo = "<- " + conn.sourcePort();
+                    }
+                } else {
+                    WireValue c = be.getConstantOverride(spec.id());
+                    if (c != null) {
+                        val = c;
+                        srcInfo = "[const]";
+                    } else {
+                        val = spec.defaultValue();
+                        srcInfo = "";
+                    }
+                }
+                inputs.add(new InspectValuesPayload.PortLine(
+                        spec.displayName(), spec.type().colorRgb(), val.formatCompact(), srcInfo));
+            } else {
+                WireValue val = be.getOutputValue(spec.id());
+                outputs.add(new InspectValuesPayload.PortLine(
+                        spec.displayName(), spec.type().colorRgb(), val.formatCompact(), ""));
+            }
+        }
+
+        if (anyUnloaded) {
+            badges.add("Unloaded Source");
+        }
+        if (host.engine().wasDeferredForCycle(gridPos)) {
+            badges.add("Deferred (Cycle)");
+        }
+        if (host.engine().isScopeThrottled(host.getScopeKey(gridPos))) {
+            badges.add("Throttled");
+        }
+        if (SableHelper.isInSubLevel(level, pos)) {
+            badges.add("Sublevel");
+        }
+        String extra = be.getExtraStatusBadge();
+        if (extra != null && !extra.isEmpty()) {
+            badges.add(extra);
+        }
+
+        return new InspectValuesPayload(pos, be.getInspectTitle(), inputs, outputs, badges);
+    }
+}

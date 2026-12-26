@@ -2,7 +2,8 @@
 
 A point-to-point typed signal, logic, and analog telemetry addon for **Create 6.0** on **Minecraft 1.21.1 (NeoForge)**, with native support for **moving Create contraptions** and **Create Aeronautics / Sable** sublevels.
 
-> **Status:** Design phase (docs-only repository). No mod source code has been committed yet.  
+> **Status:** Phase 1 (Core Engine & MVP) implemented on `1.21.1` NeoForge.  
+> Run `./gradlew test` for headless core tests or `./gradlew build` to assemble `build/libs/create_brasswire-*.jar`.  
 > Read the full specification in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Key Capabilities

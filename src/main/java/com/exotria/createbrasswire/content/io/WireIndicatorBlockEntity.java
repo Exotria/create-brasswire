@@ -1,0 +1,90 @@
+package com.exotria.createbrasswire.content.io;
+
+import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.port.WireEvaluationContext;
+import com.exotria.createbrasswire.core.value.WireValue;
+import com.exotria.createbrasswire.core.value.WireValueCodecs;
+import com.exotria.createbrasswire.registry.ModBlockEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Displays any incoming wire value (truthy lit state, compact readout, and optional RGB tint).
+ */
+public class WireIndicatorBlockEntity extends AbstractWireBlockEntity {
+
+    private static final List<PortSpec> PORTS = List.of(
+            PortSpec.anyInput("Value"),
+            PortSpec.numberInput("Color", 0x4ADE80)
+    );
+
+    private WireValue displayedValue = WireValue.ZERO;
+    private int tintRgb = 0x4ADE80;
+
+    public WireIndicatorBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.WIRE_INDICATOR.get(), pos, state);
+    }
+
+    public WireValue getDisplayedValue() {
+        return displayedValue;
+    }
+
+    public boolean isLit() {
+        return displayedValue.asBoolean();
+    }
+
+    public int getTintRgb() {
+        return tintRgb;
+    }
+
+    @Override
+    public List<PortSpec> getPorts() {
+        return PORTS;
+    }
+
+    @Override
+    public boolean evaluate(WireEvaluationContext context) {
+        WireValue nextVal = context.getInput("Value");
+        int nextColor = context.isConnected("Color")
+                ? ((int) Math.round(context.getInput("Color").asNumber()) & 0xFFFFFF)
+                : 0x4ADE80;
+
+        boolean visualChanged = !Objects.equals(displayedValue, nextVal) || tintRgb != nextColor;
+        displayedValue = nextVal;
+        tintRgb = nextColor;
+        if (visualChanged) {
+            setChanged();
+            syncVisualThrottled();
+        }
+        return false; // sink node has no outputs
+    }
+
+    @Override
+    public String getInspectTitle() {
+        String base = customLabel.isEmpty() ? "Wire Indicator" : customLabel;
+        return base + " [" + displayedValue.formatCompact() + "]";
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Displayed", WireValueCodecs.toTag(displayedValue));
+        tag.putInt("TintRgb", tintRgb);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        if (tag.contains("Displayed", Tag.TAG_COMPOUND)) {
+            displayedValue = WireValueCodecs.fromTag(tag.getCompound("Displayed"));
+        }
+        tintRgb = tag.contains("TintRgb") ? (tag.getInt("TintRgb") & 0xFFFFFF) : 0x4ADE80;
+    }
+}

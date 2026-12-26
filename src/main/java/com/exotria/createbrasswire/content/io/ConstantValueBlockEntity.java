@@ -1,0 +1,106 @@
+package com.exotria.createbrasswire.content.io;
+
+import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.port.WireEvaluationContext;
+import com.exotria.createbrasswire.core.value.PortType;
+import com.exotria.createbrasswire.core.value.WireValue;
+import com.exotria.createbrasswire.core.value.WireValueCodecs;
+import com.exotria.createbrasswire.registry.ModBlockEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Emits up to 4 configurable constant outputs ({@code Out1}..{@code Out4}).
+ */
+public class ConstantValueBlockEntity extends AbstractWireBlockEntity {
+
+    public static final int SLOT_COUNT = 4;
+
+    private final WireValue[] slots = new WireValue[]{
+            WireValue.ZERO, WireValue.ZERO, WireValue.ZERO, WireValue.ZERO
+    };
+
+    public ConstantValueBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.CONSTANT_VALUE.get(), pos, state);
+        syncSlotOutputs();
+    }
+
+    public WireValue getSlot(int index) {
+        if (index < 0 || index >= SLOT_COUNT) {
+            return WireValue.ZERO;
+        }
+        return slots[index];
+    }
+
+    public void configureSlots(List<WireValue> newSlots, String newLabel) {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            WireValue val = (newSlots != null && i < newSlots.size() && newSlots.get(i) != null)
+                    ? newSlots.get(i)
+                    : WireValue.ZERO;
+            slots[i] = val;
+        }
+        this.customLabel = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+        syncSlotOutputs();
+        notifyOutputsChanged();
+        syncToClientsImmediate();
+    }
+
+    private void syncSlotOutputs() {
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            setOutputValue("Out" + (i + 1), slots[i]);
+        }
+    }
+
+    @Override
+    public List<PortSpec> getPorts() {
+        List<PortSpec> list = new ArrayList<>(SLOT_COUNT);
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            PortType t = slots[i].type();
+            list.add(PortSpec.output("Out" + (i + 1), t));
+        }
+        return list;
+    }
+
+    @Override
+    public boolean evaluate(WireEvaluationContext context) {
+        boolean changed = false;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (setOutputValue("Out" + (i + 1), slots[i])) {
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        CompoundTag slotsTag = new CompoundTag();
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            slotsTag.put("S" + i, WireValueCodecs.toTag(slots[i]));
+        }
+        tag.put("Slots", slotsTag);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        if (tag.contains("Slots", Tag.TAG_COMPOUND)) {
+            CompoundTag slotsTag = tag.getCompound("Slots");
+            for (int i = 0; i < SLOT_COUNT; i++) {
+                String k = "S" + i;
+                slots[i] = slotsTag.contains(k, Tag.TAG_COMPOUND)
+                        ? WireValueCodecs.fromTag(slotsTag.getCompound(k))
+                        : WireValue.ZERO;
+            }
+        }
+        syncSlotOutputs();
+    }
+}

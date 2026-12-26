@@ -1,0 +1,73 @@
+package com.exotria.createbrasswire.core.port;
+
+import com.exotria.createbrasswire.core.value.PortType;
+import com.exotria.createbrasswire.core.value.WireValue;
+
+import java.util.Objects;
+
+/**
+ * Declarative specification of a single named input or output port on a wire node.
+ */
+public record PortSpec(
+        String id,
+        String displayName,
+        PortDirection direction,
+        PortType type,
+        WireValue defaultValue
+) {
+    public PortSpec {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(direction, "direction");
+        Objects.requireNonNull(type, "type");
+        displayName = displayName == null || displayName.isEmpty() ? id : displayName;
+        defaultValue = defaultValue == null ? type.defaultValue() : defaultValue;
+    }
+
+    public static PortSpec input(String id, PortType type) {
+        return new PortSpec(id, id, PortDirection.INPUT, type, type.defaultValue());
+    }
+
+    public static PortSpec input(String id, PortType type, WireValue defaultValue) {
+        return new PortSpec(id, id, PortDirection.INPUT, type, defaultValue);
+    }
+
+    public static PortSpec numberInput(String id, double defaultValue) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.NUMBER, WireValue.ofNumber(defaultValue));
+    }
+
+    public static PortSpec numberInput(String id) {
+        return numberInput(id, 0.0);
+    }
+
+    public static PortSpec stringInput(String id) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.STRING, WireValue.EMPTY_STRING);
+    }
+
+    public static PortSpec vectorInput(String id) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.VECTOR, WireValue.ZERO_VECTOR);
+    }
+
+    public static PortSpec anyInput(String id) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.ANY, WireValue.ZERO);
+    }
+
+    public static PortSpec output(String id, PortType type) {
+        return new PortSpec(id, id, PortDirection.OUTPUT, type, type.defaultValue());
+    }
+
+    public static PortSpec numberOutput(String id) {
+        return output(id, PortType.NUMBER);
+    }
+
+    public static PortSpec stringOutput(String id) {
+        return output(id, PortType.STRING);
+    }
+
+    public static PortSpec vectorOutput(String id) {
+        return output(id, PortType.VECTOR);
+    }
+
+    public static PortSpec anyOutput(String id) {
+        return output(id, PortType.ANY);
+    }
+}

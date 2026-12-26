@@ -1,0 +1,67 @@
+package com.exotria.createbrasswire;
+
+import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.network.InspectSubscriptionManager;
+import com.exotria.createbrasswire.network.ModNetworking;
+import com.exotria.createbrasswire.registry.ModBlockEntities;
+import com.exotria.createbrasswire.registry.ModBlocks;
+import com.exotria.createbrasswire.registry.ModCreativeTabs;
+import com.exotria.createbrasswire.registry.ModDataComponents;
+import com.exotria.createbrasswire.registry.ModItems;
+import com.exotria.createbrasswire.world.LevelWireGraphHost;
+import com.mojang.logging.LogUtils;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+@Mod(CreateBrasswire.MOD_ID)
+public class CreateBrasswire {
+    public static final String MOD_ID = "create_brasswire";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public CreateBrasswire(IEventBus modEventBus, ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.SERVER, BrasswireConfig.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, BrasswireConfig.CLIENT_SPEC);
+
+        ModDataComponents.register(modEventBus);
+        ModBlocks.register(modEventBus);
+        ModItems.register(modEventBus);
+        ModBlockEntities.register(modEventBus);
+        ModCreativeTabs.register(modEventBus);
+
+        modEventBus.addListener(ModNetworking::register);
+
+        NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
+        NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
+        NeoForge.EVENT_BUS.addListener(this::onLevelUnload);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
+    }
+
+    private void onLevelTickPost(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            LevelWireGraphHost.get(serverLevel).tickServer();
+        }
+    }
+
+    private void onServerTickPost(ServerTickEvent.Post event) {
+        InspectSubscriptionManager.tickServer(event.getServer());
+    }
+
+    private void onLevelUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            LevelWireGraphHost.clearLevel(serverLevel);
+        }
+    }
+
+    private void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        InspectSubscriptionManager.onPlayerLoggedOut(event.getEntity().getUUID());
+    }
+}
