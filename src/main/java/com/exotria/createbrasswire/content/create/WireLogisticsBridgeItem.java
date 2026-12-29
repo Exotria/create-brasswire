@@ -1,15 +1,18 @@
 package com.exotria.createbrasswire.content.create;
 
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
+import com.exotria.createbrasswire.content.base.BrasswireItemDocs;
 import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -17,6 +20,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * Custom {@link LogisticallyLinkedBlockItem} for {@link WireLogisticsBridgeBlock} that preserves
@@ -26,6 +30,17 @@ public class WireLogisticsBridgeItem extends LogisticallyLinkedBlockItem {
 
     public WireLogisticsBridgeItem(Block block, Properties properties) {
         super(block, properties);
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            List<Component> tooltipComponents,
+            TooltipFlag tooltipFlag
+    ) {
+        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        BrasswireItemDocs.appendItemTooltip(this, tooltipComponents);
     }
 
     @Override

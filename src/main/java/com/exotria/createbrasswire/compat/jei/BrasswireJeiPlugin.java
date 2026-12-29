@@ -1,0 +1,57 @@
+package com.exotria.createbrasswire.compat.jei;
+
+import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.content.base.BrasswireItemDocs;
+import com.exotria.createbrasswire.registry.ModItems;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Optional JEI (and EMI-imported) plugin registering detailed Information ("i") pages for
+ * every Create: Brasswire chip, bridge, sensor, and tool.
+ *
+ * <p>Compiled against {@code compileOnly} JEI API; safely ignored by NeoForge if JEI is absent.
+ */
+@JeiPlugin
+public final class BrasswireJeiPlugin implements IModPlugin {
+
+    private static final ResourceLocation PLUGIN_UID =
+            ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "jei_plugin");
+
+    @Override
+    public ResourceLocation getPluginUid() {
+        return PLUGIN_UID;
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        Map<String, Item> items = new LinkedHashMap<>();
+        items.put("wiring_tool", ModItems.WIRING_TOOL.get());
+        items.put("wire_gate", ModItems.WIRE_GATE.get());
+        items.put("constant_value", ModItems.CONSTANT_VALUE.get());
+        items.put("wire_button", ModItems.WIRE_BUTTON.get());
+        items.put("wire_indicator", ModItems.WIRE_INDICATOR.get());
+        items.put("redstone_bridge", ModItems.REDSTONE_BRIDGE.get());
+        items.put("wire_display_target", ModItems.WIRE_DISPLAY_TARGET.get());
+        items.put("wire_display_source", ModItems.WIRE_DISPLAY_SOURCE.get());
+        items.put("wire_redstone_link", ModItems.WIRE_REDSTONE_LINK.get());
+        items.put("wire_logistics_bridge", ModItems.WIRE_LOGISTICS_BRIDGE.get());
+        items.put("sable_vehicle_sensor", ModItems.SABLE_VEHICLE_SENSOR.get());
+
+        for (Map.Entry<String, Item> entry : items.entrySet()) {
+            registration.addIngredientInfo(
+                    new ItemStack(entry.getValue()),
+                    VanillaTypes.ITEM_STACK,
+                    BrasswireItemDocs.buildJeiInfoComponents(entry.getKey())
+            );
+        }
+    }
+}

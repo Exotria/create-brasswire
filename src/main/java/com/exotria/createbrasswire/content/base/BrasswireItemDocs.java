@@ -1,0 +1,124 @@
+package com.exotria.createbrasswire.content.base;
+
+import com.exotria.createbrasswire.client.ClientTooltipHelper;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.Item;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Shared hover-tooltip and JEI/EMI info-page documentation builder for all Create: Brasswire items.
+ *
+ * <p>Every registered item gets:
+ * <ul>
+ *     <li>Always-visible 1-line summary in inventory, Creative tab, JEI, and EMI.</li>
+ *     <li>Shift-expanded Usage, Ports, and Tip lines wrapped cleanly to prevent wide tooltip overflow.</li>
+ *     <li>Structured multi-section JEI/EMI Ingredient Info pages via {@link #buildJeiInfoComponents(String)}.</li>
+ * </ul>
+ */
+public final class BrasswireItemDocs {
+
+    public static final List<String> DOCUMENTED_ITEM_IDS = List.of(
+            "wiring_tool",
+            "wire_gate",
+            "constant_value",
+            "wire_button",
+            "wire_indicator",
+            "redstone_bridge",
+            "wire_display_target",
+            "wire_display_source",
+            "wire_redstone_link",
+            "wire_logistics_bridge",
+            "sable_vehicle_sensor"
+    );
+
+    private static final int TOOLTIP_WRAP_COLS = 44;
+
+    private BrasswireItemDocs() {}
+
+    /**
+     * Appends the summary line and (when Shift is held) the detailed Usage, Ports, and Tip lines
+     * to {@code tooltip} for the given Brasswire {@link Item}.
+     */
+    public static void appendItemTooltip(Item item, List<Component> tooltip) {
+        String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+        appendItemTooltip(id, tooltip);
+    }
+
+    public static void appendItemTooltip(String itemId, List<Component> tooltip) {
+        String base = "tooltip.create_brasswire." + itemId;
+        addWrapped(tooltip, Component.translatable(base + ".summary").getString(), ChatFormatting.GRAY, "");
+
+        boolean shiftHeld = FMLEnvironment.dist == Dist.CLIENT && ClientTooltipHelper.isShiftDown();
+        if (!shiftHeld) {
+            tooltip.add(Component.translatable("tooltip.create_brasswire.hold_shift_prefix")
+                    .withStyle(ChatFormatting.DARK_GRAY)
+                    .append(Component.literal("[Shift]").withStyle(ChatFormatting.GOLD))
+                    .append(Component.translatable("tooltip.create_brasswire.hold_shift_suffix")
+                            .withStyle(ChatFormatting.DARK_GRAY)));
+            return;
+        }
+
+        tooltip.add(Component.empty());
+        tooltip.add(Component.translatable("tooltip.create_brasswire.section.usage").withStyle(ChatFormatting.GOLD));
+        addWrapped(tooltip, Component.translatable(base + ".usage").getString(), ChatFormatting.WHITE, " ");
+
+        tooltip.add(Component.translatable("tooltip.create_brasswire.section.ports").withStyle(ChatFormatting.AQUA));
+        addWrapped(tooltip, Component.translatable(base + ".ports").getString(), ChatFormatting.GRAY, " ");
+
+        tooltip.add(Component.translatable("tooltip.create_brasswire.section.tip").withStyle(ChatFormatting.YELLOW));
+        addWrapped(tooltip, Component.translatable(base + ".tip").getString(), ChatFormatting.GRAY, " ");
+    }
+
+    /**
+     * Builds the ordered array of {@link Component} paragraphs for JEI/EMI Ingredient Info pages.
+     */
+    public static Component[] buildJeiInfoComponents(String itemId) {
+        String base = "tooltip.create_brasswire." + itemId;
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(base + ".summary").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.BOLD));
+        lines.add(Component.literal("\n"));
+        lines.add(Component.translatable("jei.create_brasswire.header.usage").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        lines.add(Component.translatable(base + ".usage"));
+        lines.add(Component.literal("\n"));
+        lines.add(Component.translatable("jei.create_brasswire.header.ports").withStyle(ChatFormatting.DARK_BLUE, ChatFormatting.BOLD));
+        lines.add(Component.translatable(base + ".ports"));
+        lines.add(Component.literal("\n"));
+        lines.add(Component.translatable("jei.create_brasswire.header.tip").withStyle(ChatFormatting.DARK_GREEN, ChatFormatting.BOLD));
+        lines.add(Component.translatable(base + ".tip"));
+        lines.add(Component.literal("\n"));
+        lines.add(Component.translatable("jei.create_brasswire.shared_quickstart").withStyle(ChatFormatting.DARK_GRAY));
+        return lines.toArray(new Component[0]);
+    }
+
+    private static void addWrapped(List<Component> out, String text, ChatFormatting color, String indent) {
+        if (text == null || text.isBlank()) {
+            return;
+        }
+        String[] paragraphs = text.split("\n");
+        for (String paragraph : paragraphs) {
+            String[] words = paragraph.trim().split("\\s+");
+            StringBuilder current = new StringBuilder();
+            for (String word : words) {
+                if (current.length() > 0 && current.length() + 1 + word.length() > TOOLTIP_WRAP_COLS) {
+                    MutableComponent line = Component.literal(indent + current).withStyle(color);
+                    out.add(line);
+                    current.setLength(0);
+                }
+                if (current.length() > 0) {
+                    current.append(' ');
+                }
+                current.append(word);
+            }
+            if (current.length() > 0) {
+                out.add(Component.literal(indent + current).withStyle(color));
+            }
+        }
+    }
+}

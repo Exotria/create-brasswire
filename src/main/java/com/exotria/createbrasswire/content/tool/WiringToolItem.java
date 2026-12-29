@@ -270,9 +270,7 @@ public class WiringToolItem extends Item {
                     pending.inputPortId(),
                     pending.receiverPos().toShortString() + slotTag
             ).withStyle(ChatFormatting.GOLD));
-        } else {
-            tooltipComponents.add(Component.translatable("tooltip.create_brasswire.wiring_tool.hint")
-                    .withStyle(ChatFormatting.GRAY));
         }
+        com.exotria.createbrasswire.content.base.BrasswireItemDocs.appendItemTooltip("wiring_tool", tooltipComponents);
     }
 }
