@@ -94,6 +94,15 @@ public class WireButtonBlockEntity extends AbstractWireBlockEntity {
     }
 
     @Override
+    public com.exotria.createbrasswire.content.base.SlotVisual getSlotVisual(int slot) {
+        if (slot != 0) return com.exotria.createbrasswire.content.base.SlotVisual.EMPTY;
+        String sprite = toggleMode
+                ? (active ? "btn_tog_on" : "btn_tog_off")
+                : (active ? "btn_mom_on" : "btn_mom_off");
+        return com.exotria.createbrasswire.content.base.SlotVisual.of(sprite);
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean("ToggleMode", toggleMode);

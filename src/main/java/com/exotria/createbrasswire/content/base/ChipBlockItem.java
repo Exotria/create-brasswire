@@ -1,0 +1,154 @@
+package com.exotria.createbrasswire.content.base;
+
+import com.exotria.createbrasswire.content.gate.WireGateBlock;
+import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+import javax.annotation.Nullable;
+
+/**
+ * Custom {@link BlockItem} for all 3x3 surface-mounted Brasswire chips.
+ *
+ * <p>Handles two placement flows seamlessly:
+ * <ol>
+ *     <li>Clicking an existing compatible chip block OR clicking the supporting surface behind an empty
+ *         cell of an existing compatible chip block inserts a new chip directly into the aimed empty 3x3 cell.</li>
+ *     <li>Clicking an empty surface places a fresh block and initializes ONLY the exact 3x3 cell the player aimed at.</li>
+ * </ol>
+ */
+public class ChipBlockItem extends BlockItem {
+
+    @Nullable
+    private final ChipSlotKind circuitKind;
+
+    public ChipBlockItem(Block block, Properties properties) {
+        this(block, properties, null);
+    }
+
+    public ChipBlockItem(Block block, Properties properties, @Nullable ChipSlotKind circuitKind) {
+        super(block, properties);
+        this.circuitKind = circuitKind;
+    }
+
+    @Nullable
+    public ChipSlotKind getCircuitKind() {
+        return circuitKind;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        Player player = context.getPlayer();
+        BlockPos clickedPos = context.getClickedPos();
+        Direction clickedFace = context.getClickedFace();
+        ItemStack stack = context.getItemInHand();
+
+        // Case 1: Clicked directly onto an existing compatible chip block
+        if (tryAddChipIntoExisting(level, clickedPos, null, context.getClickLocation(), stack, player)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        // Case 2: Clicked onto a supporting block face whose adjacent blockspace already holds a compatible chip block
+        BlockPos adjacentPos = clickedPos.relative(clickedFace);
+        if (tryAddChipIntoExisting(level, adjacentPos, clickedFace, context.getClickLocation(), stack, player)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        // Case 3: Place brand-new block and initialize only the clicked 3x3 cell
+        return super.useOn(context);
+    }
+
+    @Override
+    protected boolean placeBlock(BlockPlaceContext context, BlockState state) {
+        boolean placed = super.placeBlock(context, state);
+        if (placed && !context.getLevel().isClientSide) {
+            BlockPos pos = context.getClickedPos();
+            if (context.getLevel().getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+                int slot = ChipGridGeometry.getEmptyPlacementSlot(
+                        state.getValue(AbstractWireBlock.FACE),
+                        state.getValue(AbstractWireBlock.FACING),
+                        0,
+                        pos,
+                        context.getClickLocation()
+                );
+                if (slot < 0) {
+                    slot = 4;
+                }
+                if (be instanceof WireGateBlockEntity gateBe && circuitKind != null) {
+                    gateBe.initSingleSlot(slot, circuitKind);
+                } else {
+                    be.initInitialSlot(slot, context.getItemInHand());
+                }
+            }
+        }
+        return placed;
+    }
+
+    private boolean tryAddChipIntoExisting(
+            Level level,
+            BlockPos targetPos,
+            @Nullable Direction requiredClickedFace,
+            net.minecraft.world.phys.Vec3 clickLocation,
+            ItemStack stack,
+            @Nullable Player player
+    ) {
+        if (player != null && player.isShiftKeyDown()) {
+            return false;
+        }
+        BlockState existingState = level.getBlockState(targetPos);
+        if (!isCompatibleBlock(existingState)) {
+            return false;
+        }
+        if (requiredClickedFace != null && !ChipGridGeometry.matchesClickedSurface(existingState, requiredClickedFace)) {
+            return false;
+        }
+        if (!(level.getBlockEntity(targetPos) instanceof AbstractWireBlockEntity be)) {
+            return false;
+        }
+        int emptySlot = ChipGridGeometry.getEmptyPlacementSlot(
+                existingState.getValue(AbstractWireBlock.FACE),
+                existingState.getValue(AbstractWireBlock.FACING),
+                be.getOccupiedMask(),
+                targetPos,
+                clickLocation
+        );
+        if (emptySlot < 0) {
+            return false;
+        }
+        if (!level.isClientSide) {
+            boolean added;
+            if (be instanceof WireGateBlockEntity gateBe && circuitKind != null) {
+                added = gateBe.addChipSlot(emptySlot, circuitKind);
+            } else {
+                added = be.addChipSlot(emptySlot, stack);
+            }
+            if (!added) {
+                return false;
+            }
+            if (player == null || !player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            level.playSound(null, targetPos, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 0.85f, 1.15f);
+        }
+        return true;
+    }
+
+    private boolean isCompatibleBlock(BlockState existingState) {
+        if (circuitKind != null) {
+            return existingState.getBlock() instanceof WireGateBlock;
+        }
+        return existingState.is(this.getBlock());
+    }
+}

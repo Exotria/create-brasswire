@@ -18,7 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
 /**
- * Client-only bridge for opening block configuration screens without leaking client classes to servers.
+ * Client-only bridge for opening slot-aware block configuration screens without leaking client classes to servers.
  */
 public final class ClientScreenOpener {
     private ClientScreenOpener() {}
@@ -31,44 +31,52 @@ public final class ClientScreenOpener {
     }
 
     public static void openConstantValue(BlockPos pos) {
+        openConstantValue(pos, 0);
+    }
+
+    public static void openConstantValue(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof ConstantValueBlockEntity be) {
-            mc.setScreen(new ConstantValueScreen(be));
+        if (mc.level == null) return;
+        var be = mc.level.getBlockEntity(pos);
+        if (be instanceof WireGateBlockEntity boardBe) {
+            mc.setScreen(new ConstantValueScreen(boardBe, slot));
+        } else if (be instanceof ConstantValueBlockEntity legacyBe) {
+            mc.setScreen(new ConstantValueScreen(legacyBe));
         }
     }
 
-    public static void openRedstoneBridge(BlockPos pos) {
+    public static void openRedstoneBridge(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof RedstoneBridgeBlockEntity be) {
-            mc.setScreen(new RedstoneBridgeScreen(be));
+            mc.setScreen(new RedstoneBridgeScreen(be, slot));
         }
     }
 
-    public static void openDisplayTarget(BlockPos pos) {
+    public static void openDisplayTarget(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireDisplayTargetBlockEntity be) {
-            mc.setScreen(new DisplayTargetScreen(be));
+            mc.setScreen(new DisplayTargetScreen(be, slot));
         }
     }
 
-    public static void openDisplaySource(BlockPos pos) {
+    public static void openDisplaySource(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireDisplaySourceBlockEntity be) {
-            mc.setScreen(new DisplaySourceScreen(be));
+            mc.setScreen(new DisplaySourceScreen(be, slot));
         }
     }
 
-    public static void openRedstoneLink(BlockPos pos) {
+    public static void openRedstoneLink(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireRedstoneLinkBlockEntity be) {
-            mc.setScreen(new RedstoneLinkScreen(be));
+            mc.setScreen(new RedstoneLinkScreen(be, slot));
         }
     }
 
-    public static void openLogisticsBridge(BlockPos pos) {
+    public static void openLogisticsBridge(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireLogisticsBridgeBlockEntity be) {
-            mc.setScreen(new LogisticsBridgeScreen(be));
+            mc.setScreen(new LogisticsBridgeScreen(be, slot));
         }
     }
 }

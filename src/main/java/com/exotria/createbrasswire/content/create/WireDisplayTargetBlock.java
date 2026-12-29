@@ -16,8 +16,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
- * Create Display Target bridge block: receives text from any Create Display Link and exposes
- * Text, parsed Number, Valid, and 1-tick Updated pulse outputs to Brasswire.
+ * 3x3 compact surface Create Display Target bridge block (up to 9 independent line parsers per face).
  */
 public class WireDisplayTargetBlock extends AbstractWireBlock {
 
@@ -36,9 +35,7 @@ public class WireDisplayTargetBlock extends AbstractWireBlock {
             BlockState state,
             BlockEntityType<T> type
     ) {
-        if (level.isClientSide) {
-            return null;
-        }
+        if (level.isClientSide) return null;
         return type == ModBlockEntities.WIRE_DISPLAY_TARGET.get()
                 ? (lvl, pos, st, be) -> ((WireDisplayTargetBlockEntity) be).serverTick()
                 : null;
@@ -52,8 +49,9 @@ public class WireDisplayTargetBlock extends AbstractWireBlock {
             Player player,
             BlockHitResult hitResult
     ) {
+        int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openDisplayTarget(pos);
+            ClientScreenOpener.openDisplayTarget(pos, slot);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

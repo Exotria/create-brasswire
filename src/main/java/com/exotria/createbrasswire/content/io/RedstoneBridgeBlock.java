@@ -22,8 +22,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Clean analog (0-15) Redstone <-> Brasswire bridge with non-self-feedback directional modes,
- * Comparator mode, independent scaling, hysteresis anti-chatter, and Redstone storm rate limiting.
+ * 3x3 compact surface Analog Redstone Bridge block (up to 9 independent bridge chips per face).
  */
 public class RedstoneBridgeBlock extends AbstractWireBlock {
 
@@ -37,8 +36,6 @@ public class RedstoneBridgeBlock extends AbstractWireBlock {
         if (state == null) {
             return null;
         }
-        // On floor/ceiling, point FACING (red output arrow) forward away from the player
-        // so placing a bridge facing a lamp/piston/machine immediately powers it.
         if (state.getValue(FACE) != AttachFace.WALL) {
             state = state.setValue(FACING, ctx.getHorizontalDirection());
         }
@@ -72,8 +69,9 @@ public class RedstoneBridgeBlock extends AbstractWireBlock {
             Player player,
             BlockHitResult hitResult
     ) {
+        int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openRedstoneBridge(pos);
+            ClientScreenOpener.openRedstoneBridge(pos, slot);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -138,8 +136,8 @@ public class RedstoneBridgeBlock extends AbstractWireBlock {
 
     @Override
     protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        if (level.getBlockEntity(pos) instanceof RedstoneBridgeBlockEntity bridge && bridge.isStrongPower()) {
-            return bridge.getEmittedSignal(state, direction);
+        if (level.getBlockEntity(pos) instanceof RedstoneBridgeBlockEntity bridge) {
+            return bridge.getEmittedDirectSignal(state, direction);
         }
         return 0;
     }

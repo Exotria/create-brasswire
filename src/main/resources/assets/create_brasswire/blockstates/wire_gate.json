@@ -1,236 +1,60 @@
 {
-  "multipart": [
-    {
-      "when": {
-        "face": "floor",
-        "slot_0": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/floor_0"
-      }
+  "variants": {
+    "face=floor,facing=north": {
+      "model": "create_brasswire:block/wire_gate",
+      "y": 0
     },
-    {
-      "when": {
-        "face": "floor",
-        "slot_1": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/floor_1"
-      }
+    "face=ceiling,facing=north": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 180,
+      "y": 180
     },
-    {
-      "when": {
-        "face": "floor",
-        "slot_2": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/floor_2"
-      }
+    "face=wall,facing=north": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 90,
+      "y": 0
     },
-    {
-      "when": {
-        "face": "floor",
-        "slot_3": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/floor_3"
-      }
+    "face=floor,facing=east": {
+      "model": "create_brasswire:block/wire_gate",
+      "y": 90
     },
-    {
-      "when": {
-        "face": "ceiling",
-        "slot_0": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/ceiling_0"
-      }
+    "face=ceiling,facing=east": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 180,
+      "y": 270
     },
-    {
-      "when": {
-        "face": "ceiling",
-        "slot_1": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/ceiling_1"
-      }
+    "face=wall,facing=east": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 90,
+      "y": 90
     },
-    {
-      "when": {
-        "face": "ceiling",
-        "slot_2": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/ceiling_2"
-      }
+    "face=floor,facing=south": {
+      "model": "create_brasswire:block/wire_gate",
+      "y": 180
     },
-    {
-      "when": {
-        "face": "ceiling",
-        "slot_3": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/ceiling_3"
-      }
+    "face=ceiling,facing=south": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 180,
+      "y": 0
     },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "north",
-        "slot_0": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_north_0"
-      }
+    "face=wall,facing=south": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 90,
+      "y": 180
     },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "north",
-        "slot_1": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_north_1"
-      }
+    "face=floor,facing=west": {
+      "model": "create_brasswire:block/wire_gate",
+      "y": 270
     },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "north",
-        "slot_2": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_north_2"
-      }
+    "face=ceiling,facing=west": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 180,
+      "y": 90
     },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "north",
-        "slot_3": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_north_3"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "south",
-        "slot_0": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_south_0"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "south",
-        "slot_1": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_south_1"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "south",
-        "slot_2": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_south_2"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "south",
-        "slot_3": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_south_3"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "west",
-        "slot_0": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_west_0"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "west",
-        "slot_1": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_west_1"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "west",
-        "slot_2": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_west_2"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "west",
-        "slot_3": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_west_3"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "east",
-        "slot_0": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_east_0"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "east",
-        "slot_1": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_east_1"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "east",
-        "slot_2": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_east_2"
-      }
-    },
-    {
-      "when": {
-        "face": "wall",
-        "facing": "east",
-        "slot_3": "true"
-      },
-      "apply": {
-        "model": "create_brasswire:block/wire_gate/wall_east_3"
-      }
+    "face=wall,facing=west": {
+      "model": "create_brasswire:block/wire_gate",
+      "x": 90,
+      "y": 270
     }
-  ]
+  }
 }

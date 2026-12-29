@@ -1,5 +1,6 @@
 package com.exotria.createbrasswire.client.screen;
 
+import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import com.exotria.createbrasswire.content.io.ConstantValueBlockEntity;
 import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.WireValue;
@@ -7,6 +8,7 @@ import com.exotria.createbrasswire.network.ConstantConfigPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -14,20 +16,38 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 4-slot constant value configuration screen (Number, String, or Vector per slot).
+ * 4-output Constant Value chip configuration screen (supports both unified 3x3 circuit slots and legacy blocks).
  */
 public class ConstantValueScreen extends AbstractBrasswireScreen {
 
-    private final ConstantValueBlockEntity be;
+    private final BlockPos blockPos;
+    private final int chipSlot;
+    private final String initialLabel;
+    private final WireValue[] initialValues = new WireValue[ConstantValueBlockEntity.SLOT_COUNT];
     private final PortType[] slotTypes = new PortType[ConstantValueBlockEntity.SLOT_COUNT];
     private final EditBox[] valueBoxes = new EditBox[ConstantValueBlockEntity.SLOT_COUNT];
     private EditBox labelBox;
 
-    public ConstantValueScreen(ConstantValueBlockEntity be) {
+    public ConstantValueScreen(WireGateBlockEntity boardBe, int chipSlot) {
         super(Component.translatable("screen.create_brasswire.constant_value"));
-        this.be = be;
+        this.blockPos = boardBe.getBlockPos();
+        this.chipSlot = chipSlot;
+        WireGateBlockEntity.ChipSlot cs = boardBe.getSlot(chipSlot);
+        this.initialLabel = cs.getLabel();
         for (int i = 0; i < ConstantValueBlockEntity.SLOT_COUNT; i++) {
-            slotTypes[i] = be.getSlot(i).type();
+            initialValues[i] = cs.getConstantSlot(i);
+            slotTypes[i] = initialValues[i].type();
+        }
+    }
+
+    public ConstantValueScreen(ConstantValueBlockEntity legacyBe) {
+        super(Component.translatable("screen.create_brasswire.constant_value"));
+        this.blockPos = legacyBe.getBlockPos();
+        this.chipSlot = 0;
+        this.initialLabel = legacyBe.getCustomLabel();
+        for (int i = 0; i < ConstantValueBlockEntity.SLOT_COUNT; i++) {
+            initialValues[i] = legacyBe.getSlot(i);
+            slotTypes[i] = initialValues[i].type();
         }
     }
 
@@ -39,7 +59,7 @@ public class ConstantValueScreen extends AbstractBrasswireScreen {
 
         labelBox = new EditBox(font, left + 56, top + 22, 212, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);
-        labelBox.setValue(be.getCustomLabel());
+        labelBox.setValue(initialLabel);
         addRenderableWidget(labelBox);
 
         for (int i = 0; i < ConstantValueBlockEntity.SLOT_COUNT; i++) {
@@ -56,7 +76,7 @@ public class ConstantValueScreen extends AbstractBrasswireScreen {
 
             EditBox box = new EditBox(font, left + 106, y, 162, 16, Component.literal("Out" + (i + 1)));
             box.setMaxLength(256);
-            box.setValue(be.getSlot(i).asString());
+            box.setValue(initialValues[i].asString());
             valueBoxes[i] = box;
             addRenderableWidget(box);
         }
@@ -85,7 +105,7 @@ public class ConstantValueScreen extends AbstractBrasswireScreen {
             };
             values.add(v);
         }
-        PacketDistributor.sendToServer(new ConstantConfigPayload(be.getBlockPos(), values, labelBox.getValue()));
+        PacketDistributor.sendToServer(new ConstantConfigPayload(blockPos, chipSlot, values, labelBox.getValue()));
         onClose();
     }
 
@@ -110,7 +130,7 @@ public class ConstantValueScreen extends AbstractBrasswireScreen {
         int left = (width - 280) / 2;
         int top = (height - 180) / 2;
 
-        graphics.drawString(font, "Constant Value Emitter", left + 10, top + 5, 0xFBBF24, false);
+        graphics.drawString(font, "Constant Value [#" + (chipSlot + 1) + "]", left + 10, top + 5, 0xFBBF24, false);
         graphics.drawString(font, "Label:", left + 10, top + 26, 0xCBD5E1, false);
         for (int i = 0; i < ConstantValueBlockEntity.SLOT_COUNT; i++) {
             graphics.drawString(font, "Out" + (i + 1), left + 10, top + 52 + i * 24, slotTypes[i].colorRgb(), false);

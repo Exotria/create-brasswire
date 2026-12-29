@@ -61,9 +61,8 @@ public class WiringToolItem extends Item {
 
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
             BlockState state = level.getBlockState(pos);
-            int slot = state.getBlock() instanceof WireGateBlock
-                    ? WireGateBlock.getHitSlot(state, pos, context.getClickLocation())
-                    : 0;
+            int slot = com.exotria.createbrasswire.content.base.AbstractWireBlock.resolveHitSlot(
+                    state, level, pos, context.getClickLocation());
             WireNode node = be.getNodeForSlot(slot);
             if (node == null) {
                 return InteractionResult.PASS;

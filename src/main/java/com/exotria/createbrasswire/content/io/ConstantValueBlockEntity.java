@@ -83,6 +83,17 @@ public class ConstantValueBlockEntity extends AbstractWireBlockEntity implements
     }
 
     @Override
+    public com.exotria.createbrasswire.content.base.SlotVisual getSlotVisual(int slot) {
+        if (slot != 0) return com.exotria.createbrasswire.content.base.SlotVisual.EMPTY;
+        PortType t = slots[0].type();
+        return switch (t) {
+            case STRING -> com.exotria.createbrasswire.content.base.SlotVisual.of("const_str");
+            case VECTOR -> com.exotria.createbrasswire.content.base.SlotVisual.of("const_vec");
+            default -> com.exotria.createbrasswire.content.base.SlotVisual.of("const_num");
+        };
+    }
+
+    @Override
     public String getClipboardKey() {
         return "create_brasswire_constant";
     }

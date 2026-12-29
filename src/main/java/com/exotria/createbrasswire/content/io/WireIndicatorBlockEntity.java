@@ -73,6 +73,14 @@ public class WireIndicatorBlockEntity extends AbstractWireBlockEntity {
     }
 
     @Override
+    public com.exotria.createbrasswire.content.base.SlotVisual getSlotVisual(int slot) {
+        if (slot != 0) return com.exotria.createbrasswire.content.base.SlotVisual.EMPTY;
+        return displayedValue.asBoolean()
+                ? com.exotria.createbrasswire.content.base.SlotVisual.tinted("ind_on", tintRgb)
+                : com.exotria.createbrasswire.content.base.SlotVisual.of("ind_off");
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("Displayed", WireValueCodecs.toTag(displayedValue));

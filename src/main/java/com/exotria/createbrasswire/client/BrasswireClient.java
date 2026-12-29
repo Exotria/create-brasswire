@@ -3,21 +3,28 @@ package com.exotria.createbrasswire.client;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.client.hud.BrasswireHudOverlay;
 import com.exotria.createbrasswire.client.hud.LiveInspectState;
+import com.exotria.createbrasswire.client.render.ChipGridBakedModel;
 import com.exotria.createbrasswire.client.render.ClientWireRegistry;
 import com.exotria.createbrasswire.client.render.WireLevelRenderer;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
+import java.util.Map;
+
 /**
- * Client-side event registration for HUD overlays, mouse-wheel port cycling, and catenary wire rendering.
+ * Client-side event registration for dynamic 3x3 chip baked models, HUD overlays,
+ * mouse-wheel port cycling, and catenary wire rendering.
  */
 public final class BrasswireClient {
     private BrasswireClient() {}
@@ -31,6 +38,22 @@ public final class BrasswireClient {
                     ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "hud_overlay"),
                     BrasswireHudOverlay::render
             );
+        }
+
+        @SubscribeEvent
+        public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+            Map<ModelResourceLocation, BakedModel> models = event.getModels();
+            for (Map.Entry<ModelResourceLocation, BakedModel> entry : models.entrySet()) {
+                ModelResourceLocation loc = entry.getKey();
+                if (!CreateBrasswire.MOD_ID.equals(loc.id().getNamespace())) {
+                    continue;
+                }
+                // Wrap all world blockstate variants (not item "inventory" models) in ChipGridBakedModel
+                if (!ModelResourceLocation.INVENTORY_VARIANT.equals(loc.variant())
+                        && !ModelResourceLocation.STANDALONE_VARIANT.equals(loc.variant())) {
+                    entry.setValue(new ChipGridBakedModel(entry.getValue(), event.getTextureGetter()));
+                }
+            }
         }
     }
 

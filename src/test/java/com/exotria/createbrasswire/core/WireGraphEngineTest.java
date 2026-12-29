@@ -219,6 +219,34 @@ class WireGraphEngineTest {
     }
 
     @Test
+    void fullNineSlotThreeByThreeBlockChainPropagatesCleanly() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos board = new GridPos(20, 64, 20);
+        TestNode[] chips = new TestNode[9];
+        for (int s = 0; s < 9; s++) {
+            chips[s] = new TestNode("add");
+            chips[s].constants.put("B", WireValue.ofNumber(1));
+            if (s == 0) {
+                chips[s].constants.put("A", WireValue.ofNumber(1));
+            } else {
+                chips[s].conns.put("A", WireConnection.local(
+                        NodeAddr.of(board, s), NodeAddr.of(board, s - 1), "Out", 0xF59E0B));
+            }
+            host.put(NodeAddr.of(board, s), chips[s], engine);
+        }
+
+        engine.scheduleDirty(NodeAddr.of(board, 0));
+        engine.tick();
+
+        // Slot 0 = 2, Slot 1 = 3, ..., Slot 8 = 10 all in 1 tick on the exact same blockspace!
+        for (int s = 0; s < 9; s++) {
+            assertEquals(s + 2.0, chips[s].getOutputValue("Out").asNumber(), 1e-9);
+        }
+    }
+
+    @Test
     void selfLoopNotGateDefersOneTickWithoutStackOverflow() {
         MockHost host = new MockHost();
         WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);

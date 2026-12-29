@@ -16,8 +16,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
- * Create Display Source bridge block: feeds live formatted Brasswire values into
- * Create Display Links (Display Boards, Nixie Tubes, Signs, Lecterns).
+ * 3x3 compact surface Create Display Source bridge block (up to 9 chips per face).
  */
 public class WireDisplaySourceBlock extends AbstractWireBlock {
 
@@ -36,9 +35,7 @@ public class WireDisplaySourceBlock extends AbstractWireBlock {
             BlockState state,
             BlockEntityType<T> type
     ) {
-        if (level.isClientSide) {
-            return null;
-        }
+        if (level.isClientSide) return null;
         return type == ModBlockEntities.WIRE_DISPLAY_SOURCE.get()
                 ? (lvl, pos, st, be) -> ((WireDisplaySourceBlockEntity) be).serverTick()
                 : null;
@@ -52,8 +49,9 @@ public class WireDisplaySourceBlock extends AbstractWireBlock {
             Player player,
             BlockHitResult hitResult
     ) {
+        int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openDisplaySource(pos);
+            ClientScreenOpener.openDisplaySource(pos, slot);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

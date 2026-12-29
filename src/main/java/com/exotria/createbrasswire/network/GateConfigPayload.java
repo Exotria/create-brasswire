@@ -35,7 +35,7 @@ public record GateConfigPayload(
         @Override
         public GateConfigPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
-            int slot = Math.max(0, Math.min(3, buf.readVarInt()));
+            int slot = com.exotria.createbrasswire.content.base.ChipGridGeometry.clampSlot(buf.readVarInt());
             String gateId = buf.readUtf(64);
             int count = Math.min(16, Math.max(0, buf.readVarInt()));
             Map<String, WireValue> constants = new LinkedHashMap<>();

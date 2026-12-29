@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.network;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.create.WireDisplaySourceBlockEntity;
 import com.exotria.createbrasswire.core.display.DisplayTextFormatter;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record DisplaySourceConfigPayload(
         BlockPos pos,
+        int slot,
         String staticPrefix,
         int decimals,
         DisplayTextFormatter.TemplateMode templateMode,
@@ -31,6 +33,7 @@ public record DisplaySourceConfigPayload(
         public DisplaySourceConfigPayload decode(FriendlyByteBuf buf) {
             return new DisplaySourceConfigPayload(
                     buf.readBlockPos(),
+                    ChipGridGeometry.clampSlot(buf.readVarInt()),
                     buf.readUtf(32),
                     buf.readVarInt(),
                     buf.readEnum(DisplayTextFormatter.TemplateMode.class),
@@ -41,6 +44,7 @@ public record DisplaySourceConfigPayload(
         @Override
         public void encode(FriendlyByteBuf buf, DisplaySourceConfigPayload p) {
             buf.writeBlockPos(p.pos());
+            buf.writeVarInt(Math.max(0, p.slot()));
             buf.writeUtf(p.staticPrefix() == null ? "" : p.staticPrefix(), 32);
             buf.writeVarInt(p.decimals());
             buf.writeEnum(p.templateMode() == null ? DisplayTextFormatter.TemplateMode.LABEL_COLON_VALUE : p.templateMode());
@@ -55,9 +59,7 @@ public record DisplaySourceConfigPayload(
 
     public static void handle(DisplaySourceConfigPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sp)) {
-                return;
-            }
+            if (!(context.player() instanceof ServerPlayer sp)) return;
             ServerLevel level = sp.serverLevel();
             double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
             if (SableHelper.distanceSquared(level, sp.getEyePosition(), Vec3.atCenterOf(payload.pos())) > maxReach * maxReach) {
@@ -65,7 +67,7 @@ public record DisplaySourceConfigPayload(
             }
             if (level.isLoaded(payload.pos())
                     && level.getBlockEntity(payload.pos()) instanceof WireDisplaySourceBlockEntity be) {
-                be.configure(payload.staticPrefix(), payload.decimals(), payload.templateMode(), payload.label());
+                be.configureSlot(payload.slot(), payload.staticPrefix(), payload.decimals(), payload.templateMode(), payload.label());
             }
         });
     }

@@ -185,9 +185,8 @@ public final class BrasswireHudOverlay {
             BlockPos pos = bhr.getBlockPos();
             if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
                 BlockState state = mc.level.getBlockState(pos);
-                int slot = state.getBlock() instanceof WireGateBlock
-                        ? WireGateBlock.getHitSlot(state, pos, bhr.getLocation())
-                        : 0;
+                int slot = com.exotria.createbrasswire.content.base.AbstractWireBlock.resolveHitSlot(
+                        state, mc.level, pos, bhr.getLocation());
                 WireNode node = be.getNodeForSlot(slot);
                 if (node != null) {
                     return new AimedTarget(pos, slot, be, node);
