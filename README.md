@@ -34,6 +34,7 @@ A point-to-point typed signal, logic, and analog telemetry addon for **Create 6.
 
 ## License & Attribution
 
+- **Inspiration & Clean-Room Implementation:** **Create: Brasswire** is heavily inspired by **Wiremod** for Garry's Mod and the classic **Greenstone Wire Mod** for early Minecraft (1.2.5). It is a clean-room implementation written completely from scratch and does **not** use any code or assets from either project.
 - **Create Compatibility:** Create's source code is licensed under the **MIT License**, while Create's assets (`src/main/resources/assets/`) are **All Rights Reserved**. **Create: Brasswire** ships 100% original textures, models, sounds, and Ponder scenes and does not redistribute Create assets.
 - **Disclaimer:** Create: Brasswire is an unofficial community addon and is not affiliated with or endorsed by The Create Team / The Creators of Create.
 

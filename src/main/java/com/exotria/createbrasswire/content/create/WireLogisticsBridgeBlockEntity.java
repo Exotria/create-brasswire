@@ -380,10 +380,13 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
     @Override public WireNode getNodeForSlot(int slot) { return isSlotOccupied(slot) ? slots[slot] : null; }
 
     @Override
-    protected boolean transformAllSlotConnections(java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform) {
+    protected boolean transformAllSlotConnections(
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform,
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
+    ) {
         boolean changed = false;
         for (LogisticsSlot ls : slots) {
-            if (ls.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(ls.conns, offsetTransform)) {
+            if (ls.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(ls.conns, offsetTransform, centeredVecTransform)) {
                 changed = true;
             }
         }

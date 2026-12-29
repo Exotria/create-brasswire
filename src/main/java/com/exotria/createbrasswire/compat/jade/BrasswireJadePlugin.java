@@ -94,10 +94,14 @@ public class BrasswireJadePlugin implements IWailaPlugin {
             if (accessor.showDetails() && accessor.getBlockEntity() instanceof AbstractWireBlockEntity wireBe) {
                 String docId = resolveSlotDocId(wireBe, slot);
                 if (docId != null) {
-                    tooltip.add(Component.translatable("tooltip.create_brasswire." + docId + ".summary")
-                            .withStyle(net.minecraft.ChatFormatting.GRAY));
-                    tooltip.add(Component.translatable("tooltip.create_brasswire." + docId + ".tip")
-                            .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                    String summary = Component.translatable("tooltip.create_brasswire." + docId + ".summary").getString();
+                    for (String line : com.exotria.createbrasswire.content.base.BrasswireItemDocs.wrapLines(summary, 42)) {
+                        tooltip.add(Component.literal(line).withStyle(net.minecraft.ChatFormatting.GRAY));
+                    }
+                    String tip = Component.translatable("tooltip.create_brasswire." + docId + ".tip").getString();
+                    for (String line : com.exotria.createbrasswire.content.base.BrasswireItemDocs.wrapLines(tip, 42)) {
+                        tooltip.add(Component.literal(line).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                    }
                 }
             }
         }

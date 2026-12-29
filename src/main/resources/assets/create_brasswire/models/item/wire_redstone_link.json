@@ -1,3 +1,6 @@
 {
-  "parent": "create_brasswire:block/wire_redstone_link"
+  "parent": "create_brasswire:item/chip_base",
+  "textures": {
+    "top": "create_brasswire:block/chip/rl_rx_on"
+  }
 }

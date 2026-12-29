@@ -14,13 +14,18 @@ public record ToolPortSelectPayload(
         BlockPos pos,
         int slot,
         String portId,
-        Action action
+        Action action,
+        double hitX,
+        double hitY,
+        double hitZ
 ) implements CustomPacketPayload {
 
     public enum Action {
         SELECT_INPUT,
         LINK_OUTPUT,
-        CLEAR_PORT
+        CLEAR_PORT,
+        ADD_WAYPOINT,
+        POP_WAYPOINT
     }
 
     public static final Type<ToolPortSelectPayload> TYPE =
@@ -33,7 +38,10 @@ public record ToolPortSelectPayload(
             int slot = com.exotria.createbrasswire.content.base.ChipGridGeometry.clampSlot(buf.readVarInt());
             String portId = buf.readUtf(64);
             Action action = buf.readEnum(Action.class);
-            return new ToolPortSelectPayload(pos, slot, portId, action);
+            double hx = buf.readDouble();
+            double hy = buf.readDouble();
+            double hz = buf.readDouble();
+            return new ToolPortSelectPayload(pos, slot, portId, action, hx, hy, hz);
         }
 
         @Override
@@ -42,6 +50,9 @@ public record ToolPortSelectPayload(
             buf.writeVarInt(Math.max(0, value.slot()));
             buf.writeUtf(value.portId() == null ? "" : value.portId(), 64);
             buf.writeEnum(value.action());
+            buf.writeDouble(value.hitX());
+            buf.writeDouble(value.hitY());
+            buf.writeDouble(value.hitZ());
         }
     };
 
@@ -53,7 +64,16 @@ public record ToolPortSelectPayload(
     public static void handle(ToolPortSelectPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer sp) {
-                WiringToolItem.handleServerAction(sp, payload.pos(), payload.slot(), payload.portId(), payload.action());
+                WiringToolItem.handleServerAction(
+                        sp,
+                        payload.pos(),
+                        payload.slot(),
+                        payload.portId(),
+                        payload.action(),
+                        payload.hitX(),
+                        payload.hitY(),
+                        payload.hitZ()
+                );
             }
         });
     }

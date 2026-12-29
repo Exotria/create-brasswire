@@ -1,9 +1,14 @@
 package com.exotria.createbrasswire.core.port;
 
+import com.exotria.createbrasswire.core.value.Vec3d;
+
+import java.util.List;
 import java.util.Objects;
 
 /**
- * Connection owned by a receiving wire node pointing to an output port on a source node (and sub-slot).
+ * Connection owned by a receiving wire node pointing to an output port on a source node (and sub-slot),
+ * with optional visual styling (invisibility, thickness, sag), custom endpoint anchor offsets, and
+ * receiver-relative cable-management routing waypoints.
  */
 public record WireConnection(
         GridPos sourceOffset,
@@ -12,14 +17,47 @@ public record WireConnection(
         int colorRgb,
         WireLinkMode linkMode,
         String dimensionId,
-        GridPos absoluteSourcePos
+        GridPos absoluteSourcePos,
+        boolean invisible,
+        float thickness,
+        float sag,
+        Vec3d receiverAnchor,
+        Vec3d sourceAnchor,
+        List<Vec3d> waypoints
 ) {
+    public static final int MAX_WAYPOINTS = 16;
+
     public WireConnection {
         sourceOffset = sourceOffset == null ? GridPos.ZERO : sourceOffset;
         sourceSlot = Math.max(0, sourceSlot);
         Objects.requireNonNull(sourcePort, "sourcePort");
         linkMode = linkMode == null ? WireLinkMode.LOCAL_RELATIVE : linkMode;
         dimensionId = dimensionId == null ? "" : dimensionId;
+        thickness = Float.isFinite(thickness) ? Math.max(0.5f, Math.min(4.0f, thickness)) : 1.0f;
+        sag = Float.isFinite(sag) ? Math.max(0.0f, Math.min(1.5f, sag)) : 1.0f;
+        if (waypoints == null || waypoints.isEmpty()) {
+            waypoints = List.of();
+        } else {
+            waypoints = waypoints.size() > MAX_WAYPOINTS
+                    ? List.copyOf(waypoints.subList(0, MAX_WAYPOINTS))
+                    : List.copyOf(waypoints);
+        }
+    }
+
+    /**
+     * Backward-compatible 7-arg constructor using default wire style and no custom anchors/waypoints.
+     */
+    public WireConnection(
+            GridPos sourceOffset,
+            int sourceSlot,
+            String sourcePort,
+            int colorRgb,
+            WireLinkMode linkMode,
+            String dimensionId,
+            GridPos absoluteSourcePos
+    ) {
+        this(sourceOffset, sourceSlot, sourcePort, colorRgb, linkMode, dimensionId, absoluteSourcePos,
+                false, 1.0f, 1.0f, null, null, List.of());
     }
 
     public static WireConnection local(GridPos receiverPos, GridPos sourcePos, String sourcePort, int colorRgb) {
@@ -63,6 +101,31 @@ public record WireConnection(
                 WireLinkMode.CROSS_FRAME,
                 dimensionId,
                 absoluteSource.pos()
+        );
+    }
+
+    public WireConnection withVisuals(
+            boolean invisible,
+            float thickness,
+            float sag,
+            Vec3d receiverAnchor,
+            Vec3d sourceAnchor,
+            List<Vec3d> waypoints
+    ) {
+        return new WireConnection(
+                sourceOffset,
+                sourceSlot,
+                sourcePort,
+                colorRgb,
+                linkMode,
+                dimensionId,
+                absoluteSourcePos,
+                invisible,
+                thickness,
+                sag,
+                receiverAnchor,
+                sourceAnchor,
+                waypoints
         );
     }
 

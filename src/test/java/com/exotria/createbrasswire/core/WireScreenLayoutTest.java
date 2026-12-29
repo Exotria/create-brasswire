@@ -38,6 +38,17 @@ class WireScreenLayoutTest {
         );
         assertEquals("ALERT OVERHEAT", textSnap.line1());
         assertEquals(0xFF2233, textSnap.accentRgb());
+        WireScreenLayout.ScreenSnapshot blankHeader = WireScreenLayout.compute(
+                WireScreenLayout.ScreenMode.SINGLE_VALUE,
+                WireScreenLayout.PhosphorTheme.AMBER,
+                "",
+                "", "", "", "",
+                1, 0, 100,
+                WireValue.ofNumber(42.0), WireValue.ZERO, WireValue.ZERO, WireValue.ZERO,
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+        );
+        assertEquals("", blankHeader.header());
+        assertEquals("42.0", blankHeader.line1());
     }
 
     @Test

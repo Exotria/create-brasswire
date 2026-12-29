@@ -27,6 +27,7 @@ class GateTextureCoverageTest {
         List<String> chipSprites = List.of(
                 "const_num", "const_str", "const_vec", "const_multi",
                 "btn_mom_off", "btn_mom_on", "btn_tog_off", "btn_tog_on",
+                "btn_cap_up", "btn_cap_down",
                 "ind_off", "ind_on",
                 "rs_read_off", "rs_read_on", "rs_write_off", "rs_write_on", "rs_split_off", "rs_split_on",
                 "dt_idle", "dt_valid", "ds_idle", "ds_active",

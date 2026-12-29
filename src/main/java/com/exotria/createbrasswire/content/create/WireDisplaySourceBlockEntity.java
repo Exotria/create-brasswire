@@ -290,10 +290,13 @@ public class WireDisplaySourceBlockEntity extends AbstractWireBlockEntity implem
     @Override public SlotVisual getSlotVisual(int slot) { return isSlotOccupied(slot) ? slots[slot].toVisual() : SlotVisual.EMPTY; }
 
     @Override
-    protected boolean transformAllSlotConnections(java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform) {
+    protected boolean transformAllSlotConnections(
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform,
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
+    ) {
         boolean changed = false;
         for (SourceSlot ss : slots) {
-            if (ss.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(ss.conns, offsetTransform)) {
+            if (ss.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(ss.conns, offsetTransform, centeredVecTransform)) {
                 changed = true;
             }
         }

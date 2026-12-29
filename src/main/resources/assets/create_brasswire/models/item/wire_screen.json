@@ -1,3 +1,40 @@
 {
-  "parent": "create_brasswire:block/wire_screen"
+  "parent": "create_brasswire:block/wire_screen",
+  "display": {
+    "gui": {
+      "rotation": [42, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.68, 0.68, 0.68]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "fixed": {
+      "rotation": [-90, 0, 0],
+      "translation": [0, 0, 3.5],
+      "scale": [0.7, 0.7, 0.7]
+    },
+    "firstperson_righthand": {
+      "rotation": [68, 30, -10],
+      "translation": [1.0, 3.8, 0.5],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "firstperson_lefthand": {
+      "rotation": [68, 30, -10],
+      "translation": [1.0, 3.8, 0.5],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 3.0, 2.0],
+      "scale": [0.42, 0.42, 0.42]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 3.0, 2.0],
+      "scale": [0.42, 0.42, 0.42]
+    }
+  }
 }

@@ -75,6 +75,80 @@ class ContraptionTransformAndGraphTest {
     }
 
     @Test
+    void wireStyleBoundsAndWaypointAnchorRotationsHold() {
+        List<com.exotria.createbrasswire.core.value.Vec3d> tooMany = new java.util.ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            tooMany.add(new com.exotria.createbrasswire.core.value.Vec3d(i + 0.5, 0.5, 0.5));
+        }
+        WireConnection clamped = WireConnection.local(
+                NodeAddr.of(0, 0, 0, 0),
+                NodeAddr.of(2, 0, 0, 0),
+                "Out",
+                0x38BDF8
+        ).withVisuals(
+                true,
+                99.0f, // clamps to 4.0f
+                -5.0f, // clamps to 0.0f
+                new com.exotria.createbrasswire.core.value.Vec3d(0.9, 0.5, 0.1),
+                new com.exotria.createbrasswire.core.value.Vec3d(0.2, 0.8, 0.5),
+                tooMany
+        );
+        assertTrue(clamped.invisible());
+        assertEquals(4.0f, clamped.thickness(), 1e-6f);
+        assertEquals(0.0f, clamped.sag(), 1e-6f);
+        assertEquals(WireConnection.MAX_WAYPOINTS, clamped.waypoints().size());
+
+        // Rotate custom anchors & waypoints 90 deg CW around Y, then 3 more times back to identity
+        WireConnection routed = WireConnection.local(
+                NodeAddr.of(0, 0, 0, 0),
+                NodeAddr.of(2, 0, 0, 0),
+                "Out",
+                0xD97706
+        ).withVisuals(
+                false,
+                2.0f,
+                0.0f,
+                new com.exotria.createbrasswire.core.value.Vec3d(0.9, 0.5, 0.5), // +0.4 X from center
+                new com.exotria.createbrasswire.core.value.Vec3d(0.5, 0.2, 0.1), // -0.4 Z from center
+                List.of(new com.exotria.createbrasswire.core.value.Vec3d(2.5, 1.5, 0.5)) // +2 X, +1 Y from center
+        );
+        Map<String, WireConnection> map = new LinkedHashMap<>();
+        map.put("A", routed);
+
+        assertTrue(OffsetTransformUtil.transformConnectionMap(
+                map,
+                o -> OffsetTransformUtil.rotateOffsetY(o, 1),
+                v -> OffsetTransformUtil.rotateVecY(v, 1)
+        ));
+        WireConnection rot1 = map.get("A");
+        // (+0.4, 0, 0) -> (0, 0, +0.4) => anchor (0.5, 0.5, 0.9)
+        assertEquals(0.5, rot1.receiverAnchor().x(), 1e-6);
+        assertEquals(0.9, rot1.receiverAnchor().z(), 1e-6);
+        // (0, -0.3, -0.4) -> (+0.4, -0.3, 0) => anchor (0.9, 0.2, 0.5)
+        assertEquals(0.9, rot1.sourceAnchor().x(), 1e-6);
+        assertEquals(0.5, rot1.sourceAnchor().z(), 1e-6);
+        // Waypoint (+2, +1, 0) -> (0, +1, +2) => (0.5, 1.5, 2.5)
+        assertEquals(0.5, rot1.waypoints().get(0).x(), 1e-6);
+        assertEquals(1.5, rot1.waypoints().get(0).y(), 1e-6);
+        assertEquals(2.5, rot1.waypoints().get(0).z(), 1e-6);
+        assertEquals(2.0f, rot1.thickness(), 1e-6f);
+        assertEquals(0.0f, rot1.sag(), 1e-6f);
+
+        for (int i = 0; i < 3; i++) {
+            OffsetTransformUtil.transformConnectionMap(
+                    map,
+                    o -> OffsetTransformUtil.rotateOffsetY(o, 1),
+                    v -> OffsetTransformUtil.rotateVecY(v, 1)
+            );
+        }
+        WireConnection back = map.get("A");
+        assertEquals(0.9, back.receiverAnchor().x(), 1e-6);
+        assertEquals(0.5, back.receiverAnchor().z(), 1e-6);
+        assertEquals(2.5, back.waypoints().get(0).x(), 1e-6);
+        assertEquals(0.5, back.waypoints().get(0).z(), 1e-6);
+    }
+
+    @Test
     void contraptionScopedGraphEvaluatesMultiSlotChainAcrossLocalOffsets() {
         Map<NodeAddr, WireNode> nodes = new HashMap<>();
         long[] tick = {0L};

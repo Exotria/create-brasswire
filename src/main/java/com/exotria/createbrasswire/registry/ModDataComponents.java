@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.registry;
 
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
+import com.exotria.createbrasswire.content.tool.WiringToolSettings;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +19,11 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("pending_wire", builder -> builder
                     .persistent(PendingWireSelection.CODEC)
                     .networkSynchronized(PendingWireSelection.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<WiringToolSettings>> TOOL_SETTINGS =
+            DATA_COMPONENTS.registerComponentType("tool_settings", builder -> builder
+                    .persistent(WiringToolSettings.CODEC)
+                    .networkSynchronized(WiringToolSettings.STREAM_CODEC));
 
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);

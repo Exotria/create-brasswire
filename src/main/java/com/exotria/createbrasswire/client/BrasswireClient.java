@@ -49,6 +49,22 @@ public final class BrasswireClient {
         }
 
         @SubscribeEvent
+        public static void onRegisterBlockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+            event.register(
+                    (state, level, pos, tintIndex) -> {
+                        if (level != null && pos != null && tintIndex >= 0
+                                && level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.base.AbstractWireBlockEntity wireBe) {
+                            return 0xFF000000 | wireBe.getSlotVisual(tintIndex).tintRgb();
+                        }
+                        return 0xFFFFFFFF;
+                    },
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_GATE.get(),
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_INDICATOR.get(),
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_BUTTON.get()
+            );
+        }
+
+        @SubscribeEvent
         public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
             Map<ModelResourceLocation, BakedModel> models = event.getModels();
             for (Map.Entry<ModelResourceLocation, BakedModel> entry : models.entrySet()) {

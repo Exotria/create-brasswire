@@ -1,3 +1,6 @@
 {
-  "parent": "create_brasswire:block/constant_value"
+  "parent": "create_brasswire:item/chip_base",
+  "textures": {
+    "top": "create_brasswire:block/chip/const_num"
+  }
 }

@@ -1,16 +1,18 @@
 package com.exotria.createbrasswire.content.tool;
 
+import com.exotria.createbrasswire.client.ClientScreenOpener;
 import com.exotria.createbrasswire.client.hud.PortSelectorState;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
-import com.exotria.createbrasswire.content.gate.WireGateBlock;
+import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.network.ToolPortSelectPayload;
 import com.exotria.createbrasswire.registry.ModDataComponents;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
@@ -20,6 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -31,20 +35,31 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
- * Two-step point-to-point Wiring Tool supporting both single-node blocks and multi-slot Wire Gates
- * (including gate-to-gate wiring within the exact same blockspace).
+ * Configurable Brass Toolgun supporting point-to-point typed wiring, multi-slot 3x3 chip grids,
+ * custom wire styling (invisible, color, thickness, sag), custom endpoint pin anchors, and
+ * cable-management waypoint routing along walls, ceilings, and cable trays.
  */
 public class WiringToolItem extends Item {
 
     public WiringToolItem(Properties properties) {
         super(properties);
+    }
+
+    public static WiringToolSettings getSettings(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return WiringToolSettings.DEFAULT;
+        }
+        return stack.getOrDefault(ModDataComponents.TOOL_SETTINGS.get(), WiringToolSettings.DEFAULT);
     }
 
     @Override
@@ -55,20 +70,35 @@ public class WiringToolItem extends Item {
         if (player == null) {
             return InteractionResult.PASS;
         }
+        ItemStack stack = context.getItemInHand();
+        PendingWireSelection pending = stack.get(ModDataComponents.PENDING_WIRE.get());
+
         if (!(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
-            return InteractionResult.PASS;
+            if (pending == null) {
+                return InteractionResult.PASS;
+            }
+            // Pin or undo a cable-routing waypoint on any non-Brasswire block surface!
+            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                Vec3 hit = context.getClickLocation();
+                Vec3 normalOffset = Vec3.atLowerCornerOf(context.getClickedFace().getNormal()).scale(0.035);
+                Vec3 wp = hit.add(normalOffset);
+                ToolPortSelectPayload.Action action = player.isShiftKeyDown()
+                        ? ToolPortSelectPayload.Action.POP_WAYPOINT
+                        : ToolPortSelectPayload.Action.ADD_WAYPOINT;
+                PacketDistributor.sendToServer(new ToolPortSelectPayload(pos, 0, "", action, wp.x, wp.y, wp.z));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
             BlockState state = level.getBlockState(pos);
+            Vec3 click = context.getClickLocation();
             int slot = com.exotria.createbrasswire.content.base.AbstractWireBlock.resolveHitSlot(
-                    state, level, pos, context.getClickLocation());
+                    state, level, pos, click);
             WireNode node = be.getNodeForSlot(slot);
             if (node == null) {
                 return InteractionResult.PASS;
             }
-            ItemStack stack = context.getItemInHand();
-            PendingWireSelection pending = stack.get(ModDataComponents.PENDING_WIRE.get());
             PortDirection dir = (pending == null || player.isShiftKeyDown())
                     ? PortDirection.INPUT
                     : PortDirection.OUTPUT;
@@ -81,7 +111,10 @@ public class WiringToolItem extends Item {
             } else {
                 action = ToolPortSelectPayload.Action.LINK_OUTPUT;
             }
-            PacketDistributor.sendToServer(new ToolPortSelectPayload(pos, slot, selectedPort, action));
+            double localX = clampUnit(click.x - pos.getX());
+            double localY = clampUnit(click.y - pos.getY());
+            double localZ = clampUnit(click.z - pos.getZ());
+            PacketDistributor.sendToServer(new ToolPortSelectPayload(pos, slot, selectedPort, action, localX, localY, localZ));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -89,14 +122,21 @@ public class WiringToolItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
         ItemStack stack = player.getItemInHand(usedHand);
-        if (player.isShiftKeyDown() && stack.has(ModDataComponents.PENDING_WIRE.get())) {
-            if (!level.isClientSide) {
-                stack.remove(ModDataComponents.PENDING_WIRE.get());
-                player.displayClientMessage(Component.translatable("message.create_brasswire.wire_cancelled"), true);
+        if (player.isShiftKeyDown()) {
+            if (stack.has(ModDataComponents.PENDING_WIRE.get())) {
+                if (!level.isClientSide) {
+                    stack.remove(ModDataComponents.PENDING_WIRE.get());
+                    player.displayClientMessage(Component.translatable("message.create_brasswire.wire_cancelled"), true);
+                }
+                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+            return InteractionResultHolder.pass(stack);
         }
-        return InteractionResultHolder.pass(stack);
+        // Right-click in air opens the Brass Toolgun configuration screen
+        if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+            ClientScreenOpener.openToolConfig(getSettings(stack));
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     /**
@@ -107,7 +147,10 @@ public class WiringToolItem extends Item {
             BlockPos targetPos,
             int targetSlot,
             String portId,
-            ToolPortSelectPayload.Action action
+            ToolPortSelectPayload.Action action,
+            double hitX,
+            double hitY,
+            double hitZ
     ) {
         ServerLevel level = player.serverLevel();
         ItemStack toolStack = findHeldTool(player);
@@ -116,9 +159,18 @@ public class WiringToolItem extends Item {
         }
 
         double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
-        if (SableHelper.distanceSquared(level, player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(targetPos))
+        if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(targetPos))
                 > maxReach * maxReach) {
             player.displayClientMessage(Component.translatable("message.create_brasswire.too_far"), true);
+            return;
+        }
+
+        if (action == ToolPortSelectPayload.Action.ADD_WAYPOINT) {
+            handleAddWaypoint(level, player, toolStack, targetPos, hitX, hitY, hitZ);
+            return;
+        }
+        if (action == ToolPortSelectPayload.Action.POP_WAYPOINT) {
+            handlePopWaypoint(level, player, toolStack);
             return;
         }
 
@@ -129,6 +181,8 @@ public class WiringToolItem extends Item {
         if (targetNode == null) {
             return;
         }
+
+        WiringToolSettings settings = getSettings(toolStack);
 
         switch (action) {
             case CLEAR_PORT -> {
@@ -147,8 +201,9 @@ public class WiringToolItem extends Item {
                     return;
                 }
                 String dimId = level.dimension().location().toString();
+                Optional<Vec3d> recvAnchor = resolveAnchor(settings, targetBe, hitX, hitY, hitZ);
                 toolStack.set(ModDataComponents.PENDING_WIRE.get(),
-                        new PendingWireSelection(targetPos, targetSlot, inputSpec.id(), dimId));
+                        new PendingWireSelection(targetPos, targetSlot, inputSpec.id(), dimId, recvAnchor, List.of()));
                 player.displayClientMessage(
                         Component.translatable("message.create_brasswire.selected_input", inputSpec.displayName()), true);
             }
@@ -209,6 +264,16 @@ public class WiringToolItem extends Item {
                     return;
                 }
 
+                List<Vec3d> waypoints = sameFrame ? pending.waypoints() : List.of();
+                if (!waypoints.isEmpty()) {
+                    double polyLen = computeRoutedLength(receiverPos, targetPos, waypoints);
+                    if (polyLen > maxLen * 2.5) {
+                        player.displayClientMessage(
+                                Component.translatable("message.create_brasswire.wire_too_long", (int) (maxLen * 2.5)), true);
+                        return;
+                    }
+                }
+
                 LevelWireGraphHost host = LevelWireGraphHost.get(level);
                 GridPos srcGrid = PosUtil.toGrid(targetPos);
                 GridPos dstGrid = PosUtil.toGrid(receiverPos);
@@ -222,25 +287,159 @@ public class WiringToolItem extends Item {
                     return;
                 }
 
-                int colorRgb = resolveWireColor(player, outputSpec);
-                WireConnection conn = sameFrame
+                int colorRgb = resolveWireColor(player, settings, outputSpec);
+                Vec3d recvAnchor = pending.receiverAnchor().orElse(null);
+                Vec3d srcAnchor = resolveAnchor(settings, targetBe, hitX, hitY, hitZ).orElse(null);
+
+                WireConnection conn = (sameFrame
                         ? WireConnection.local(dstAddr, srcAddr, outputSpec.id(), colorRgb)
-                        : WireConnection.crossFrame(dstAddr, srcAddr, currentDim, outputSpec.id(), colorRgb);
+                        : WireConnection.crossFrame(dstAddr, srcAddr, currentDim, outputSpec.id(), colorRgb))
+                        .withVisuals(
+                                settings.invisible(),
+                                settings.thickness(),
+                                settings.sag(),
+                                recvAnchor,
+                                srcAnchor,
+                                waypoints
+                        );
 
                 receiverBe.setConnection(receiverSlot, inputSpec.id(), conn);
                 toolStack.remove(ModDataComponents.PENDING_WIRE.get());
+                level.playSound(null, targetPos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.45f);
                 player.displayClientMessage(
                         Component.translatable("message.create_brasswire.wire_linked",
                                 outputSpec.displayName(), inputSpec.displayName()),
                         true);
             }
+            default -> {}
         }
     }
 
-    private static int resolveWireColor(Player player, PortSpec outputSpec) {
+    private static void handleAddWaypoint(
+            ServerLevel level,
+            ServerPlayer player,
+            ItemStack toolStack,
+            BlockPos clickedPos,
+            double hitX,
+            double hitY,
+            double hitZ
+    ) {
+        PendingWireSelection pending = toolStack.get(ModDataComponents.PENDING_WIRE.get());
+        if (pending == null || !Double.isFinite(hitX) || !Double.isFinite(hitY) || !Double.isFinite(hitZ)) {
+            return;
+        }
+        String currentDim = level.dimension().location().toString();
+        if (!currentDim.equals(pending.dimensionId())) {
+            player.displayClientMessage(Component.translatable("message.create_brasswire.cross_dim_unsupported"), true);
+            return;
+        }
+        if (!SableHelper.isSameFrame(level, pending.receiverPos(), clickedPos)) {
+            player.displayClientMessage(Component.translatable("message.create_brasswire.waypoint_same_frame"), true);
+            return;
+        }
+        if (pending.waypoints().size() >= WireConnection.MAX_WAYPOINTS) {
+            player.displayClientMessage(
+                    Component.translatable("message.create_brasswire.waypoint_limit", WireConnection.MAX_WAYPOINTS), true);
+            return;
+        }
+        // Reject spoofed coordinates far away from the clicked block
+        Vec3 hitVec = new Vec3(hitX, hitY, hitZ);
+        if (hitVec.distanceToSqr(Vec3.atCenterOf(clickedPos)) > 2.25) {
+            return;
+        }
+        double maxLen = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxLocalWireLength.get() : 32.0;
+        Vec3d relWp = new Vec3d(
+                hitX - pending.receiverPos().getX(),
+                hitY - pending.receiverPos().getY(),
+                hitZ - pending.receiverPos().getZ()
+        );
+        if (relWp.x() * relWp.x() + relWp.y() * relWp.y() + relWp.z() * relWp.z() > (maxLen * 1.5) * (maxLen * 1.5)) {
+            player.displayClientMessage(
+                    Component.translatable("message.create_brasswire.wire_too_long", (int) maxLen), true);
+            return;
+        }
+        PendingWireSelection updated = pending.withAddedWaypoint(relWp);
+        toolStack.set(ModDataComponents.PENDING_WIRE.get(), updated);
+        int count = updated.waypoints().size();
+        level.playSound(null, clickedPos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS,
+                0.35f, 1.15f + 0.04f * count);
+        player.displayClientMessage(
+                Component.translatable("message.create_brasswire.waypoint_added", count, WireConnection.MAX_WAYPOINTS),
+                true);
+    }
+
+    private static void handlePopWaypoint(ServerLevel level, ServerPlayer player, ItemStack toolStack) {
+        PendingWireSelection pending = toolStack.get(ModDataComponents.PENDING_WIRE.get());
+        if (pending == null) {
+            return;
+        }
+        if (pending.waypoints().isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.create_brasswire.waypoint_none"), true);
+            return;
+        }
+        PendingWireSelection updated = pending.withPoppedWaypoint();
+        toolStack.set(ModDataComponents.PENDING_WIRE.get(), updated);
+        level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.35f, 0.85f);
+        player.displayClientMessage(
+                Component.translatable("message.create_brasswire.waypoint_removed", updated.waypoints().size()),
+                true);
+    }
+
+    private static Optional<Vec3d> resolveAnchor(
+            WiringToolSettings settings,
+            AbstractWireBlockEntity be,
+            double hitX,
+            double hitY,
+            double hitZ
+    ) {
+        if (!Double.isFinite(hitX) || !Double.isFinite(hitY) || !Double.isFinite(hitZ)) {
+            return Optional.empty();
+        }
+        int mode = settings.anchorMode();
+        if (mode == WiringToolSettings.ANCHOR_CENTER) {
+            return Optional.empty();
+        }
+        if (mode == WiringToolSettings.ANCHOR_SMART && !(be instanceof WireScreenBlockEntity)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Vec3d(clampUnit(hitX), clampUnit(hitY), clampUnit(hitZ)));
+    }
+
+    private static double clampUnit(double v) {
+        if (!Double.isFinite(v)) {
+            return 0.5;
+        }
+        return Math.max(0.01, Math.min(0.99, v));
+    }
+
+    private static double computeRoutedLength(BlockPos receiverPos, BlockPos sourcePos, List<Vec3d> relWaypoints) {
+        double len = 0.0;
+        double px = 0.5, py = 0.5, pz = 0.5;
+        for (Vec3d wp : relWaypoints) {
+            len += dist(px, py, pz, wp.x(), wp.y(), wp.z());
+            px = wp.x();
+            py = wp.y();
+            pz = wp.z();
+        }
+        double sx = (sourcePos.getX() - receiverPos.getX()) + 0.5;
+        double sy = (sourcePos.getY() - receiverPos.getY()) + 0.5;
+        double sz = (sourcePos.getZ() - receiverPos.getZ()) + 0.5;
+        len += dist(px, py, pz, sx, sy, sz);
+        return len;
+    }
+
+    private static double dist(double ax, double ay, double az, double bx, double by, double bz) {
+        double dx = bx - ax, dy = by - ay, dz = bz - az;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    private static int resolveWireColor(Player player, WiringToolSettings settings, PortSpec outputSpec) {
         ItemStack offhand = player.getOffhandItem();
         if (offhand.getItem() instanceof DyeItem dyeItem) {
             return dyeItem.getDyeColor().getTextureDiffuseColor() & 0xFFFFFF;
+        }
+        if (settings.customColor()) {
+            return settings.colorRgb();
         }
         return outputSpec.type().colorRgb();
     }
@@ -262,13 +461,25 @@ public class WiringToolItem extends Item {
             List<Component> tooltipComponents,
             TooltipFlag tooltipFlag
     ) {
+        WiringToolSettings settings = getSettings(stack);
+        String vis = settings.invisible() ? "Invisible" : "Visible";
+        String size = WiringToolSettings.thicknessLabel(settings.thickness());
+        String sag = WiringToolSettings.sagLabel(settings.sag());
+        String color = settings.customColor()
+                ? String.format(Locale.ROOT, "#%06X", settings.colorRgb())
+                : "Auto";
+        tooltipComponents.add(Component.literal(
+                "Cable: " + vis + " | " + size + " | " + sag + " | " + color
+        ).withStyle(ChatFormatting.AQUA));
+
         PendingWireSelection pending = stack.get(ModDataComponents.PENDING_WIRE.get());
         if (pending != null) {
             String slotTag = pending.receiverSlot() > 0 ? " #" + (pending.receiverSlot() + 1) : "";
+            String wpTag = pending.waypoints().isEmpty() ? "" : " (" + pending.waypoints().size() + " wp)";
             tooltipComponents.add(Component.translatable(
                     "tooltip.create_brasswire.wiring_tool.pending",
                     pending.inputPortId(),
-                    pending.receiverPos().toShortString() + slotTag
+                    pending.receiverPos().toShortString() + slotTag + wpTag
             ).withStyle(ChatFormatting.GOLD));
         }
         com.exotria.createbrasswire.content.base.BrasswireItemDocs.appendItemTooltip("wiring_tool", tooltipComponents);

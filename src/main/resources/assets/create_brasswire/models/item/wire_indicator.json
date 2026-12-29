@@ -1,3 +1,36 @@
 {
-  "parent": "create_brasswire:block/wire_indicator"
+  "parent": "create_brasswire:item/chip_base",
+  "textures": {
+    "side": "create_brasswire:block/chip/chip_side",
+    "lamp": "create_brasswire:block/chip/ind_item_cap",
+    "particle": "create_brasswire:block/chip/ind_item_cap"
+  },
+  "elements": [
+    {
+      "name": "lamp_socket",
+      "from": [2, 5.5, 2],
+      "to": [14, 8.2, 14],
+      "faces": {
+        "up":    { "texture": "#side", "uv": [0, 0, 16, 16] },
+        "down":  { "texture": "#side", "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#side", "uv": [0, 0, 16, 6] },
+        "south": { "texture": "#side", "uv": [0, 0, 16, 6] },
+        "west":  { "texture": "#side", "uv": [0, 0, 16, 6] },
+        "east":  { "texture": "#side", "uv": [0, 0, 16, 6] }
+      }
+    },
+    {
+      "name": "lamp_jewel",
+      "from": [3.5, 8.0, 3.5],
+      "to": [12.5, 11.8, 12.5],
+      "shade": false,
+      "faces": {
+        "up":    { "texture": "#lamp", "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#lamp", "uv": [0, 0, 16, 16] },
+        "south": { "texture": "#lamp", "uv": [0, 0, 16, 16] },
+        "west":  { "texture": "#lamp", "uv": [0, 0, 16, 16] },
+        "east":  { "texture": "#lamp", "uv": [0, 0, 16, 16] }
+      }
+    }
+  ]
 }

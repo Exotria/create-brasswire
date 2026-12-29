@@ -51,6 +51,19 @@ public class ChipBlockItem extends BlockItem {
     }
 
     @Override
+    public String getDescriptionId() {
+        if (circuitKind != null) {
+            return switch (circuitKind) {
+                case GATE -> "block.create_brasswire.wire_gate";
+                case CONSTANT -> "block.create_brasswire.constant_value";
+                case BUTTON -> "block.create_brasswire.wire_button";
+                case INDICATOR -> "block.create_brasswire.wire_indicator";
+            };
+        }
+        return super.getDescriptionId();
+    }
+
+    @Override
     public void appendHoverText(
             ItemStack stack,
             TooltipContext context,
