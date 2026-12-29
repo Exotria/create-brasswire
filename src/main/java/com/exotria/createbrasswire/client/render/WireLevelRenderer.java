@@ -160,7 +160,7 @@ public final class WireLevelRenderer {
         poseStack.popPose();
     }
 
-    private static float computeAlpha(double distance, double fadeStart, double cutoff) {
+    public static float computeAlpha(double distance, double fadeStart, double cutoff) {
         if (distance <= fadeStart) {
             return 1.0f;
         }
@@ -170,7 +170,7 @@ public final class WireLevelRenderer {
         return (float) (1.0 - (distance - fadeStart) / (cutoff - fadeStart));
     }
 
-    private static int chooseLodSegments(double camDistSqr) {
+    public static int chooseLodSegments(double camDistSqr) {
         if (camDistSqr < 16.0 * 16.0) {
             return 12;
         }
@@ -180,7 +180,7 @@ public final class WireLevelRenderer {
         return 3;
     }
 
-    private static void drawStub(
+    public static void drawStub(
             VertexConsumer consumer,
             PoseStack.Pose pose,
             Vec3 anchor,
@@ -194,7 +194,7 @@ public final class WireLevelRenderer {
         emitLine(consumer, pose, anchor, tip, rgb, alpha);
     }
 
-    private static void drawWireCurve(
+    public static void drawWireCurve(
             VertexConsumer consumer,
             PoseStack.Pose pose,
             Vec3 start,

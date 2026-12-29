@@ -740,6 +740,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     }
 
     @Override
+    protected boolean transformAllSlotConnections(java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform) {
+        boolean changed = false;
+        for (ChipSlot cs : slots) {
+            if (cs.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(cs.slotConnections, offsetTransform)) {
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    @Override
     public String getInspectTitle(int slot) {
         return getSlot(slot).getInspectTitle();
     }

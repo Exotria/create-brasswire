@@ -10,6 +10,7 @@ import com.exotria.createbrasswire.content.io.ConstantValueBlock;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlock;
 import com.exotria.createbrasswire.content.io.WireButtonBlock;
 import com.exotria.createbrasswire.content.io.WireIndicatorBlock;
+import com.exotria.createbrasswire.content.sable.SableVehicleSensorBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -58,6 +59,10 @@ public final class ModBlocks {
 
     public static final DeferredBlock<WireLogisticsBridgeBlock> WIRE_LOGISTICS_BRIDGE =
             BLOCKS.register("wire_logistics_bridge", () -> new WireLogisticsBridgeBlock(wireProps()));
+
+    // Phase 3: Sable sublevel & contraption telemetry sensor
+    public static final DeferredBlock<SableVehicleSensorBlock> SABLE_VEHICLE_SENSOR =
+            BLOCKS.register("sable_vehicle_sensor", () -> new SableVehicleSensorBlock(wireProps()));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);

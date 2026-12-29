@@ -1,9 +1,13 @@
 package com.exotria.createbrasswire.compat.create;
 
 import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.compat.create.contraption.BrasswireMovementBehaviour;
+import com.exotria.createbrasswire.compat.create.contraption.BrasswireMovingInteractionBehaviour;
 import com.exotria.createbrasswire.registry.ModBlocks;
 import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.api.behaviour.display.DisplayTarget;
+import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
+import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.api.registry.CreateRegistries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -11,8 +15,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Registers Create 6.0 Display Source and Display Target types and binds them to
- * Create: Brasswire's bridge blocks during common setup.
+ * Registers Create 6.0 Display Source/Target types, moving Contraption {@link MovementBehaviour}s,
+ * and {@link MovingInteractionBehaviour}s for Create: Brasswire blocks.
  */
 public final class ModCreateCompat {
     private ModCreateCompat() {}
@@ -37,8 +41,25 @@ public final class ModCreateCompat {
 
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            // Phase 2: Display Links
             DisplayTarget.BY_BLOCK.register(ModBlocks.WIRE_DISPLAY_TARGET.get(), WIRE_DISPLAY_TARGET.get());
             DisplaySource.BY_BLOCK.add(ModBlocks.WIRE_DISPLAY_SOURCE.get(), WIRE_DISPLAY_SOURCE.get());
+
+            // Phase 3: Moving Create Contraption actors
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_GATE.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.CONSTANT_VALUE.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_BUTTON.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_INDICATOR.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.REDSTONE_BRIDGE.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_DISPLAY_TARGET.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_DISPLAY_SOURCE.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_REDSTONE_LINK.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_LOGISTICS_BRIDGE.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.SABLE_VEHICLE_SENSOR.get(), BrasswireMovementBehaviour.INSTANCE);
+
+            // Live button presses on moving contraptions
+            MovingInteractionBehaviour.REGISTRY.register(ModBlocks.WIRE_GATE.get(), BrasswireMovingInteractionBehaviour.INSTANCE);
+            MovingInteractionBehaviour.REGISTRY.register(ModBlocks.WIRE_BUTTON.get(), BrasswireMovingInteractionBehaviour.INSTANCE);
         });
     }
 }

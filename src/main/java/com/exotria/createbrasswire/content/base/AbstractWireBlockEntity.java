@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.content.base;
 import com.exotria.createbrasswire.client.render.ClientWireRegistry;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.NodeAddr;
+import com.exotria.createbrasswire.core.port.OffsetTransformUtil;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
@@ -12,6 +13,8 @@ import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.core.value.WireValueCodecs;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -38,14 +41,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 /**
  * Base {@link BlockEntity} for all Create: Brasswire 3x3 micro-chip nodes.
  *
  * <p>Provides multi-slot lifecycle, dynamic per-slot {@link SlotVisual} {@link ModelData} for
- * {@code ChipGridBakedModel}, single-chip removal, relative-offset wire persistence, and Jade hooks.
+ * {@code ChipGridBakedModel}, single-chip removal, relative-offset wire persistence, Create
+ * {@link TransformableBlockEntity} rotation/mirroring, and Jade hooks.
  */
-public abstract class AbstractWireBlockEntity extends BlockEntity implements WireNode {
+public abstract class AbstractWireBlockEntity extends BlockEntity implements WireNode, TransformableBlockEntity {
 
     private static final int VISUAL_SYNC_MIN_INTERVAL_TICKS = 4; // <= 5 Hz visual sync
 
@@ -168,6 +173,28 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     public void removeConnectionInternal(int slot, String inputPortId) {
         if (slot == 0) {
             removeConnectionInternal(inputPortId);
+        }
+    }
+
+    /**
+     * Transforms all {@link WireLinkMode#LOCAL_RELATIVE} connection offsets across every occupied slot.
+     * Multi-slot block entities override this to transform each slot's connection map.
+     */
+    protected boolean transformAllSlotConnections(UnaryOperator<GridPos> offsetTransform) {
+        return OffsetTransformUtil.transformConnectionMap(inputConnections, offsetTransform);
+    }
+
+    @Override
+    public void transform(BlockEntity be, StructureTransform transform) {
+        if (transform == null) {
+            return;
+        }
+        boolean changed = transformAllSlotConnections(
+                offset -> PosUtil.toGrid(transform.applyWithoutOffset(PosUtil.toBlock(offset)))
+        );
+        if (changed) {
+            setChanged();
+            syncToClientsImmediate();
         }
     }
 

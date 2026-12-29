@@ -56,6 +56,11 @@ public final class ModItems {
             ITEMS.register("wire_logistics_bridge", () ->
                     new WireLogisticsBridgeItem(ModBlocks.WIRE_LOGISTICS_BRIDGE.get(), new Item.Properties()));
 
+    // Phase 3: Sable sublevel & contraption telemetry sensor
+    public static final DeferredItem<ChipBlockItem> SABLE_VEHICLE_SENSOR =
+            ITEMS.register("sable_vehicle_sensor", () ->
+                    new ChipBlockItem(ModBlocks.SABLE_VEHICLE_SENSOR.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

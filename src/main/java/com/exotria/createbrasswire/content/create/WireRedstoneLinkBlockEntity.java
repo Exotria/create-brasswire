@@ -428,6 +428,17 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
     @Override public void setConnection(int slot, String inPort, WireConnection conn) { if (isSlotOccupied(slot)) slots[slot].setConnection(inPort, conn); }
     @Override public boolean removeConnection(int slot, String inPort) { return isSlotOccupied(slot) && slots[slot].removeConnection(inPort); }
     @Override public void removeConnectionInternal(int slot, String inPort) { if (slot >= 0 && slot < ChipGridGeometry.MAX_SLOTS) slots[slot].removeConnectionInternal(inPort); }
+
+    @Override
+    protected boolean transformAllSlotConnections(java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform) {
+        boolean changed = false;
+        for (LinkSlot ls : slots) {
+            if (ls.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(ls.conns, offsetTransform)) {
+                changed = true;
+            }
+        }
+        return changed;
+    }
     @Override public String getInspectTitle(int slot) { return getSlot(slot).getInspectTitle(); }
     @Override public String getExtraStatusBadge(int slot) { return getSlot(slot).getBadge(); }
     @Override public void appendJadeSummary(List<Component> lines, int slot) { if (isSlotOccupied(slot)) slots[slot].appendJade(lines); }
