@@ -8,7 +8,7 @@ public final class ModNetworking {
     private ModNetworking() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("4");
+        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("5");
         registrar.playToServer(ToolPortSelectPayload.TYPE, ToolPortSelectPayload.STREAM_CODEC, ToolPortSelectPayload::handle);
         registrar.playToServer(GateConfigPayload.TYPE, GateConfigPayload.STREAM_CODEC, GateConfigPayload::handle);
         registrar.playToServer(ConstantConfigPayload.TYPE, ConstantConfigPayload.STREAM_CODEC, ConstantConfigPayload::handle);
@@ -18,6 +18,7 @@ public final class ModNetworking {
         registrar.playToServer(RedstoneLinkConfigPayload.TYPE, RedstoneLinkConfigPayload.STREAM_CODEC, RedstoneLinkConfigPayload::handle);
         registrar.playToServer(LogisticsBridgeConfigPayload.TYPE, LogisticsBridgeConfigPayload.STREAM_CODEC, LogisticsBridgeConfigPayload::handle);
         registrar.playToServer(VehicleSensorConfigPayload.TYPE, VehicleSensorConfigPayload.STREAM_CODEC, VehicleSensorConfigPayload::handle);
+        registrar.playToServer(WireScreenConfigPayload.TYPE, WireScreenConfigPayload.STREAM_CODEC, WireScreenConfigPayload::handle);
         registrar.playToServer(InspectSubscribePayload.TYPE, InspectSubscribePayload.STREAM_CODEC, InspectSubscribePayload::handle);
         registrar.playToClient(InspectValuesPayload.TYPE, InspectValuesPayload.STREAM_CODEC, InspectValuesPayload::handle);
     }

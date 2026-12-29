@@ -61,6 +61,11 @@ public final class ModItems {
             ITEMS.register("sable_vehicle_sensor", () ->
                     new ChipBlockItem(ModBlocks.SABLE_VEHICLE_SENSOR.get(), new Item.Properties()));
 
+    // Phase 4: Low-lag telemetry Wire Screen
+    public static final DeferredItem<com.exotria.createbrasswire.content.screen.WirePanelBlockItem> WIRE_SCREEN =
+            ITEMS.register("wire_screen", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(ModBlocks.WIRE_SCREEN.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

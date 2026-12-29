@@ -28,7 +28,8 @@ class ItemDocsCoverageTest {
             "wire_display_source",
             "wire_redstone_link",
             "wire_logistics_bridge",
-            "sable_vehicle_sensor"
+            "sable_vehicle_sensor",
+            "wire_screen"
     );
 
     @Test
@@ -66,6 +67,16 @@ class ItemDocsCoverageTest {
                 assertTrue(lang.containsKey(key), "Missing item doc key: " + key);
                 assertFalse(lang.get(key).isBlank(), "Blank item doc key: " + key);
             }
+        }
+    }
+
+    @Test
+    void everyBrasswireItemHasASurvivalCraftingRecipe() {
+        Path recipeDir = Path.of("src/main/resources/data/create_brasswire/recipe");
+        assertTrue(Files.isDirectory(recipeDir), "recipe directory must exist");
+        for (String id : ALL_ITEMS) {
+            Path recipe = recipeDir.resolve(id + ".json");
+            assertTrue(Files.isRegularFile(recipe), "Missing survival crafting recipe: " + recipe);
         }
     }
 }

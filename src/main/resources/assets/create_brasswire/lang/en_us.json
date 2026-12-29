@@ -11,6 +11,7 @@
   "block.create_brasswire.wire_redstone_link": "Wire Redstone Link",
   "block.create_brasswire.wire_logistics_bridge": "Wire Stock Logistics Bridge",
   "block.create_brasswire.sable_vehicle_sensor": "Sable Vehicle Sensor",
+  "block.create_brasswire.wire_screen": "Wire Telemetry Screen",
   "screen.create_brasswire.gate_picker": "Configure Wire Gate",
   "screen.create_brasswire.constant_value": "Configure Constant Value",
   "screen.create_brasswire.redstone_bridge": "Configure Analog Redstone Bridge",
@@ -19,6 +20,7 @@
   "screen.create_brasswire.redstone_link": "Configure Wire Redstone Link",
   "screen.create_brasswire.logistics_bridge": "Configure Wire Stock Logistics Bridge",
   "screen.create_brasswire.vehicle_sensor": "Configure Sable Vehicle Sensor",
+  "screen.create_brasswire.wire_screen": "Configure Wire Telemetry Screen",
   "tooltip.create_brasswire.wiring_tool.hint": "Right-click Input, then Output. Scroll to select port. Shift+Right-click to clear.",
   "tooltip.create_brasswire.wiring_tool.pending": "Linking input '%s' at %s...",
   "tooltip.create_brasswire.hold_shift_prefix": "Hold ",
@@ -85,6 +87,11 @@
   "tooltip.create_brasswire.sable_vehicle_sensor.usage": "Place on any Create Aeronautics / Sable sublevel or Create contraption (bearing, train, minecart, elevator). Right-click to toggle velocity units between Blocks/sec (m/s) and Blocks/tick or add a custom label.",
   "tooltip.create_brasswire.sable_vehicle_sensor.ports": "Out: InSubLevel (0/1), Position (Vector3), Velocity (Vector3), Speed (Number), Pitch/Yaw/Roll (deg), Heading (0-360 deg), AngVel (Vector3 deg/s).",
   "tooltip.create_brasswire.sable_vehicle_sensor.tip": "Wire Pitch, Roll, and AngVel into PID Controller gates for automatic airship/vehicle stabilization! Chip horizon glows cyan when active.",
+
+  "tooltip.create_brasswire.wire_screen.summary": "Ultra-low-lag flush cockpit telemetry screen with Single, Dual, Quad, and Analog Gauge modes.",
+  "tooltip.create_brasswire.wire_screen.usage": "Place flush on any wall, floor, or ceiling. Right-click empty-handed to pick Single Value, Dual Channel, Quad Telemetry, or Analog Gauge mode, choose a phosphor theme, edit labels, and set bar Min/Max range. Wire inputs with the Wiring Tool.",
+  "tooltip.create_brasswire.wire_screen.ports": "In: ValA, ValB, ValC, ValD (Any), Text (String override), Color (Number, optional 24-bit RGB hex).",
+  "tooltip.create_brasswire.wire_screen.tip": "Engineered for high FPS & TPS: 0 idle server ticks, delta-only <= 5 Hz sync, distance/back-face culling, and frame caps. Runs & renders live on moving Create contraptions!",
 
   "message.create_brasswire.chunk_node_limit": "Chunk Brasswire node limit reached (%s).",
   "message.create_brasswire.wire_cancelled": "Wire selection cancelled.",

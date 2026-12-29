@@ -35,7 +35,8 @@ public final class BrasswireItemDocs {
             "wire_display_source",
             "wire_redstone_link",
             "wire_logistics_bridge",
-            "sable_vehicle_sensor"
+            "sable_vehicle_sensor",
+            "wire_screen"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

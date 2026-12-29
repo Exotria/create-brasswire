@@ -76,7 +76,8 @@ public final class ContraptionWireNode implements WireNode {
         DISPLAY_TARGET,
         REDSTONE_LINK,
         LOGISTICS_BRIDGE,
-        VEHICLE_SENSOR
+        VEHICLE_SENSOR,
+        WIRE_SCREEN
     }
 
     private static final List<PortSpec> BUTTON_PORTS = List.of(PortSpec.numberOutput("Out"));
@@ -173,6 +174,22 @@ public final class ContraptionWireNode implements WireNode {
 
     // Vehicle sensor state
     private boolean sensorBlocksPerSecond = true;
+
+    // Wire screen state
+    private com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode screenMode =
+            com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode.SINGLE_VALUE;
+    private com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme screenTheme =
+            com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme.AMBER;
+    private String screenTitle = "";
+    private String screenLabelA = "A";
+    private String screenLabelB = "B";
+    private String screenLabelC = "C";
+    private String screenLabelD = "D";
+    private int screenDecimals = 2;
+    private double screenBarMin = 0.0;
+    private double screenBarMax = 100.0;
+    private com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenSnapshot screenSnapshot =
+            com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenSnapshot.EMPTY;
 
     private boolean dirtyNbt = false;
 
@@ -290,6 +307,29 @@ public final class ContraptionWireNode implements WireNode {
                 node.indicatorValue = WireValueCodecs.fromTag(nbt.getCompound("Displayed"));
             }
             node.indicatorTint = nbt.contains("TintRgb") ? (nbt.getInt("TintRgb") & 0xFFFFFF) : 0x4ADE80;
+            result.add(node);
+            return result;
+        }
+        if (block instanceof com.exotria.createbrasswire.content.screen.WireScreenBlock) {
+            ContraptionWireNode node = new ContraptionWireNode(
+                    NodeAddr.of(localPos.getX(), localPos.getY(), localPos.getZ(), 0),
+                    NodeKind.WIRE_SCREEN,
+                    false
+            );
+            node.loadCommonSlotTag(nbt);
+            node.screenMode = com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode.byName(nbt.getString("ScreenMode"));
+            node.screenTheme = com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme.byName(nbt.getString("Theme"));
+            node.screenTitle = nbt.getString("Label");
+            node.screenLabelA = nbt.contains("LabelA") ? nbt.getString("LabelA") : "A";
+            node.screenLabelB = nbt.contains("LabelB") ? nbt.getString("LabelB") : "B";
+            node.screenLabelC = nbt.contains("LabelC") ? nbt.getString("LabelC") : "C";
+            node.screenLabelD = nbt.contains("LabelD") ? nbt.getString("LabelD") : "D";
+            node.screenDecimals = nbt.contains("Decimals") ? Math.max(0, Math.min(4, nbt.getInt("Decimals"))) : 2;
+            node.screenBarMin = nbt.contains("BarMin") ? nbt.getDouble("BarMin") : 0.0;
+            node.screenBarMax = nbt.contains("BarMax") ? nbt.getDouble("BarMax") : 100.0;
+            node.screenSnapshot = com.exotria.createbrasswire.content.screen.WireScreenBlockEntity.readSnapshotTag(
+                    nbt, node.screenTheme.primaryRgb()
+            );
             result.add(node);
             return result;
         }
@@ -469,6 +509,7 @@ public final class ContraptionWireNode implements WireNode {
                 target.putInt("Received", linkReceivedStrength);
                 target.putInt("Transmitted", linkTransmittedStrength);
             }
+            case WIRE_SCREEN -> com.exotria.createbrasswire.content.screen.WireScreenBlockEntity.writeSnapshotTag(target, screenSnapshot);
             default -> {}
         }
         dirtyNbt = false;
@@ -694,6 +735,7 @@ public final class ContraptionWireNode implements WireNode {
             case DISPLAY_TARGET -> DISPLAY_TARGET_PORTS;
             case LOGISTICS_BRIDGE -> LOGISTICS_PORTS;
             case VEHICLE_SENSOR -> VEHICLE_SENSOR_PORTS;
+            case WIRE_SCREEN -> com.exotria.createbrasswire.content.screen.WireScreenBlockEntity.PORTS;
         };
     }
 
@@ -798,6 +840,34 @@ public final class ContraptionWireNode implements WireNode {
                 boolean c2 = setOutput("InActive", WireValue.ofBoolean(linkReceiving && linkReceivedStrength > 0));
                 if (c1 || c2) dirtyNbt = true;
                 yield c1 || c2;
+            }
+            case WIRE_SCREEN -> {
+                com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenSnapshot next =
+                        com.exotria.createbrasswire.core.screen.WireScreenLayout.compute(
+                                screenMode,
+                                screenTheme,
+                                screenTitle,
+                                screenLabelA,
+                                screenLabelB,
+                                screenLabelC,
+                                screenLabelD,
+                                screenDecimals,
+                                screenBarMin,
+                                screenBarMax,
+                                context.getInput("ValA"),
+                                context.getInput("ValB"),
+                                context.getInput("ValC"),
+                                context.getInput("ValD"),
+                                context.getInput("Text"),
+                                context.isConnected("Text"),
+                                context.isConnected("Color"),
+                                context.getInput("Color")
+                        );
+                if (!next.visuallyEquals(screenSnapshot)) {
+                    screenSnapshot = next;
+                    dirtyNbt = true;
+                }
+                yield false;
             }
             case DISPLAY_TARGET, LOGISTICS_BRIDGE, VEHICLE_SENSOR -> false;
         };
