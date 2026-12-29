@@ -181,7 +181,7 @@ public final class ContraptionWireNode implements WireNode {
     private com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode screenMode =
             com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode.SINGLE_VALUE;
     private com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme screenTheme =
-            com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme.AMBER;
+            com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme.WHITE;
     private String screenTitle = "";
     private String screenLabelA = "A";
     private String screenLabelB = "B";

@@ -109,4 +109,44 @@ class WireScreenLayoutTest {
         String clean = WireScreenLayout.sanitize(dirty, 16);
         assertEquals("HelloWorld 12345", clean);
     }
+
+    @Test
+    void defaultScreenThemeIsCrispWhite() {
+        assertEquals(WireScreenLayout.PhosphorTheme.WHITE, WireScreenLayout.PhosphorTheme.byName(null));
+        assertEquals(WireScreenLayout.PhosphorTheme.WHITE, WireScreenLayout.PhosphorTheme.byName(""));
+        assertEquals(WireScreenLayout.PhosphorTheme.WHITE.primaryRgb(), WireScreenLayout.ScreenSnapshot.EMPTY.accentRgb());
+
+        WireScreenLayout.ScreenSnapshot snap = WireScreenLayout.compute(
+                WireScreenLayout.ScreenMode.SINGLE_VALUE,
+                null,
+                "", "", "", "", "",
+                2, 0, 100,
+                WireValue.ofNumber(67.0), WireValue.ZERO, WireValue.ZERO, WireValue.ZERO,
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+        );
+        assertEquals(WireScreenLayout.PhosphorTheme.WHITE.primaryRgb(), snap.accentRgb());
+    }
+
+    @Test
+    void tautSagIsDefaultAndAlwaysStraightAcrossAllSpans() {
+        assertEquals(0.0f, com.exotria.createbrasswire.core.port.WireCurveMath.DEFAULT_SAG, 1e-6f);
+
+        // Taut (0.0) must always produce 1 straight segment and zero bend, including on floor jumpers and long spans
+        assertEquals(1, com.exotria.createbrasswire.core.port.WireCurveMath.chooseSegmentSubdivisions(0.3, 0.0f, 4.0, true, false));
+        assertEquals(1, com.exotria.createbrasswire.core.port.WireCurveMath.chooseSegmentSubdivisions(5.0, 0.0f, 4.0, false, false));
+        assertEquals(0.0, com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(0.3, 0.0f, true), 1e-9);
+        assertEquals(0.0, com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(0.3, 0.0f, false), 1e-9);
+        assertEquals(0.0, com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(5.0, 0.0f, false), 1e-9);
+
+        // Slight (0.45) and Normal Catenary (1.0) must produce clearly distinct non-zero bends
+        double slightWall = com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(1.0, 0.45f, false);
+        double normalWall = com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(1.0, 1.0f, false);
+        assertTrue(slightWall > 0.0 && normalWall > slightWall * 2.0);
+        assertTrue(com.exotria.createbrasswire.core.port.WireCurveMath.chooseSegmentSubdivisions(1.0, 0.45f, 4.0, false, false) > 1);
+
+        double slightFloor = com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(0.3, 0.45f, true);
+        double normalFloor = com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(0.3, 1.0f, true);
+        assertTrue(slightFloor < 0.0 && normalFloor < slightFloor * 2.0);
+        assertEquals(6, com.exotria.createbrasswire.core.port.WireCurveMath.chooseSegmentSubdivisions(0.3, 1.0f, 4.0, true, false));
+    }
 }

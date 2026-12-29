@@ -23,12 +23,12 @@ public record WiringToolSettings(
     public static final int ANCHOR_CENTER = 2;      // Always snap to chip/block center
 
     public static final WiringToolSettings DEFAULT =
-            new WiringToolSettings(false, false, 0xD97706, 1.5f, 1.0f, ANCHOR_SMART);
+            new WiringToolSettings(false, false, 0xD97706, 1.5f, com.exotria.createbrasswire.core.port.WireCurveMath.DEFAULT_SAG, ANCHOR_SMART);
 
     public WiringToolSettings {
         colorRgb = colorRgb & 0xFFFFFF;
         thickness = Float.isFinite(thickness) ? Math.max(0.5f, Math.min(4.0f, thickness)) : 1.5f;
-        sag = Float.isFinite(sag) ? Math.max(0.0f, Math.min(1.5f, sag)) : 1.0f;
+        sag = Float.isFinite(sag) ? Math.max(0.0f, Math.min(1.5f, sag)) : com.exotria.createbrasswire.core.port.WireCurveMath.DEFAULT_SAG;
         anchorMode = Math.max(0, Math.min(2, anchorMode));
     }
 
@@ -58,7 +58,7 @@ public record WiringToolSettings(
             Codec.BOOL.optionalFieldOf("custom_color", false).forGetter(WiringToolSettings::customColor),
             Codec.INT.optionalFieldOf("color_rgb", 0xD97706).forGetter(WiringToolSettings::colorRgb),
             Codec.FLOAT.optionalFieldOf("thickness", 1.5f).forGetter(WiringToolSettings::thickness),
-            Codec.FLOAT.optionalFieldOf("sag", 1.0f).forGetter(WiringToolSettings::sag),
+            Codec.FLOAT.optionalFieldOf("sag", com.exotria.createbrasswire.core.port.WireCurveMath.DEFAULT_SAG).forGetter(WiringToolSettings::sag),
             Codec.INT.optionalFieldOf("anchor_mode", ANCHOR_SMART).forGetter(WiringToolSettings::anchorMode)
     ).apply(instance, WiringToolSettings::new));
 

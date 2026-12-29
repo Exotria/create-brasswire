@@ -172,20 +172,23 @@ public final class ContraptionWireRenderer {
                         fadeStart,
                         cutoff
                 );
+                boolean floorJumper = srcLocalPos.equals(recvLocalPos)
+                        && conn.waypoints().isEmpty()
+                        && context.state != null
+                        && context.state.hasProperty(AbstractWireBlock.FACE)
+                        && context.state.getValue(AbstractWireBlock.FACE) == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
                 if (mode == BrasswireConfig.WireVisibilityMode.STUBS_ONLY) {
                     Vec3 next = polyline.get(Math.min(1, polyline.size() - 1));
                     WireLevelRenderer.drawStub(buffer.getBuffer(RenderType.lines()), pose, endLocal, next,
                             conn.colorRgb(), conn.invisible() ? 0.45f : 0.85f);
                 } else if (conn.invisible()) {
                     if (alpha > 0.02f) {
-                        boolean sameBlock = srcLocalPos.equals(recvLocalPos) && conn.waypoints().isEmpty();
                         WireLevelRenderer.drawPolylineLines(buffer.getBuffer(RenderType.lines()), pose, polyline,
-                                conn.colorRgb(), alpha * 0.48f, conn.sag(), actorCamDistSqr, sameBlock);
+                                conn.colorRgb(), alpha * 0.48f, conn.sag(), actorCamDistSqr, floorJumper);
                     }
                 } else if (alpha > 0.02f) {
-                    boolean sameBlock = srcLocalPos.equals(recvLocalPos) && conn.waypoints().isEmpty();
                     WireLevelRenderer.drawPolylineTube(buffer.getBuffer(RenderType.textBackground()), pose, polyline,
-                            conn.colorRgb(), alpha, conn.thickness(), conn.sag(), actorCamDistSqr, sameBlock,
+                            conn.colorRgb(), alpha, conn.thickness(), conn.sag(), actorCamDistSqr, floorJumper,
                             CONTRAPTION_WIRE_LIGHT);
                 }
             }

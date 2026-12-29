@@ -41,11 +41,11 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             PortSpec.anyInput("ValC"),
             PortSpec.anyInput("ValD"),
             PortSpec.stringInput("Text"),
-            PortSpec.numberInput("Color", 0xFBBF24)
+            PortSpec.numberInput("Color", WireScreenLayout.PhosphorTheme.WHITE.primaryRgb())
     );
 
     private WireScreenLayout.ScreenMode mode = WireScreenLayout.ScreenMode.SINGLE_VALUE;
-    private WireScreenLayout.PhosphorTheme theme = WireScreenLayout.PhosphorTheme.AMBER;
+    private WireScreenLayout.PhosphorTheme theme = WireScreenLayout.PhosphorTheme.WHITE;
     private String labelA = "A";
     private String labelB = "B";
     private String labelC = "C";
@@ -87,7 +87,7 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             double newBarMax
     ) {
         this.mode = newMode == null ? WireScreenLayout.ScreenMode.SINGLE_VALUE : newMode;
-        this.theme = newTheme == null ? WireScreenLayout.PhosphorTheme.AMBER : newTheme;
+        this.theme = newTheme == null ? WireScreenLayout.PhosphorTheme.WHITE : newTheme;
         this.customLabel = WireScreenLayout.sanitize(title, WireScreenLayout.MAX_LABEL_LEN);
         this.labelA = WireScreenLayout.sanitize(newLabelA, 12);
         this.labelB = WireScreenLayout.sanitize(newLabelB, 12);

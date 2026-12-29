@@ -82,11 +82,11 @@ public final class WireScreenLayout {
         }
 
         public static PhosphorTheme byName(String name) {
-            if (name == null) return AMBER;
+            if (name == null) return WHITE;
             for (PhosphorTheme t : values()) {
                 if (t.serializedName.equalsIgnoreCase(name)) return t;
             }
-            return AMBER;
+            return WHITE;
         }
     }
 
@@ -102,7 +102,8 @@ public final class WireScreenLayout {
             double barFraction,
             int accentRgb
     ) {
-        public static final ScreenSnapshot EMPTY = new ScreenSnapshot("", "0", "", "", "", 0.0, 0xFBBF24);
+        public static final ScreenSnapshot EMPTY =
+                new ScreenSnapshot("", "0", "", "", "", 0.0, PhosphorTheme.WHITE.primaryRgb());
 
         public boolean visuallyEquals(ScreenSnapshot other) {
             if (other == null) return false;
@@ -140,7 +141,7 @@ public final class WireScreenLayout {
             WireValue colorInput
     ) {
         ScreenMode m = mode == null ? ScreenMode.SINGLE_VALUE : mode;
-        PhosphorTheme th = theme == null ? PhosphorTheme.AMBER : theme;
+        PhosphorTheme th = theme == null ? PhosphorTheme.WHITE : theme;
         int dec = Math.max(0, Math.min(4, decimals));
 
         int accent = colorConnected

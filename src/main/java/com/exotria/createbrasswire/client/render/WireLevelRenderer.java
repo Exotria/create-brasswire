@@ -164,7 +164,10 @@ public final class WireLevelRenderer {
 
                         List<Vec3> polyline = buildPolylineGlobal(level, receiverPos, endGlobal, startGlobal, conn.waypoints());
                         boolean stubOnly = (mode == BrasswireConfig.WireVisibilityMode.STUBS_ONLY);
-                        boolean sameBlock = srcPos.equals(receiverPos) && conn.waypoints().isEmpty();
+                        boolean floorJumper = srcPos.equals(receiverPos)
+                                && conn.waypoints().isEmpty()
+                                && be.getBlockState().hasProperty(AbstractWireBlock.FACE)
+                                && be.getBlockState().getValue(AbstractWireBlock.FACE) == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
                         edges.add(new RenderEdge(
                                 polyline,
                                 camDistSqr,
@@ -173,7 +176,7 @@ public final class WireLevelRenderer {
                                 conn.thickness(),
                                 conn.sag(),
                                 stubOnly,
-                                sameBlock,
+                                floorJumper,
                                 conn.invisible(),
                                 packedLight
                         ));
@@ -562,26 +565,20 @@ public final class WireLevelRenderer {
         }
     }
 
+    public static double computeVerticalBend(double dist, float sag, boolean floorJumper) {
+        return com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(dist, sag, floorJumper);
+    }
+
     private static int chooseSegmentSubdivisions(
             Vec3 a,
             Vec3 b,
             float sag,
             double camDistSqr,
-            boolean sameBlockJumper,
+            boolean floorJumper,
             boolean routedMultiSegment
     ) {
-        if (sameBlockJumper) {
-            return 6;
-        }
-        if (sag <= 0.02f) {
-            return 1; // Razor-straight taut conduit: minimum vertices!
-        }
-        double dist = a.distanceTo(b);
-        if (dist < 0.35) {
-            return 1;
-        }
-        int base = chooseLodSegments(camDistSqr);
-        return routedMultiSegment ? Math.max(2, Math.min(5, base / 2)) : base;
+        return com.exotria.createbrasswire.core.port.WireCurveMath.chooseSegmentSubdivisions(
+                a.distanceTo(b), sag, camDistSqr, floorJumper, routedMultiSegment);
     }
 
     public static void drawWireCurveLines(
@@ -593,10 +590,10 @@ public final class WireLevelRenderer {
             float alpha,
             int segments,
             float sag,
-            boolean sameBlockJumper
+            boolean floorJumper
     ) {
         double dist = start.distanceTo(end);
-        double verticalBend = sameBlockJumper ? -0.10 : Math.min(1.5, dist * 0.08) * sag;
+        double verticalBend = computeVerticalBend(dist, sag, floorJumper);
         Vec3 prev = start;
         for (int i = 1; i <= segments; i++) {
             double t = (double) i / segments;
@@ -616,14 +613,14 @@ public final class WireLevelRenderer {
             double radius,
             int segments,
             float sag,
-            boolean sameBlockJumper,
+            boolean floorJumper,
             int packedLight
     ) {
         double dist = start.distanceTo(end);
         if (dist < 1e-5) {
             return;
         }
-        double verticalBend = sameBlockJumper ? -0.10 : Math.min(1.5, dist * 0.08) * sag;
+        double verticalBend = computeVerticalBend(dist, sag, floorJumper);
         Vec3 prev = start;
         for (int i = 1; i <= segments; i++) {
             double t = (double) i / segments;
