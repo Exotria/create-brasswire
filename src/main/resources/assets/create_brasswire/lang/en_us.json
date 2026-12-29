@@ -35,5 +35,7 @@
   "screen.create_brasswire.redstone_link": "Configure Wire Redstone Link",
   "screen.create_brasswire.logistics_bridge": "Configure Wire Stock Logistics Bridge",
   "create_brasswire.display_source.wire_display_source": "Brasswire Signal",
-  "config.jade.plugin_create_brasswire.wire_node_info": "Brasswire Node & Gate Slot Info"
+  "config.jade.plugin_create_brasswire.wire_node_info": "Brasswire Node & Gate Slot Info",
+  "block.create_brasswire.sable_vehicle_sensor": "Sable Vehicle Sensor",
+  "screen.create_brasswire.vehicle_sensor": "Configure Sable Vehicle Sensor"
 }

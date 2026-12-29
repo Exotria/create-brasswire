@@ -2,7 +2,7 @@
 
 A point-to-point typed signal, logic, and analog telemetry addon for **Create 6.0** on **Minecraft 1.21.1 (NeoForge)**, with native support for **moving Create contraptions** and **Create Aeronautics / Sable** sublevels.
 
-> **Status:** Phase 1 (Core Engine & MVP) & Phase 2 (Create 6.0 Display Links, Wireless Redstone Links, Stock Logistics Bridge, Clipboard, Engineer's Goggles HUD, 3×3 Multi-Chip Surface Grid with per-function textures, and optional Jade integration) implemented on `1.21.1` NeoForge.  
+> **Status:** Phases 1–3 implemented on `1.21.1` NeoForge — 3×3 multi-chip surface grids with per-function textures, 67 logic gates, analog Redstone & Create 6.0 Display/Wireless/Logistics bridges, **live moving Create contraption circuits & wire rendering**, **rotation/mirror wire offset transforms**, and the **Sable Vehicle Sensor** chip!  
 > Run `./gradlew test` for headless core tests or `./gradlew build` to assemble `build/libs/create_brasswire-*.jar`.  
 > Read the full specification in [`docs/DESIGN.md`](docs/DESIGN.md).
 

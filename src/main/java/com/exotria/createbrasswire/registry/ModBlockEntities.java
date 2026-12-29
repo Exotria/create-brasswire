@@ -10,6 +10,7 @@ import com.exotria.createbrasswire.content.io.ConstantValueBlockEntity;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
 import com.exotria.createbrasswire.content.io.WireButtonBlockEntity;
 import com.exotria.createbrasswire.content.io.WireIndicatorBlockEntity;
+import com.exotria.createbrasswire.content.sable.SableVehicleSensorBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -58,6 +59,11 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WireLogisticsBridgeBlockEntity>> WIRE_LOGISTICS_BRIDGE =
             BLOCK_ENTITIES.register("wire_logistics_bridge", () ->
                     BlockEntityType.Builder.of(WireLogisticsBridgeBlockEntity::new, ModBlocks.WIRE_LOGISTICS_BRIDGE.get()).build(null));
+
+    // Phase 3: Sable sublevel & contraption telemetry sensor
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SableVehicleSensorBlockEntity>> SABLE_VEHICLE_SENSOR =
+            BLOCK_ENTITIES.register("sable_vehicle_sensor", () ->
+                    BlockEntityType.Builder.of(SableVehicleSensorBlockEntity::new, ModBlocks.SABLE_VEHICLE_SENSOR.get()).build(null));
 
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);

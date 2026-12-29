@@ -1,0 +1,180 @@
+package com.exotria.createbrasswire.core;
+
+import com.exotria.createbrasswire.core.graph.WireGraphConfig;
+import com.exotria.createbrasswire.core.graph.WireGraphEngine;
+import com.exotria.createbrasswire.core.graph.WireGraphHost;
+import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.NodeAddr;
+import com.exotria.createbrasswire.core.port.OffsetTransformUtil;
+import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.port.WireConnection;
+import com.exotria.createbrasswire.core.port.WireEvaluationContext;
+import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.value.WireValue;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ContraptionTransformAndGraphTest {
+
+    @Test
+    void localRelativeOffsetsRotateCleanlyWhileCrossFrameRemainsPinned() {
+        GridPos receiver = new GridPos(10, 5, 10);
+        GridPos source = new GridPos(13, 6, 8); // offset = (+3, +1, -2)
+        WireConnection localConn = WireConnection.local(
+                NodeAddr.of(receiver, 4),
+                NodeAddr.of(source, 2),
+                "Out",
+                0xFFAA00
+        );
+        WireConnection crossConn = WireConnection.crossFrame(
+                NodeAddr.of(receiver, 4),
+                NodeAddr.of(new GridPos(100, 70, -50), 1),
+                "minecraft:overworld",
+                "Out",
+                0x00CCFF
+        );
+
+        Map<String, WireConnection> map = new LinkedHashMap<>();
+        map.put("A", localConn);
+        map.put("B", crossConn);
+
+        // Rotate 90 deg CW around Y: (3, 1, -2) -> (2, 1, 3)
+        boolean changed = OffsetTransformUtil.transformConnectionMap(
+                map,
+                offset -> OffsetTransformUtil.rotateOffsetY(offset, 1)
+        );
+        assertTrue(changed);
+        assertEquals(new GridPos(2, 1, 3), map.get("A").sourceOffset());
+        assertEquals(2, map.get("A").sourceSlot());
+        assertEquals(new GridPos(100, 70, -50), map.get("B").absoluteSourcePos());
+
+        // Three more 90-degree rotations return exactly to the original relative offset
+        for (int i = 0; i < 3; i++) {
+            OffsetTransformUtil.transformConnectionMap(map, offset -> OffsetTransformUtil.rotateOffsetY(offset, 1));
+        }
+        assertEquals(new GridPos(3, 1, -2), map.get("A").sourceOffset());
+
+        // Mirror along X flips only X component
+        OffsetTransformUtil.transformConnectionMap(map, offset -> OffsetTransformUtil.mirrorOffset(offset, true, false));
+        assertEquals(new GridPos(-3, 1, -2), map.get("A").sourceOffset());
+
+        // Zero offset (same-block jumper) stays unchanged under any rotation
+        Map<String, WireConnection> jumper = new LinkedHashMap<>();
+        jumper.put("In", WireConnection.local(NodeAddr.of(receiver, 1), NodeAddr.of(receiver, 0), "Out", 0xFFFFFF));
+        assertFalse(OffsetTransformUtil.transformConnectionMap(jumper, o -> OffsetTransformUtil.rotateOffsetY(o, 1)));
+        assertEquals(GridPos.ZERO, jumper.get("In").sourceOffset());
+    }
+
+    @Test
+    void contraptionScopedGraphEvaluatesMultiSlotChainAcrossLocalOffsets() {
+        Map<NodeAddr, WireNode> nodes = new HashMap<>();
+        long[] tick = {0L};
+        WireGraphHost contraptionHost = new WireGraphHost() {
+            @Override public long getCurrentTick() { return tick[0]; }
+            @Override public boolean isPositionLoaded(GridPos pos) { return true; }
+            @Override public WireNode getNode(NodeAddr addr) { return nodes.get(addr); }
+            @Override public long getScopeKey(GridPos pos) { return 42L; } // Single contraption scope
+            @Override public void markNodeChanged(NodeAddr addr) {}
+            @Override public void pruneConnection(NodeAddr receiverAddr, String inputPortId) {}
+        };
+        WireGraphEngine engine = new WireGraphEngine(contraptionHost, () -> WireGraphConfig.DEFAULT);
+
+        // Slot 0 at (0,0,0): moving Vehicle Sensor outputting Speed = 12.5
+        SimpleOutputNode sensor = new SimpleOutputNode("Speed", WireValue.ofNumber(12.5));
+        NodeAddr sensorAddr = NodeAddr.of(0, 0, 0, 0);
+
+        // Slot 4 at (2,0,-1): gain multiplier (Speed * 2.0)
+        GainNode multiplier = new GainNode(2.0);
+        NodeAddr multAddr = NodeAddr.of(2, 0, -1, 4);
+        multiplier.connections.put("A", WireConnection.local(multAddr, sensorAddr, "Speed", 0x38BDF8));
+
+        // Slot 5 at SAME block (2,0,-1): second stage (Out + 5.0) via same-block jumper
+        OffsetNode adder = new OffsetNode(5.0);
+        NodeAddr addAddr = NodeAddr.of(2, 0, -1, 5);
+        adder.connections.put("A", WireConnection.local(addAddr, multAddr, "Out", 0x4ADE80));
+
+        nodes.put(sensorAddr, sensor);
+        nodes.put(multAddr, multiplier);
+        nodes.put(addAddr, adder);
+
+        engine.registerNode(sensorAddr, sensor);
+        engine.registerNode(multAddr, multiplier);
+        engine.registerNode(addAddr, adder);
+        engine.scheduleDirty(multAddr);
+
+        tick[0] = 1L;
+        engine.tick();
+        assertEquals(25.0, multiplier.getOutputValue("Out").asNumber(), 1e-6);
+        assertEquals(30.0, adder.getOutputValue("Out").asNumber(), 1e-6);
+
+        // Live sensor update propagates in a single tick
+        sensor.value = WireValue.ofNumber(20.0);
+        engine.notifyOutputsChanged(sensorAddr);
+        tick[0] = 2L;
+        engine.tick();
+        assertEquals(40.0, multiplier.getOutputValue("Out").asNumber(), 1e-6);
+        assertEquals(45.0, adder.getOutputValue("Out").asNumber(), 1e-6);
+    }
+
+    private static final class SimpleOutputNode implements WireNode {
+        final String portId;
+        WireValue value;
+        SimpleOutputNode(String portId, WireValue value) { this.portId = portId; this.value = value; }
+        @Override public List<PortSpec> getPorts() { return List.of(PortSpec.numberOutput(portId)); }
+        @Override public WireValue getOutputValue(String id) { return portId.equals(id) ? value : WireValue.ZERO; }
+        @Override public Map<String, WireConnection> getInputConnections() { return Collections.emptyMap(); }
+        @Override public WireValue getCachedInputValue(String id) { return null; }
+        @Override public void setCachedInputValue(String id, WireValue v) {}
+        @Override public WireValue getConstantOverride(String id) { return null; }
+        @Override public boolean evaluate(WireEvaluationContext context) { return false; }
+    }
+
+    private static final class GainNode implements WireNode {
+        final double gain;
+        final Map<String, WireConnection> connections = new LinkedHashMap<>();
+        final Map<String, WireValue> cached = new LinkedHashMap<>();
+        WireValue out = WireValue.ZERO;
+        GainNode(double gain) { this.gain = gain; }
+        @Override public List<PortSpec> getPorts() { return List.of(PortSpec.numberInput("A", 0), PortSpec.numberOutput("Out")); }
+        @Override public WireValue getOutputValue(String id) { return out; }
+        @Override public Map<String, WireConnection> getInputConnections() { return connections; }
+        @Override public WireValue getCachedInputValue(String id) { return cached.get(id); }
+        @Override public void setCachedInputValue(String id, WireValue v) { cached.put(id, v); }
+        @Override public WireValue getConstantOverride(String id) { return null; }
+        @Override public boolean evaluate(WireEvaluationContext context) {
+            WireValue next = WireValue.ofNumber(context.getInput("A").asNumber() * gain);
+            boolean changed = !next.equals(out);
+            out = next;
+            return changed;
+        }
+    }
+
+    private static final class OffsetNode implements WireNode {
+        final double delta;
+        final Map<String, WireConnection> connections = new LinkedHashMap<>();
+        final Map<String, WireValue> cached = new LinkedHashMap<>();
+        WireValue out = WireValue.ZERO;
+        OffsetNode(double delta) { this.delta = delta; }
+        @Override public List<PortSpec> getPorts() { return List.of(PortSpec.numberInput("A", 0), PortSpec.numberOutput("Out")); }
+        @Override public WireValue getOutputValue(String id) { return out; }
+        @Override public Map<String, WireConnection> getInputConnections() { return connections; }
+        @Override public WireValue getCachedInputValue(String id) { return cached.get(id); }
+        @Override public void setCachedInputValue(String id, WireValue v) { cached.put(id, v); }
+        @Override public WireValue getConstantOverride(String id) { return null; }
+        @Override public boolean evaluate(WireEvaluationContext context) {
+            WireValue next = WireValue.ofNumber(context.getInput("A").asNumber() + delta);
+            boolean changed = !next.equals(out);
+            out = next;
+            return changed;
+        }
+    }
+}

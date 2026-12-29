@@ -1,16 +1,32 @@
 package com.exotria.createbrasswire.compat.sable;
 
+import com.exotria.createbrasswire.core.sable.OrientationMath;
+import com.exotria.createbrasswire.core.value.Vec3d;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.companion.math.Pose3dc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaterniondc;
 
 /**
  * Thin wrapper around {@link SableCompanion} (safe no-op defaults when Sable is not installed).
  */
 public final class SableHelper {
     private SableHelper() {}
+
+    /**
+     * Telemetry snapshot for a block position inside either the main world or a Sable sublevel.
+     */
+    public record TelemetrySnapshot(
+            boolean inSubLevel,
+            Vec3d globalPosition,
+            Vec3d velocityBlocksPerTick,
+            OrientationMath.EulerAngles orientation,
+            Vec3d angularVelocityDegPerSec,
+            String subLevelName
+    ) {}
 
     public static double distanceSquared(Level level, Vec3 a, Vec3 b) {
         if (level == null) {
@@ -52,5 +68,73 @@ public final class SableHelper {
             return true;
         }
         return sa != null && sa.equals(sb);
+    }
+
+    /**
+     * Reads full world-projected position, velocity (blocks/tick), and 3D orientation telemetry
+     * for {@code pos}. Safely returns static world coordinates & zero motion when not on a sublevel.
+     */
+    public static TelemetrySnapshot sampleTelemetry(Level level, BlockPos pos) {
+        Vec3 localCenter = Vec3.atCenterOf(pos);
+        if (level == null) {
+            return new TelemetrySnapshot(
+                    false,
+                    new Vec3d(localCenter.x, localCenter.y, localCenter.z),
+                    Vec3d.ZERO,
+                    OrientationMath.EulerAngles.ZERO,
+                    Vec3d.ZERO,
+                    ""
+            );
+        }
+
+        SubLevelAccess access = getContaining(level, pos);
+        Vec3 globalPos = projectToGlobal(level, localCenter);
+        if (access == null) {
+            return new TelemetrySnapshot(
+                    false,
+                    new Vec3d(globalPos.x, globalPos.y, globalPos.z),
+                    Vec3d.ZERO,
+                    OrientationMath.EulerAngles.ZERO,
+                    Vec3d.ZERO,
+                    ""
+            );
+        }
+
+        Pose3dc currentPose = access.logicalPose();
+        Pose3dc lastPose = access.lastPose();
+
+        // Velocity in blocks/tick from SableCompanion (with finite-difference fallback)
+        Vec3 vel = SableCompanion.INSTANCE.getVelocity(level, access, localCenter);
+        if (vel == null && currentPose != null && lastPose != null) {
+            Vec3 cur = currentPose.transformPosition(localCenter);
+            Vec3 prev = lastPose.transformPosition(localCenter);
+            vel = cur.subtract(prev);
+        }
+        Vec3d velTick = vel == null ? Vec3d.ZERO : new Vec3d(vel.x, vel.y, vel.z);
+
+        OrientationMath.EulerAngles angles = OrientationMath.EulerAngles.ZERO;
+        Vec3d angVel = Vec3d.ZERO;
+        if (currentPose != null && currentPose.orientation() != null) {
+            Quaterniondc q = currentPose.orientation();
+            angles = OrientationMath.fromQuaternion(q.x(), q.y(), q.z(), q.w());
+            if (lastPose != null && lastPose.orientation() != null) {
+                Quaterniondc lq = lastPose.orientation();
+                angVel = OrientationMath.angularVelocityDegPerSec(
+                        lq.x(), lq.y(), lq.z(), lq.w(),
+                        q.x(), q.y(), q.z(), q.w(),
+                        1.0
+                );
+            }
+        }
+
+        String name = access.getName() != null ? access.getName() : "";
+        return new TelemetrySnapshot(
+                true,
+                new Vec3d(globalPos.x, globalPos.y, globalPos.z),
+                velTick,
+                angles,
+                angVel,
+                name
+        );
     }
 }

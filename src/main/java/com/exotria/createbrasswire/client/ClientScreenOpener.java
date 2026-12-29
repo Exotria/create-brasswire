@@ -7,6 +7,7 @@ import com.exotria.createbrasswire.client.screen.GatePickerScreen;
 import com.exotria.createbrasswire.client.screen.LogisticsBridgeScreen;
 import com.exotria.createbrasswire.client.screen.RedstoneBridgeScreen;
 import com.exotria.createbrasswire.client.screen.RedstoneLinkScreen;
+import com.exotria.createbrasswire.client.screen.VehicleSensorScreen;
 import com.exotria.createbrasswire.content.create.WireDisplaySourceBlockEntity;
 import com.exotria.createbrasswire.content.create.WireDisplayTargetBlockEntity;
 import com.exotria.createbrasswire.content.create.WireLogisticsBridgeBlockEntity;
@@ -14,6 +15,7 @@ import com.exotria.createbrasswire.content.create.WireRedstoneLinkBlockEntity;
 import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import com.exotria.createbrasswire.content.io.ConstantValueBlockEntity;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
+import com.exotria.createbrasswire.content.sable.SableVehicleSensorBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
@@ -77,6 +79,13 @@ public final class ClientScreenOpener {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireLogisticsBridgeBlockEntity be) {
             mc.setScreen(new LogisticsBridgeScreen(be, slot));
+        }
+    }
+
+    public static void openVehicleSensor(BlockPos pos, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof SableVehicleSensorBlockEntity be) {
+            mc.setScreen(new VehicleSensorScreen(be, slot));
         }
     }
 }
