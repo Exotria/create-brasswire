@@ -215,9 +215,14 @@ public final class ContraptionWireRenderer {
     }
 
     private static Vec3 anchorInContraption(BlockPos localPos, BlockState state, int slot) {
-        Vec3 offset = (state != null && state.hasProperty(AbstractWireBlock.FACE) && state.hasProperty(AbstractWireBlock.FACING))
-                ? ChipGridGeometry.getSlotAnchorLocal(state, slot)
-                : new Vec3(0.5, 0.5, 0.5);
+        Vec3 offset;
+        if (state != null && state.getBlock() instanceof com.exotria.createbrasswire.content.screen.WireScreenBlock) {
+            offset = com.exotria.createbrasswire.content.screen.WireScreenBlockEntity.getCenterAnchorLocal(state);
+        } else if (state != null && state.hasProperty(AbstractWireBlock.FACE) && state.hasProperty(AbstractWireBlock.FACING)) {
+            offset = ChipGridGeometry.getSlotAnchorLocal(state, slot);
+        } else {
+            offset = new Vec3(0.5, 0.5, 0.5);
+        }
         return new Vec3(
                 localPos.getX() + offset.x,
                 localPos.getY() + offset.y,

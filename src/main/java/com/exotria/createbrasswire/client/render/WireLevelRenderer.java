@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.client.render;
 
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
@@ -32,6 +33,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -214,9 +216,9 @@ public final class WireLevelRenderer {
         WiringToolSettings previewSettings = null;
         int previewRgb = 0xFBBF24;
         if (pending != null && level.dimension().location().toString().equals(pending.dimensionId())) {
-            previewPts = computePendingPreviewPoints(mc, level, player, pending);
+            previewSettings = WiringToolItem.getSettings(heldTool);
+            previewPts = computePendingPreviewPoints(mc, level, player, pending, previewSettings);
             if (previewPts != null) {
-                previewSettings = WiringToolItem.getSettings(heldTool);
                 previewRgb = previewSettings.customColor() ? previewSettings.colorRgb() : 0xFBBF24;
                 if (!previewSettings.invisible()) {
                     if (quadConsumer == null) {
@@ -277,15 +279,62 @@ public final class WireLevelRenderer {
             Minecraft mc,
             ClientLevel level,
             Player player,
-            PendingWireSelection pending
+            PendingWireSelection pending,
+            WiringToolSettings settings
     ) {
         BlockPos recvPos = pending.receiverPos();
         if (!level.isLoaded(recvPos)) {
             return null;
         }
+
+        boolean smartMode = settings != null && settings.anchorMode() == WiringToolSettings.ANCHOR_SMART;
+        BlockPos aimedWirePos = null;
+        int aimedWireSlot = 0;
+        AbstractWireBlockEntity aimedWireBe = null;
+
+        Vec3 rawTailGlobal;
+        HitResult hit = mc.hitResult;
+        if (hit instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+            BlockPos hitPos = bhr.getBlockPos();
+            if (smartMode && level.getBlockEntity(hitPos) instanceof AbstractWireBlockEntity hitBe) {
+                int slot = AbstractWireBlock.resolveHitSlot(level.getBlockState(hitPos), level, hitPos, bhr.getLocation());
+                if (hitBe.getNodeForSlot(slot) != null) {
+                    aimedWirePos = hitPos;
+                    aimedWireSlot = slot;
+                    aimedWireBe = hitBe;
+                }
+            }
+            Vec3 hitLoc = aimedWireBe != null
+                    ? aimedWireBe.getWireAnchorWorld(aimedWireSlot)
+                    : bhr.getLocation().add(Vec3.atLowerCornerOf(bhr.getDirection().getNormal()).scale(0.035));
+            rawTailGlobal = SableHelper.projectToGlobal(level, hitLoc);
+        } else {
+            rawTailGlobal = player.getEyePosition().add(player.getLookAngle().scale(3.0));
+        }
+
+        Vec3d computedRecvAnchor = null;
         Vec3 recvLocal;
         if (pending.receiverAnchor().isPresent()) {
-            recvLocal = anchorToWorld(recvPos, pending.receiverAnchor().get());
+            computedRecvAnchor = pending.receiverAnchor().get();
+            recvLocal = anchorToWorld(recvPos, computedRecvAnchor);
+        } else if (smartMode && level.getBlockEntity(recvPos) instanceof AbstractWireBlockEntity recvBe) {
+            Vec3d destRel;
+            if (!pending.waypoints().isEmpty()) {
+                destRel = pending.waypoints().get(0);
+            } else {
+                Vec3 tailInRecvFrame = SableHelper.projectGlobalToLocal(level, recvPos, rawTailGlobal);
+                destRel = new Vec3d(
+                        tailInRecvFrame.x - recvPos.getX(),
+                        tailInRecvFrame.y - recvPos.getY(),
+                        tailInRecvFrame.z - recvPos.getZ()
+                );
+            }
+            List<Vec3d> existingRecv = collectExistingAnchorsClient(
+                    level, recvPos, pending.receiverSlot(), recvBe,
+                    recvPos, pending.receiverSlot(), pending.inputPortId()
+            );
+            computedRecvAnchor = recvBe.computeSmartEdgeAnchor(pending.receiverSlot(), destRel, existingRecv);
+            recvLocal = anchorToWorld(recvPos, computedRecvAnchor);
         } else if (level.getBlockEntity(recvPos) instanceof AbstractWireBlockEntity recvBe) {
             recvLocal = recvBe.getWireAnchorWorld(pending.receiverSlot());
         } else {
@@ -293,16 +342,104 @@ public final class WireLevelRenderer {
         }
         Vec3 recvGlobal = SableHelper.projectToGlobal(level, recvLocal);
 
-        Vec3 tailGlobal;
-        HitResult hit = mc.hitResult;
-        if (hit instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
-            Vec3 hitLoc = bhr.getLocation().add(Vec3.atLowerCornerOf(bhr.getDirection().getNormal()).scale(0.035));
-            tailGlobal = SableHelper.projectToGlobal(level, hitLoc);
-        } else {
-            tailGlobal = player.getEyePosition().add(player.getLookAngle().scale(3.0));
+        Vec3 tailGlobal = rawTailGlobal;
+        if (smartMode && aimedWireBe != null && aimedWirePos != null) {
+            Vec3d destRelToAimed;
+            if (!pending.waypoints().isEmpty()) {
+                Vec3d lastWp = pending.waypoints().get(pending.waypoints().size() - 1);
+                Vec3 wpWorld = new Vec3(
+                        recvPos.getX() + lastWp.x(),
+                        recvPos.getY() + lastWp.y(),
+                        recvPos.getZ() + lastWp.z()
+                );
+                Vec3 wpInAimedFrame = SableHelper.isSameFrame(level, recvPos, aimedWirePos)
+                        ? wpWorld
+                        : SableHelper.projectGlobalToLocal(level, aimedWirePos, SableHelper.projectToGlobal(level, wpWorld));
+                destRelToAimed = new Vec3d(
+                        wpInAimedFrame.x - aimedWirePos.getX(),
+                        wpInAimedFrame.y - aimedWirePos.getY(),
+                        wpInAimedFrame.z - aimedWirePos.getZ()
+                );
+            } else {
+                Vec3 recvInAimedFrame = SableHelper.isSameFrame(level, recvPos, aimedWirePos)
+                        ? recvLocal
+                        : SableHelper.projectGlobalToLocal(level, aimedWirePos, recvGlobal);
+                destRelToAimed = new Vec3d(
+                        recvInAimedFrame.x - aimedWirePos.getX(),
+                        recvInAimedFrame.y - aimedWirePos.getY(),
+                        recvInAimedFrame.z - aimedWirePos.getZ()
+                );
+            }
+            List<Vec3d> existingAimed = collectExistingAnchorsClient(
+                    level, aimedWirePos, aimedWireSlot, aimedWireBe,
+                    recvPos, pending.receiverSlot(), pending.inputPortId()
+            );
+            if (aimedWirePos.equals(recvPos) && aimedWireSlot == pending.receiverSlot() && computedRecvAnchor != null) {
+                existingAimed.add(computedRecvAnchor);
+            }
+            Vec3d aimedEdgeAnchor = aimedWireBe.computeSmartEdgeAnchor(aimedWireSlot, destRelToAimed, existingAimed);
+            tailGlobal = SableHelper.projectToGlobal(level, anchorToWorld(aimedWirePos, aimedEdgeAnchor));
         }
 
         return buildPolylineGlobal(level, recvPos, recvGlobal, tailGlobal, pending.waypoints());
+    }
+
+    private static List<Vec3d> collectExistingAnchorsClient(
+            ClientLevel level,
+            BlockPos nodePos,
+            int nodeSlot,
+            AbstractWireBlockEntity nodeBe,
+            BlockPos excludeRecvPos,
+            int excludeRecvSlot,
+            String excludeInputPortId
+    ) {
+        List<Vec3d> anchors = new ArrayList<>();
+        Vec3 defaultLocal = nodeBe.getWireAnchorLocal(nodeSlot);
+        Vec3d defaultAnchor = new Vec3d(defaultLocal.x, defaultLocal.y, defaultLocal.z);
+
+        WireNode node = nodeBe.getNodeForSlot(nodeSlot);
+        if (node != null) {
+            for (Map.Entry<String, WireConnection> entry : node.getInputConnections().entrySet()) {
+                if (nodePos.equals(excludeRecvPos) && nodeSlot == excludeRecvSlot
+                        && entry.getKey().equals(excludeInputPortId)) {
+                    continue;
+                }
+                WireConnection c = entry.getValue();
+                anchors.add(c.receiverAnchor() != null ? c.receiverAnchor() : defaultAnchor);
+            }
+        }
+
+        for (BlockPos otherPos : ClientWireRegistry.getNodes(level)) {
+            if (!level.isLoaded(otherPos)) {
+                continue;
+            }
+            if (!(level.getBlockEntity(otherPos) instanceof AbstractWireBlockEntity otherBe)) {
+                continue;
+            }
+            GridPos otherGrid = PosUtil.toGrid(otherPos);
+            int slots = otherBe.getSlotCount();
+            for (int s = 0; s < slots; s++) {
+                if (!otherBe.isSlotOccupied(s)) {
+                    continue;
+                }
+                WireNode otherNode = otherBe.getNodeForSlot(s);
+                if (otherNode == null || otherNode.getInputConnections().isEmpty()) {
+                    continue;
+                }
+                for (Map.Entry<String, WireConnection> entry : otherNode.getInputConnections().entrySet()) {
+                    if (otherPos.equals(excludeRecvPos) && s == excludeRecvSlot
+                            && entry.getKey().equals(excludeInputPortId)) {
+                        continue;
+                    }
+                    WireConnection c = entry.getValue();
+                    if (c.sourceSlot() == nodeSlot
+                            && PosUtil.toBlock(c.resolveSourcePos(otherGrid)).equals(nodePos)) {
+                        anchors.add(c.sourceAnchor() != null ? c.sourceAnchor() : defaultAnchor);
+                    }
+                }
+            }
+        }
+        return anchors;
     }
 
     private static List<Vec3> buildPolylineGlobal(

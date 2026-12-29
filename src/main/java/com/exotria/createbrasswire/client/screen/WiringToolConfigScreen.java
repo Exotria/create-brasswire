@@ -153,7 +153,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         String name = switch (anchorMode) {
             case WiringToolSettings.ANCHOR_EXACT_CLICK -> "Exact Click Point (Any Block)";
             case WiringToolSettings.ANCHOR_CENTER -> "Block / Chip Center";
-            default -> "Smart (Exact Click on Screens, Center on Chips)";
+            default -> "Smart (Auto Edge, No Crowding)";
         };
         return Component.literal("Pin Anchor: " + name);
     }

@@ -5,7 +5,7 @@ import com.exotria.createbrasswire.client.hud.PortSelectorState;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
-import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
+import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -40,8 +40,10 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -201,7 +203,7 @@ public class WiringToolItem extends Item {
                     return;
                 }
                 String dimId = level.dimension().location().toString();
-                Optional<Vec3d> recvAnchor = resolveAnchor(settings, targetBe, hitX, hitY, hitZ);
+                Optional<Vec3d> recvAnchor = resolveAnchor(settings, hitX, hitY, hitZ);
                 toolStack.set(ModDataComponents.PENDING_WIRE.get(),
                         new PendingWireSelection(targetPos, targetSlot, inputSpec.id(), dimId, recvAnchor, List.of()));
                 player.displayClientMessage(
@@ -289,7 +291,55 @@ public class WiringToolItem extends Item {
 
                 int colorRgb = resolveWireColor(player, settings, outputSpec);
                 Vec3d recvAnchor = pending.receiverAnchor().orElse(null);
-                Vec3d srcAnchor = resolveAnchor(settings, targetBe, hitX, hitY, hitZ).orElse(null);
+                Vec3d srcAnchor = resolveAnchor(settings, hitX, hitY, hitZ).orElse(null);
+
+                if (recvAnchor == null && settings.anchorMode() == WiringToolSettings.ANCHOR_SMART) {
+                    Vec3d destRel;
+                    if (!waypoints.isEmpty()) {
+                        destRel = waypoints.get(0);
+                    } else {
+                        Vec3 srcWorld = anchorOrDefaultWorld(targetPos, targetBe, targetSlot, srcAnchor);
+                        Vec3 srcInRecvFrame = sameFrame
+                                ? srcWorld
+                                : SableHelper.projectGlobalToLocal(level, receiverPos, SableHelper.projectToGlobal(level, srcWorld));
+                        destRel = new Vec3d(
+                                srcInRecvFrame.x - receiverPos.getX(),
+                                srcInRecvFrame.y - receiverPos.getY(),
+                                srcInRecvFrame.z - receiverPos.getZ()
+                        );
+                    }
+                    List<Vec3d> existingRecv = collectExistingAnchors(
+                            level, host, receiverPos, receiverSlot, receiverBe, dstAddr, inputSpec.id());
+                    recvAnchor = receiverBe.computeSmartEdgeAnchor(receiverSlot, destRel, existingRecv);
+                }
+
+                if (srcAnchor == null && settings.anchorMode() == WiringToolSettings.ANCHOR_SMART) {
+                    Vec3d destRel;
+                    if (!waypoints.isEmpty()) {
+                        Vec3d lastWp = waypoints.get(waypoints.size() - 1);
+                        destRel = new Vec3d(
+                                (receiverPos.getX() - targetPos.getX()) + lastWp.x(),
+                                (receiverPos.getY() - targetPos.getY()) + lastWp.y(),
+                                (receiverPos.getZ() - targetPos.getZ()) + lastWp.z()
+                        );
+                    } else {
+                        Vec3 recvWorld = anchorOrDefaultWorld(receiverPos, receiverBe, receiverSlot, recvAnchor);
+                        Vec3 recvInSrcFrame = sameFrame
+                                ? recvWorld
+                                : SableHelper.projectGlobalToLocal(level, targetPos, SableHelper.projectToGlobal(level, recvWorld));
+                        destRel = new Vec3d(
+                                recvInSrcFrame.x - targetPos.getX(),
+                                recvInSrcFrame.y - targetPos.getY(),
+                                recvInSrcFrame.z - targetPos.getZ()
+                        );
+                    }
+                    List<Vec3d> existingSrc = collectExistingAnchors(
+                            level, host, targetPos, targetSlot, targetBe, dstAddr, inputSpec.id());
+                    if (srcAddr.equals(dstAddr) && recvAnchor != null) {
+                        existingSrc.add(recvAnchor);
+                    }
+                    srcAnchor = targetBe.computeSmartEdgeAnchor(targetSlot, destRel, existingSrc);
+                }
 
                 WireConnection conn = (sameFrame
                         ? WireConnection.local(dstAddr, srcAddr, outputSpec.id(), colorRgb)
@@ -387,22 +437,75 @@ public class WiringToolItem extends Item {
 
     private static Optional<Vec3d> resolveAnchor(
             WiringToolSettings settings,
-            AbstractWireBlockEntity be,
             double hitX,
             double hitY,
             double hitZ
     ) {
+        if (settings.anchorMode() != WiringToolSettings.ANCHOR_EXACT_CLICK) {
+            return Optional.empty();
+        }
         if (!Double.isFinite(hitX) || !Double.isFinite(hitY) || !Double.isFinite(hitZ)) {
             return Optional.empty();
         }
-        int mode = settings.anchorMode();
-        if (mode == WiringToolSettings.ANCHOR_CENTER) {
-            return Optional.empty();
-        }
-        if (mode == WiringToolSettings.ANCHOR_SMART && !(be instanceof WireScreenBlockEntity)) {
-            return Optional.empty();
-        }
         return Optional.of(new Vec3d(clampUnit(hitX), clampUnit(hitY), clampUnit(hitZ)));
+    }
+
+    private static Vec3 anchorOrDefaultWorld(BlockPos pos, AbstractWireBlockEntity be, int slot, Vec3d customAnchor) {
+        if (customAnchor != null) {
+            return new Vec3(pos.getX() + customAnchor.x(), pos.getY() + customAnchor.y(), pos.getZ() + customAnchor.z());
+        }
+        return be.getWireAnchorWorld(slot);
+    }
+
+    /**
+     * Collects all existing block-local wire anchors currently attached to {@code (nodePos, nodeSlot)}
+     * (both incoming inputs and outgoing subscriber connections), excluding the connection being
+     * created or replaced on {@code (excludeReceiverAddr, excludeInputPortId)}.
+     */
+    private static List<Vec3d> collectExistingAnchors(
+            ServerLevel level,
+            LevelWireGraphHost host,
+            BlockPos nodePos,
+            int nodeSlot,
+            AbstractWireBlockEntity nodeBe,
+            NodeAddr excludeReceiverAddr,
+            String excludeInputPortId
+    ) {
+        List<Vec3d> anchors = new ArrayList<>();
+        NodeAddr nodeAddr = NodeAddr.of(PosUtil.toGrid(nodePos), nodeSlot);
+        Vec3 defaultLocal = nodeBe.getWireAnchorLocal(nodeSlot);
+        Vec3d defaultAnchor = new Vec3d(defaultLocal.x, defaultLocal.y, defaultLocal.z);
+
+        WireNode node = nodeBe.getNodeForSlot(nodeSlot);
+        if (node != null) {
+            for (Map.Entry<String, WireConnection> entry : node.getInputConnections().entrySet()) {
+                if (nodeAddr.equals(excludeReceiverAddr) && entry.getKey().equals(excludeInputPortId)) {
+                    continue;
+                }
+                WireConnection c = entry.getValue();
+                anchors.add(c.receiverAnchor() != null ? c.receiverAnchor() : defaultAnchor);
+            }
+        }
+
+        for (WireGraphEngine.SubscriberRef ref : host.engine().getSubscribers(nodeAddr)) {
+            if (ref.receiverAddr().equals(excludeReceiverAddr) && ref.inputPortId().equals(excludeInputPortId)) {
+                continue;
+            }
+            BlockPos subPos = PosUtil.toBlock(ref.receiverAddr().pos());
+            if (!level.isLoaded(subPos)) {
+                continue;
+            }
+            if (level.getBlockEntity(subPos) instanceof AbstractWireBlockEntity subBe) {
+                WireNode subNode = subBe.getNodeForSlot(ref.receiverAddr().slot());
+                if (subNode != null) {
+                    WireConnection c = subNode.getInputConnections().get(ref.inputPortId());
+                    if (c != null) {
+                        anchors.add(c.sourceAnchor() != null ? c.sourceAnchor() : defaultAnchor);
+                    }
+                }
+            }
+        }
+        return anchors;
     }
 
     private static double clampUnit(double v) {

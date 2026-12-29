@@ -38,7 +38,7 @@
   "tooltip.create_brasswire.wiring_tool.summary": "Configurable GMod-style Brass Toolgun for typed wiring, cable routing, custom anchors, and wire styling.",
   "tooltip.create_brasswire.wiring_tool.usage": "Right-click in air to configure Invisible wires, Custom Color, Thickness, Sag/Tautness, and Pin Anchor mode. To link: scroll and Right-click an Input port, optionally Right-click any walls/blocks to pin up to 16 cable-routing waypoints (Shift+Right-click a block to undo last), then Right-click an Output port. Shift+Right-click an input clears its wire; Shift+Right-click air cancels.",
   "tooltip.create_brasswire.wiring_tool.ports": "Supports Number (blue), String (gold), and Vector3 (purple) signals. Auto-filters compatible output types.",
-  "tooltip.create_brasswire.wiring_tool.tip": "Smart Pin Anchor snaps to your exact click point on Wire Screens (so wires attach neatly to bezels/edges instead of the screen center!). Invisible wires stay hidden unless you hold the Toolgun or wear Engineer's Goggles.",
+  "tooltip.create_brasswire.wiring_tool.tip": "Smart Pin Anchor automatically connects wires to the closest unoccupied edge/bezel spot on chips and Wire Screens so cables stay clear of icons and displays without crowding. Invisible wires stay hidden unless you hold the Toolgun or wear Engineer's Goggles.",
 
   "tooltip.create_brasswire.wire_gate.summary": "Programmable micro-chip with 67 logic, math, timing, vector, string, and PID operations.",
   "tooltip.create_brasswire.wire_gate.usage": "Place up to 9 chips side-by-side on any 3x3 block face (freely mixed with Constants, Buttons, and Indicators). Right-click a chip with an empty hand to pick its gate function, set unwired constant input overrides, or add a label.",

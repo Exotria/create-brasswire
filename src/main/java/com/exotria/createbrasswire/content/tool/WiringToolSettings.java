@@ -18,7 +18,7 @@ public record WiringToolSettings(
         float sag,
         int anchorMode
 ) {
-    public static final int ANCHOR_SMART = 0;       // Exact click on screens/panels, center on micro-chips
+    public static final int ANCHOR_SMART = 0;       // Closest unoccupied edge/bezel on chips & screens
     public static final int ANCHOR_EXACT_CLICK = 1; // Always pin to exact clicked surface spot
     public static final int ANCHOR_CENTER = 2;      // Always snap to chip/block center
 
@@ -36,7 +36,7 @@ public record WiringToolSettings(
         return switch (anchorMode) {
             case ANCHOR_EXACT_CLICK -> "Exact Click";
             case ANCHOR_CENTER -> "Center";
-            default -> "Smart (Edge on Screens)";
+            default -> "Smart (Auto Edge)";
         };
     }
 
