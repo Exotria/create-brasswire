@@ -1,0 +1,71 @@
+package com.exotria.createbrasswire.core;
+
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ItemDocsCoverageTest {
+
+    private static final Pattern ENTRY_PATTERN = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+
+    private static final List<String> ALL_ITEMS = List.of(
+            "wiring_tool",
+            "wire_gate",
+            "constant_value",
+            "wire_button",
+            "wire_indicator",
+            "redstone_bridge",
+            "wire_display_target",
+            "wire_display_source",
+            "wire_redstone_link",
+            "wire_logistics_bridge",
+            "sable_vehicle_sensor"
+    );
+
+    @Test
+    void everyBrasswireItemHasCompleteTooltipAndJeiDocumentation() throws Exception {
+        Path langPath = Path.of("src/main/resources/assets/create_brasswire/lang/en_us.json");
+        assertTrue(Files.isRegularFile(langPath), "en_us.json must exist");
+
+        String raw = Files.readString(langPath);
+        Map<String, String> lang = new HashMap<>();
+        Matcher m = ENTRY_PATTERN.matcher(raw);
+        while (m.find()) {
+            lang.put(m.group(1), m.group(2));
+        }
+
+        List<String> sharedKeys = List.of(
+                "tooltip.create_brasswire.hold_shift_prefix",
+                "tooltip.create_brasswire.hold_shift_suffix",
+                "tooltip.create_brasswire.section.usage",
+                "tooltip.create_brasswire.section.ports",
+                "tooltip.create_brasswire.section.tip",
+                "jei.create_brasswire.header.usage",
+                "jei.create_brasswire.header.ports",
+                "jei.create_brasswire.header.tip",
+                "jei.create_brasswire.shared_quickstart"
+        );
+        for (String key : sharedKeys) {
+            assertTrue(lang.containsKey(key), "Missing shared doc key: " + key);
+            assertFalse(lang.get(key).isBlank(), "Blank shared doc key: " + key);
+        }
+
+        List<String> suffixes = List.of(".summary", ".usage", ".ports", ".tip");
+        for (String id : ALL_ITEMS) {
+            for (String suffix : suffixes) {
+                String key = "tooltip.create_brasswire." + id + suffix;
+                assertTrue(lang.containsKey(key), "Missing item doc key: " + key);
+                assertFalse(lang.get(key).isBlank(), "Blank item doc key: " + key);
+            }
+        }
+    }
+}

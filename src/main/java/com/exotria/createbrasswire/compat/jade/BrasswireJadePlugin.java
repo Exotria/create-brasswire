@@ -85,13 +85,36 @@ public class BrasswireJadePlugin implements IWailaPlugin {
             String key = "SlotLines_" + slot;
             if (serverData.contains(key, Tag.TAG_LIST)) {
                 appendSerializedLines(tooltip, serverData.getList(key, Tag.TAG_STRING), accessor);
-                return;
-            }
-            if (accessor.getBlockEntity() instanceof AbstractWireBlockEntity wireBe) {
+            } else if (accessor.getBlockEntity() instanceof AbstractWireBlockEntity wireBe) {
                 List<Component> fallback = new ArrayList<>();
                 wireBe.appendJadeSummary(fallback, slot);
                 tooltip.addAll(fallback);
             }
+
+            if (accessor.showDetails() && accessor.getBlockEntity() instanceof AbstractWireBlockEntity wireBe) {
+                String docId = resolveSlotDocId(wireBe, slot);
+                if (docId != null) {
+                    tooltip.add(Component.translatable("tooltip.create_brasswire." + docId + ".summary")
+                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                    tooltip.add(Component.translatable("tooltip.create_brasswire." + docId + ".tip")
+                            .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                }
+            }
+        }
+
+        private static String resolveSlotDocId(AbstractWireBlockEntity wireBe, int slot) {
+            if (wireBe instanceof com.exotria.createbrasswire.content.gate.WireGateBlockEntity gateBe) {
+                com.exotria.createbrasswire.content.gate.WireGateBlockEntity.ChipSlot cs = gateBe.getSlot(slot);
+                if (cs.isOccupied()) {
+                    return switch (cs.getKind()) {
+                        case GATE -> "wire_gate";
+                        case CONSTANT -> "constant_value";
+                        case BUTTON -> "wire_button";
+                        case INDICATOR -> "wire_indicator";
+                    };
+                }
+            }
+            return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(wireBe.getBlockState().getBlock()).getPath();
         }
 
         private static void appendSerializedLines(ITooltip tooltip, ListTag list, BlockAccessor accessor) {

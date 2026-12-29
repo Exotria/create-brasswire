@@ -4,12 +4,14 @@ import com.exotria.createbrasswire.content.gate.WireGateBlock;
 import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * Custom {@link BlockItem} for all 3x3 surface-mounted Brasswire chips.
@@ -45,6 +48,17 @@ public class ChipBlockItem extends BlockItem {
     @Nullable
     public ChipSlotKind getCircuitKind() {
         return circuitKind;
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack,
+            TooltipContext context,
+            List<Component> tooltipComponents,
+            TooltipFlag tooltipFlag
+    ) {
+        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        BrasswireItemDocs.appendItemTooltip(this, tooltipComponents);
     }
 
     @Override
