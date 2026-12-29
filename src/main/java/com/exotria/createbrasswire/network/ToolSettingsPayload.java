@@ -37,11 +37,13 @@ public record ToolSettingsPayload(WiringToolSettings settings) implements Custom
             ItemStack main = player.getMainHandItem();
             if (main.getItem() instanceof WiringToolItem) {
                 main.set(ModDataComponents.TOOL_SETTINGS.get(), payload.settings());
+                player.inventoryMenu.broadcastChanges();
                 return;
             }
             ItemStack off = player.getOffhandItem();
             if (off.getItem() instanceof WiringToolItem) {
                 off.set(ModDataComponents.TOOL_SETTINGS.get(), payload.settings());
+                player.inventoryMenu.broadcastChanges();
             }
         });
     }

@@ -169,6 +169,17 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 SAG_PRESETS[sagIdx],
                 anchorMode
         );
+        if (minecraft != null && minecraft.player != null) {
+            net.minecraft.world.item.ItemStack main = minecraft.player.getMainHandItem();
+            if (main.getItem() instanceof com.exotria.createbrasswire.content.tool.WiringToolItem) {
+                main.set(com.exotria.createbrasswire.registry.ModDataComponents.TOOL_SETTINGS.get(), next);
+            } else {
+                net.minecraft.world.item.ItemStack off = minecraft.player.getOffhandItem();
+                if (off.getItem() instanceof com.exotria.createbrasswire.content.tool.WiringToolItem) {
+                    off.set(com.exotria.createbrasswire.registry.ModDataComponents.TOOL_SETTINGS.get(), next);
+                }
+            }
+        }
         PacketDistributor.sendToServer(new ToolSettingsPayload(next));
         onClose();
     }
