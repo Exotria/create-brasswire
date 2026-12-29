@@ -12,33 +12,38 @@ import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.core.value.WireValueCodecs;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Base {@link BlockEntity} for all Create: Brasswire nodes.
+ * Base {@link BlockEntity} for all Create: Brasswire 3x3 micro-chip nodes.
  *
- * <p>Stores input connections strictly as relative {@link GridPos} offsets + source sub-slot indices
- * on the receiver so circuits survive schematics, contraption assembly/disassembly, and Sable motion.
+ * <p>Provides multi-slot lifecycle, dynamic per-slot {@link SlotVisual} {@link ModelData} for
+ * {@code ChipGridBakedModel}, single-chip removal, relative-offset wire persistence, and Jade hooks.
  */
 public abstract class AbstractWireBlockEntity extends BlockEntity implements WireNode {
 
@@ -56,10 +61,25 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         super(type, pos, blockState);
     }
 
-    // ---- Multi-slot container hooks (default: 1 slot at index 0) ----
+    // ---- Multi-slot 3x3 grid hooks ----
 
     public int getSlotCount() {
         return 1;
+    }
+
+    public int getOccupiedMask() {
+        int mask = 0;
+        int n = Math.min(ChipGridGeometry.MAX_SLOTS, getSlotCount());
+        for (int s = 0; s < n; s++) {
+            if (isSlotOccupied(s)) {
+                mask |= (1 << s);
+            }
+        }
+        return mask;
+    }
+
+    public int getOccupiedCount() {
+        return ChipGridGeometry.countOccupied(getOccupiedMask());
     }
 
     public boolean isSlotOccupied(int slot) {
@@ -68,6 +88,71 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     public WireNode getNodeForSlot(int slot) {
         return slot == 0 ? this : null;
+    }
+
+    /**
+     * Called when this block is freshly placed to initialize only the clicked 3x3 cell.
+     */
+    public void initInitialSlot(int slot, ItemStack placedStack) {
+        // Subclasses hosting 3x3 multi-slot grids override this.
+    }
+
+    /**
+     * Attempts to add a new chip into an empty 3x3 cell of an already-placed block.
+     */
+    public boolean addChipSlot(int slot, ItemStack placedStack) {
+        return false;
+    }
+
+    /**
+     * Removes a single occupied chip from this block and returns its drop {@link ItemStack}.
+     */
+    public ItemStack removeChipSlot(int slot) {
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * Returns the item drop corresponding to a single occupied slot.
+     */
+    public ItemStack getDropForSlot(int slot) {
+        return isSlotOccupied(slot) ? new ItemStack(getBlockState().getBlock().asItem()) : ItemStack.EMPTY;
+    }
+
+    /**
+     * Collects item drops for every occupied slot on this block.
+     */
+    public List<ItemStack> collectAllSlotDrops() {
+        List<ItemStack> drops = new ArrayList<>();
+        int n = Math.min(ChipGridGeometry.MAX_SLOTS, getSlotCount());
+        for (int s = 0; s < n; s++) {
+            if (isSlotOccupied(s)) {
+                ItemStack drop = getDropForSlot(s);
+                if (!drop.isEmpty()) {
+                    drops.add(drop);
+                }
+            }
+        }
+        return drops;
+    }
+
+    /**
+     * Returns the visual icon & tint for a single 3x3 cell so {@code ChipGridBakedModel} can
+     * render per-function / per-state textures directly into the baked chunk mesh.
+     */
+    public SlotVisual getSlotVisual(int slot) {
+        if (!isSlotOccupied(slot)) {
+            return SlotVisual.EMPTY;
+        }
+        return SlotVisual.of("gate_add");
+    }
+
+    @Override
+    public ModelData getModelData() {
+        SlotVisual[] visuals = new SlotVisual[ChipGridGeometry.MAX_SLOTS];
+        for (int s = 0; s < ChipGridGeometry.MAX_SLOTS; s++) {
+            visuals[s] = isSlotOccupied(s) ? getSlotVisual(s) : SlotVisual.EMPTY;
+        }
+        return ModelData.builder().with(SlotVisual.MODEL_DATA_PROPERTY, visuals).build();
     }
 
     public void setConnection(int slot, String inputPortId, WireConnection connection) {
@@ -98,27 +183,12 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         return getExtraStatusBadge();
     }
 
-    /**
-     * Local [0..1]^3 wire terminal anchor point for {@code slot} within this blockspace.
-     */
     public Vec3 getWireAnchorLocal(int slot) {
         BlockState state = getBlockState();
         if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
             return new Vec3(0.5, 0.5, 0.5);
         }
-        AttachFace face = state.getValue(AbstractWireBlock.FACE);
-        Direction facing = state.getValue(AbstractWireBlock.FACING);
-        return switch (face) {
-            case FLOOR -> new Vec3(0.5, 0.25, 0.5);
-            case CEILING -> new Vec3(0.5, 0.75, 0.5);
-            case WALL -> switch (facing) {
-                case NORTH -> new Vec3(0.5, 0.5, 0.75);
-                case SOUTH -> new Vec3(0.5, 0.5, 0.25);
-                case WEST -> new Vec3(0.75, 0.5, 0.5);
-                case EAST -> new Vec3(0.25, 0.5, 0.5);
-                default -> new Vec3(0.5, 0.5, 0.5);
-            };
-        };
+        return ChipGridGeometry.getSlotAnchorLocal(state, slot);
     }
 
     public Vec3 getWireAnchorWorld(int slot) {
@@ -299,6 +369,13 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         }
     }
 
+    protected void refreshClientModel() {
+        if (level != null && level.isClientSide) {
+            requestModelDataUpdate();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL_IMMEDIATE);
+        }
+    }
+
     public String getInspectTitle() {
         return customLabel.isEmpty() ? getBlockState().getBlock().getName().getString() : customLabel;
     }
@@ -307,13 +384,9 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         return "";
     }
 
-    /**
-     * Populates concise human-readable status lines for optional WAILA/Jade tooltips (zero Jade dependency here).
-     */
-    public void appendJadeSummary(java.util.List<net.minecraft.network.chat.Component> lines, int slot) {
+    public void appendJadeSummary(List<Component> lines, int slot) {
         if (!customLabel.isEmpty()) {
-            lines.add(net.minecraft.network.chat.Component.literal("Label: " + customLabel)
-                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            lines.add(Component.literal("Label: " + customLabel).withStyle(ChatFormatting.GRAY));
         }
         WireNode node = getNodeForSlot(slot);
         if (node != null) {
@@ -327,8 +400,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
                 }
             }
             if (sb.length() > 0) {
-                lines.add(net.minecraft.network.chat.Component.literal(sb.toString())
-                        .withStyle(net.minecraft.ChatFormatting.AQUA));
+                lines.add(Component.literal(sb.toString()).withStyle(ChatFormatting.AQUA));
             }
         }
     }
@@ -339,6 +411,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         if (level != null) {
             if (level.isClientSide) {
                 ClientWireRegistry.register(level, worldPosition);
+                requestModelDataUpdate();
             } else if (level instanceof ServerLevel sl) {
                 LevelWireGraphHost host = LevelWireGraphHost.get(sl);
                 GridPos gp = PosUtil.toGrid(worldPosition);
@@ -376,7 +449,19 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         super.onChunkUnloaded();
     }
 
-    // ---- Shared NBT helpers for connection & value maps ----
+    @Override
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider lookupProvider) {
+        super.onDataPacket(net, pkt, lookupProvider);
+        refreshClientModel();
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookupProvider) {
+        super.handleUpdateTag(tag, lookupProvider);
+        refreshClientModel();
+    }
+
+    // ---- Shared NBT helpers ----
 
     public static ListTag writeConnectionsTag(Map<String, WireConnection> map) {
         ListTag connList = new ListTag();

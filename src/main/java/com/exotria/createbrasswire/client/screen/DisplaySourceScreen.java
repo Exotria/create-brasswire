@@ -10,22 +10,25 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Configuration screen for {@link WireDisplaySourceBlockEntity}.
+ * Configuration screen for a single 3x3 chip slot on {@link WireDisplaySourceBlockEntity}.
  */
 public class DisplaySourceScreen extends AbstractBrasswireScreen {
 
     private final WireDisplaySourceBlockEntity be;
+    private final int slot;
     private int decimals;
     private DisplayTextFormatter.TemplateMode templateMode;
 
     private EditBox labelBox;
     private EditBox prefixBox;
 
-    public DisplaySourceScreen(WireDisplaySourceBlockEntity be) {
+    public DisplaySourceScreen(WireDisplaySourceBlockEntity be, int slot) {
         super(Component.translatable("screen.create_brasswire.display_source"));
         this.be = be;
-        this.decimals = be.getDecimals();
-        this.templateMode = be.getTemplateMode();
+        this.slot = slot;
+        WireDisplaySourceBlockEntity.SourceSlot ss = be.getSlot(slot);
+        this.decimals = ss.getDecimals();
+        this.templateMode = ss.getTemplateMode();
     }
 
     @Override
@@ -33,15 +36,16 @@ public class DisplaySourceScreen extends AbstractBrasswireScreen {
         clearWidgets();
         int left = (width - 300) / 2;
         int top = (height - 180) / 2;
+        WireDisplaySourceBlockEntity.SourceSlot ss = be.getSlot(slot);
 
         labelBox = new EditBox(font, left + 56, top + 24, 232, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);
-        labelBox.setValue(be.getCustomLabel());
+        labelBox.setValue(ss.getLabel());
         addRenderableWidget(labelBox);
 
         prefixBox = new EditBox(font, left + 56, top + 48, 232, 16, Component.literal("Prefix"));
         prefixBox.setMaxLength(32);
-        prefixBox.setValue(be.getStaticPrefix());
+        prefixBox.setValue(ss.getStaticPrefix());
         prefixBox.setHint(Component.literal("Static prefix (e.g. RPM, Alt)"));
         addRenderableWidget(prefixBox);
 
@@ -63,7 +67,7 @@ public class DisplaySourceScreen extends AbstractBrasswireScreen {
 
     private void applyAndClose() {
         PacketDistributor.sendToServer(new DisplaySourceConfigPayload(
-                be.getBlockPos(), prefixBox.getValue(), decimals, templateMode, labelBox.getValue()
+                be.getBlockPos(), slot, prefixBox.getValue(), decimals, templateMode, labelBox.getValue()
         ));
         onClose();
     }
@@ -80,11 +84,12 @@ public class DisplaySourceScreen extends AbstractBrasswireScreen {
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - 300) / 2;
         int top = (height - 180) / 2;
+        WireDisplaySourceBlockEntity.SourceSlot ss = be.getSlot(slot);
 
-        graphics.drawString(font, "Create Display Source Bridge", left + 10, top + 5, 0xFBBF24, false);
+        graphics.drawString(font, "Display Source [#" + (slot + 1) + "]", left + 10, top + 5, 0xFBBF24, false);
         graphics.drawString(font, "Label:", left + 10, top + 28, 0xCBD5E1, false);
         graphics.drawString(font, "Prefix:", left + 10, top + 52, 0xCBD5E1, false);
-        graphics.drawString(font, "Live Output: " + be.getFormattedLine(), left + 10, top + 104, 0x38BDF8, false);
+        graphics.drawString(font, "Live Output: " + ss.getFormattedLine(), left + 10, top + 104, 0x38BDF8, false);
         graphics.drawString(font, "Place a Create Display Link on this block.", left + 10, top + 122, 0x64748B, false);
     }
 }

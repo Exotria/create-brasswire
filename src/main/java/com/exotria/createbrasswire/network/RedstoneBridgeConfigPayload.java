@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.network;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
 import com.exotria.createbrasswire.core.analog.AnalogScaleMode;
 import com.exotria.createbrasswire.core.analog.AnalogScaler;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record RedstoneBridgeConfigPayload(
         BlockPos pos,
+        int slot,
         RedstoneBridgeBlockEntity.DirectionMode directionMode,
         boolean comparatorMode,
         boolean strongPower,
@@ -33,18 +35,20 @@ public record RedstoneBridgeConfigPayload(
         @Override
         public RedstoneBridgeConfigPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
+            int slot = ChipGridGeometry.clampSlot(buf.readVarInt());
             RedstoneBridgeBlockEntity.DirectionMode dirMode = buf.readEnum(RedstoneBridgeBlockEntity.DirectionMode.class);
             boolean comp = buf.readBoolean();
             boolean strong = buf.readBoolean();
             AnalogScaler inScaler = readScaler(buf);
             AnalogScaler outScaler = readScaler(buf);
             String label = buf.readUtf(48);
-            return new RedstoneBridgeConfigPayload(pos, dirMode, comp, strong, inScaler, outScaler, label);
+            return new RedstoneBridgeConfigPayload(pos, slot, dirMode, comp, strong, inScaler, outScaler, label);
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, RedstoneBridgeConfigPayload payload) {
             buf.writeBlockPos(payload.pos());
+            buf.writeVarInt(Math.max(0, payload.slot()));
             buf.writeEnum(payload.directionMode());
             buf.writeBoolean(payload.comparatorMode());
             buf.writeBoolean(payload.strongPower());
@@ -76,16 +80,15 @@ public record RedstoneBridgeConfigPayload(
 
     public static void handle(RedstoneBridgeConfigPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sp)) {
-                return;
-            }
+            if (!(context.player() instanceof ServerPlayer sp)) return;
             ServerLevel level = sp.serverLevel();
             double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
             if (SableHelper.distanceSquared(level, sp.getEyePosition(), Vec3.atCenterOf(payload.pos())) > maxReach * maxReach) {
                 return;
             }
             if (level.isLoaded(payload.pos()) && level.getBlockEntity(payload.pos()) instanceof RedstoneBridgeBlockEntity be) {
-                be.configure(
+                be.configureSlot(
+                        payload.slot(),
                         payload.directionMode(),
                         payload.comparatorMode(),
                         payload.strongPower(),

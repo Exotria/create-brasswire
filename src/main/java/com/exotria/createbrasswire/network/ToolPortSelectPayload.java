@@ -30,7 +30,7 @@ public record ToolPortSelectPayload(
         @Override
         public ToolPortSelectPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
-            int slot = Math.max(0, Math.min(3, buf.readVarInt()));
+            int slot = com.exotria.createbrasswire.content.base.ChipGridGeometry.clampSlot(buf.readVarInt());
             String portId = buf.readUtf(64);
             Action action = buf.readEnum(Action.class);
             return new ToolPortSelectPayload(pos, slot, portId, action);

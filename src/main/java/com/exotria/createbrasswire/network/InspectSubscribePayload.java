@@ -26,7 +26,7 @@ public record InspectSubscribePayload(
         public InspectSubscribePayload decode(FriendlyByteBuf buf) {
             boolean sub = buf.readBoolean();
             BlockPos pos = sub ? buf.readBlockPos() : BlockPos.ZERO;
-            int slot = sub ? Math.max(0, Math.min(3, buf.readVarInt())) : 0;
+            int slot = sub ? com.exotria.createbrasswire.content.base.ChipGridGeometry.clampSlot(buf.readVarInt()) : 0;
             return new InspectSubscribePayload(sub, pos, slot);
         }
 

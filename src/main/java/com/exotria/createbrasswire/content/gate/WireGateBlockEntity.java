@@ -2,6 +2,10 @@ package com.exotria.createbrasswire.content.gate;
 
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.content.base.ChipGridGeometry;
+import com.exotria.createbrasswire.content.base.ChipSlotKind;
+import com.exotria.createbrasswire.content.base.SlotVisual;
+import com.exotria.createbrasswire.content.io.ConstantValueBlockEntity;
 import com.exotria.createbrasswire.core.gate.GateEvalContext;
 import com.exotria.createbrasswire.core.gate.GateRegistry;
 import com.exotria.createbrasswire.core.gate.GateState;
@@ -13,22 +17,28 @@ import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireEvaluationContext;
 import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.WireValue;
+import com.exotria.createbrasswire.core.value.WireValueCodecs;
 import com.exotria.createbrasswire.registry.ModBlockEntities;
+import com.exotria.createbrasswire.registry.ModItems;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
 import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,30 +46,63 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Multi-slot block entity backing {@link WireGateBlock}, hosting up to 4 independent
- * {@link GateSlot} logic nodes in a single blockspace (plus Create Clipboard copy/paste).
+ * 3x3 multi-slot circuit surface block entity hosting up to 9 independent chips of any mix of
+ * {@link ChipSlotKind#GATE}, {@link ChipSlotKind#CONSTANT}, {@link ChipSlotKind#BUTTON},
+ * and {@link ChipSlotKind#INDICATOR} in a single blockspace.
  */
 public class WireGateBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
 
-    /**
-     * Independent wire logic node occupying one of the 4 quadrants (0..3) of a {@link WireGateBlock}.
-     */
-    public final class GateSlot implements WireNode {
+    private static final List<PortSpec> BUTTON_PORTS = List.of(PortSpec.numberOutput("Out"));
+    private static final List<PortSpec> INDICATOR_PORTS = List.of(
+            PortSpec.anyInput("Value"),
+            PortSpec.numberInput("Color", 0x4ADE80)
+    );
+
+    public final class ChipSlot implements WireNode {
         private final int slotIndex;
-        private String gateId = GateRegistry.DEFAULT_GATE_ID;
+        private boolean occupied = false;
+        private ChipSlotKind kind = ChipSlotKind.GATE;
         private String label = "";
+
+        // Gate fields
+        private String gateId = GateRegistry.DEFAULT_GATE_ID;
         private final GateState gateState = new GateState();
+
+        // Constant fields
+        private final WireValue[] constSlots = new WireValue[]{
+                WireValue.ZERO, WireValue.ZERO, WireValue.ZERO, WireValue.ZERO
+        };
+
+        // Button fields
+        private boolean buttonToggle = false;
+        private boolean buttonActive = false;
+        private int buttonPulseDuration = 10;
+        private int buttonRemainingTicks = 0;
+
+        // Indicator fields
+        private WireValue indicatorValue = WireValue.ZERO;
+        private int indicatorTint = 0x4ADE80;
+
+        // Shared wire maps
         private final Map<String, WireConnection> slotConnections = new LinkedHashMap<>();
         private final Map<String, WireValue> slotCachedInputs = new LinkedHashMap<>();
         private final Map<String, WireValue> slotConstants = new LinkedHashMap<>();
         private final Map<String, WireValue> slotOutputs = new LinkedHashMap<>();
 
-        GateSlot(int slotIndex) {
+        ChipSlot(int slotIndex) {
             this.slotIndex = slotIndex;
         }
 
         public int getSlotIndex() {
             return slotIndex;
+        }
+
+        public boolean isOccupied() {
+            return occupied;
+        }
+
+        public ChipSlotKind getKind() {
+            return kind;
         }
 
         public String getGateId() {
@@ -74,17 +117,126 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             return label;
         }
 
-        public GateState getGateState() {
-            return gateState;
+        public WireValue getConstantSlot(int idx) {
+            return (idx >= 0 && idx < constSlots.length) ? constSlots[idx] : WireValue.ZERO;
+        }
+
+        public boolean isButtonToggle() {
+            return buttonToggle;
+        }
+
+        public boolean isButtonActive() {
+            return buttonActive;
+        }
+
+        public WireValue getIndicatorValue() {
+            return indicatorValue;
+        }
+
+        public int getIndicatorTint() {
+            return indicatorTint;
         }
 
         public Map<String, WireValue> getConstantOverrides() {
             return Collections.unmodifiableMap(slotConstants);
         }
 
+        void resetAs(ChipSlotKind newKind) {
+            clear();
+            this.occupied = true;
+            this.kind = newKind == null ? ChipSlotKind.GATE : newKind;
+            if (this.kind == ChipSlotKind.CONSTANT) {
+                syncConstOutputs();
+            } else if (this.kind == ChipSlotKind.BUTTON) {
+                setOutput("Out", WireValue.ZERO);
+            }
+        }
+
+        void clear() {
+            occupied = false;
+            kind = ChipSlotKind.GATE;
+            label = "";
+            gateId = GateRegistry.DEFAULT_GATE_ID;
+            gateState.clear();
+            for (int i = 0; i < constSlots.length; i++) {
+                constSlots[i] = WireValue.ZERO;
+            }
+            buttonToggle = false;
+            buttonActive = false;
+            buttonPulseDuration = 10;
+            buttonRemainingTicks = 0;
+            indicatorValue = WireValue.ZERO;
+            indicatorTint = 0x4ADE80;
+            slotConnections.clear();
+            slotCachedInputs.clear();
+            slotConstants.clear();
+            slotOutputs.clear();
+        }
+
+        public SlotVisual toVisual() {
+            if (!occupied) {
+                return SlotVisual.EMPTY;
+            }
+            return switch (kind) {
+                case GATE -> SlotVisual.of("gate_" + gateId);
+                case CONSTANT -> SlotVisual.of(resolveConstantSprite());
+                case BUTTON -> {
+                    String sprite = buttonToggle
+                            ? (buttonActive ? "btn_tog_on" : "btn_tog_off")
+                            : (buttonActive ? "btn_mom_on" : "btn_mom_off");
+                    yield SlotVisual.of(sprite);
+                }
+                case INDICATOR -> indicatorValue.asBoolean()
+                        ? SlotVisual.tinted("ind_on", indicatorTint)
+                        : SlotVisual.of("ind_off");
+            };
+        }
+
+        private String resolveConstantSprite() {
+            PortType first = constSlots[0].type();
+            boolean mixed = false;
+            for (int i = 1; i < constSlots.length; i++) {
+                if (!constSlots[i].equals(WireValue.ZERO) && constSlots[i].type() != first) {
+                    mixed = true;
+                    break;
+                }
+            }
+            if (mixed) {
+                return "const_multi";
+            }
+            return switch (first) {
+                case STRING -> "const_str";
+                case VECTOR -> "const_vec";
+                default -> "const_num";
+            };
+        }
+
+        public ItemStack createDropItem() {
+            if (!occupied) {
+                return ItemStack.EMPTY;
+            }
+            return switch (kind) {
+                case GATE -> new ItemStack(ModItems.WIRE_GATE.get());
+                case CONSTANT -> new ItemStack(ModItems.CONSTANT_VALUE.get());
+                case BUTTON -> new ItemStack(ModItems.WIRE_BUTTON.get());
+                case INDICATOR -> new ItemStack(ModItems.WIRE_INDICATOR.get());
+            };
+        }
+
         @Override
         public List<PortSpec> getPorts() {
-            return getGateOp().ports();
+            return switch (kind) {
+                case GATE -> getGateOp().ports();
+                case CONSTANT -> {
+                    List<PortSpec> list = new ArrayList<>(constSlots.length);
+                    for (int i = 0; i < constSlots.length; i++) {
+                        list.add(PortSpec.output("Out" + (i + 1), constSlots[i].type()));
+                    }
+                    yield list;
+                }
+                case BUTTON -> BUTTON_PORTS;
+                case INDICATOR -> INDICATOR_PORTS;
+            };
         }
 
         @Override
@@ -101,6 +253,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             WireValue sanitized = newValue == null ? WireValue.ZERO : newValue;
             WireValue prev = slotOutputs.put(portId, sanitized);
             return !Objects.equals(prev, sanitized);
+        }
+
+        private void syncConstOutputs() {
+            for (int i = 0; i < constSlots.length; i++) {
+                setOutput("Out" + (i + 1), constSlots[i]);
+            }
         }
 
         @Override
@@ -129,6 +287,36 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
         @Override
         public boolean evaluate(WireEvaluationContext context) {
+            return switch (kind) {
+                case GATE -> evaluateGate(context);
+                case CONSTANT -> {
+                    boolean changed = false;
+                    for (int i = 0; i < constSlots.length; i++) {
+                        if (setOutput("Out" + (i + 1), constSlots[i])) {
+                            changed = true;
+                        }
+                    }
+                    yield changed;
+                }
+                case BUTTON -> setOutput("Out", WireValue.ofBoolean(buttonActive));
+                case INDICATOR -> {
+                    WireValue nextVal = context.getInput("Value");
+                    int nextColor = context.isConnected("Color")
+                            ? ((int) Math.round(context.getInput("Color").asNumber()) & 0xFFFFFF)
+                            : 0x4ADE80;
+                    boolean visualChanged = !Objects.equals(indicatorValue, nextVal) || indicatorTint != nextColor;
+                    indicatorValue = nextVal;
+                    indicatorTint = nextColor;
+                    if (visualChanged) {
+                        setChanged();
+                        syncVisualThrottled();
+                    }
+                    yield false;
+                }
+            };
+        }
+
+        private boolean evaluateGate(WireEvaluationContext context) {
             WireGateOp op = getGateOp();
             int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
             int maxStr = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxStringLength.get() : 1024;
@@ -149,7 +337,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             return changed;
         }
 
-        public void configure(String newGateId, Map<String, WireValue> newConstants, String newLabel) {
+        public void configureGate(String newGateId, Map<String, WireValue> newConstants, String newLabel) {
+            if (!occupied || kind != ChipSlotKind.GATE) {
+                return;
+            }
             String validId = GateRegistry.contains(newGateId) ? newGateId : GateRegistry.DEFAULT_GATE_ID;
             boolean gateChanged = !Objects.equals(this.gateId, validId);
             this.gateId = validId;
@@ -172,6 +363,59 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
             registerInHost();
             markDirtyAndSchedule(slotIndex);
+            syncToClientsImmediate();
+        }
+
+        public void configureConstant(List<WireValue> values, String newLabel) {
+            if (!occupied || kind != ChipSlotKind.CONSTANT) {
+                return;
+            }
+            for (int i = 0; i < constSlots.length; i++) {
+                WireValue v = (values != null && i < values.size() && values.get(i) != null)
+                        ? values.get(i)
+                        : WireValue.ZERO;
+                constSlots[i] = v;
+            }
+            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+            syncConstOutputs();
+            notifyOutputsChanged(slotIndex);
+            syncToClientsImmediate();
+        }
+
+        boolean toggleButtonMode() {
+            buttonToggle = !buttonToggle;
+            buttonActive = false;
+            buttonRemainingTicks = 0;
+            applyButtonOutput();
+            return buttonToggle;
+        }
+
+        boolean pressButton() {
+            if (buttonToggle) {
+                buttonActive = !buttonActive;
+                buttonRemainingTicks = 0;
+            } else {
+                buttonActive = true;
+                buttonRemainingTicks = buttonPulseDuration;
+            }
+            applyButtonOutput();
+            return buttonActive;
+        }
+
+        void tickButton() {
+            if (occupied && kind == ChipSlotKind.BUTTON && !buttonToggle && buttonActive && buttonRemainingTicks > 0) {
+                buttonRemainingTicks--;
+                if (buttonRemainingTicks == 0) {
+                    buttonActive = false;
+                    applyButtonOutput();
+                }
+            }
+        }
+
+        private void applyButtonOutput() {
+            if (setOutput("Out", WireValue.ofBoolean(buttonActive))) {
+                notifyOutputsChanged(slotIndex);
+            }
             syncToClientsImmediate();
         }
 
@@ -208,26 +452,85 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         }
 
         public String getInspectTitle() {
-            WireGateOp op = getGateOp();
-            String slotPrefix = WireGateBlock.getOccupiedCount(getBlockState()) > 1
-                    ? "[#" + (slotIndex + 1) + "] "
-                    : "";
-            if (!label.isEmpty()) {
-                return slotPrefix + label + " (" + op.displayName() + ")";
+            String slotPrefix = getOccupiedCount() > 1 ? "[#" + (slotIndex + 1) + "] " : "";
+            String base = switch (kind) {
+                case GATE -> "Gate: " + getGateOp().displayName();
+                case CONSTANT -> "Constant Value";
+                case BUTTON -> "Button (" + (buttonToggle ? "Toggle" : "Momentary") + ")";
+                case INDICATOR -> "Indicator [" + indicatorValue.formatCompact() + "]";
+            };
+            return label.isEmpty() ? slotPrefix + base : slotPrefix + label + " (" + base + ")";
+        }
+
+        public void appendJade(List<Component> lines) {
+            int total = getOccupiedCount();
+            String slotTag = total > 1 ? " [#" + (slotIndex + 1) + "/" + total + "]" : "";
+            switch (kind) {
+                case GATE -> {
+                    WireGateOp op = getGateOp();
+                    lines.add(Component.literal("Gate: " + op.displayName() + slotTag).withStyle(ChatFormatting.GOLD));
+                    lines.add(Component.literal("Category: " + op.category().displayName()).withStyle(ChatFormatting.DARK_GRAY));
+                }
+                case CONSTANT -> lines.add(Component.literal("Constant Value" + slotTag).withStyle(ChatFormatting.GOLD));
+                case BUTTON -> lines.add(Component.literal(
+                        "Wire Button (" + (buttonToggle ? "Toggle" : "Momentary") + ")" + slotTag
+                                + " - " + (buttonActive ? "ON" : "OFF"))
+                        .withStyle(buttonActive ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                case INDICATOR -> lines.add(Component.literal(
+                        "Wire Indicator" + slotTag + ": " + indicatorValue.formatCompact())
+                        .withStyle(indicatorValue.asBoolean() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
             }
-            return slotPrefix + "Wire Gate: " + op.displayName();
+            if (!label.isEmpty()) {
+                lines.add(Component.literal("Label: " + label).withStyle(ChatFormatting.GRAY));
+            }
+            if (kind == ChipSlotKind.GATE || kind == ChipSlotKind.CONSTANT) {
+                StringBuilder sb = new StringBuilder();
+                int shown = 0;
+                for (PortSpec spec : getPorts()) {
+                    if (spec.direction() == PortDirection.OUTPUT && shown < 2) {
+                        if (shown > 0) sb.append(" | ");
+                        sb.append(spec.displayName()).append(": ").append(getOutputValue(spec.id()).formatCompact());
+                        shown++;
+                    }
+                }
+                if (sb.length() > 0) {
+                    lines.add(Component.literal(sb.toString()).withStyle(ChatFormatting.AQUA));
+                }
+            }
         }
 
         CompoundTag saveToTag() {
             CompoundTag t = new CompoundTag();
             t.putInt("Slot", slotIndex);
-            t.putString("GateId", gateId);
+            t.putString("Kind", kind.serializedName());
             if (!label.isEmpty()) {
                 t.putString("Label", label);
             }
-            CompoundTag stateTag = GateStateCodec.toTag(gateState);
-            if (!stateTag.isEmpty()) {
-                t.put("GateState", stateTag);
+            switch (kind) {
+                case GATE -> {
+                    t.putString("GateId", gateId);
+                    CompoundTag stateTag = GateStateCodec.toTag(gateState);
+                    if (!stateTag.isEmpty()) {
+                        t.put("GateState", stateTag);
+                    }
+                }
+                case CONSTANT -> {
+                    CompoundTag cs = new CompoundTag();
+                    for (int i = 0; i < constSlots.length; i++) {
+                        cs.put("S" + i, WireValueCodecs.toTag(constSlots[i]));
+                    }
+                    t.put("ConstSlots", cs);
+                }
+                case BUTTON -> {
+                    t.putBoolean("Toggle", buttonToggle);
+                    t.putBoolean("Active", buttonActive);
+                    t.putInt("PulseDur", buttonPulseDuration);
+                    t.putInt("RemPulse", buttonRemainingTicks);
+                }
+                case INDICATOR -> {
+                    t.put("Displayed", WireValueCodecs.toTag(indicatorValue));
+                    t.putInt("TintRgb", indicatorTint);
+                }
             }
             if (!slotConnections.isEmpty()) {
                 t.put("Connections", writeConnectionsTag(slotConnections));
@@ -245,51 +548,123 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         }
 
         void loadFromTag(CompoundTag t, int maxDelay) {
-            String loadedId = t.getString("GateId");
-            this.gateId = GateRegistry.contains(loadedId) ? loadedId : GateRegistry.DEFAULT_GATE_ID;
-            this.label = t.getString("Label");
-            if (t.contains("GateState", Tag.TAG_COMPOUND)) {
-                GateStateCodec.fromTag(gateState, t.getCompound("GateState"), maxDelay);
-            } else {
-                gateState.clear();
+            clear();
+            occupied = true;
+            kind = ChipSlotKind.byName(t.getString("Kind"));
+            label = t.getString("Label");
+            switch (kind) {
+                case GATE -> {
+                    String loadedId = t.getString("GateId");
+                    gateId = GateRegistry.contains(loadedId) ? loadedId : GateRegistry.DEFAULT_GATE_ID;
+                    if (t.contains("GateState", Tag.TAG_COMPOUND)) {
+                        GateStateCodec.fromTag(gateState, t.getCompound("GateState"), maxDelay);
+                    }
+                }
+                case CONSTANT -> {
+                    if (t.contains("ConstSlots", Tag.TAG_COMPOUND)) {
+                        CompoundTag cs = t.getCompound("ConstSlots");
+                        for (int i = 0; i < constSlots.length; i++) {
+                            String k = "S" + i;
+                            constSlots[i] = cs.contains(k, Tag.TAG_COMPOUND)
+                                    ? WireValueCodecs.fromTag(cs.getCompound(k))
+                                    : WireValue.ZERO;
+                        }
+                    }
+                    syncConstOutputs();
+                }
+                case BUTTON -> {
+                    buttonToggle = t.getBoolean("Toggle");
+                    buttonActive = t.getBoolean("Active");
+                    buttonPulseDuration = t.contains("PulseDur") ? Math.max(1, t.getInt("PulseDur")) : 10;
+                    buttonRemainingTicks = Math.max(0, t.getInt("RemPulse"));
+                    setOutput("Out", WireValue.ofBoolean(buttonActive));
+                }
+                case INDICATOR -> {
+                    if (t.contains("Displayed", Tag.TAG_COMPOUND)) {
+                        indicatorValue = WireValueCodecs.fromTag(t.getCompound("Displayed"));
+                    }
+                    indicatorTint = t.contains("TintRgb") ? (t.getInt("TintRgb") & 0xFFFFFF) : 0x4ADE80;
+                }
             }
             readConnectionsTag(t, "Connections", slotConnections);
             readValueMapTag(t, "CachedInputs", slotCachedInputs);
             readValueMapTag(t, "Constants", slotConstants);
             readValueMapTag(t, "Outputs", slotOutputs);
         }
-
-        void clear() {
-            gateId = GateRegistry.DEFAULT_GATE_ID;
-            label = "";
-            gateState.clear();
-            slotConnections.clear();
-            slotCachedInputs.clear();
-            slotConstants.clear();
-            slotOutputs.clear();
-        }
     }
 
-    private final GateSlot[] slots = new GateSlot[WireGateBlock.MAX_SLOTS];
+    private final ChipSlot[] slots = new ChipSlot[ChipGridGeometry.MAX_SLOTS];
 
     public WireGateBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRE_GATE.get(), pos, state);
-        for (int i = 0; i < WireGateBlock.MAX_SLOTS; i++) {
-            slots[i] = new GateSlot(i);
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            slots[i] = new ChipSlot(i);
         }
+        // Default center chip if instantiated directly (overridden immediately by ChipBlockItem on placement)
+        slots[4].resetAs(ChipSlotKind.GATE);
     }
 
-    public GateSlot getSlot(int slot) {
-        int clamped = Math.max(0, Math.min(WireGateBlock.MAX_SLOTS - 1, slot));
-        return slots[clamped];
+    public ChipSlot getSlot(int slot) {
+        return slots[ChipGridGeometry.clampSlot(slot)];
     }
 
-    public void syncOccupiedSlotsFromState(BlockState state) {
+    public void initSingleSlot(int slot, ChipSlotKind kind) {
+        int clamped = ChipGridGeometry.clampSlot(slot);
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            slots[i].clear();
+        }
+        slots[clamped].resetAs(kind);
+        syncSlotsToGraph();
+        syncToClientsImmediate();
+    }
+
+    public boolean addChipSlot(int slot, ChipSlotKind kind) {
+        int clamped = ChipGridGeometry.clampSlot(slot);
+        if (slots[clamped].isOccupied()) {
+            return false;
+        }
+        slots[clamped].resetAs(kind);
+        syncSlotsToGraph();
+        syncToClientsImmediate();
+        return true;
+    }
+
+    @Override
+    public void initInitialSlot(int slot, ItemStack placedStack) {
+        initSingleSlot(slot, ChipSlotKind.GATE);
+    }
+
+    @Override
+    public boolean addChipSlot(int slot, ItemStack placedStack) {
+        return addChipSlot(slot, ChipSlotKind.GATE);
+    }
+
+    @Override
+    public ItemStack removeChipSlot(int slot) {
+        int clamped = ChipGridGeometry.clampSlot(slot);
+        if (!slots[clamped].isOccupied()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack drop = slots[clamped].createDropItem();
+        slots[clamped].clear();
+        if (level instanceof ServerLevel sl) {
+            LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
+        }
+        syncToClientsImmediate();
+        return drop;
+    }
+
+    @Override
+    public ItemStack getDropForSlot(int slot) {
+        return getSlot(slot).createDropItem();
+    }
+
+    private void syncSlotsToGraph() {
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost host = LevelWireGraphHost.get(sl);
-            for (int i = 0; i < WireGateBlock.MAX_SLOTS; i++) {
+            for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
                 NodeAddr addr = NodeAddr.of(PosUtil.toGrid(worldPosition), i);
-                if (WireGateBlock.isSlotOccupied(state, i)) {
+                if (slots[i].isOccupied()) {
                     host.engine().registerNode(addr, slots[i]);
                     host.engine().scheduleDirty(addr);
                 } else {
@@ -297,27 +672,52 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 }
             }
         }
-        syncToClientsImmediate();
+    }
+
+    public void serverTick() {
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            slots[i].tickButton();
+        }
+    }
+
+    public boolean toggleButtonMode(int slot) {
+        ChipSlot cs = getSlot(slot);
+        return cs.isOccupied() && cs.getKind() == ChipSlotKind.BUTTON && cs.toggleButtonMode();
+    }
+
+    public boolean pressButton(int slot) {
+        ChipSlot cs = getSlot(slot);
+        return cs.isOccupied() && cs.getKind() == ChipSlotKind.BUTTON && cs.pressButton();
+    }
+
+    public void configureSlot(int slot, String newGateId, Map<String, WireValue> newConstants, String newLabel) {
+        getSlot(slot).configureGate(newGateId, newConstants, newLabel);
+    }
+
+    public void configureConstantSlot(int slot, List<WireValue> values, String newLabel) {
+        getSlot(slot).configureConstant(values, newLabel);
     }
 
     // ---- Multi-slot container overrides ----
 
     @Override
     public int getSlotCount() {
-        return WireGateBlock.MAX_SLOTS;
+        return ChipGridGeometry.MAX_SLOTS;
     }
 
     @Override
     public boolean isSlotOccupied(int slot) {
-        return WireGateBlock.isSlotOccupied(getBlockState(), slot);
+        return slot >= 0 && slot < ChipGridGeometry.MAX_SLOTS && slots[slot].isOccupied();
     }
 
     @Override
     public WireNode getNodeForSlot(int slot) {
-        if (slot < 0 || slot >= WireGateBlock.MAX_SLOTS || !isSlotOccupied(slot)) {
-            return null;
-        }
-        return slots[slot];
+        return isSlotOccupied(slot) ? slots[slot] : null;
+    }
+
+    @Override
+    public SlotVisual getSlotVisual(int slot) {
+        return isSlotOccupied(slot) ? slots[slot].toVisual() : SlotVisual.EMPTY;
     }
 
     @Override
@@ -334,7 +734,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
     @Override
     public void removeConnectionInternal(int slot, String inputPortId) {
-        if (slot >= 0 && slot < WireGateBlock.MAX_SLOTS) {
+        if (slot >= 0 && slot < ChipGridGeometry.MAX_SLOTS) {
             slots[slot].removeConnectionInternal(inputPortId);
         }
     }
@@ -345,60 +745,26 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     }
 
     @Override
-    public void appendJadeSummary(java.util.List<net.minecraft.network.chat.Component> lines, int slot) {
-        GateSlot gs = getSlot(slot);
-        WireGateOp op = gs.getGateOp();
-        int occupied = WireGateBlock.getOccupiedCount(getBlockState());
-        String slotInfo = occupied > 1 ? " [#" + (gs.getSlotIndex() + 1) + "/" + occupied + "]" : "";
-        lines.add(net.minecraft.network.chat.Component.literal("Gate: " + op.displayName() + slotInfo)
-                .withStyle(net.minecraft.ChatFormatting.GOLD));
-        lines.add(net.minecraft.network.chat.Component.literal("Category: " + op.category().displayName())
-                .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-        if (!gs.getLabel().isEmpty()) {
-            lines.add(net.minecraft.network.chat.Component.literal("Label: " + gs.getLabel())
-                    .withStyle(net.minecraft.ChatFormatting.GRAY));
-        }
-        StringBuilder sb = new StringBuilder();
-        int shown = 0;
-        for (PortSpec spec : op.ports()) {
-            if (spec.direction() == PortDirection.OUTPUT && shown < 2) {
-                if (shown > 0) sb.append(" | ");
-                sb.append(spec.displayName()).append(": ").append(gs.getOutputValue(spec.id()).formatCompact());
-                shown++;
-            }
-        }
-        if (sb.length() > 0) {
-            lines.add(net.minecraft.network.chat.Component.literal(sb.toString())
-                    .withStyle(net.minecraft.ChatFormatting.AQUA));
+    public void appendJadeSummary(List<Component> lines, int slot) {
+        ChipSlot cs = getSlot(slot);
+        if (cs.isOccupied()) {
+            cs.appendJade(lines);
         }
     }
-
-    @Override
-    public Vec3 getWireAnchorLocal(int slot) {
-        return WireGateBlock.getSlotAnchorLocal(getBlockState(), slot);
-    }
-
-    public void configureSlot(int slot, String newGateId, Map<String, WireValue> newConstants, String newLabel) {
-        if (slot >= 0 && slot < WireGateBlock.MAX_SLOTS && isSlotOccupied(slot)) {
-            slots[slot].configure(newGateId, newConstants, newLabel);
-        }
-    }
-
-    // ---- Legacy slot-0 delegation (safety fallback) ----
 
     @Override
     public List<PortSpec> getPorts() {
-        return slots[0].getPorts();
+        return slots[ChipGridGeometry.firstOccupiedSlot(getOccupiedMask())].getPorts();
     }
 
     @Override
     public boolean evaluate(WireEvaluationContext context) {
-        return slots[0].evaluate(context);
+        return slots[ChipGridGeometry.firstOccupiedSlot(getOccupiedMask())].evaluate(context);
     }
 
     @Override
     public String getInspectTitle() {
-        return slots[0].getInspectTitle();
+        return slots[ChipGridGeometry.firstOccupiedSlot(getOccupiedMask())].getInspectTitle();
     }
 
     private static PortSpec findPortIn(List<PortSpec> ports, String id, PortDirection dir) {
@@ -410,7 +776,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         return null;
     }
 
-    // ---- Create Clipboard copy/paste ----
+    // ---- Create Clipboard ----
 
     @Override
     public String getClipboardKey() {
@@ -419,14 +785,16 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
-        int slot = findFirstOccupiedSlot();
-        GateSlot gs = slots[slot];
-        tag.putString("GateId", gs.gateId);
-        tag.putString("Label", gs.label);
-        if (!gs.slotConstants.isEmpty()) {
-            tag.put("Constants", writeValueMapTag(gs.slotConstants));
+        ChipSlot cs = slots[ChipGridGeometry.firstOccupiedSlot(getOccupiedMask())];
+        if (cs.getKind() == ChipSlotKind.GATE) {
+            tag.putString("GateId", cs.gateId);
+            tag.putString("Label", cs.label);
+            if (!cs.slotConstants.isEmpty()) {
+                tag.put("Constants", writeValueMapTag(cs.slotConstants));
+            }
+            return true;
         }
-        return true;
+        return false;
     }
 
     @Override
@@ -444,23 +812,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         if (!GateRegistry.contains(id)) {
             return false;
         }
+        int targetSlot = ChipGridGeometry.firstOccupiedSlot(getOccupiedMask());
+        if (slots[targetSlot].getKind() != ChipSlotKind.GATE) {
+            return false;
+        }
         if (simulate) {
             return true;
         }
-        int targetSlot = findFirstOccupiedSlot();
         Map<String, WireValue> constants = new LinkedHashMap<>();
         readValueMapTag(tag, "Constants", constants);
         configureSlot(targetSlot, id, constants, tag.getString("Label"));
         return true;
-    }
-
-    private int findFirstOccupiedSlot() {
-        for (int i = 0; i < WireGateBlock.MAX_SLOTS; i++) {
-            if (isSlotOccupied(i)) {
-                return i;
-            }
-        }
-        return 0;
     }
 
     // ---- NBT persistence ----
@@ -469,8 +831,8 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         ListTag slotList = new ListTag();
-        for (int i = 0; i < WireGateBlock.MAX_SLOTS; i++) {
-            if (isSlotOccupied(i)) {
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            if (slots[i].isOccupied()) {
                 slotList.add(slots[i].saveToTag());
             }
         }
@@ -481,7 +843,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
-        for (int i = 0; i < WireGateBlock.MAX_SLOTS; i++) {
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
             slots[i].clear();
         }
         if (tag.contains("Slots", Tag.TAG_LIST)) {
@@ -489,13 +851,16 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             for (int i = 0; i < slotList.size(); i++) {
                 CompoundTag st = slotList.getCompound(i);
                 int idx = st.getInt("Slot");
-                if (idx >= 0 && idx < WireGateBlock.MAX_SLOTS) {
+                if (idx >= 0 && idx < ChipGridGeometry.MAX_SLOTS) {
                     slots[idx].loadFromTag(st, maxDelay);
                 }
             }
         } else if (tag.contains("GateId")) {
-            // Backwards compatibility with v0.1.0 single-slot worlds
-            slots[0].loadFromTag(tag, maxDelay);
+            // Backwards compatibility with v0.1.0 worlds
+            slots[4].loadFromTag(tag, maxDelay);
+        }
+        if (getOccupiedMask() == 0) {
+            slots[4].resetAs(ChipSlotKind.GATE);
         }
     }
 }

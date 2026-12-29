@@ -10,22 +10,25 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Configuration screen for {@link WireDisplayTargetBlockEntity}.
+ * Configuration screen for a single 3x3 chip slot on {@link WireDisplayTargetBlockEntity}.
  */
 public class DisplayTargetScreen extends AbstractBrasswireScreen {
 
     private final WireDisplayTargetBlockEntity be;
+    private final int slot;
     private int selectedLine;
     private int tokenIndex;
 
     private EditBox labelBox;
     private EditBox regexBox;
 
-    public DisplayTargetScreen(WireDisplayTargetBlockEntity be) {
+    public DisplayTargetScreen(WireDisplayTargetBlockEntity be, int slot) {
         super(Component.translatable("screen.create_brasswire.display_target"));
         this.be = be;
-        this.selectedLine = be.getSelectedLine();
-        this.tokenIndex = be.getTokenIndex();
+        this.slot = slot;
+        WireDisplayTargetBlockEntity.TargetSlot ts = be.getSlot(slot);
+        this.selectedLine = ts.getSelectedLine();
+        this.tokenIndex = ts.getTokenIndex();
     }
 
     @Override
@@ -33,10 +36,11 @@ public class DisplayTargetScreen extends AbstractBrasswireScreen {
         clearWidgets();
         int left = (width - 310) / 2;
         int top = (height - 196) / 2;
+        WireDisplayTargetBlockEntity.TargetSlot ts = be.getSlot(slot);
 
         labelBox = new EditBox(font, left + 56, top + 24, 242, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);
-        labelBox.setValue(be.getCustomLabel());
+        labelBox.setValue(ts.getLabel());
         addRenderableWidget(labelBox);
 
         addRenderableWidget(Button.builder(Component.literal("Line: " + formatLineMode(selectedLine)), btn -> {
@@ -51,7 +55,7 @@ public class DisplayTargetScreen extends AbstractBrasswireScreen {
 
         regexBox = new EditBox(font, left + 10, top + 86, 288, 16, Component.literal("Optional Regex"));
         regexBox.setMaxLength(DisplayTextParser.MAX_REGEX_LENGTH);
-        regexBox.setValue(be.getRegexPattern());
+        regexBox.setValue(ts.getRegexPattern());
         regexBox.setHint(Component.literal("Optional regex e.g. ([0-9.]+) SU"));
         addRenderableWidget(regexBox);
 
@@ -67,7 +71,7 @@ public class DisplayTargetScreen extends AbstractBrasswireScreen {
 
     private void applyAndClose() {
         PacketDistributor.sendToServer(new DisplayTargetConfigPayload(
-                be.getBlockPos(), selectedLine, tokenIndex, regexBox.getValue(), labelBox.getValue()
+                be.getBlockPos(), slot, selectedLine, tokenIndex, regexBox.getValue(), labelBox.getValue()
         ));
         onClose();
     }
@@ -84,12 +88,13 @@ public class DisplayTargetScreen extends AbstractBrasswireScreen {
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - 310) / 2;
         int top = (height - 196) / 2;
+        WireDisplayTargetBlockEntity.TargetSlot ts = be.getSlot(slot);
 
-        graphics.drawString(font, "Create Display Target Bridge", left + 10, top + 5, 0xFBBF24, false);
+        graphics.drawString(font, "Display Target [#" + (slot + 1) + "]", left + 10, top + 5, 0xFBBF24, false);
         graphics.drawString(font, "Label:", left + 10, top + 28, 0xCBD5E1, false);
         graphics.drawString(font, "Custom Regex (blank = auto number token):", left + 10, top + 74, 0x94A3B8, false);
 
-        String currentText = be.getActiveText();
+        String currentText = ts.getActiveText();
         DisplayTextParser.ParseResult preview = DisplayTextParser.parse(currentText, tokenIndex, regexBox.getValue());
         graphics.drawString(font, "Last Text: " + (currentText.isEmpty() ? "(none)" : currentText), left + 10, top + 114, 0xCBD5E1, false);
         graphics.drawString(font, "Parsed: " + (preview.valid() ? preview.number() : "(invalid)"), left + 10, top + 130, 0x38BDF8, false);

@@ -1,0 +1,34 @@
+package com.exotria.createbrasswire.content.base;
+
+/**
+ * Chip types that can be freely mixed together on the same 3x3 circuit surface block
+ * ({@link com.exotria.createbrasswire.content.gate.WireGateBlock}).
+ */
+public enum ChipSlotKind {
+    GATE("gate"),
+    CONSTANT("constant"),
+    BUTTON("button"),
+    INDICATOR("indicator");
+
+    private final String serializedName;
+
+    ChipSlotKind(String serializedName) {
+        this.serializedName = serializedName;
+    }
+
+    public String serializedName() {
+        return serializedName;
+    }
+
+    public static ChipSlotKind byName(String name) {
+        if (name == null || name.isEmpty()) {
+            return GATE;
+        }
+        for (ChipSlotKind k : values()) {
+            if (k.serializedName.equalsIgnoreCase(name)) {
+                return k;
+            }
+        }
+        return GATE;
+    }
+}

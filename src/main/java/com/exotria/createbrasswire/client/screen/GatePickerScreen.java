@@ -110,7 +110,7 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
             addRenderableWidget(rowBtn);
         }
 
-        WireGateBlockEntity.GateSlot gs = gateBe.getSlot(slot);
+        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
 
         labelBox = new EditBox(font, left + 192, top + 56, 162, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);

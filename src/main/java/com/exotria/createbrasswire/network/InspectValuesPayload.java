@@ -33,7 +33,7 @@ public record InspectValuesPayload(
         @Override
         public InspectValuesPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
-            int slot = Math.max(0, Math.min(3, buf.readVarInt()));
+            int slot = com.exotria.createbrasswire.content.base.ChipGridGeometry.clampSlot(buf.readVarInt());
             String title = buf.readUtf(80);
             List<PortLine> inputs = readLines(buf);
             List<PortLine> outputs = readLines(buf);

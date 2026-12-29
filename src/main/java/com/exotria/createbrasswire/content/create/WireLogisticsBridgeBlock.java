@@ -22,10 +22,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
- * Create 6.0 Stock/Logistics Network bridge block.
- *
- * <p>Implements Create's {@link IBE} so {@link com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem}
- * can tune its item stack to any Create Stock Link / Stock Ticker network UUID before placement.
+ * 3x3 compact surface Create 6.0 Stock/Logistics Network bridge block (up to 9 independent stock chips per face).
  */
 public class WireLogisticsBridgeBlock extends AbstractWireBlock implements IBE<WireLogisticsBridgeBlockEntity> {
 
@@ -54,9 +51,7 @@ public class WireLogisticsBridgeBlock extends AbstractWireBlock implements IBE<W
             BlockState state,
             BlockEntityType<T> type
     ) {
-        if (level.isClientSide) {
-            return null;
-        }
+        if (level.isClientSide) return null;
         return type == ModBlockEntities.WIRE_LOGISTICS_BRIDGE.get()
                 ? (lvl, pos, st, be) -> ((WireLogisticsBridgeBlockEntity) be).serverTick()
                 : null;
@@ -72,16 +67,16 @@ public class WireLogisticsBridgeBlock extends AbstractWireBlock implements IBE<W
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
-        if (stack.getItem() instanceof WiringToolItem) {
+        if (stack.getItem() instanceof WiringToolItem || stack.getItem() instanceof WireLogisticsBridgeItem) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        // Right-clicking with any non-empty item sets the watched/requested item filter
         if (!stack.isEmpty() && level.getBlockEntity(pos) instanceof WireLogisticsBridgeBlockEntity logBe) {
+            int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
             if (!level.isClientSide) {
                 ItemStack filter = stack.copyWithCount(1);
-                logBe.setFilterItem(filter);
+                logBe.setFilterItem(slot, filter);
                 player.displayClientMessage(
-                        Component.literal("Stock Filter set to " + filter.getHoverName().getString()),
+                        Component.literal("Chip #" + (slot + 1) + " Stock Filter set to " + filter.getHoverName().getString()),
                         true
                 );
             }
@@ -98,8 +93,9 @@ public class WireLogisticsBridgeBlock extends AbstractWireBlock implements IBE<W
             Player player,
             BlockHitResult hitResult
     ) {
+        int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openLogisticsBridge(pos);
+            ClientScreenOpener.openLogisticsBridge(pos, slot);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

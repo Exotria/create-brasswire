@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.network;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.create.WireRedstoneLinkBlockEntity;
 import com.exotria.createbrasswire.core.analog.AnalogScaleMode;
 import com.exotria.createbrasswire.core.analog.AnalogScaler;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record RedstoneLinkConfigPayload(
         BlockPos pos,
+        int slot,
         boolean receiving,
         boolean clearFrequency,
         AnalogScaler inputScaler,
@@ -32,17 +34,19 @@ public record RedstoneLinkConfigPayload(
         @Override
         public RedstoneLinkConfigPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
+            int slot = ChipGridGeometry.clampSlot(buf.readVarInt());
             boolean receiving = buf.readBoolean();
             boolean clearFreq = buf.readBoolean();
             AnalogScaler inScaler = readScaler(buf);
             AnalogScaler outScaler = readScaler(buf);
             String label = buf.readUtf(48);
-            return new RedstoneLinkConfigPayload(pos, receiving, clearFreq, inScaler, outScaler, label);
+            return new RedstoneLinkConfigPayload(pos, slot, receiving, clearFreq, inScaler, outScaler, label);
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, RedstoneLinkConfigPayload p) {
             buf.writeBlockPos(p.pos());
+            buf.writeVarInt(Math.max(0, p.slot()));
             buf.writeBoolean(p.receiving());
             buf.writeBoolean(p.clearFrequency());
             writeScaler(buf, p.inputScaler());
@@ -73,9 +77,7 @@ public record RedstoneLinkConfigPayload(
 
     public static void handle(RedstoneLinkConfigPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sp)) {
-                return;
-            }
+            if (!(context.player() instanceof ServerPlayer sp)) return;
             ServerLevel level = sp.serverLevel();
             double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
             if (SableHelper.distanceSquared(level, sp.getEyePosition(), Vec3.atCenterOf(payload.pos())) > maxReach * maxReach) {
@@ -83,7 +85,7 @@ public record RedstoneLinkConfigPayload(
             }
             if (level.isLoaded(payload.pos())
                     && level.getBlockEntity(payload.pos()) instanceof WireRedstoneLinkBlockEntity be) {
-                be.configure(payload.receiving(), payload.clearFrequency(), payload.inputScaler(), payload.outputScaler(), payload.label());
+                be.configureSlot(payload.slot(), payload.receiving(), payload.clearFrequency(), payload.inputScaler(), payload.outputScaler(), payload.label());
             }
         });
     }

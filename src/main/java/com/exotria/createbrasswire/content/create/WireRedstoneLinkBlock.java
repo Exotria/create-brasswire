@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.content.create;
 
 import com.exotria.createbrasswire.client.ClientScreenOpener;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
+import com.exotria.createbrasswire.content.base.ChipBlockItem;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -21,12 +22,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
- * Native Create wireless Redstone Link bridge block.
- *
- * <ul>
- *     <li>Right-click with an item sets Frequency Slot 1; Shift+right-click with an item sets Frequency Slot 2.</li>
- *     <li>Right-click with an empty hand opens the configuration screen (RECEIVE/TRANSMIT, 0-15 scaling, hysteresis).</li>
- * </ul>
+ * 3x3 compact surface Create wireless Redstone Link bridge block (up to 9 independent frequencies per face).
  */
 public class WireRedstoneLinkBlock extends AbstractWireBlock {
 
@@ -45,9 +41,7 @@ public class WireRedstoneLinkBlock extends AbstractWireBlock {
             BlockState state,
             BlockEntityType<T> type
     ) {
-        if (level.isClientSide) {
-            return null;
-        }
+        if (level.isClientSide) return null;
         return type == ModBlockEntities.WIRE_REDSTONE_LINK.get()
                 ? (lvl, pos, st, be) -> ((WireRedstoneLinkBlockEntity) be).serverTick()
                 : null;
@@ -66,17 +60,23 @@ public class WireRedstoneLinkBlock extends AbstractWireBlock {
         if (stack.getItem() instanceof WiringToolItem) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        // Let holding another WireRedstoneLink chip item place a new chip into an empty 3x3 cell
+        if (stack.getItem() instanceof ChipBlockItem cbi && cbi.getBlock() == this) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
         if (!stack.isEmpty() && level.getBlockEntity(pos) instanceof WireRedstoneLinkBlockEntity linkBe) {
+            int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
             if (!level.isClientSide) {
                 boolean secondSlot = player.isShiftKeyDown();
                 ItemStack copy = stack.copyWithCount(1);
                 if (secondSlot) {
-                    linkBe.setFrequencySecond(copy);
+                    linkBe.setFrequencySecond(slot, copy);
                 } else {
-                    linkBe.setFrequencyFirst(copy);
+                    linkBe.setFrequencyFirst(slot, copy);
                 }
                 player.displayClientMessage(
-                        Component.literal("Frequency Slot " + (secondSlot ? "2" : "1") + " set to " + copy.getHoverName().getString()),
+                        Component.literal("Chip #" + (slot + 1) + " Freq Slot " + (secondSlot ? "2" : "1")
+                                + " set to " + copy.getHoverName().getString()),
                         true
                 );
             }
@@ -93,8 +93,9 @@ public class WireRedstoneLinkBlock extends AbstractWireBlock {
             Player player,
             BlockHitResult hitResult
     ) {
+        int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openRedstoneLink(pos);
+            ClientScreenOpener.openRedstoneLink(pos, slot);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -1,8 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "all": "create_brasswire:block/wire_gate",
-    "particle": "create_brasswire:block/wire_gate"
+    "top": "create_brasswire:block/chip/gate_add",
+    "side": "create_brasswire:block/chip/chip_side",
+    "particle": "create_brasswire:block/chip/gate_add"
   },
   "elements": [
     {
@@ -17,8 +18,8 @@
         11
       ],
       "faces": {
-        "down": {
-          "texture": "#all",
+        "up": {
+          "texture": "#top",
           "uv": [
             0,
             0,
@@ -26,8 +27,8 @@
             16
           ]
         },
-        "up": {
-          "texture": "#all",
+        "down": {
+          "texture": "#side",
           "uv": [
             0,
             0,
@@ -36,7 +37,7 @@
           ]
         },
         "north": {
-          "texture": "#all",
+          "texture": "#side",
           "uv": [
             0,
             0,
@@ -45,7 +46,7 @@
           ]
         },
         "south": {
-          "texture": "#all",
+          "texture": "#side",
           "uv": [
             0,
             0,
@@ -54,7 +55,7 @@
           ]
         },
         "west": {
-          "texture": "#all",
+          "texture": "#side",
           "uv": [
             0,
             0,
@@ -63,7 +64,7 @@
           ]
         },
         "east": {
-          "texture": "#all",
+          "texture": "#side",
           "uv": [
             0,
             0,

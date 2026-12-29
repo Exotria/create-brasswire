@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.network;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.create.WireDisplayTargetBlockEntity;
 import com.exotria.createbrasswire.core.display.DisplayTextParser;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record DisplayTargetConfigPayload(
         BlockPos pos,
+        int slot,
         int selectedLine,
         int tokenIndex,
         String regexPattern,
@@ -31,6 +33,7 @@ public record DisplayTargetConfigPayload(
         public DisplayTargetConfigPayload decode(FriendlyByteBuf buf) {
             return new DisplayTargetConfigPayload(
                     buf.readBlockPos(),
+                    ChipGridGeometry.clampSlot(buf.readVarInt()),
                     buf.readVarInt(),
                     buf.readVarInt(),
                     buf.readUtf(DisplayTextParser.MAX_REGEX_LENGTH),
@@ -41,6 +44,7 @@ public record DisplayTargetConfigPayload(
         @Override
         public void encode(FriendlyByteBuf buf, DisplayTargetConfigPayload p) {
             buf.writeBlockPos(p.pos());
+            buf.writeVarInt(Math.max(0, p.slot()));
             buf.writeVarInt(p.selectedLine());
             buf.writeVarInt(p.tokenIndex());
             buf.writeUtf(p.regexPattern() == null ? "" : p.regexPattern(), DisplayTextParser.MAX_REGEX_LENGTH);
@@ -55,9 +59,7 @@ public record DisplayTargetConfigPayload(
 
     public static void handle(DisplayTargetConfigPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sp)) {
-                return;
-            }
+            if (!(context.player() instanceof ServerPlayer sp)) return;
             ServerLevel level = sp.serverLevel();
             double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
             if (SableHelper.distanceSquared(level, sp.getEyePosition(), Vec3.atCenterOf(payload.pos())) > maxReach * maxReach) {
@@ -65,7 +67,7 @@ public record DisplayTargetConfigPayload(
             }
             if (level.isLoaded(payload.pos())
                     && level.getBlockEntity(payload.pos()) instanceof WireDisplayTargetBlockEntity be) {
-                be.configure(payload.selectedLine(), payload.tokenIndex(), payload.regexPattern(), payload.label());
+                be.configureSlot(payload.slot(), payload.selectedLine(), payload.tokenIndex(), payload.regexPattern(), payload.label());
             }
         });
     }

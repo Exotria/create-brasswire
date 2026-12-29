@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -25,24 +26,25 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Base wall/floor/ceiling mountable block for all Create: Brasswire logic and I/O nodes.
+ * Base wall/floor/ceiling 3x3 compact chip-grid block for all Create: Brasswire logic and I/O nodes.
  */
 public abstract class AbstractWireBlock extends Block implements EntityBlock {
 
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-
-    private static final VoxelShape FLOOR_SHAPE = Block.box(2, 0, 2, 14, 4, 14);
-    private static final VoxelShape CEILING_SHAPE = Block.box(2, 12, 2, 14, 16, 14);
-    private static final VoxelShape NORTH_SHAPE = Block.box(2, 2, 12, 14, 14, 16);
-    private static final VoxelShape SOUTH_SHAPE = Block.box(2, 2, 0, 14, 14, 4);
-    private static final VoxelShape EAST_SHAPE = Block.box(0, 2, 2, 4, 14, 14);
-    private static final VoxelShape WEST_SHAPE = Block.box(12, 2, 2, 16, 14, 14);
 
     protected AbstractWireBlock(Properties properties) {
         super(properties);
@@ -97,25 +99,40 @@ public abstract class AbstractWireBlock extends Block implements EntityBlock {
         LevelChunk chunk = level.getChunkAt(pos);
         int count = 0;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
-            if (be instanceof AbstractWireBlockEntity) {
-                count++;
+            if (be instanceof AbstractWireBlockEntity wireBe) {
+                count += Math.max(1, wireBe.getOccupiedCount());
             }
         }
         return count;
     }
 
+    /**
+     * Resolves which occupied 3x3 chip slot (0..8) a world hit point corresponds to.
+     */
+    public static int resolveHitSlot(BlockState state, BlockGetter level, BlockPos pos, Vec3 hitLocation) {
+        if (!(state.getBlock() instanceof AbstractWireBlock)) {
+            return 0;
+        }
+        int mask = 1;
+        if (level != null && level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            mask = be.getOccupiedMask();
+        }
+        return ChipGridGeometry.getHitSlot(
+                state.getValue(FACE),
+                state.getValue(FACING),
+                mask,
+                pos,
+                hitLocation
+        );
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return switch (state.getValue(FACE)) {
-            case FLOOR -> FLOOR_SHAPE;
-            case CEILING -> CEILING_SHAPE;
-            case WALL -> switch (state.getValue(FACING)) {
-                case SOUTH -> SOUTH_SHAPE;
-                case EAST -> EAST_SHAPE;
-                case WEST -> WEST_SHAPE;
-                default -> NORTH_SHAPE;
-            };
-        };
+        int mask = (1 << 4);
+        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            mask = be.getOccupiedMask();
+        }
+        return ChipGridGeometry.getCombinedShape(state, mask);
     }
 
     @Override
@@ -126,6 +143,69 @@ public abstract class AbstractWireBlock extends Block implements EntityBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /**
+     * When breaking a block that holds multiple chips on its 3x3 surface, removes ONLY the single
+     * chip the player is aiming at so the remaining wired chips stay intact.
+     */
+    @Override
+    public boolean onDestroyedByPlayer(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            boolean willHarvest,
+            FluidState fluid
+    ) {
+        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be && be.getOccupiedCount() > 1) {
+            HitResult hit = player.pick(Math.max(5.0, player.blockInteractionRange() + 1.0), 0.0f, false);
+            Vec3 hitLoc = hit instanceof BlockHitResult bhr && bhr.getBlockPos().equals(pos)
+                    ? bhr.getLocation()
+                    : Vec3.atCenterOf(pos);
+            int slot = resolveHitSlot(state, level, pos, hitLoc);
+            if (!level.isClientSide) {
+                ItemStack drop = be.removeChipSlot(slot);
+                if (!drop.isEmpty() && willHarvest && !player.getAbilities().instabuild) {
+                    Block.popResource(level, pos, drop);
+                }
+            }
+            return false; // Keep block alive for the remaining chips!
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        BlockEntity be = builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (be instanceof AbstractWireBlockEntity wireBe) {
+            List<ItemStack> drops = wireBe.collectAllSlotDrops();
+            if (!drops.isEmpty()) {
+                return drops;
+            }
+        }
+        List<ItemStack> fallback = new ArrayList<>(1);
+        fallback.add(new ItemStack(this.asItem()));
+        return fallback;
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(
+            BlockState state,
+            HitResult target,
+            LevelReader level,
+            BlockPos pos,
+            Player player
+    ) {
+        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            Vec3 hitLoc = target != null ? target.getLocation() : Vec3.atCenterOf(pos);
+            int slot = resolveHitSlot(state, level, pos, hitLoc);
+            ItemStack picked = be.getDropForSlot(slot);
+            if (!picked.isEmpty()) {
+                return picked;
+            }
+        }
+        return new ItemStack(this.asItem());
     }
 
     @Override

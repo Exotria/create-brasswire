@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.network;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.create.WireLogisticsBridgeBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record LogisticsBridgeConfigPayload(
         BlockPos pos,
+        int slot,
         String defaultAddress,
         int defaultRequestCount,
         boolean clearFilter,
@@ -30,6 +32,7 @@ public record LogisticsBridgeConfigPayload(
         public LogisticsBridgeConfigPayload decode(FriendlyByteBuf buf) {
             return new LogisticsBridgeConfigPayload(
                     buf.readBlockPos(),
+                    ChipGridGeometry.clampSlot(buf.readVarInt()),
                     buf.readUtf(64),
                     buf.readVarInt(),
                     buf.readBoolean(),
@@ -40,6 +43,7 @@ public record LogisticsBridgeConfigPayload(
         @Override
         public void encode(FriendlyByteBuf buf, LogisticsBridgeConfigPayload p) {
             buf.writeBlockPos(p.pos());
+            buf.writeVarInt(Math.max(0, p.slot()));
             buf.writeUtf(p.defaultAddress() == null ? "" : p.defaultAddress(), 64);
             buf.writeVarInt(p.defaultRequestCount());
             buf.writeBoolean(p.clearFilter());
@@ -54,9 +58,7 @@ public record LogisticsBridgeConfigPayload(
 
     public static void handle(LogisticsBridgeConfigPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer sp)) {
-                return;
-            }
+            if (!(context.player() instanceof ServerPlayer sp)) return;
             ServerLevel level = sp.serverLevel();
             double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
             if (SableHelper.distanceSquared(level, sp.getEyePosition(), Vec3.atCenterOf(payload.pos())) > maxReach * maxReach) {
@@ -64,7 +66,7 @@ public record LogisticsBridgeConfigPayload(
             }
             if (level.isLoaded(payload.pos())
                     && level.getBlockEntity(payload.pos()) instanceof WireLogisticsBridgeBlockEntity be) {
-                be.configure(payload.defaultAddress(), payload.defaultRequestCount(), payload.clearFilter(), payload.label());
+                be.configureSlot(payload.slot(), payload.defaultAddress(), payload.defaultRequestCount(), payload.clearFilter(), payload.label());
             }
         });
     }

@@ -1,39 +1,76 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "all": "create_brasswire:block/wire_logistics_bridge",
-    "particle": "create_brasswire:block/wire_logistics_bridge"
+    "top": "create_brasswire:block/chip/lb_ready",
+    "side": "create_brasswire:block/chip/chip_side",
+    "particle": "create_brasswire:block/chip/lb_ready"
   },
   "elements": [
     {
       "from": [
-        2,
+        5,
         0,
-        2
+        5
       ],
       "to": [
-        14,
-        4,
-        14
+        11,
+        2,
+        11
       ],
       "faces": {
-        "down": {
-          "texture": "#all"
-        },
         "up": {
-          "texture": "#all"
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "north": {
-          "texture": "#all"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "south": {
-          "texture": "#all"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#all"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#all"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     }
