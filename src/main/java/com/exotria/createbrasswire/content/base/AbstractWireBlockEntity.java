@@ -236,6 +236,49 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         );
     }
 
+    public static com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface toEdgeSurface(BlockState state) {
+        if (state == null || !state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return null;
+        }
+        net.minecraft.world.level.block.state.properties.AttachFace face = state.getValue(AbstractWireBlock.FACE);
+        if (face == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR) {
+            return com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.FLOOR;
+        }
+        if (face == net.minecraft.world.level.block.state.properties.AttachFace.CEILING) {
+            return com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.CEILING;
+        }
+        return switch (state.getValue(AbstractWireBlock.FACING)) {
+            case NORTH -> com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_NORTH;
+            case SOUTH -> com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_SOUTH;
+            case WEST -> com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_WEST;
+            default -> com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_EAST;
+        };
+    }
+
+    /**
+     * Computes the block-local {@code [0, 1]^3} Smart anchor on the closest unoccupied spot along
+     * this chip slot's outer perimeter edge toward {@code targetRelToBlock} (avoiding crowding
+     * against {@code existingAnchors}). Subclasses with non-3x3 footprints (such as Wire Screens)
+     * override this with their own perimeter box.
+     */
+    public com.exotria.createbrasswire.core.value.Vec3d computeSmartEdgeAnchor(
+            int slot,
+            com.exotria.createbrasswire.core.value.Vec3d targetRelToBlock,
+            List<com.exotria.createbrasswire.core.value.Vec3d> existingAnchors
+    ) {
+        com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface surface = toEdgeSurface(getBlockState());
+        if (surface == null) {
+            Vec3 fallback = getWireAnchorLocal(slot);
+            return new com.exotria.createbrasswire.core.value.Vec3d(fallback.x, fallback.y, fallback.z);
+        }
+        return com.exotria.createbrasswire.core.port.NodeEdgeAnchor.closestEdgeAnchor(
+                surface,
+                com.exotria.createbrasswire.core.port.NodeEdgeAnchor.chipSlotBox(slot),
+                targetRelToBlock,
+                existingAnchors
+        );
+    }
+
     // ---- Single-slot WireNode default implementation ----
 
     public String getCustomLabel() {

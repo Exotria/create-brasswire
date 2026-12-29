@@ -186,8 +186,11 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
 
     @Override
     public Vec3 getWireAnchorLocal(int slot) {
-        BlockState state = getBlockState();
-        if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+        return getCenterAnchorLocal(getBlockState());
+    }
+
+    public static Vec3 getCenterAnchorLocal(BlockState state) {
+        if (state == null || !state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
             return new Vec3(0.5, 0.5, 0.5);
         }
         AttachFace face = state.getValue(AbstractWireBlock.FACE);
@@ -200,6 +203,48 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             case WEST -> new Vec3(0.92, 0.5, 0.5);
             default -> new Vec3(0.08, 0.5, 0.5);
         };
+    }
+
+    public static com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface toBezelSurface(BlockState state) {
+        if (state == null || !state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return null;
+        }
+        AttachFace face = state.getValue(AbstractWireBlock.FACE);
+        if (face == AttachFace.FLOOR) return com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface.FLOOR;
+        if (face == AttachFace.CEILING) return com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface.CEILING;
+        return switch (state.getValue(AbstractWireBlock.FACING)) {
+            case NORTH -> com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface.WALL_NORTH;
+            case SOUTH -> com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface.WALL_SOUTH;
+            case WEST -> com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface.WALL_WEST;
+            default -> com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface.WALL_EAST;
+        };
+    }
+
+    /**
+     * Computes the block-local {@code [0, 1]^3} anchor on the closest unoccupied point of this
+     * screen's 1px brass bezel perimeter to {@code targetRelToScreen} (measured from this block's origin).
+     */
+    public static com.exotria.createbrasswire.core.value.Vec3d computeClosestBezelAnchor(
+            BlockState state,
+            com.exotria.createbrasswire.core.value.Vec3d targetRelToScreen,
+            List<com.exotria.createbrasswire.core.value.Vec3d> existingAnchors
+    ) {
+        com.exotria.createbrasswire.core.screen.WireScreenBezel.Surface surface = toBezelSurface(state);
+        if (surface == null) {
+            Vec3 fallback = getCenterAnchorLocal(state);
+            return new com.exotria.createbrasswire.core.value.Vec3d(fallback.x, fallback.y, fallback.z);
+        }
+        return com.exotria.createbrasswire.core.screen.WireScreenBezel.closestBezelAnchor(
+                surface, targetRelToScreen, existingAnchors);
+    }
+
+    @Override
+    public com.exotria.createbrasswire.core.value.Vec3d computeSmartEdgeAnchor(
+            int slot,
+            com.exotria.createbrasswire.core.value.Vec3d targetRelToBlock,
+            List<com.exotria.createbrasswire.core.value.Vec3d> existingAnchors
+    ) {
+        return computeClosestBezelAnchor(getBlockState(), targetRelToBlock, existingAnchors);
     }
 
     @Override

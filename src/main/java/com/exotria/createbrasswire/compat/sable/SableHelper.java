@@ -50,6 +50,31 @@ public final class SableHelper {
         return projectToGlobal(level, Vec3.atCenterOf(pos));
     }
 
+    /**
+     * Projects a global world-space position into the coordinate frame containing {@code referencePos}.
+     * When {@code referencePos} is in the main world (not a Sable sublevel), returns {@code globalPos}.
+     */
+    public static Vec3 projectGlobalToLocal(Level level, BlockPos referencePos, Vec3 globalPos) {
+        if (level == null || referencePos == null || globalPos == null) {
+            return globalPos;
+        }
+        SubLevelAccess access = getContaining(level, referencePos);
+        if (access == null || access.logicalPose() == null) {
+            return globalPos;
+        }
+        Pose3dc pose = access.logicalPose();
+        Vec3 refLocalCenter = Vec3.atCenterOf(referencePos);
+        Vec3 refGlobalCenter = pose.transformPosition(refLocalCenter);
+        Vec3 deltaGlobal = globalPos.subtract(refGlobalCenter);
+        Quaterniondc q = pose.orientation();
+        if (q != null) {
+            org.joml.Vector3d localDelta = new org.joml.Vector3d(deltaGlobal.x, deltaGlobal.y, deltaGlobal.z);
+            q.transformInverse(localDelta);
+            return refLocalCenter.add(localDelta.x, localDelta.y, localDelta.z);
+        }
+        return refLocalCenter.add(deltaGlobal);
+    }
+
     public static SubLevelAccess getContaining(Level level, BlockPos pos) {
         if (level == null) {
             return null;
