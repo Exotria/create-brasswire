@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.world;
 
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.graph.WireGraphHost;
 import com.exotria.createbrasswire.core.port.GridPos;
@@ -11,14 +12,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
  * Ephemeral per-{@link ServerLevel} wire graph host (zero global SavedData sprawl).
  *
  * <p>Works seamlessly for both main-world chunks and Sable sublevel plot-grid chunks since both
- * reside inside the {@link ServerLevel} with normal {@link BlockEntity} ticking.
+ * reside inside the {@link ServerLevel} with normal {@link BlockEntity} ticking, and manages
+ * deferred burst-flushes for rate-limited {@link WireScreenBlockEntity} nodes with zero idle cost.
  */
 public final class LevelWireGraphHost implements WireGraphHost {
 
@@ -29,6 +34,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
 
     private final ServerLevel level;
     private final WireGraphEngine engine;
+    private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
 
     private LevelWireGraphHost(ServerLevel level) {
         this.level = level;
@@ -47,10 +53,43 @@ public final class LevelWireGraphHost implements WireGraphHost {
         return engine;
     }
 
+    public void scheduleDeferredScreenSync(BlockPos pos) {
+        if (pos != null) {
+            deferredScreenSyncs.add(pos.immutable());
+        }
+    }
+
+    public int getPendingScreenSyncCount() {
+        return deferredScreenSyncs.size();
+    }
+
     public void tickServer() {
         engine.tick();
+        flushDeferredScreenSyncs();
         if (level.getGameTime() % SWEEP_INTERVAL_TICKS == 0) {
             engine.sweepStaleEntries(SWEEP_SLICE_LIMIT);
+        }
+    }
+
+    private void flushDeferredScreenSyncs() {
+        if (deferredScreenSyncs.isEmpty()) {
+            return;
+        }
+        long now = level.getGameTime();
+        Iterator<BlockPos> it = deferredScreenSyncs.iterator();
+        while (it.hasNext()) {
+            BlockPos pos = it.next();
+            if (!level.isLoaded(pos)) {
+                it.remove();
+                continue;
+            }
+            if (level.getBlockEntity(pos) instanceof WireScreenBlockEntity screenBe) {
+                if (screenBe.tryFlushDeferredSync(now)) {
+                    it.remove();
+                }
+            } else {
+                it.remove();
+            }
         }
     }
 

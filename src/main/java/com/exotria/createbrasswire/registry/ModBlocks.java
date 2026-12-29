@@ -11,6 +11,7 @@ import com.exotria.createbrasswire.content.io.RedstoneBridgeBlock;
 import com.exotria.createbrasswire.content.io.WireButtonBlock;
 import com.exotria.createbrasswire.content.io.WireIndicatorBlock;
 import com.exotria.createbrasswire.content.sable.SableVehicleSensorBlock;
+import com.exotria.createbrasswire.content.screen.WireScreenBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -63,6 +64,10 @@ public final class ModBlocks {
     // Phase 3: Sable sublevel & contraption telemetry sensor
     public static final DeferredBlock<SableVehicleSensorBlock> SABLE_VEHICLE_SENSOR =
             BLOCKS.register("sable_vehicle_sensor", () -> new SableVehicleSensorBlock(wireProps()));
+
+    // Phase 4: Low-lag telemetry Wire Screen
+    public static final DeferredBlock<WireScreenBlock> WIRE_SCREEN =
+            BLOCKS.register("wire_screen", () -> new WireScreenBlock(wireProps()));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);

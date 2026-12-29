@@ -6,6 +6,8 @@ import com.exotria.createbrasswire.client.hud.LiveInspectState;
 import com.exotria.createbrasswire.client.render.ChipGridBakedModel;
 import com.exotria.createbrasswire.client.render.ClientWireRegistry;
 import com.exotria.createbrasswire.client.render.WireLevelRenderer;
+import com.exotria.createbrasswire.client.render.WireScreenRenderer;
+import com.exotria.createbrasswire.registry.ModBlockEntities;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +15,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -23,7 +26,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import java.util.Map;
 
 /**
- * Client-side event registration for dynamic 3x3 chip baked models, HUD overlays,
+ * Client-side event registration for dynamic 3x3 chip baked models, Wire Screen BER, HUD overlays,
  * mouse-wheel port cycling, and catenary wire rendering.
  */
 public final class BrasswireClient {
@@ -41,6 +44,11 @@ public final class BrasswireClient {
         }
 
         @SubscribeEvent
+        public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            event.registerBlockEntityRenderer(ModBlockEntities.WIRE_SCREEN.get(), WireScreenRenderer::new);
+        }
+
+        @SubscribeEvent
         public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
             Map<ModelResourceLocation, BakedModel> models = event.getModels();
             for (Map.Entry<ModelResourceLocation, BakedModel> entry : models.entrySet()) {
@@ -48,7 +56,11 @@ public final class BrasswireClient {
                 if (!CreateBrasswire.MOD_ID.equals(loc.id().getNamespace())) {
                     continue;
                 }
-                // Wrap all world blockstate variants (not item "inventory" models) in ChipGridBakedModel
+                // Full-face panels (like wire_screen) keep their baked panel model directly
+                if ("wire_screen".equals(loc.id().getPath())) {
+                    continue;
+                }
+                // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel
                 if (!ModelResourceLocation.INVENTORY_VARIANT.equals(loc.variant())
                         && !ModelResourceLocation.STANDALONE_VARIANT.equals(loc.variant())) {
                     entry.setValue(new ChipGridBakedModel(entry.getValue(), event.getTextureGetter()));
@@ -61,6 +73,9 @@ public final class BrasswireClient {
     public static final class GameEvents {
         @SubscribeEvent
         public static void onRenderLevelStage(RenderLevelStageEvent event) {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+                WireScreenRenderer.resetFrameBudget();
+            }
             WireLevelRenderer.onRenderLevelStage(event);
         }
 

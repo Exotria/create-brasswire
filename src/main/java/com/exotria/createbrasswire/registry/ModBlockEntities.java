@@ -65,6 +65,14 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("sable_vehicle_sensor", () ->
                     BlockEntityType.Builder.of(SableVehicleSensorBlockEntity::new, ModBlocks.SABLE_VEHICLE_SENSOR.get()).build(null));
 
+    // Phase 4: Low-lag telemetry Wire Screen
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.screen.WireScreenBlockEntity>> WIRE_SCREEN =
+            BLOCK_ENTITIES.register("wire_screen", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.screen.WireScreenBlockEntity::new,
+                            ModBlocks.WIRE_SCREEN.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

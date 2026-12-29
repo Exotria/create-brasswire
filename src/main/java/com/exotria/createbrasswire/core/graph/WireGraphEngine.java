@@ -463,4 +463,31 @@ public final class WireGraphEngine {
         }
         return removed;
     }
+
+    public int getRegisteredReceiverCount() {
+        return registeredSourcesByReceiver.size();
+    }
+
+    public int getTotalEdgeCount() {
+        int edges = 0;
+        for (Set<SubscriberRef> set : reverseIndex.values()) {
+            edges += set.size();
+        }
+        return edges;
+    }
+
+    public int getActiveThrottledScopeCount() {
+        long now = host.getCurrentTick();
+        int count = 0;
+        for (ScopeThrottleState st : scopeThrottles.values()) {
+            if (now < st.throttledUntilTick) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    public int getLastTickEvaluations() {
+        return evaluatedThisTick.size();
+    }
 }

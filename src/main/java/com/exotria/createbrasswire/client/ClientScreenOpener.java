@@ -88,4 +88,12 @@ public final class ClientScreenOpener {
             mc.setScreen(new VehicleSensorScreen(be, slot));
         }
     }
+
+    public static void openWireScreen(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.WireScreenBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireScreenConfigScreen(be));
+        }
+    }
 }

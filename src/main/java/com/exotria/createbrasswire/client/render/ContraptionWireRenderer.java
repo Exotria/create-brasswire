@@ -76,6 +76,30 @@ public final class ContraptionWireRenderer {
                 ? SableHelper.projectToGlobal(context.world, context.position)
                 : camPos;
         double actorCamDistSqr = camPos.distanceToSqr(actorWorldPos);
+
+        // Render live Wire Screen face on moving contraptions (strictly distance & frame-capped!)
+        if (context.state != null
+                && context.state.getBlock() instanceof com.exotria.createbrasswire.content.screen.WireScreenBlock) {
+            double screenDist = BrasswireConfig.CLIENT_SPEC.isLoaded()
+                    ? BrasswireConfig.CLIENT.screenRenderDistance.get()
+                    : 32.0;
+            if (actorCamDistSqr <= screenDist * screenDist && WireScreenRenderer.tryConsumeFrameBudget()) {
+                CompoundTag nbt = context.blockEntityData;
+                com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode screenMode =
+                        com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode.byName(nbt.getString("ScreenMode"));
+                com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme theme =
+                        com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme.byName(nbt.getString("Theme"));
+                com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenSnapshot snap =
+                        com.exotria.createbrasswire.content.screen.WireScreenBlockEntity.readSnapshotTag(nbt, theme.primaryRgb());
+
+                PoseStack mvpScreen = matrices.getModelViewProjection();
+                mvpScreen.pushPose();
+                mvpScreen.translate(context.localPos.getX(), context.localPos.getY(), context.localPos.getZ());
+                WireScreenRenderer.renderFaceContent(mc.font, context.state, screenMode, snap, mvpScreen, buffer);
+                mvpScreen.popPose();
+            }
+        }
+
         if (actorCamDistSqr > cutoff * cutoff) {
             return;
         }

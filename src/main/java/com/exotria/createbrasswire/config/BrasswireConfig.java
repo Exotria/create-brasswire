@@ -60,6 +60,7 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue throttledStepIntervalTicks;
         public final ModConfigSpec.IntValue throttleCooldownTicks;
         public final ModConfigSpec.IntValue redstoneMinTransitionTicks;
+        public final ModConfigSpec.IntValue screenMinSyncIntervalTicks;
         public final ModConfigSpec.IntValue maxStringLength;
         public final ModConfigSpec.IntValue maxDelayTicks;
 
@@ -104,6 +105,9 @@ public final class BrasswireConfig {
             redstoneMinTransitionTicks = b
                     .comment("Minimum ticks between analog Redstone output neighbor updates per bridge block.")
                     .defineInRange("redstoneMinTransitionTicks", 2, 0, 40);
+            screenMinSyncIntervalTicks = b
+                    .comment("Minimum ticks between network visual sync packets per Wire Screen (4 ticks = max 5 Hz).")
+                    .defineInRange("screenMinSyncIntervalTicks", 4, 1, 40);
             maxStringLength = b
                     .comment("Maximum character length for String wire values.")
                     .defineInRange("maxStringLength", 1024, 32, 4096);
@@ -119,6 +123,8 @@ public final class BrasswireConfig {
         public final ModConfigSpec.DoubleValue wireFadeStart;
         public final ModConfigSpec.DoubleValue wireVisualCutoff;
         public final ModConfigSpec.IntValue maxRenderedWiresPerFrame;
+        public final ModConfigSpec.DoubleValue screenRenderDistance;
+        public final ModConfigSpec.IntValue maxRenderedScreensPerFrame;
 
         Client(ModConfigSpec.Builder b) {
             b.push("rendering");
@@ -134,6 +140,12 @@ public final class BrasswireConfig {
             maxRenderedWiresPerFrame = b
                     .comment("Hard cap on catenary wires drawn per client frame.")
                     .defineInRange("maxRenderedWiresPerFrame", 512, 16, 4096);
+            screenRenderDistance = b
+                    .comment("Maximum distance (in blocks) at which Wire Screen text/gauges render (beyond this only the static screen casing renders).")
+                    .defineInRange("screenRenderDistance", 32.0, 8.0, 128.0);
+            maxRenderedScreensPerFrame = b
+                    .comment("Hard cap on Wire Screen dynamic text/gauge overlays drawn per client frame to protect FPS in screen-heavy rooms.")
+                    .defineInRange("maxRenderedScreensPerFrame", 64, 8, 512);
             b.pop();
         }
     }

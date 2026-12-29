@@ -1,5 +1,7 @@
 package com.exotria.createbrasswire;
 
+import com.exotria.createbrasswire.command.BrasswireCommand;
+import com.exotria.createbrasswire.compat.WireCompatLoader;
 import com.exotria.createbrasswire.compat.create.ModCreateCompat;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.network.InspectSubscriptionManager;
@@ -17,6 +19,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -38,13 +41,19 @@ public class CreateBrasswire {
         ModBlockEntities.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModCreateCompat.register(modEventBus);
+        WireCompatLoader.init(modEventBus);
 
         modEventBus.addListener(ModNetworking::register);
 
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
         NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(this::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        BrasswireCommand.register(event.getDispatcher());
     }
 
     private void onLevelTickPost(LevelTickEvent.Post event) {
