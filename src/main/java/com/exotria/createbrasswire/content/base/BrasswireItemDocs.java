@@ -98,18 +98,19 @@ public final class BrasswireItemDocs {
         return lines.toArray(new Component[0]);
     }
 
-    private static void addWrapped(List<Component> out, String text, ChatFormatting color, String indent) {
+    public static List<String> wrapLines(String text, int maxCols) {
+        List<String> result = new ArrayList<>();
         if (text == null || text.isBlank()) {
-            return;
+            return result;
         }
+        int limit = Math.max(16, maxCols);
         String[] paragraphs = text.split("\n");
         for (String paragraph : paragraphs) {
             String[] words = paragraph.trim().split("\\s+");
             StringBuilder current = new StringBuilder();
             for (String word : words) {
-                if (current.length() > 0 && current.length() + 1 + word.length() > TOOLTIP_WRAP_COLS) {
-                    MutableComponent line = Component.literal(indent + current).withStyle(color);
-                    out.add(line);
+                if (current.length() > 0 && current.length() + 1 + word.length() > limit) {
+                    result.add(current.toString());
                     current.setLength(0);
                 }
                 if (current.length() > 0) {
@@ -118,8 +119,15 @@ public final class BrasswireItemDocs {
                 current.append(word);
             }
             if (current.length() > 0) {
-                out.add(Component.literal(indent + current).withStyle(color));
+                result.add(current.toString());
             }
+        }
+        return result;
+    }
+
+    private static void addWrapped(List<Component> out, String text, ChatFormatting color, String indent) {
+        for (String line : wrapLines(text, TOOLTIP_WRAP_COLS)) {
+            out.add(Component.literal(indent + line).withStyle(color));
         }
     }
 }

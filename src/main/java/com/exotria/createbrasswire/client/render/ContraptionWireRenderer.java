@@ -9,12 +9,15 @@ import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireLinkMode;
+import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.world.PosUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
+import com.simibubi.create.content.equipment.goggles.GogglesItem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -26,18 +29,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Client-side wire renderer for Brasswire actors mounted on moving Create contraptions.
+ * Client-side 3D wire renderer for Brasswire actors mounted on moving Create contraptions.
  *
  * <p>Renders each actor's incoming {@link WireLinkMode#LOCAL_RELATIVE} connections directly in
  * contraption-local coordinates using {@link ContraptionMatrices#getModelViewProjection()},
- * honoring {@link BrasswireConfig.WireVisibilityMode}, distance fade, visual cutoff, and
- * same-block jumper arcs.
+ * honoring {@link BrasswireConfig.WireVisibilityMode}, per-wire invisibility, thickness, sag,
+ * custom endpoint anchors, routed waypoints, distance fade, and visual cutoff.
  */
 public final class ContraptionWireRenderer {
+
+    private static final int CONTRAPTION_WIRE_LIGHT = LightTexture.pack(12, 14);
 
     private ContraptionWireRenderer() {}
 
@@ -64,6 +71,7 @@ public final class ContraptionWireRenderer {
 
         boolean holdingTool = player.getMainHandItem().getItem() instanceof WiringToolItem
                 || player.getOffhandItem().getItem() instanceof WiringToolItem;
+        boolean canSeeInvisible = holdingTool || GogglesItem.isWearingGoggles(player);
         if (mode == BrasswireConfig.WireVisibilityMode.TOOL_ONLY && !holdingTool) {
             return;
         }
@@ -112,7 +120,6 @@ public final class ContraptionWireRenderer {
 
         PoseStack mvp = matrices.getModelViewProjection();
         PoseStack.Pose pose = mvp.last();
-        VertexConsumer consumer = buffer.getBuffer(RenderType.lines());
 
         BlockPos recvLocalPos = context.localPos;
         GridPos recvGrid = PosUtil.toGrid(recvLocalPos);
@@ -120,10 +127,13 @@ public final class ContraptionWireRenderer {
 
         for (Map.Entry<Integer, Map<String, WireConnection>> slotEntry : bySlot.entrySet()) {
             int recvSlot = slotEntry.getKey();
-            Vec3 endLocal = anchorInContraption(recvLocalPos, context.state, recvSlot);
+            Vec3 defaultEndLocal = anchorInContraption(recvLocalPos, context.state, recvSlot);
 
             for (WireConnection conn : slotEntry.getValue().values()) {
                 if (conn.linkMode() != WireLinkMode.LOCAL_RELATIVE) {
+                    continue;
+                }
+                if (conn.invisible() && !canSeeInvisible) {
                     continue;
                 }
                 BlockPos srcLocalPos = PosUtil.toBlock(conn.resolveSourcePos(recvGrid));
@@ -131,38 +141,77 @@ public final class ContraptionWireRenderer {
                 if (srcInfo == null) {
                     continue;
                 }
-                Vec3 startLocal = anchorInContraption(srcLocalPos, srcInfo.state(), conn.sourceSlot());
+
+                Vec3 endLocal = conn.receiverAnchor() != null
+                        ? new Vec3(
+                                recvLocalPos.getX() + conn.receiverAnchor().x(),
+                                recvLocalPos.getY() + conn.receiverAnchor().y(),
+                                recvLocalPos.getZ() + conn.receiverAnchor().z()
+                        )
+                        : defaultEndLocal;
+                Vec3 startLocal = conn.sourceAnchor() != null
+                        ? new Vec3(
+                                srcLocalPos.getX() + conn.sourceAnchor().x(),
+                                srcLocalPos.getY() + conn.sourceAnchor().y(),
+                                srcLocalPos.getZ() + conn.sourceAnchor().z()
+                        )
+                        : anchorInContraption(srcLocalPos, srcInfo.state(), conn.sourceSlot());
+
                 double span = startLocal.distanceTo(endLocal);
                 if (span > cutoff) {
                     if (holdingTool) {
-                        WireLevelRenderer.drawStub(consumer, pose, endLocal, startLocal, conn.colorRgb(), 0.85f);
+                        WireLevelRenderer.drawStub(buffer.getBuffer(RenderType.lines()), pose, endLocal, startLocal,
+                                conn.colorRgb(), conn.invisible() ? 0.45f : 0.85f);
                     }
                     continue;
                 }
 
+                List<Vec3> polyline = buildPolylineLocal(recvLocalPos, endLocal, startLocal, conn.waypoints());
                 float alpha = WireLevelRenderer.computeAlpha(
                         Math.max(Math.sqrt(actorCamDistSqr), span),
                         fadeStart,
                         cutoff
                 );
                 if (mode == BrasswireConfig.WireVisibilityMode.STUBS_ONLY) {
-                    WireLevelRenderer.drawStub(consumer, pose, endLocal, startLocal, conn.colorRgb(), 0.85f);
+                    Vec3 next = polyline.get(Math.min(1, polyline.size() - 1));
+                    WireLevelRenderer.drawStub(buffer.getBuffer(RenderType.lines()), pose, endLocal, next,
+                            conn.colorRgb(), conn.invisible() ? 0.45f : 0.85f);
+                } else if (conn.invisible()) {
+                    if (alpha > 0.02f) {
+                        boolean sameBlock = srcLocalPos.equals(recvLocalPos) && conn.waypoints().isEmpty();
+                        WireLevelRenderer.drawPolylineLines(buffer.getBuffer(RenderType.lines()), pose, polyline,
+                                conn.colorRgb(), alpha * 0.48f, conn.sag(), actorCamDistSqr, sameBlock);
+                    }
                 } else if (alpha > 0.02f) {
-                    boolean sameBlock = srcLocalPos.equals(recvLocalPos);
-                    int segments = sameBlock ? 6 : WireLevelRenderer.chooseLodSegments(actorCamDistSqr);
-                    WireLevelRenderer.drawWireCurve(
-                            consumer,
-                            pose,
-                            startLocal,
-                            endLocal,
-                            conn.colorRgb(),
-                            alpha,
-                            segments,
-                            sameBlock
-                    );
+                    boolean sameBlock = srcLocalPos.equals(recvLocalPos) && conn.waypoints().isEmpty();
+                    WireLevelRenderer.drawPolylineTube(buffer.getBuffer(RenderType.textBackground()), pose, polyline,
+                            conn.colorRgb(), alpha, conn.thickness(), conn.sag(), actorCamDistSqr, sameBlock,
+                            CONTRAPTION_WIRE_LIGHT);
                 }
             }
         }
+    }
+
+    private static List<Vec3> buildPolylineLocal(
+            BlockPos receiverPos,
+            Vec3 endLocal,
+            Vec3 startLocal,
+            List<Vec3d> relWaypoints
+    ) {
+        if (relWaypoints == null || relWaypoints.isEmpty()) {
+            return List.of(endLocal, startLocal);
+        }
+        List<Vec3> pts = new ArrayList<>(relWaypoints.size() + 2);
+        pts.add(endLocal);
+        for (Vec3d wp : relWaypoints) {
+            pts.add(new Vec3(
+                    receiverPos.getX() + wp.x(),
+                    receiverPos.getY() + wp.y(),
+                    receiverPos.getZ() + wp.z()
+            ));
+        }
+        pts.add(startLocal);
+        return pts;
     }
 
     private static Vec3 anchorInContraption(BlockPos localPos, BlockState state, int slot) {

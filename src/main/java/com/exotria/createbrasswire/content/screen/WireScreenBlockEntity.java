@@ -219,7 +219,8 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         lines.add(Component.literal("Mode: " + mode.displayName() + " | Theme: " + theme.displayName())
                 .withStyle(ChatFormatting.GOLD));
         if (!snapshot.line1().isEmpty()) {
-            lines.add(Component.literal(snapshot.header() + ": " + snapshot.line1())
+            String prefix = snapshot.header().isEmpty() ? "Value" : snapshot.header();
+            lines.add(Component.literal(prefix + ": " + snapshot.line1())
                     .withStyle(ChatFormatting.AQUA));
         }
     }
@@ -315,7 +316,7 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
 
     public static WireScreenLayout.ScreenSnapshot readSnapshotTag(CompoundTag parent, int fallbackRgb) {
         if (!parent.contains("Snap", CompoundTag.TAG_COMPOUND)) {
-            return new WireScreenLayout.ScreenSnapshot("SCREEN", "0", "", "", "", 0.0, fallbackRgb);
+            return new WireScreenLayout.ScreenSnapshot("", "0", "", "", "", 0.0, fallbackRgb);
         }
         CompoundTag st = parent.getCompound("Snap");
         return new WireScreenLayout.ScreenSnapshot(

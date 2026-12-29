@@ -1,0 +1,111 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "create_brasswire:block/chip/chip_side",
+    "particle": "#top"
+  },
+  "elements": [
+    {
+      "name": "chip_body",
+      "from": [2, 6, 2],
+      "to": [14, 10, 14],
+      "faces": {
+        "up":    { "texture": "#top",  "uv": [0, 0, 16, 16] },
+        "down":  { "texture": "#side", "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#side", "uv": [0, 0, 16, 8] },
+        "south": { "texture": "#side", "uv": [0, 0, 16, 8] },
+        "west":  { "texture": "#side", "uv": [0, 0, 16, 8] },
+        "east":  { "texture": "#side", "uv": [0, 0, 16, 8] }
+      }
+    },
+    {
+      "name": "pins_x_1",
+      "from": [1, 6.5, 4],
+      "to": [15, 7.8, 6],
+      "faces": {
+        "up":    { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "down":  { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "north": { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "south": { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "west":  { "texture": "#side", "uv": [2, 2, 4, 4] },
+        "east":  { "texture": "#side", "uv": [2, 2, 4, 4] }
+      }
+    },
+    {
+      "name": "pins_x_2",
+      "from": [1, 6.5, 10],
+      "to": [15, 7.8, 12],
+      "faces": {
+        "up":    { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "down":  { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "north": { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "south": { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "west":  { "texture": "#side", "uv": [2, 2, 4, 4] },
+        "east":  { "texture": "#side", "uv": [2, 2, 4, 4] }
+      }
+    },
+    {
+      "name": "pins_z_1",
+      "from": [4, 6.5, 1],
+      "to": [6, 7.8, 15],
+      "faces": {
+        "up":    { "texture": "#side", "uv": [2, 2, 4, 14] },
+        "down":  { "texture": "#side", "uv": [2, 2, 4, 14] },
+        "north": { "texture": "#side", "uv": [2, 2, 4, 4] },
+        "south": { "texture": "#side", "uv": [2, 2, 4, 4] },
+        "west":  { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "east":  { "texture": "#side", "uv": [2, 2, 14, 4] }
+      }
+    },
+    {
+      "name": "pins_z_2",
+      "from": [10, 6.5, 1],
+      "to": [12, 7.8, 15],
+      "faces": {
+        "up":    { "texture": "#side", "uv": [2, 2, 4, 14] },
+        "down":  { "texture": "#side", "uv": [2, 2, 4, 14] },
+        "north": { "texture": "#side", "uv": [2, 2, 4, 4] },
+        "south": { "texture": "#side", "uv": [2, 2, 4, 4] },
+        "west":  { "texture": "#side", "uv": [2, 2, 14, 4] },
+        "east":  { "texture": "#side", "uv": [2, 2, 14, 4] }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [40, 45, 0],
+      "translation": [0, 0.5, 0],
+      "scale": [0.85, 0.85, 0.85]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "fixed": {
+      "rotation": [-90, 0, 0],
+      "translation": [0, 0, -0.5],
+      "scale": [0.85, 0.85, 0.85]
+    },
+    "firstperson_righthand": {
+      "rotation": [45, 35, 0],
+      "translation": [0.5, 3.0, 0.5],
+      "scale": [0.62, 0.62, 0.62]
+    },
+    "firstperson_lefthand": {
+      "rotation": [45, 35, 0],
+      "translation": [0.5, 3.0, 0.5],
+      "scale": [0.62, 0.62, 0.62]
+    },
+    "thirdperson_righthand": {
+      "rotation": [70, 35, 0],
+      "translation": [0, 2.5, 1.5],
+      "scale": [0.52, 0.52, 0.52]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [70, 35, 0],
+      "translation": [0, 2.5, 1.5],
+      "scale": [0.52, 0.52, 0.52]
+    }
+  }
+}

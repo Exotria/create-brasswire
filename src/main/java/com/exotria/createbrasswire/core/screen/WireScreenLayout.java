@@ -102,7 +102,7 @@ public final class WireScreenLayout {
             double barFraction,
             int accentRgb
     ) {
-        public static final ScreenSnapshot EMPTY = new ScreenSnapshot("SCREEN", "0", "", "", "", 0.0, 0xFBBF24);
+        public static final ScreenSnapshot EMPTY = new ScreenSnapshot("", "0", "", "", "", 0.0, 0xFBBF24);
 
         public boolean visuallyEquals(ScreenSnapshot other) {
             if (other == null) return false;
@@ -147,8 +147,7 @@ public final class WireScreenLayout {
                 ? ((int) Math.round(colorInput.asNumber()) & 0xFFFFFF)
                 : th.primaryRgb();
 
-        String cleanTitle = sanitize(title, MAX_LABEL_LEN);
-        String header = cleanTitle.isEmpty() ? m.displayName().toUpperCase(Locale.ROOT) : cleanTitle;
+        String header = sanitize(title, MAX_LABEL_LEN);
 
         String fA = formatValue(valA, dec);
         String fB = formatValue(valB, dec);

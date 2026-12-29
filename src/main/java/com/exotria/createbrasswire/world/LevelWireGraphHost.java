@@ -35,6 +35,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
     private final ServerLevel level;
     private final WireGraphEngine engine;
     private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
+    private final Set<BlockPos> deferredVisualSyncs = new LinkedHashSet<>();
 
     private LevelWireGraphHost(ServerLevel level) {
         this.level = level;
@@ -59,6 +60,12 @@ public final class LevelWireGraphHost implements WireGraphHost {
         }
     }
 
+    public void scheduleDeferredVisualSync(BlockPos pos) {
+        if (pos != null) {
+            deferredVisualSyncs.add(pos.immutable());
+        }
+    }
+
     public int getPendingScreenSyncCount() {
         return deferredScreenSyncs.size();
     }
@@ -66,6 +73,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
     public void tickServer() {
         engine.tick();
         flushDeferredScreenSyncs();
+        flushDeferredVisualSyncs();
         if (level.getGameTime() % SWEEP_INTERVAL_TICKS == 0) {
             engine.sweepStaleEntries(SWEEP_SLICE_LIMIT);
         }
@@ -85,6 +93,28 @@ public final class LevelWireGraphHost implements WireGraphHost {
             }
             if (level.getBlockEntity(pos) instanceof WireScreenBlockEntity screenBe) {
                 if (screenBe.tryFlushDeferredSync(now)) {
+                    it.remove();
+                }
+            } else {
+                it.remove();
+            }
+        }
+    }
+
+    private void flushDeferredVisualSyncs() {
+        if (deferredVisualSyncs.isEmpty()) {
+            return;
+        }
+        long now = level.getGameTime();
+        Iterator<BlockPos> it = deferredVisualSyncs.iterator();
+        while (it.hasNext()) {
+            BlockPos pos = it.next();
+            if (!level.isLoaded(pos)) {
+                it.remove();
+                continue;
+            }
+            if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity wireBe) {
+                if (wireBe.tryFlushDeferredVisualSync(now)) {
                     it.remove();
                 }
             } else {

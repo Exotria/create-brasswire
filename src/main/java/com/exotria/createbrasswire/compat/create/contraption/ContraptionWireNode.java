@@ -143,6 +143,8 @@ public final class ContraptionWireNode implements WireNode {
     private boolean buttonActive = false;
     private int buttonPulseDuration = 10;
     private int buttonRemainingTicks = 0;
+    private double buttonOnValue = 1.0;
+    private double buttonOffValue = 0.0;
 
     // Indicator state
     private WireValue indicatorValue = WireValue.ZERO;
@@ -399,7 +401,9 @@ public final class ContraptionWireNode implements WireNode {
                 buttonActive = t.getBoolean("Active");
                 buttonPulseDuration = t.contains("PulseDur") ? Math.max(1, t.getInt("PulseDur")) : 10;
                 buttonRemainingTicks = Math.max(0, t.getInt("RemPulse"));
-                setOutput("Out", WireValue.ofBoolean(buttonActive));
+                buttonOnValue = t.contains("OnVal") ? t.getDouble("OnVal") : 1.0;
+                buttonOffValue = t.contains("OffVal") ? t.getDouble("OffVal") : 0.0;
+                setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
             }
             case INDICATOR -> {
                 if (t.contains("Displayed", Tag.TAG_COMPOUND)) {
@@ -523,7 +527,7 @@ public final class ContraptionWireNode implements WireNode {
             if (buttonRemainingTicks == 0) {
                 buttonActive = false;
                 dirtyNbt = true;
-                return setOutput("Out", WireValue.ZERO);
+                return setOutput("Out", WireValue.ofNumber(buttonOffValue));
             }
         }
         return false;
@@ -541,7 +545,7 @@ public final class ContraptionWireNode implements WireNode {
             buttonRemainingTicks = buttonPulseDuration;
         }
         dirtyNbt = true;
-        return setOutput("Out", WireValue.ofBoolean(buttonActive));
+        return setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
     }
 
     public boolean toggleButtonMode() {
@@ -552,7 +556,7 @@ public final class ContraptionWireNode implements WireNode {
         buttonActive = false;
         buttonRemainingTicks = 0;
         dirtyNbt = true;
-        setOutput("Out", WireValue.ZERO);
+        setOutput("Out", WireValue.ofNumber(buttonOffValue));
         return buttonToggle;
     }
 
@@ -791,7 +795,7 @@ public final class ContraptionWireNode implements WireNode {
                 }
                 yield changed;
             }
-            case BUTTON -> setOutput("Out", WireValue.ofBoolean(buttonActive));
+            case BUTTON -> setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
             case INDICATOR -> {
                 WireValue nextVal = context.getInput("Value");
                 int nextTint = context.isConnected("Color")

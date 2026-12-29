@@ -125,43 +125,61 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
         int fullBright = LightTexture.FULL_BRIGHT;
         Matrix4f mat = poseStack.last().pose();
 
-        // Top header bar + thin separator line
-        drawCentered(font, snap.header(), 60, 6, 1.0f, dimAccent, poseStack, bufferSource, fullBright);
-        drawFlatRect(bufferSource, mat, 4, 18, 116, 19.5f, dimAccent);
+        boolean hasHeader = !snap.header().isEmpty();
+        if (hasHeader) {
+            // Top header bar + thin separator line
+            drawCentered(font, snap.header(), 60, 6, 1.0f, dimAccent, poseStack, bufferSource, fullBright);
+            drawFlatRect(bufferSource, mat, 4, 18, 116, 19.5f, dimAccent);
+        }
 
         switch (mode) {
             case SINGLE_VALUE -> {
                 String main = snap.line1();
                 int w = Math.max(1, font.width(main));
-                float textScale = Math.min(2.6f, 108.0f / w);
-                drawCentered(font, main, 60, 56 - (int) (4.5f * textScale), textScale, accent, poseStack, bufferSource, fullBright);
+                float maxScale = hasHeader ? 2.6f : 3.2f;
+                float textScale = Math.min(maxScale, 108.0f / w);
+                int centerY = hasHeader ? 56 : (snap.line2().isEmpty() ? 60 : 50);
+                drawCentered(font, main, 60, centerY - (int) (4.5f * textScale), textScale, accent, poseStack, bufferSource, fullBright);
                 if (!snap.line2().isEmpty()) {
                     drawCentered(font, snap.line2(), 60, 96, 1.05f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
                 }
             }
             case DUAL_VALUE -> {
-                drawFittedLeft(font, snap.line1(), 6, 30, 108, 1.45f, accent, poseStack, bufferSource, fullBright);
-                drawFlatRect(bufferSource, mat, 6, 62, 114, 63.0f, 0xFF1E293B);
-                drawFittedLeft(font, snap.line2(), 6, 74, 108, 1.45f, accent, poseStack, bufferSource, fullBright);
+                if (hasHeader) {
+                    drawFittedLeft(font, snap.line1(), 6, 30, 108, 1.45f, accent, poseStack, bufferSource, fullBright);
+                    drawFlatRect(bufferSource, mat, 6, 62, 114, 63.0f, 0xFF1E293B);
+                    drawFittedLeft(font, snap.line2(), 6, 74, 108, 1.45f, accent, poseStack, bufferSource, fullBright);
+                } else {
+                    drawFittedLeft(font, snap.line1(), 6, 20, 108, 1.65f, accent, poseStack, bufferSource, fullBright);
+                    drawFlatRect(bufferSource, mat, 6, 58, 114, 59.5f, 0xFF1E293B);
+                    drawFittedLeft(font, snap.line2(), 6, 72, 108, 1.65f, accent, poseStack, bufferSource, fullBright);
+                }
             }
             case QUAD_TELEMETRY -> {
-                drawFittedLeft(font, snap.line1(), 6, 25, 108, 1.05f, accent, poseStack, bufferSource, fullBright);
-                drawFittedLeft(font, snap.line2(), 6, 48, 108, 1.05f, accent, poseStack, bufferSource, fullBright);
-                drawFittedLeft(font, snap.line3(), 6, 71, 108, 1.05f, accent, poseStack, bufferSource, fullBright);
-                drawFittedLeft(font, snap.line4(), 6, 94, 108, 1.05f, accent, poseStack, bufferSource, fullBright);
+                int y0 = hasHeader ? 25 : 12;
+                int step = hasHeader ? 23 : 27;
+                float scaleMax = hasHeader ? 1.05f : 1.15f;
+                drawFittedLeft(font, snap.line1(), 6, y0, 108, scaleMax, accent, poseStack, bufferSource, fullBright);
+                drawFittedLeft(font, snap.line2(), 6, y0 + step, 108, scaleMax, accent, poseStack, bufferSource, fullBright);
+                drawFittedLeft(font, snap.line3(), 6, y0 + step * 2, 108, scaleMax, accent, poseStack, bufferSource, fullBright);
+                drawFittedLeft(font, snap.line4(), 6, y0 + step * 3, 108, scaleMax, accent, poseStack, bufferSource, fullBright);
             }
             case ANALOG_BAR -> {
+                int valY = hasHeader ? 28 : 16;
+                int pctY = hasHeader ? 31 : 19;
+                int barTop = hasHeader ? 58 : 48;
+                int barBot = hasHeader ? 82 : 76;
                 // Numeric value + percentage
-                drawFittedLeft(font, snap.line1(), 6, 28, 72, 1.4f, accent, poseStack, bufferSource, fullBright);
-                drawFittedLeft(font, snap.line2(), 80, 31, 34, 1.1f, 0xFFE2E8F0, poseStack, bufferSource, fullBright);
+                drawFittedLeft(font, snap.line1(), 6, valY, 72, 1.45f, accent, poseStack, bufferSource, fullBright);
+                drawFittedLeft(font, snap.line2(), 80, pctY, 34, 1.15f, 0xFFE2E8F0, poseStack, bufferSource, fullBright);
                 // Bar background track + filled gauge
-                drawFlatRect(bufferSource, mat, 6, 58, 114, 82, 0xFF1E293B);
+                drawFlatRect(bufferSource, mat, 6, barTop, 114, barBot, 0xFF1E293B);
                 float fillW = (float) (104.0 * Math.max(0.0, Math.min(1.0, snap.barFraction())));
                 if (fillW > 0.5f) {
-                    drawFlatRect(bufferSource, mat, 8, 60, 8 + fillW, 80, accent);
+                    drawFlatRect(bufferSource, mat, 8, barTop + 2, 8 + fillW, barBot - 2, accent);
                 }
                 if (!snap.line3().isEmpty()) {
-                    drawCentered(font, snap.line3(), 60, 94, 1.05f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
+                    drawCentered(font, snap.line3(), 60, hasHeader ? 94 : 90, 1.05f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
                 }
             }
         }

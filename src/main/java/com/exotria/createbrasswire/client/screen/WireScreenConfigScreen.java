@@ -44,7 +44,7 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         titleBox = new EditBox(font, left + 56, top + 24, 252, 16, Component.literal("Title"));
         titleBox.setMaxLength(WireScreenLayout.MAX_LABEL_LEN);
         titleBox.setValue(be.getCustomLabel());
-        titleBox.setHint(Component.literal("Header title (e.g. ALTITUDE, BOILER)"));
+        titleBox.setHint(Component.literal("Header title (blank = no header)"));
         addRenderableWidget(titleBox);
 
         addRenderableWidget(Button.builder(Component.literal("Mode: " + mode.displayName()), btn -> {
@@ -147,7 +147,8 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         graphics.drawString(font, "to", left + 224, top + 121, 0x94A3B8, false);
 
         WireScreenLayout.ScreenSnapshot snap = be.getSnapshot();
-        graphics.drawString(font, "Preview: " + snap.header() + " | " + snap.line1(),
+        String previewText = snap.header().isEmpty() ? snap.line1() : (snap.header() + " | " + snap.line1());
+        graphics.drawString(font, "Preview: " + previewText,
                 left + 10, top + 144, snap.accentRgb(), false);
         graphics.drawString(font, "Delta-synced <= 5 Hz; distance & frame-capped for high FPS.",
                 left + 10, top + 162, 0x64748B, false);

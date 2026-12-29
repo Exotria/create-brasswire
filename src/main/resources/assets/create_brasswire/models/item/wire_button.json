@@ -1,3 +1,35 @@
 {
-  "parent": "create_brasswire:block/wire_button"
+  "parent": "create_brasswire:item/chip_base",
+  "textures": {
+    "side": "create_brasswire:block/chip/chip_side",
+    "cap": "create_brasswire:block/chip/btn_item_cap",
+    "particle": "create_brasswire:block/chip/btn_item_cap"
+  },
+  "elements": [
+    {
+      "name": "brass_collar",
+      "from": [2, 5, 2],
+      "to": [14, 7.5, 14],
+      "faces": {
+        "up":    { "texture": "#side", "uv": [0, 0, 16, 16] },
+        "down":  { "texture": "#side", "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#side", "uv": [0, 0, 16, 6] },
+        "south": { "texture": "#side", "uv": [0, 0, 16, 6] },
+        "west":  { "texture": "#side", "uv": [0, 0, 16, 6] },
+        "east":  { "texture": "#side", "uv": [0, 0, 16, 6] }
+      }
+    },
+    {
+      "name": "push_plunger",
+      "from": [4, 7.2, 4],
+      "to": [12, 12.2, 12],
+      "faces": {
+        "up":    { "texture": "#cap", "uv": [0, 0, 16, 16] },
+        "north": { "texture": "#cap", "uv": [0, 0, 16, 16] },
+        "south": { "texture": "#cap", "uv": [0, 0, 16, 16] },
+        "west":  { "texture": "#cap", "uv": [0, 0, 16, 16] },
+        "east":  { "texture": "#cap", "uv": [0, 0, 16, 16] }
+      }
+    }
+  ]
 }

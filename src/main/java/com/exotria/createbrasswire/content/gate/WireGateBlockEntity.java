@@ -78,6 +78,9 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         private boolean buttonActive = false;
         private int buttonPulseDuration = 10;
         private int buttonRemainingTicks = 0;
+        private double buttonOnValue = 1.0;
+        private double buttonOffValue = 0.0;
+        private int buttonColorRgb = 0xE11D48; // Crimson Red default
 
         // Indicator fields
         private WireValue indicatorValue = WireValue.ZERO;
@@ -129,6 +132,22 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             return buttonActive;
         }
 
+        public int getButtonPulseDuration() {
+            return buttonPulseDuration;
+        }
+
+        public double getButtonOnValue() {
+            return buttonOnValue;
+        }
+
+        public double getButtonOffValue() {
+            return buttonOffValue;
+        }
+
+        public int getButtonColorRgb() {
+            return buttonColorRgb;
+        }
+
         public WireValue getIndicatorValue() {
             return indicatorValue;
         }
@@ -148,7 +167,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             if (this.kind == ChipSlotKind.CONSTANT) {
                 syncConstOutputs();
             } else if (this.kind == ChipSlotKind.BUTTON) {
-                setOutput("Out", WireValue.ZERO);
+                setOutput("Out", WireValue.ofNumber(buttonOffValue));
             }
         }
 
@@ -165,6 +184,9 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             buttonActive = false;
             buttonPulseDuration = 10;
             buttonRemainingTicks = 0;
+            buttonOnValue = 1.0;
+            buttonOffValue = 0.0;
+            buttonColorRgb = 0xE11D48;
             indicatorValue = WireValue.ZERO;
             indicatorTint = 0x4ADE80;
             slotConnections.clear();
@@ -180,15 +202,8 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             return switch (kind) {
                 case GATE -> SlotVisual.of("gate_" + gateId);
                 case CONSTANT -> SlotVisual.of(resolveConstantSprite());
-                case BUTTON -> {
-                    String sprite = buttonToggle
-                            ? (buttonActive ? "btn_tog_on" : "btn_tog_off")
-                            : (buttonActive ? "btn_mom_on" : "btn_mom_off");
-                    yield SlotVisual.of(sprite);
-                }
-                case INDICATOR -> indicatorValue.asBoolean()
-                        ? SlotVisual.tinted("ind_on", indicatorTint)
-                        : SlotVisual.of("ind_off");
+                case BUTTON -> SlotVisual.button(buttonActive, buttonColorRgb);
+                case INDICATOR -> SlotVisual.indicator(indicatorValue.asBoolean(), indicatorTint);
             };
         }
 
@@ -298,16 +313,20 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                     }
                     yield changed;
                 }
-                case BUTTON -> setOutput("Out", WireValue.ofBoolean(buttonActive));
+                case BUTTON -> setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
                 case INDICATOR -> {
                     WireValue nextVal = context.getInput("Value");
                     int nextColor = context.isConnected("Color")
                             ? ((int) Math.round(context.getInput("Color").asNumber()) & 0xFFFFFF)
                             : 0x4ADE80;
-                    boolean visualChanged = !Objects.equals(indicatorValue, nextVal) || indicatorTint != nextColor;
+                    boolean litChanged = indicatorValue.asBoolean() != nextVal.asBoolean();
+                    boolean tintChanged = indicatorTint != nextColor;
+                    boolean valueChanged = !Objects.equals(indicatorValue, nextVal);
                     indicatorValue = nextVal;
                     indicatorTint = nextColor;
-                    if (visualChanged) {
+                    if (litChanged || tintChanged) {
+                        syncToClientsImmediate();
+                    } else if (valueChanged) {
                         setChanged();
                         syncVisualThrottled();
                     }
@@ -382,6 +401,29 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             syncToClientsImmediate();
         }
 
+        public void configureButton(
+                boolean toggle,
+                int pulseTicks,
+                double onVal,
+                double offVal,
+                int colorRgb,
+                String newLabel
+        ) {
+            if (!occupied || kind != ChipSlotKind.BUTTON) {
+                return;
+            }
+            this.buttonToggle = toggle;
+            this.buttonPulseDuration = Math.max(1, Math.min(400, pulseTicks));
+            this.buttonOnValue = Double.isFinite(onVal) ? onVal : 1.0;
+            this.buttonOffValue = Double.isFinite(offVal) ? offVal : 0.0;
+            this.buttonColorRgb = colorRgb & 0xFFFFFF;
+            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+            if (this.buttonToggle) {
+                this.buttonRemainingTicks = 0;
+            }
+            applyButtonOutput();
+        }
+
         boolean toggleButtonMode() {
             buttonToggle = !buttonToggle;
             buttonActive = false;
@@ -413,7 +455,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         }
 
         private void applyButtonOutput() {
-            if (setOutput("Out", WireValue.ofBoolean(buttonActive))) {
+            if (setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue))) {
                 notifyOutputsChanged(slotIndex);
             }
             syncToClientsImmediate();
@@ -472,10 +514,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                     lines.add(Component.literal("Category: " + op.category().displayName()).withStyle(ChatFormatting.DARK_GRAY));
                 }
                 case CONSTANT -> lines.add(Component.literal("Constant Value" + slotTag).withStyle(ChatFormatting.GOLD));
-                case BUTTON -> lines.add(Component.literal(
-                        "Wire Button (" + (buttonToggle ? "Toggle" : "Momentary") + ")" + slotTag
-                                + " - " + (buttonActive ? "ON" : "OFF"))
-                        .withStyle(buttonActive ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                case BUTTON -> {
+                    lines.add(Component.literal(
+                            "Wire Button (" + (buttonToggle ? "Toggle" : buttonPulseDuration + "t") + ")" + slotTag
+                                    + " - " + (buttonActive ? "ON" : "OFF"))
+                            .withStyle(buttonActive ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                    lines.add(Component.literal(
+                            "Out: " + WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue).formatCompact()
+                                    + " [" + WireValue.ofNumber(buttonOffValue).formatCompact()
+                                    + " / " + WireValue.ofNumber(buttonOnValue).formatCompact() + "]")
+                            .withStyle(ChatFormatting.AQUA));
+                }
                 case INDICATOR -> lines.add(Component.literal(
                         "Wire Indicator" + slotTag + ": " + indicatorValue.formatCompact())
                         .withStyle(indicatorValue.asBoolean() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
@@ -526,6 +575,9 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                     t.putBoolean("Active", buttonActive);
                     t.putInt("PulseDur", buttonPulseDuration);
                     t.putInt("RemPulse", buttonRemainingTicks);
+                    t.putDouble("OnVal", buttonOnValue);
+                    t.putDouble("OffVal", buttonOffValue);
+                    t.putInt("BtnRgb", buttonColorRgb);
                 }
                 case INDICATOR -> {
                     t.put("Displayed", WireValueCodecs.toTag(indicatorValue));
@@ -575,9 +627,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 case BUTTON -> {
                     buttonToggle = t.getBoolean("Toggle");
                     buttonActive = t.getBoolean("Active");
-                    buttonPulseDuration = t.contains("PulseDur") ? Math.max(1, t.getInt("PulseDur")) : 10;
+                    buttonPulseDuration = t.contains("PulseDur") ? Math.max(1, Math.min(400, t.getInt("PulseDur"))) : 10;
                     buttonRemainingTicks = Math.max(0, t.getInt("RemPulse"));
-                    setOutput("Out", WireValue.ofBoolean(buttonActive));
+                    buttonOnValue = t.contains("OnVal") ? t.getDouble("OnVal") : 1.0;
+                    buttonOffValue = t.contains("OffVal") ? t.getDouble("OffVal") : 0.0;
+                    buttonColorRgb = t.contains("BtnRgb") ? (t.getInt("BtnRgb") & 0xFFFFFF) : 0xE11D48;
+                    setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
                 }
                 case INDICATOR -> {
                     if (t.contains("Displayed", Tag.TAG_COMPOUND)) {
@@ -698,6 +753,18 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         getSlot(slot).configureConstant(values, newLabel);
     }
 
+    public void configureButtonSlot(
+            int slot,
+            boolean toggle,
+            int pulseTicks,
+            double onVal,
+            double offVal,
+            int colorRgb,
+            String newLabel
+    ) {
+        getSlot(slot).configureButton(toggle, pulseTicks, onVal, offVal, colorRgb, newLabel);
+    }
+
     // ---- Multi-slot container overrides ----
 
     @Override
@@ -740,10 +807,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     }
 
     @Override
-    protected boolean transformAllSlotConnections(java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform) {
+    protected boolean transformAllSlotConnections(
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform,
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
+    ) {
         boolean changed = false;
         for (ChipSlot cs : slots) {
-            if (cs.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(cs.slotConnections, offsetTransform)) {
+            if (cs.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(cs.slotConnections, offsetTransform, centeredVecTransform)) {
                 changed = true;
             }
         }

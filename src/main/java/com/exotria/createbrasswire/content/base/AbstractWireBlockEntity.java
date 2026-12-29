@@ -61,6 +61,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     protected String customLabel = "";
     private long lastVisualSyncTick = Long.MIN_VALUE;
+    private boolean pendingDeferredVisualSync = false;
 
     protected AbstractWireBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -177,11 +178,15 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     }
 
     /**
-     * Transforms all {@link WireLinkMode#LOCAL_RELATIVE} connection offsets across every occupied slot.
+     * Transforms all {@link WireLinkMode#LOCAL_RELATIVE} connection offsets, custom anchors, and
+     * routing waypoints across every occupied slot.
      * Multi-slot block entities override this to transform each slot's connection map.
      */
-    protected boolean transformAllSlotConnections(UnaryOperator<GridPos> offsetTransform) {
-        return OffsetTransformUtil.transformConnectionMap(inputConnections, offsetTransform);
+    protected boolean transformAllSlotConnections(
+            UnaryOperator<GridPos> offsetTransform,
+            UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
+    ) {
+        return OffsetTransformUtil.transformConnectionMap(inputConnections, offsetTransform, centeredVecTransform);
     }
 
     @Override
@@ -190,7 +195,11 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
             return;
         }
         boolean changed = transformAllSlotConnections(
-                offset -> PosUtil.toGrid(transform.applyWithoutOffset(PosUtil.toBlock(offset)))
+                offset -> PosUtil.toGrid(transform.applyWithoutOffset(PosUtil.toBlock(offset))),
+                vec -> {
+                    Vec3 r = transform.applyWithoutOffsetUncentered(new Vec3(vec.x(), vec.y(), vec.z()));
+                    return new com.exotria.createbrasswire.core.value.Vec3d(r.x, r.y, r.z);
+                }
         );
         if (changed) {
             setChanged();
@@ -378,6 +387,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     }
 
     public void syncToClientsImmediate() {
+        pendingDeferredVisualSync = false;
         setChanged();
         if (level != null && !level.isClientSide) {
             lastVisualSyncTick = level.getGameTime();
@@ -386,14 +396,32 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     }
 
     public void syncVisualThrottled() {
-        if (level == null || level.isClientSide) {
+        if (!(level instanceof ServerLevel sl)) {
             return;
         }
-        long now = level.getGameTime();
+        long now = sl.getGameTime();
         if (lastVisualSyncTick == Long.MIN_VALUE || now - lastVisualSyncTick >= VISUAL_SYNC_MIN_INTERVAL_TICKS) {
+            pendingDeferredVisualSync = false;
+            lastVisualSyncTick = now;
+            sl.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        } else if (!pendingDeferredVisualSync) {
+            pendingDeferredVisualSync = true;
+            LevelWireGraphHost.get(sl).scheduleDeferredVisualSync(worldPosition);
+        }
+    }
+
+    public boolean tryFlushDeferredVisualSync(long now) {
+        if (!pendingDeferredVisualSync || level == null || level.isClientSide || isRemoved()) {
+            pendingDeferredVisualSync = false;
+            return true;
+        }
+        if (lastVisualSyncTick == Long.MIN_VALUE || now - lastVisualSyncTick >= VISUAL_SYNC_MIN_INTERVAL_TICKS) {
+            pendingDeferredVisualSync = false;
             lastVisualSyncTick = now;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            return true;
         }
+        return false;
     }
 
     protected void refreshClientModel() {
@@ -511,6 +539,28 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
                 ct.putInt("Ay", c.absoluteSourcePos().y());
                 ct.putInt("Az", c.absoluteSourcePos().z());
             }
+            if (c.invisible()) {
+                ct.putBoolean("Invisible", true);
+            }
+            if (Math.abs(c.thickness() - 1.0f) > 1e-4f) {
+                ct.putFloat("Thickness", c.thickness());
+            }
+            if (Math.abs(c.sag() - 1.0f) > 1e-4f) {
+                ct.putFloat("Sag", c.sag());
+            }
+            if (c.receiverAnchor() != null) {
+                ct.put("RecvAnchor", writeVec3d(c.receiverAnchor()));
+            }
+            if (c.sourceAnchor() != null) {
+                ct.put("SrcAnchor", writeVec3d(c.sourceAnchor()));
+            }
+            if (!c.waypoints().isEmpty()) {
+                ListTag wps = new ListTag();
+                for (com.exotria.createbrasswire.core.value.Vec3d wp : c.waypoints()) {
+                    wps.add(writeVec3d(wp));
+                }
+                ct.put("Waypoints", wps);
+            }
             connList.add(ct);
         }
         return connList;
@@ -534,8 +584,39 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
             GridPos abs = mode == WireLinkMode.CROSS_FRAME && ct.contains("Ax")
                     ? new GridPos(ct.getInt("Ax"), ct.getInt("Ay"), ct.getInt("Az"))
                     : null;
-            out.put(inPort, new WireConnection(offset, srcSlot, srcPort, color, mode, dim, abs));
+            boolean invisible = ct.getBoolean("Invisible");
+            float thickness = ct.contains("Thickness") ? ct.getFloat("Thickness") : 1.0f;
+            float sag = ct.contains("Sag") ? ct.getFloat("Sag") : 1.0f;
+            com.exotria.createbrasswire.core.value.Vec3d recvAnchor =
+                    ct.contains("RecvAnchor", Tag.TAG_COMPOUND) ? readVec3d(ct.getCompound("RecvAnchor")) : null;
+            com.exotria.createbrasswire.core.value.Vec3d srcAnchor =
+                    ct.contains("SrcAnchor", Tag.TAG_COMPOUND) ? readVec3d(ct.getCompound("SrcAnchor")) : null;
+            List<com.exotria.createbrasswire.core.value.Vec3d> waypoints = List.of();
+            if (ct.contains("Waypoints", Tag.TAG_LIST)) {
+                ListTag wps = ct.getList("Waypoints", Tag.TAG_COMPOUND);
+                List<com.exotria.createbrasswire.core.value.Vec3d> parsed = new ArrayList<>(wps.size());
+                for (int j = 0; j < Math.min(WireConnection.MAX_WAYPOINTS, wps.size()); j++) {
+                    parsed.add(readVec3d(wps.getCompound(j)));
+                }
+                waypoints = parsed;
+            }
+            out.put(inPort, new WireConnection(
+                    offset, srcSlot, srcPort, color, mode, dim, abs,
+                    invisible, thickness, sag, recvAnchor, srcAnchor, waypoints
+            ));
         }
+    }
+
+    private static CompoundTag writeVec3d(com.exotria.createbrasswire.core.value.Vec3d v) {
+        CompoundTag t = new CompoundTag();
+        t.putDouble("x", v.x());
+        t.putDouble("y", v.y());
+        t.putDouble("z", v.z());
+        return t;
+    }
+
+    private static com.exotria.createbrasswire.core.value.Vec3d readVec3d(CompoundTag t) {
+        return new com.exotria.createbrasswire.core.value.Vec3d(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
     }
 
     public static CompoundTag writeValueMapTag(Map<String, WireValue> map) {

@@ -1,3 +1,6 @@
 {
-  "parent": "create_brasswire:block/wire_display_source"
+  "parent": "create_brasswire:item/chip_base",
+  "textures": {
+    "top": "create_brasswire:block/chip/ds_active"
+  }
 }

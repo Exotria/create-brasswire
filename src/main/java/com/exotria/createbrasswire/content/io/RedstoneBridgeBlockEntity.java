@@ -548,10 +548,13 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
     @Override public void removeConnectionInternal(int slot, String inPort) { if (slot >= 0 && slot < ChipGridGeometry.MAX_SLOTS) slots[slot].removeConnectionInternal(inPort); }
 
     @Override
-    protected boolean transformAllSlotConnections(java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform) {
+    protected boolean transformAllSlotConnections(
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform,
+            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
+    ) {
         boolean changed = false;
         for (BridgeSlot bs : slots) {
-            if (bs.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(bs.conns, offsetTransform)) {
+            if (bs.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(bs.conns, offsetTransform, centeredVecTransform)) {
                 changed = true;
             }
         }
