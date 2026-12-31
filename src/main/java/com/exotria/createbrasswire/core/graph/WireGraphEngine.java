@@ -168,6 +168,166 @@ public final class WireGraphEngine {
         }
     }
 
+    /**
+     * Convenience single-block overload of {@link #notifyBlocksMoved(Map)}.
+     */
+    public int notifyBlockMoved(GridPos oldPos, GridPos newPos) {
+        if (oldPos == null || newPos == null || oldPos.equals(newPos)) {
+            return 0;
+        }
+        return notifyBlocksMoved(Collections.singletonMap(oldPos, newPos));
+    }
+
+    /**
+     * Updates relative wire offsets and rebuilds reverse-index subscriptions after one or more
+     * blocks have been moved externally (e.g., Cutaway or piston/block-mover integrations).
+     *
+     * <p>Handles all three move topologies atomically without needing a global UUID registry:
+     * <ol>
+     *   <li><b>Co-moved pair (same delta):</b> Relative {@code sourceOffset} stays unchanged; node
+     *       is re-registered at its new position.</li>
+     *   <li><b>Moved receiver (source stayed put or moved differently):</b> Shifts receiver's
+     *       {@code sourceOffset} to {@code finalSourcePos - newReceiverPos}.</li>
+     *   <li><b>Moved source (loaded receiver stayed put):</b> Finds every loaded reverse-index
+     *       subscriber pointing at any slot of {@code oldPos} and shifts its {@code sourceOffset}
+     *       to {@code newSourcePos - receiverPos}.</li>
+     * </ol>
+     *
+     * <p>Over-stretched wires are <b>never</b> auto-snapped here; they remain attached and evaluate
+     * as inactive (rendered red) until the blocks move back within {@code maxLocalWireLength}.
+     *
+     * @return number of wire connections whose offsets were rewritten
+     */
+    public int notifyBlocksMoved(Map<GridPos, GridPos> movedPositions) {
+        if (movedPositions == null || movedPositions.isEmpty()) {
+            return 0;
+        }
+
+        // Filter out no-op entries
+        Map<GridPos, GridPos> moves = new HashMap<>();
+        for (Map.Entry<GridPos, GridPos> e : movedPositions.entrySet()) {
+            if (e.getKey() != null && e.getValue() != null && !e.getKey().equals(e.getValue())) {
+                moves.put(e.getKey(), e.getValue());
+            }
+        }
+        if (moves.isEmpty()) {
+            return 0;
+        }
+
+        // 1. Snapshot all loaded external subscribers pointing at any slot of any oldPos
+        //    BEFORE we mutate reverseIndex.
+        record ExternalSubUpdate(NodeAddr receiverAddr, String inputPortId, GridPos newSourcePos) {}
+        List<ExternalSubUpdate> externalUpdates = new ArrayList<>();
+        List<NodeAddr> oldSourceAddrsToClear = new ArrayList<>();
+
+        for (Map.Entry<NodeAddr, Set<SubscriberRef>> entry : new ArrayList<>(reverseIndex.entrySet())) {
+            NodeAddr srcAddr = entry.getKey();
+            GridPos newSrcPos = moves.get(srcAddr.pos());
+            if (newSrcPos == null) {
+                continue;
+            }
+            oldSourceAddrsToClear.add(srcAddr);
+            for (SubscriberRef ref : new ArrayList<>(entry.getValue())) {
+                GridPos recvPos = ref.receiverAddr().pos();
+                // Receivers that also moved are handled cleanly in step 3 below
+                if (!moves.containsKey(recvPos) && host.isPositionLoaded(recvPos)) {
+                    externalUpdates.add(new ExternalSubUpdate(ref.receiverAddr(), ref.inputPortId(), newSrcPos));
+                }
+            }
+        }
+
+        // 2. Clear old reverse-index entries & receiver registrations for every moved oldPos
+        for (NodeAddr oldSrc : oldSourceAddrsToClear) {
+            reverseIndex.remove(oldSrc);
+        }
+        List<NodeAddr> oldReceiversToUnregister = new ArrayList<>();
+        for (NodeAddr regRecv : registeredSourcesByReceiver.keySet()) {
+            if (moves.containsKey(regRecv.pos())) {
+                oldReceiversToUnregister.add(regRecv);
+            }
+        }
+        for (NodeAddr oldRecv : oldReceiversToUnregister) {
+            unregisterReceiverSubscriptions(oldRecv);
+        }
+
+        int rewritten = 0;
+        Set<NodeAddr> toReeval = new LinkedHashSet<>();
+
+        // 3. Rewrite outgoing connections on every moved block (at its new position) and re-register
+        for (Map.Entry<GridPos, GridPos> e : moves.entrySet()) {
+            GridPos oldPos = e.getKey();
+            GridPos newPos = e.getValue();
+            if (!host.isPositionLoaded(newPos)) {
+                continue;
+            }
+            int slotCount = Math.max(1, host.getSlotCount(newPos));
+            for (int slot = 0; slot < slotCount; slot++) {
+                NodeAddr newAddr = NodeAddr.of(newPos, slot);
+                WireNode node = host.getNode(newAddr);
+                if (node == null) {
+                    continue;
+                }
+                Map<String, WireConnection> conns = new HashMap<>(node.getInputConnections());
+                for (Map.Entry<String, WireConnection> ce : conns.entrySet()) {
+                    String inPort = ce.getKey();
+                    WireConnection conn = ce.getValue();
+                    GridPos oldSourcePos = conn.resolveSourcePos(oldPos);
+                    GridPos finalSourcePos = moves.getOrDefault(oldSourcePos, oldSourcePos);
+                    GridPos newOffset = finalSourcePos.subtract(newPos);
+                    if (conn.linkMode() == com.exotria.createbrasswire.core.port.WireLinkMode.CROSS_FRAME) {
+                        if (!newOffset.equals(conn.sourceOffset()) || !finalSourcePos.equals(conn.absoluteSourcePos())) {
+                            host.updateConnection(newAddr, inPort, conn.withCrossFramePositions(newOffset, finalSourcePos));
+                            rewritten++;
+                        }
+                    } else if (!newOffset.equals(conn.sourceOffset())) {
+                        host.updateConnection(newAddr, inPort, conn.withSourceOffset(newOffset));
+                        rewritten++;
+                    }
+                }
+                registerNode(newAddr, node);
+                toReeval.add(newAddr);
+            }
+        }
+
+        // 4. Rewrite stationary loaded subscribers that pointed at any moved source block
+        Set<NodeAddr> updatedExternalReceivers = new LinkedHashSet<>();
+        for (ExternalSubUpdate upd : externalUpdates) {
+            WireNode recvNode = host.getNode(upd.receiverAddr());
+            if (recvNode == null) {
+                continue;
+            }
+            WireConnection conn = recvNode.getInputConnections().get(upd.inputPortId());
+            if (conn == null) {
+                continue;
+            }
+            GridPos newOffset = upd.newSourcePos().subtract(upd.receiverAddr().pos());
+            if (conn.linkMode() == com.exotria.createbrasswire.core.port.WireLinkMode.CROSS_FRAME) {
+                if (!newOffset.equals(conn.sourceOffset()) || !upd.newSourcePos().equals(conn.absoluteSourcePos())) {
+                    host.updateConnection(upd.receiverAddr(), upd.inputPortId(),
+                            conn.withCrossFramePositions(newOffset, upd.newSourcePos()));
+                    rewritten++;
+                }
+            } else if (!newOffset.equals(conn.sourceOffset())) {
+                host.updateConnection(upd.receiverAddr(), upd.inputPortId(), conn.withSourceOffset(newOffset));
+                rewritten++;
+            }
+            updatedExternalReceivers.add(upd.receiverAddr());
+        }
+        for (NodeAddr extRecv : updatedExternalReceivers) {
+            WireNode recvNode = host.getNode(extRecv);
+            if (recvNode != null) {
+                registerNode(extRecv, recvNode);
+                toReeval.add(extRecv);
+            }
+        }
+
+        topologyDirty = true;
+        for (NodeAddr addr : toReeval) {
+            scheduleDirty(addr);
+        }
+        return rewritten;
+    }
+
     private void unregisterReceiverSubscriptions(NodeAddr receiverAddr) {
         List<NodeAddr> prevSources = registeredSourcesByReceiver.remove(receiverAddr);
         if (prevSources == null) {
@@ -551,9 +711,11 @@ public final class WireGraphEngine {
     }
 
     private boolean evaluateNode(NodeAddr addr, WireNode node, long tick) {
+        WireGraphConfig cfg = configSupplier.get();
         Map<String, WireConnection> connections = node.getInputConnections();
         Map<String, WireValue> resolvedInputs = new HashMap<>();
         Set<String> unloadedPorts = new HashSet<>();
+        Set<String> overstretchedPorts = new HashSet<>();
         List<String> stalePortsToPrune = null;
 
         for (PortSpec spec : node.getPorts()) {
@@ -563,6 +725,14 @@ public final class WireGraphEngine {
             String inputId = spec.id();
             WireConnection conn = connections.get(inputId);
             if (conn != null) {
+                if (conn.linkMode() == com.exotria.createbrasswire.core.port.WireLinkMode.LOCAL_RELATIVE
+                        && conn.isOverstretched(addr.pos(), cfg.maxLocalWireLength())) {
+                    // Keep over-stretched wire attached (rendered red) rather than auto-snapping;
+                    // treat its input as inactive until the blocks return within range.
+                    overstretchedPorts.add(inputId);
+                    resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
+                    continue;
+                }
                 NodeAddr sourceAddr = conn.resolveSourceAddr(addr.pos());
                 if (!host.isPositionLoaded(sourceAddr.pos())) {
                     unloadedPorts.add(inputId);
@@ -615,7 +785,7 @@ public final class WireGraphEngine {
 
             @Override
             public boolean isConnected(String inputPortId) {
-                return connections.containsKey(inputPortId);
+                return connections.containsKey(inputPortId) && !overstretchedPorts.contains(inputPortId);
             }
 
             @Override

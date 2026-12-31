@@ -40,4 +40,18 @@ public interface WireGraphHost {
      * source has been confirmed missing or incompatible.
      */
     void pruneConnection(NodeAddr receiverAddr, String inputPortId);
+
+    /**
+     * Updates an existing input connection in place (e.g., shifting {@code sourceOffset} when a
+     * connected block is moved externally via {@code BrasswireAPI.notifyNodeMoved}).
+     */
+    default void updateConnection(NodeAddr receiverAddr, String inputPortId, com.exotria.createbrasswire.core.port.WireConnection updated) {
+    }
+
+    /**
+     * Returns the number of chip slots hosted at {@code pos} (1 for standard blocks, up to 9 for 3x3 hosts).
+     */
+    default int getSlotCount(GridPos pos) {
+        return 1;
+    }
 }

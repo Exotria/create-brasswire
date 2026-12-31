@@ -139,20 +139,28 @@ public final class WireLevelRenderer {
                         Vec3 startGlobal = SableHelper.projectToGlobal(level, srcLocalWorld);
 
                         double span = startGlobal.distanceTo(endGlobal);
+                        double maxLocalLen = BrasswireConfig.SERVER_SPEC.isLoaded()
+                                ? BrasswireConfig.SERVER.maxLocalWireLength.get()
+                                : com.exotria.createbrasswire.core.graph.WireGraphConfig.DEFAULT_MAX_LOCAL_WIRE_LENGTH;
+                        boolean overstretched = conn.linkMode() == com.exotria.createbrasswire.core.port.WireLinkMode.LOCAL_RELATIVE
+                                && conn.isOverstretched(recvGrid, maxLocalLen);
+                        int wireColor = overstretched ? 0xEF4444 : conn.colorRgb();
+                        float wireSag = overstretched ? 0.0f : conn.sag();
+
                         Vec3 mid = startGlobal.add(endGlobal).scale(0.5);
                         double camDistSqr = Math.min(camPos.distanceToSqr(mid),
                                 Math.min(camPos.distanceToSqr(endGlobal), camPos.distanceToSqr(startGlobal)));
 
-                        boolean pastCutoff = span > cutoff || camDistSqr > cutoff * cutoff;
+                        boolean pastCutoff = (!overstretched && span > cutoff) || camDistSqr > cutoff * cutoff;
                         if (pastCutoff) {
                             if (holdingTool && camPos.distanceToSqr(endGlobal) <= cutoff * cutoff) {
                                 edges.add(new RenderEdge(
                                         List.of(endGlobal, startGlobal),
                                         camPos.distanceToSqr(endGlobal),
                                         span,
-                                        conn.colorRgb(),
+                                        wireColor,
                                         conn.thickness(),
-                                        conn.sag(),
+                                        wireSag,
                                         true,
                                         false,
                                         conn.invisible(),
@@ -172,9 +180,9 @@ public final class WireLevelRenderer {
                                 polyline,
                                 camDistSqr,
                                 span,
-                                conn.colorRgb(),
+                                wireColor,
                                 conn.thickness(),
-                                conn.sag(),
+                                wireSag,
                                 stubOnly,
                                 floorJumper,
                                 conn.invisible(),

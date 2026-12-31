@@ -249,4 +249,53 @@ public final class LevelWireGraphHost implements WireGraphHost {
             wireBe.removeConnectionInternal(receiverAddr.slot(), inputPortId);
         }
     }
+
+    @Override
+    public void updateConnection(NodeAddr receiverAddr, String inputPortId, com.exotria.createbrasswire.core.port.WireConnection updated) {
+        BlockPos bp = PosUtil.toBlock(receiverAddr.pos());
+        if (!level.isLoaded(bp)) {
+            return;
+        }
+        BlockEntity be = level.getBlockEntity(bp);
+        if (be instanceof AbstractWireBlockEntity wireBe) {
+            wireBe.setConnection(receiverAddr.slot(), inputPortId, updated);
+        }
+    }
+
+    @Override
+    public int getSlotCount(GridPos pos) {
+        BlockPos bp = PosUtil.toBlock(pos);
+        if (!level.isLoaded(bp)) {
+            return 1;
+        }
+        BlockEntity be = level.getBlockEntity(bp);
+        return be instanceof AbstractWireBlockEntity wireBe ? wireBe.getSlotCount() : 1;
+    }
+
+    /**
+     * Handles external block movement (e.g. Cutaway / block-moving mods), shifting relative wire
+     * offsets, loaded reverse-index subscribers, and any pending scheduled sync/poll entries.
+     */
+    public int notifyBlocksMoved(Map<GridPos, GridPos> movedPositions) {
+        if (movedPositions == null || movedPositions.isEmpty()) {
+            return 0;
+        }
+        for (Map.Entry<GridPos, GridPos> e : movedPositions.entrySet()) {
+            GridPos oldGrid = e.getKey();
+            GridPos newGrid = e.getValue();
+            if (oldGrid != null && newGrid != null && !oldGrid.equals(newGrid)) {
+                pollScheduler.cancelActiveTick(oldGrid);
+                pollScheduler.unregisterPoll(oldGrid);
+                BlockPos oldBp = PosUtil.toBlock(oldGrid);
+                BlockPos newBp = PosUtil.toBlock(newGrid);
+                if (deferredScreenSyncs.remove(oldBp)) {
+                    deferredScreenSyncs.add(newBp.immutable());
+                }
+                if (deferredVisualSyncs.remove(oldBp)) {
+                    deferredVisualSyncs.add(newBp.immutable());
+                }
+            }
+        }
+        return engine.notifyBlocksMoved(movedPositions);
+    }
 }

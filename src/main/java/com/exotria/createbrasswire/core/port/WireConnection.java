@@ -129,6 +129,42 @@ public record WireConnection(
         );
     }
 
+    public WireConnection withSourceOffset(GridPos newSourceOffset) {
+        return new WireConnection(
+                newSourceOffset,
+                sourceSlot,
+                sourcePort,
+                colorRgb,
+                linkMode,
+                dimensionId,
+                absoluteSourcePos,
+                invisible,
+                thickness,
+                sag,
+                receiverAnchor,
+                sourceAnchor,
+                waypoints
+        );
+    }
+
+    public WireConnection withCrossFramePositions(GridPos newSourceOffset, GridPos newAbsoluteSourcePos) {
+        return new WireConnection(
+                newSourceOffset,
+                sourceSlot,
+                sourcePort,
+                colorRgb,
+                linkMode,
+                dimensionId,
+                newAbsoluteSourcePos,
+                invisible,
+                thickness,
+                sag,
+                receiverAnchor,
+                sourceAnchor,
+                waypoints
+        );
+    }
+
     /**
      * Resolves the source node's block position in the host's coordinate frame.
      */
@@ -137,6 +173,21 @@ public record WireConnection(
             return absoluteSourcePos;
         }
         return receiverPos.add(sourceOffset);
+    }
+
+    /**
+     * Returns true when this connection spans farther than {@code maxSpan} blocks (used to mark
+     * over-stretched wires red and inactive after external block moves instead of auto-snapping).
+     */
+    public boolean isOverstretched(GridPos receiverPos, double maxSpan) {
+        if (receiverPos == null || !Double.isFinite(maxSpan) || maxSpan <= 0.0) {
+            return false;
+        }
+        GridPos src = resolveSourcePos(receiverPos);
+        double dx = src.x() - receiverPos.x();
+        double dy = src.y() - receiverPos.y();
+        double dz = src.z() - receiverPos.z();
+        return (dx * dx + dy * dy + dz * dz) > (maxSpan * maxSpan) + 1e-6;
     }
 
     /**

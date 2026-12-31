@@ -131,6 +131,37 @@ class WireGraphEngineTest {
             }
             prunedLog.computeIfAbsent(receiverAddr, ignored -> new java.util.ArrayList<>()).add(inputPortId);
         }
+
+        @Override
+        public void updateConnection(NodeAddr receiverAddr, String inputPortId, WireConnection updated) {
+            TestNode n = nodes.get(receiverAddr);
+            if (n != null) {
+                n.conns.put(inputPortId, updated);
+            }
+        }
+
+        @Override
+        public int getSlotCount(GridPos pos) {
+            int max = 0;
+            for (NodeAddr addr : nodes.keySet()) {
+                if (addr.pos().equals(pos)) {
+                    max = Math.max(max, addr.slot() + 1);
+                }
+            }
+            return Math.max(1, max);
+        }
+
+        void moveBlock(GridPos oldPos, GridPos newPos) {
+            Map<NodeAddr, TestNode> relocated = new HashMap<>();
+            nodes.entrySet().removeIf(e -> {
+                if (e.getKey().pos().equals(oldPos)) {
+                    relocated.put(NodeAddr.of(newPos, e.getKey().slot()), e.getValue());
+                    return true;
+                }
+                return false;
+            });
+            nodes.putAll(relocated);
+        }
     }
 
     @Test
@@ -558,5 +589,129 @@ class WireGraphEngineTest {
         engine.tick();
         assertTrue(pid.getOutputValue("LinkValid").asBoolean(), "LinkValid must recover to 1 on chunk reload");
         assertEquals(10.0, pid.getOutputValue("Error").asNumber(), 1e-9);
+    }
+
+    @Test
+    void notifyBlockMovedShiftsSourceAndReceiverOffsetsAndPreservesLiveSignals() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos pSrc = new GridPos(0, 64, 0);
+        GridPos pDst = new GridPos(4, 64, 0);
+
+        TestNode src = new TestNode("add");
+        src.constants.put("A", WireValue.ofNumber(7));
+
+        TestNode dst = new TestNode("multiply");
+        dst.constants.put("B", WireValue.ofNumber(3));
+        dst.conns.put("A", WireConnection.local(pDst, pSrc, "Out", 0xD9A441));
+
+        host.put(pSrc, src, engine);
+        host.put(pDst, dst, engine);
+
+        engine.scheduleDirty(pSrc);
+        engine.tick();
+        assertEquals(21.0, dst.getOutputValue("Out").asNumber(), 1e-9);
+
+        // 1. Move source block from (0,64,0) -> (0,64,5): stationary receiver updates its sourceOffset
+        GridPos pSrcMoved = new GridPos(0, 64, 5);
+        host.moveBlock(pSrc, pSrcMoved);
+        assertEquals(1, engine.notifyBlockMoved(pSrc, pSrcMoved));
+        assertEquals(new GridPos(-4, 0, 5), dst.conns.get("A").sourceOffset());
+
+        src.constants.put("A", WireValue.ofNumber(10));
+        engine.scheduleDirty(pSrcMoved);
+        host.tick++;
+        engine.tick();
+        assertEquals(30.0, dst.getOutputValue("Out").asNumber(), 1e-9);
+
+        // 2. Move receiver block from (4,64,0) -> (6,65,2): receiver updates its own sourceOffset
+        GridPos pDstMoved = new GridPos(6, 65, 2);
+        host.moveBlock(pDst, pDstMoved);
+        assertEquals(1, engine.notifyBlockMoved(pDst, pDstMoved));
+        assertEquals(new GridPos(-6, -1, 3), dst.conns.get("A").sourceOffset());
+
+        src.constants.put("A", WireValue.ofNumber(11));
+        engine.scheduleDirty(pSrcMoved);
+        host.tick++;
+        engine.tick();
+        assertEquals(33.0, dst.getOutputValue("Out").asNumber(), 1e-9);
+    }
+
+    @Test
+    void notifyBlocksMovedPreservesRelativeOffsetForCoMovedStructure() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos pSrc = new GridPos(2, 64, 2);
+        GridPos pDst = new GridPos(5, 64, 2);
+
+        TestNode src = new TestNode("add");
+        src.constants.put("A", WireValue.ofNumber(4));
+
+        TestNode dst = new TestNode("add");
+        dst.constants.put("B", WireValue.ofNumber(1));
+        dst.conns.put("A", WireConnection.local(pDst, pSrc, "Out", 0xD9A441));
+
+        host.put(pSrc, src, engine);
+        host.put(pDst, dst, engine);
+
+        // Shift both blocks together by (+10, 0, -5)
+        GridPos pSrc2 = new GridPos(12, 64, -3);
+        GridPos pDst2 = new GridPos(15, 64, -3);
+        host.moveBlock(pSrc, pSrc2);
+        host.moveBlock(pDst, pDst2);
+        assertEquals(0, engine.notifyBlocksMoved(Map.of(pSrc, pSrc2, pDst, pDst2)));
+        assertEquals(new GridPos(-3, 0, 0), dst.conns.get("A").sourceOffset());
+
+        engine.scheduleDirty(pSrc2);
+        engine.tick();
+        assertEquals(5.0, dst.getOutputValue("Out").asNumber(), 1e-9);
+    }
+
+    @Test
+    void overstretchedWireStaysAttachedInactiveAndResumesWhenMovedBackInRange() {
+        MockHost host = new MockHost();
+        WireGraphConfig shortSpanCfg = new WireGraphConfig(4096, 128, 3, 4, 40, 32, 16.0);
+        WireGraphEngine engine = new WireGraphEngine(host, shortSpanCfg);
+
+        GridPos pSrc = new GridPos(0, 64, 0);
+        GridPos pDst = new GridPos(4, 64, 0);
+
+        TestNode src = new TestNode("add");
+        src.constants.put("A", WireValue.ofNumber(50));
+
+        TestNode dst = new TestNode("add");
+        dst.constants.put("B", WireValue.ofNumber(5));
+        dst.conns.put("A", WireConnection.local(pDst, pSrc, "Out", 0xD9A441));
+
+        host.put(pSrc, src, engine);
+        host.put(pDst, dst, engine);
+
+        engine.scheduleDirty(pSrc);
+        engine.tick();
+        assertEquals(55.0, dst.getOutputValue("Out").asNumber(), 1e-9);
+
+        // Move receiver 25 blocks away (exceeds 16-block maxLocalWireLength): wire must NOT snap/prune,
+        // and input A becomes inactive (falls back to 0, leaving B=5)
+        GridPos pFar = new GridPos(25, 64, 0);
+        host.moveBlock(pDst, pFar);
+        engine.notifyBlockMoved(pDst, pFar);
+        host.tick++;
+        engine.tick();
+
+        assertTrue(dst.conns.containsKey("A"), "Over-stretched wire must NOT auto-snap");
+        assertTrue(dst.conns.get("A").isOverstretched(pFar, 16.0));
+        assertEquals(5.0, dst.getOutputValue("Out").asNumber(), 1e-9);
+
+        // Move receiver back within 10 blocks: live signal resumes automatically!
+        GridPos pNear = new GridPos(10, 64, 0);
+        host.moveBlock(pFar, pNear);
+        engine.notifyBlockMoved(pFar, pNear);
+        host.tick++;
+        engine.tick();
+
+        assertFalse(dst.conns.get("A").isOverstretched(pNear, 16.0));
+        assertEquals(55.0, dst.getOutputValue("Out").asNumber(), 1e-9);
     }
 }

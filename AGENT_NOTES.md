@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 7 complete (P0 #4 DONE!): added `NodeEdgeAnchor#sortAnchorsAngularly` (cyclic largest-gap zero-crossing sort) + `PerimeterBox#cornerKeepOut`, and created pure-Java `core/port/PinRailLayout` (`FULL_BLOCK_12`/`FACEPLATE_16` discrete lugs, `2.5px` corner keep-out, staggered perimeter spillover waypoints, and elevated bus overflow) + `PinRailLayoutTest` (17/17 JUnit suites green in 4s).
-- **Next Up (Priority 0 — Slice 8 — final Priority 0 item #3):** Split P0 #3 into crisp sub-slices: **8A** = public `create_brasswire.api` / `BrasswireAPI.notifyNodeMoved(level, oldPos, newPos)` (+ batch shift, over-stretched wires turn red & inactive instead of snapping) + tests; **8B** = 3×3 `rotate()`/`mirror()` slot remapping, `ClipboardCloneable` aimed-slot fix, and Schematicannon pending-connection buffer.
+- **Last Checkpoint:** Priority 0 — Slice 8A complete: added public `api/BrasswireAPI` (`notifyNodeMoved`, batch `notifyNodesMoved`, `isWireOverstretched`), `WireGraphEngine#notifyBlocksMoved`, `LevelWireGraphHost#notifyBlocksMoved`, non-snapping red/taut inactive over-stretch handling in `WireGraphEngine` & `WireLevelRenderer`, and 3 new unit tests in `WireGraphEngineTest` (17/17 JUnit suites green in 4s).
+- **Next Up (Priority 0 — Slice 8B — closes Priority 0!):** Fix 3×3 host `rotate()`/`mirror()` slot remapping in `transform()`, fix `ClipboardCloneable` to target the aimed slot, and add the Schematicannon pending-connection buffer (then ready for post-P0 Blockpilot smoke test + Priority 1!).
 
 ## Verified Commands
 - **Unit tests (17 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
@@ -21,7 +21,7 @@
 - `build/generated/sources/modMetadata/` → Regenerated from `src/main/templates/META-INF/neoforge.mods.toml` by `generateModMetadata`
 
 ## Repo Map (Key Entry Points)
-- **Mod entry & config:** `src/main/java/com/exotria/createbrasswire/CreateBrasswire.java`, `config/BrasswireConfig.java`, `command/BrasswireCommand.java`
+- **Mod entry, API & config:** `src/main/java/com/exotria/createbrasswire/CreateBrasswire.java`, `api/BrasswireAPI.java`, `config/BrasswireConfig.java`, `command/BrasswireCommand.java`
 - **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
 - **Pure-Java core (no MC imports):**
   - Values & ports: `core/value/WireValue.java`, `PortType.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`, `PinRailLayout.java`

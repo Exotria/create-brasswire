@@ -43,7 +43,8 @@ public final class BrasswireConfig {
                 SERVER.throttleStrikeThreshold.get(),
                 SERVER.throttledStepIntervalTicks.get(),
                 SERVER.throttleCooldownTicks.get(),
-                SERVER.maxFanOutPerPort.get()
+                SERVER.maxFanOutPerPort.get(),
+                SERVER.maxLocalWireLength.get()
         );
     }
 
