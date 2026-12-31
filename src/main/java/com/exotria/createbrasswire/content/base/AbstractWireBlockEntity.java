@@ -548,9 +548,12 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         }
     }
 
+    private boolean chunkUnloading = false;
+
     @Override
     public void onLoad() {
         super.onLoad();
+        chunkUnloading = false;
         if (level != null) {
             if (level.isClientSide) {
                 ClientWireRegistry.register(level, worldPosition);
@@ -565,6 +568,8 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
                             NodeAddr addr = NodeAddr.of(gp, s);
                             host.engine().registerNode(addr, node);
                             host.engine().scheduleDirty(addr);
+                            // Wake any loaded downstream subscribers that were frozen while this chunk was unloaded
+                            host.engine().notifyOutputsChanged(addr);
                         }
                     }
                 }
@@ -577,7 +582,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         if (level != null) {
             if (level.isClientSide) {
                 ClientWireRegistry.unregister(level, worldPosition);
-            } else {
+            } else if (!chunkUnloading) {
                 unregisterFromHost();
             }
         }
@@ -586,8 +591,19 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     @Override
     public void onChunkUnloaded() {
-        if (level != null && level.isClientSide) {
-            ClientWireRegistry.unregister(level, worldPosition);
+        chunkUnloading = true;
+        if (level != null) {
+            if (level.isClientSide) {
+                ClientWireRegistry.unregister(level, worldPosition);
+            } else if (level instanceof ServerLevel sl) {
+                LevelWireGraphHost host = LevelWireGraphHost.get(sl);
+                host.cancelActiveTick(worldPosition);
+                host.unregisterPoll(worldPosition);
+                GridPos gp = PosUtil.toGrid(worldPosition);
+                for (int s = 0; s < getSlotCount(); s++) {
+                    host.engine().unloadNode(NodeAddr.of(gp, s));
+                }
+            }
         }
         super.onChunkUnloaded();
     }

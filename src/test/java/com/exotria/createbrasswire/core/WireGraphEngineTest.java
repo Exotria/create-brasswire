@@ -497,4 +497,66 @@ class WireGraphEngineTest {
         assertTrue(engine.wasDeferredForCycle(pA));
         assertFalse(engine.wasDeferredForCycle(pT));
     }
+
+    @Test
+    void chunkUnloadDoesNotPruneCrossChunkWireAndFreezesPidUntilReload() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos pSrc = new GridPos(0, 64, 0);
+        GridPos pPid = new GridPos(32, 64, 0);
+
+        TestNode src = new TestNode("add");
+        src.constants.put("A", WireValue.ofNumber(10));
+
+        TestNode pid = new TestNode("pid_controller");
+        pid.constants.put("Setpoint", WireValue.ofNumber(50));
+        pid.constants.put("Kp", WireValue.ofNumber(1));
+        pid.constants.put("Ki", WireValue.ofNumber(2));
+        pid.constants.put("OutMin", WireValue.ofNumber(-200));
+        pid.constants.put("OutMax", WireValue.ofNumber(200));
+        pid.conns.put("Process", WireConnection.local(pPid, pSrc, "Out", 0xFFFFFF));
+
+        host.put(pSrc, src, engine);
+        host.put(pPid, pid, engine);
+
+        engine.scheduleDirty(pSrc);
+        engine.tick(); // tick 1
+        host.tick++;
+        engine.tick(); // tick 2
+
+        assertTrue(pid.getOutputValue("LinkValid").asBoolean());
+        double integralBeforeUnload = pid.getOutputValue("Integral").asNumber();
+        assertTrue(integralBeforeUnload > 0.0);
+
+        // Simulate chunk unload: unloadNode defers downstream notification to next tick (so no same-tick false prune!)
+        engine.unloadNode(pSrc);
+        host.unloaded.add(pSrc);
+
+        host.tick++; // tick 3: PID evaluates once, sees unloaded source, drops LinkValid, freezes integral, and sleeps
+        engine.tick();
+        assertTrue(pid.conns.containsKey("Process"), "Cross-chunk wire must NOT be pruned on chunk unload");
+        assertFalse(pid.getOutputValue("LinkValid").asBoolean(), "LinkValid must report 0 while source chunk is unloaded");
+        assertEquals(integralBeforeUnload, pid.getOutputValue("Integral").asNumber(), 1e-9);
+
+        // Ticks 4..8: PID stays asleep at 0 evaluations while remote chunk stays unloaded
+        int evalsWhileUnloaded = pid.evalCount;
+        for (int i = 0; i < 5; i++) {
+            host.tick++;
+            assertEquals(0, engine.tick());
+        }
+        assertEquals(evalsWhileUnloaded, pid.evalCount);
+
+        // Simulate chunk reload: re-register source, notify outputs changed -> PID wakes up immediately!
+        host.unloaded.remove(pSrc);
+        src.constants.put("A", WireValue.ofNumber(40));
+        engine.registerNode(pSrc, src);
+        engine.scheduleDirty(pSrc);
+        engine.notifyOutputsChanged(pSrc);
+
+        host.tick++;
+        engine.tick();
+        assertTrue(pid.getOutputValue("LinkValid").asBoolean(), "LinkValid must recover to 1 on chunk reload");
+        assertEquals(10.0, pid.getOutputValue("Error").asNumber(), 1e-9);
+    }
 }

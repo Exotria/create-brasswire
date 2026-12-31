@@ -164,9 +164,9 @@
 
 ## Priority 1 — Polish Pack
 
-* [ ] **Chunk-Border Safety & Reactor Protection**:
-  * Guard `AbstractWireBlockEntity.onChunkUnloaded()` vs `setRemoved()` so unloading chunks never trigger false stale-wire pruning in `WireGraphEngine`, and notify downstream subscribers on chunk reload.
-  * Freeze time-integrating stateful gates (**PID Controller**, **Smoother**, **Drift Blocker**, **Timer**, **Rate/ETA**) while any wired input is in an unloaded chunk (preventing PID windup/spazzing) and expose a `LinkValid / SourceLoaded` check for fail-safe reactor SCRAM logic.
+* [x] **Chunk-Border Safety & Reactor Protection**:
+  * [x] Guarded `AbstractWireBlockEntity.onChunkUnloaded()` vs `setRemoved()` (with `WireGraphEngine#unloadNode` deferring downstream evals so unloading chunks never falsely prune cross-border wires) and notify downstream subscribers on `onLoad()`.
+  * [x] Froze time-integrating stateful gates (`pid_controller`, `smoother`, `timer_oscillator`, `delay_ticks`) while any wired input is in an unloaded chunk (no windup/drift or reload `dt` spike) and exposed `LinkValid` output on `pid_controller` for fail-safe reactor SCRAM logic *(future `Drift Blocker` / `Rate/ETA` gates will reuse `ctx.hasAnyUnloadedInput()`)*.
 
 * [ ] **Higher-Resolution Gate & Chip Textures**: Upgrade `gate_*.png` and high-density 3×3 micro-module faceplate sprites to `32×32` (or `64×64` where needed) while preserving `GateTextureCoverageTest`.
 

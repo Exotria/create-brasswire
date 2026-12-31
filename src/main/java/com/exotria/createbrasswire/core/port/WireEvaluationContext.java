@@ -25,6 +25,13 @@ public interface WireEvaluationContext {
     boolean isSourceUnloaded(String inputPortId);
 
     /**
+     * Returns true if any wired input port on this node points into a currently unloaded chunk.
+     */
+    default boolean hasAnyUnloadedInput() {
+        return false;
+    }
+
+    /**
      * Schedules this node to be evaluated again on the next tick (used by timers, smoothers, delays, PIDs).
      */
     void requestNextTick();

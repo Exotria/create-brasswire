@@ -58,6 +58,14 @@ public final class GateEvalContext {
         return wireContext.isConnected(portId);
     }
 
+    public boolean isSourceUnloaded(String portId) {
+        return wireContext.isSourceUnloaded(portId);
+    }
+
+    public boolean hasAnyUnloadedInput() {
+        return wireContext.hasAnyUnloadedInput();
+    }
+
     public GateState state() {
         return state;
     }

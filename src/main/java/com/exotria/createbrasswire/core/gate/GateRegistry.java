@@ -398,10 +398,15 @@ public final class GateRegistry {
                 List.of(anyInput("In"), numberInput("Ticks", 5.0), anyOutput("Out")),
                 ctx -> {
                     GateState s = ctx.state();
+                    if (ctx.hasAnyUnloadedInput()) {
+                        ctx.out("Out", s.getValue("lastOut", WireValue.ZERO));
+                        return;
+                    }
                     int delay = Math.max(0, Math.min(ctx.maxDelayTicks(), (int) Math.round(ctx.num("Ticks"))));
                     WireValue in = ctx.input("In");
                     if (delay == 0) {
                         s.delayBuffer().clear();
+                        s.putValue("lastOut", in);
                         ctx.out("Out", in);
                         return;
                     }
@@ -411,6 +416,7 @@ public final class GateRegistry {
                         buf.pollFirst();
                     }
                     WireValue out = buf.size() > delay ? buf.peekFirst() : WireValue.ZERO;
+                    s.putValue("lastOut", out);
                     ctx.out("Out", out);
                     // Keep ticking while values in buffer differ from current input
                     for (WireValue v : buf) {
@@ -425,8 +431,15 @@ public final class GateRegistry {
                 List.of(numberInput("Run", 1.0), numberInput("IntervalTicks", 20.0), numberInput("Duty", 0.5), numberOutput("Out")),
                 ctx -> {
                     GateState s = ctx.state();
+                    if (ctx.hasAnyUnloadedInput()) {
+                        // Freeze elapsed time and advance lastTick so chunk reload causes zero jump
+                        s.putLong("lastTick", ctx.currentTick());
+                        ctx.outBool("Out", s.getBoolean("lastOut", false));
+                        return;
+                    }
                     if (!ctx.bool("Run")) {
                         s.putLong("elapsed", 0L);
+                        s.putBoolean("lastOut", false);
                         ctx.outBool("Out", false);
                         return;
                     }
@@ -440,7 +453,9 @@ public final class GateRegistry {
                     s.putLong("lastTick", ctx.currentTick());
                     s.putLong("elapsed", elapsed);
                     int highTicks = Math.max(1, Math.min(interval, (int) Math.round(interval * duty)));
-                    ctx.outBool("Out", elapsed < highTicks);
+                    boolean high = elapsed < highTicks;
+                    s.putBoolean("lastOut", high);
+                    ctx.outBool("Out", high);
                     ctx.requestNextTick();
                 });
 
@@ -502,9 +517,13 @@ public final class GateRegistry {
                 ctx -> {
                     GateState s = ctx.state();
                     double target = ctx.num("Target");
-                    double ratePerTick = Math.abs(ctx.num("Rate")) / 20.0;
                     boolean init = s.getBoolean("init", false);
                     double current = init ? s.getDouble("current", target) : target;
+                    if (ctx.hasAnyUnloadedInput()) {
+                        ctx.outNumber("Out", current);
+                        return;
+                    }
+                    double ratePerTick = Math.abs(ctx.num("Rate")) / 20.0;
                     if (!init || ratePerTick <= 0.0) {
                         current = target;
                     } else {
@@ -521,7 +540,7 @@ public final class GateRegistry {
                     ctx.outNumber("Out", current);
                 });
 
-        add("pid_controller", "PID Controller", "Discrete PID with anti-windup and derivative-on-measurement", GateCategory.MEMORY_TIME,
+        add("pid_controller", "PID Controller", "Discrete PID with anti-windup, chunk-unload freeze, and LinkValid", GateCategory.MEMORY_TIME,
                 List.of(
                         numberInput("Setpoint"),
                         numberInput("Process"),
@@ -533,10 +552,22 @@ public final class GateRegistry {
                         numberInput("OutMax", 15.0),
                         numberOutput("Out"),
                         numberOutput("Error"),
-                        numberOutput("Integral")
+                        numberOutput("Integral"),
+                        numberOutput("LinkValid")
                 ),
                 ctx -> {
                     GateState s = ctx.state();
+                    if (ctx.hasAnyUnloadedInput()) {
+                        // Freeze integral & derivative state while any wired input is in an unloaded chunk
+                        // (advance lastTick so reload causes no dt windup/derivative spike).
+                        s.putLong("lastTick", ctx.currentTick());
+                        ctx.outNumber("Out", s.getDouble("lastOut", 0.0));
+                        ctx.outNumber("Error", s.getDouble("lastError", 0.0));
+                        ctx.outNumber("Integral", s.getDouble("integral", 0.0));
+                        ctx.outBool("LinkValid", false);
+                        return;
+                    }
+
                     double setpoint = ctx.num("Setpoint");
                     double process = ctx.num("Process");
                     double kp = ctx.num("Kp");
@@ -546,13 +577,17 @@ public final class GateRegistry {
                     double hi = Math.max(ctx.num("OutMin"), ctx.num("OutMax"));
 
                     if (ctx.bool("Reset")) {
+                        double err = setpoint - process;
                         s.putDouble("integral", 0.0);
                         s.putDouble("prevProcess", process);
+                        s.putDouble("lastOut", 0.0);
+                        s.putDouble("lastError", err);
                         s.putBoolean("init", true);
                         s.putLong("lastTick", ctx.currentTick());
                         ctx.outNumber("Out", 0.0);
-                        ctx.outNumber("Error", setpoint - process);
+                        ctx.outNumber("Error", err);
                         ctx.outNumber("Integral", 0.0);
+                        ctx.outBool("LinkValid", true);
                         return;
                     }
 
@@ -570,7 +605,6 @@ public final class GateRegistry {
                     double pTerm = kp * error;
                     double candidateIntegral = integral + error * dt;
                     double unclamped = pTerm + ki * candidateIntegral + dTerm;
-                    double clamped = Math.max(lo, Math.min(hi, unclamped));
 
                     // Conditional integration anti-windup: only integrate if not saturating further in same direction
                     boolean saturatingHigh = unclamped > hi && error > 0.0;
@@ -586,12 +620,15 @@ public final class GateRegistry {
                     double output = Math.max(lo, Math.min(hi, pTerm + ki * integral + dTerm));
                     s.putDouble("integral", integral);
                     s.putDouble("prevProcess", process);
+                    s.putDouble("lastOut", output);
+                    s.putDouble("lastError", error);
                     s.putBoolean("init", true);
                     s.putLong("lastTick", ctx.currentTick());
 
                     ctx.outNumber("Out", output);
                     ctx.outNumber("Error", error);
                     ctx.outNumber("Integral", integral);
+                    ctx.outBool("LinkValid", true);
                     if (Math.abs(error) > 1e-4 && (Math.abs(ki) > 1e-9 || Math.abs(kd) > 1e-9)) {
                         ctx.requestNextTick();
                     }

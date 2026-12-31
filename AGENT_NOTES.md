@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 3 complete (Priority 0 #5 baseline DONE!): async `UPDATE_CLIENTS` remesh fix, 48-block Sable-aware anchor culling in `WireLevelRenderer`, zero-warning `BrasswireClient` (15/15 JUnit suites green in 6s).
-- **Next Up (Priority 0 — Slice 4):** Chunk-unload safety (`onChunkUnloaded()` vs `setRemoved()` guard in `AbstractWireBlockEntity` + subscriber reload notify) and stateful gate freeze (`pid_controller`, `smoother`, `timer_oscillator`) on unloaded inputs + JUnit tests.
+- **Last Checkpoint:** Priority 0 — Slice 4 complete (chunk-unload safety + stateful gate freeze DONE!): guarded `onChunkUnloaded()` vs `setRemoved()`, added `WireGraphEngine#unloadNode`, froze `pid_controller`/`smoother`/`timer_oscillator`/`delay_ticks` on unloaded inputs with PID `LinkValid` output (15/15 JUnit suites green in 5s).
+- **Next Up (Priority 0 — Slice 5):** Update `PortType` to locked-in v17 color palette (`Brass`/`Cyan`/`Emerald`/`Amber`/`Crimson`/`Violet`) and extend immutable `WireValue` + codecs with `TARGET`, `ITEM_FILTER` (`MatchSpec`), and `LOG_BUFFER` + JUnit tests (Priority 0 #6).
 
 ## Verified Commands
 - **Unit tests (15 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

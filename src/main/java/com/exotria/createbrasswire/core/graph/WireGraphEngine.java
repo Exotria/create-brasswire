@@ -127,7 +127,8 @@ public final class WireGraphEngine {
     }
 
     /**
-     * Removes a node from the reverse subscriber index (called on unload or removal).
+     * Removes a node permanently from the graph (called on block break / removal) and immediately
+     * marks loaded downstream subscribers dirty so broken wires are pruned.
      */
     public void unregisterNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
@@ -137,6 +138,31 @@ public final class WireGraphEngine {
             for (SubscriberRef ref : new ArrayList<>(subs)) {
                 if (host.isPositionLoaded(ref.receiverAddr().pos())) {
                     scheduleDirty(ref.receiverAddr());
+                }
+            }
+        }
+    }
+
+    public void unloadNode(GridPos pos) {
+        unloadNode(NodeAddr.of(pos));
+    }
+
+    /**
+     * Detaches a node whose chunk is unloading (distinct from permanent block removal).
+     *
+     * <p>Clears the unloading node's own outgoing receiver subscriptions, leaves downstream
+     * {@code reverseIndex} entries intact so reload immediately wakes subscribers, and defers
+     * downstream re-evaluation to {@code nextTickQueue} (when {@code isPositionLoaded} is guaranteed
+     * {@code false}) so cross-chunk wires are never falsely pruned on the unload tick.
+     */
+    public void unloadNode(NodeAddr addr) {
+        unregisterReceiverSubscriptions(addr);
+        topologyDirty = true;
+        Set<SubscriberRef> subs = reverseIndex.get(addr);
+        if (subs != null) {
+            for (SubscriberRef ref : new ArrayList<>(subs)) {
+                if (host.isPositionLoaded(ref.receiverAddr().pos())) {
+                    scheduleNextTick(ref.receiverAddr());
                 }
             }
         }
@@ -595,6 +621,11 @@ public final class WireGraphEngine {
             @Override
             public boolean isSourceUnloaded(String inputPortId) {
                 return unloadedPorts.contains(inputPortId);
+            }
+
+            @Override
+            public boolean hasAnyUnloadedInput() {
+                return !unloadedPorts.isEmpty();
             }
 
             @Override
