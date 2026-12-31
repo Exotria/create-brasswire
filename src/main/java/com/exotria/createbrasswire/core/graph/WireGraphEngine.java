@@ -9,8 +9,8 @@ import com.exotria.createbrasswire.core.port.WireEvaluationContext;
 import com.exotria.createbrasswire.core.port.WireNode;
 import com.exotria.createbrasswire.core.value.WireValue;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,16 +18,29 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.Supplier;
 
 /**
  * Event-driven dirty-queue wire propagation engine supporting both single-node blocks and
  * multi-slot surface blocks via {@link NodeAddr}.
+ *
+ * <p>Acyclic paths evaluate in deterministic topological order (computed lazily via iterative
+ * Tarjan SCC condensation only when graph wiring mutates), while feedback loops defer
+ * cycle-closing edges by exactly 1 tick.
  */
 public final class WireGraphEngine {
 
     public record SubscriberRef(NodeAddr receiverAddr, String inputPortId, String sourcePortId) {}
+
+    private record QueuedNode(NodeAddr addr, int rank) implements Comparable<QueuedNode> {
+        @Override
+        public int compareTo(QueuedNode other) {
+            int c = Integer.compare(this.rank, other.rank);
+            return c != 0 ? c : compareNodeAddr(this.addr, other.addr);
+        }
+    }
 
     private static final class ScopeThrottleState {
         int consecutiveBudgetHits;
@@ -40,7 +53,12 @@ public final class WireGraphEngine {
     private final Map<NodeAddr, Set<SubscriberRef>> reverseIndex = new HashMap<>();
     private final Map<NodeAddr, List<NodeAddr>> registeredSourcesByReceiver = new HashMap<>();
 
-    private final ArrayDeque<NodeAddr> activeQueue = new ArrayDeque<>();
+    // Cached deterministic topological rank per registered node; rebuilt lazily on graph mutation.
+    private final Map<NodeAddr, Integer> topoRanks = new HashMap<>();
+    private boolean topologyDirty = false;
+
+    private final LinkedHashSet<NodeAddr> pendingDirty = new LinkedHashSet<>();
+    private PriorityQueue<QueuedNode> activeTickQueue = null;
     private final Set<NodeAddr> activeQueuedSet = new HashSet<>();
 
     private final LinkedHashSet<NodeAddr> nextTickQueue = new LinkedHashSet<>();
@@ -60,6 +78,20 @@ public final class WireGraphEngine {
         this(host, () -> config);
     }
 
+    private static int compareNodeAddr(NodeAddr a, NodeAddr b) {
+        int c = Integer.compare(a.pos().x(), b.pos().x());
+        if (c != 0) return c;
+        c = Integer.compare(a.pos().y(), b.pos().y());
+        if (c != 0) return c;
+        c = Integer.compare(a.pos().z(), b.pos().z());
+        if (c != 0) return c;
+        return Integer.compare(a.slot(), b.slot());
+    }
+
+    private int rankOf(NodeAddr addr) {
+        return topoRanks.getOrDefault(addr, -1);
+    }
+
     public void registerNode(GridPos receiverPos, WireNode node) {
         registerNode(NodeAddr.of(receiverPos), node);
     }
@@ -69,6 +101,7 @@ public final class WireGraphEngine {
      */
     public void registerNode(NodeAddr receiverAddr, WireNode node) {
         unregisterReceiverSubscriptions(receiverAddr);
+        topologyDirty = true;
         if (node == null) {
             return;
         }
@@ -98,6 +131,7 @@ public final class WireGraphEngine {
      */
     public void unregisterNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
+        topologyDirty = true;
         Set<SubscriberRef> subs = reverseIndex.get(addr);
         if (subs != null) {
             for (SubscriberRef ref : new ArrayList<>(subs)) {
@@ -180,14 +214,18 @@ public final class WireGraphEngine {
      * Schedules a node for evaluation during the current tick (or defers to next tick if already evaluated this tick).
      */
     public void scheduleDirty(NodeAddr addr) {
-        if (evaluatedThisTick.contains(addr)) {
-            nextTickQueue.add(addr);
-            deferredCycleNodes.add(addr);
+        if (activeTickQueue != null) {
+            if (evaluatedThisTick.contains(addr)) {
+                nextTickQueue.add(addr);
+                deferredCycleNodes.add(addr);
+                return;
+            }
+            if (activeQueuedSet.add(addr)) {
+                activeTickQueue.add(new QueuedNode(addr, rankOf(addr)));
+            }
             return;
         }
-        if (activeQueuedSet.add(addr)) {
-            activeQueue.addLast(addr);
-        }
+        pendingDirty.add(addr);
     }
 
     public void scheduleNextTick(GridPos pos) {
@@ -228,85 +266,236 @@ public final class WireGraphEngine {
     }
 
     /**
-     * Executes one server tick of dirty-queue propagation, enforcing cycle deferral and global/scoped budgets.
+     * Executes one server tick of deterministic topological dirty-queue propagation,
+     * enforcing 1-tick cycle deferral and global/scoped budgets.
      */
     public int tick() {
         WireGraphConfig cfg = configSupplier.get();
         long tick = host.getCurrentTick();
 
-        if (!nextTickQueue.isEmpty()) {
-            for (NodeAddr addr : nextTickQueue) {
-                if (activeQueuedSet.add(addr)) {
-                    activeQueue.addLast(addr);
-                }
-            }
-            nextTickQueue.clear();
-        }
-
         evaluatedThisTick.clear();
         deferredCycleNodes.clear();
+
+        if (pendingDirty.isEmpty() && nextTickQueue.isEmpty()) {
+            return 0;
+        }
+
+        if (topologyDirty) {
+            rebuildTopologicalRanks();
+        }
+
+        PriorityQueue<QueuedNode> queue = new PriorityQueue<>(pendingDirty.size() + nextTickQueue.size() + 8);
+        activeQueuedSet.clear();
+        for (NodeAddr addr : pendingDirty) {
+            if (activeQueuedSet.add(addr)) {
+                queue.add(new QueuedNode(addr, rankOf(addr)));
+            }
+        }
+        pendingDirty.clear();
+        for (NodeAddr addr : nextTickQueue) {
+            if (activeQueuedSet.add(addr)) {
+                queue.add(new QueuedNode(addr, rankOf(addr)));
+            }
+        }
+        nextTickQueue.clear();
 
         int globalEvals = 0;
         Map<Long, Integer> scopeEvals = new HashMap<>();
         Set<Long> scopesHitBudgetThisTick = new HashSet<>();
 
-        while (!activeQueue.isEmpty()) {
-            if (globalEvals >= cfg.globalEvalBudgetPerTick()) {
-                while (!activeQueue.isEmpty()) {
-                    NodeAddr remaining = activeQueue.pollFirst();
-                    activeQueuedSet.remove(remaining);
-                    nextTickQueue.add(remaining);
+        activeTickQueue = queue;
+        try {
+            while (!queue.isEmpty()) {
+                if (globalEvals >= cfg.globalEvalBudgetPerTick()) {
+                    while (!queue.isEmpty()) {
+                        NodeAddr remaining = queue.poll().addr();
+                        activeQueuedSet.remove(remaining);
+                        nextTickQueue.add(remaining);
+                    }
+                    break;
                 }
-                break;
-            }
 
-            NodeAddr addr = activeQueue.pollFirst();
-            activeQueuedSet.remove(addr);
+                NodeAddr addr = queue.poll().addr();
+                activeQueuedSet.remove(addr);
 
-            if (!host.isPositionLoaded(addr.pos())) {
-                continue;
-            }
+                if (!host.isPositionLoaded(addr.pos())) {
+                    continue;
+                }
 
-            long scopeKey = host.getScopeKey(addr.pos());
-            ScopeThrottleState throttleState = scopeThrottles.get(scopeKey);
-            if (throttleState != null && throttleState.throttledUntilTick >= tick) {
-                if (tick % cfg.throttledStepIntervalTicks() != 0) {
+                long scopeKey = host.getScopeKey(addr.pos());
+                ScopeThrottleState throttleState = scopeThrottles.get(scopeKey);
+                if (throttleState != null && throttleState.throttledUntilTick >= tick) {
+                    if (tick % cfg.throttledStepIntervalTicks() != 0) {
+                        nextTickQueue.add(addr);
+                        continue;
+                    }
+                }
+
+                int usedInScope = scopeEvals.getOrDefault(scopeKey, 0);
+                if (usedInScope >= cfg.scopeEvalBudgetPerTick()) {
+                    scopesHitBudgetThisTick.add(scopeKey);
                     nextTickQueue.add(addr);
                     continue;
                 }
-            }
 
-            int usedInScope = scopeEvals.getOrDefault(scopeKey, 0);
-            if (usedInScope >= cfg.scopeEvalBudgetPerTick()) {
-                scopesHitBudgetThisTick.add(scopeKey);
-                nextTickQueue.add(addr);
-                continue;
-            }
+                if (evaluatedThisTick.contains(addr)) {
+                    deferredCycleNodes.add(addr);
+                    nextTickQueue.add(addr);
+                    continue;
+                }
 
-            if (evaluatedThisTick.contains(addr)) {
-                deferredCycleNodes.add(addr);
-                nextTickQueue.add(addr);
-                continue;
-            }
+                WireNode node = host.getNode(addr);
+                if (node == null) {
+                    continue;
+                }
 
-            WireNode node = host.getNode(addr);
-            if (node == null) {
-                continue;
-            }
+                evaluatedThisTick.add(addr);
+                globalEvals++;
+                scopeEvals.put(scopeKey, usedInScope + 1);
 
-            evaluatedThisTick.add(addr);
-            globalEvals++;
-            scopeEvals.put(scopeKey, usedInScope + 1);
-
-            boolean outputsChanged = evaluateNode(addr, node, tick);
-            if (outputsChanged) {
-                host.markNodeChanged(addr);
-                notifyOutputsChanged(addr);
+                boolean outputsChanged = evaluateNode(addr, node, tick);
+                if (outputsChanged) {
+                    host.markNodeChanged(addr);
+                    notifyOutputsChanged(addr);
+                }
             }
+        } finally {
+            activeTickQueue = null;
+            activeQueuedSet.clear();
         }
 
         updateScopeThrottleStates(tick, cfg, scopeEvals.keySet(), scopesHitBudgetThisTick);
         return globalEvals;
+    }
+
+    /**
+     * Computes deterministic topological ranks across the wired graph using iterative Tarjan SCC
+     * condensation so acyclic paths always evaluate upstream-before-downstream regardless of
+     * block placement or chunk load order, without risking recursion stack overflows on long chains.
+     */
+    private void rebuildTopologicalRanks() {
+        topologyDirty = false;
+        topoRanks.clear();
+
+        if (reverseIndex.isEmpty() && registeredSourcesByReceiver.isEmpty()) {
+            return;
+        }
+
+        Set<NodeAddr> vertexSet = new HashSet<>(reverseIndex.size() + registeredSourcesByReceiver.size());
+        vertexSet.addAll(reverseIndex.keySet());
+        vertexSet.addAll(registeredSourcesByReceiver.keySet());
+        int n = vertexSet.size();
+        if (n == 0) {
+            return;
+        }
+
+        List<NodeAddr> vertices = new ArrayList<>(vertexSet);
+        vertices.sort(WireGraphEngine::compareNodeAddr);
+
+        Map<NodeAddr, Integer> indexOf = new HashMap<>(n * 2);
+        for (int i = 0; i < n; i++) {
+            indexOf.put(vertices.get(i), i);
+        }
+
+        // Deduplicated, sorted outgoing adjacency list (self-loops omitted so they defer on re-trigger)
+        int[][] adj = new int[n][];
+        for (int u = 0; u < n; u++) {
+            Set<SubscriberRef> subs = reverseIndex.get(vertices.get(u));
+            if (subs == null || subs.isEmpty()) {
+                adj[u] = new int[0];
+                continue;
+            }
+            Set<Integer> targets = new HashSet<>();
+            for (SubscriberRef ref : subs) {
+                Integer v = indexOf.get(ref.receiverAddr());
+                if (v != null && v != u) {
+                    targets.add(v);
+                }
+            }
+            int[] arr = new int[targets.size()];
+            int idx = 0;
+            for (int v : targets) {
+                arr[idx++] = v;
+            }
+            Arrays.sort(arr);
+            adj[u] = arr;
+        }
+
+        int[] disc = new int[n];
+        Arrays.fill(disc, -1);
+        int[] low = new int[n];
+        boolean[] onStack = new boolean[n];
+        int[] tarjanStack = new int[n];
+        int tarjanTop = 0;
+
+        int[] dfsNode = new int[n];
+        int[] dfsEdgeIdx = new int[n];
+        int dfsTop = 0;
+
+        int timer = 0;
+        List<int[]> sccsReverseTopo = new ArrayList<>();
+
+        for (int start = 0; start < n; start++) {
+            if (disc[start] != -1) {
+                continue;
+            }
+            disc[start] = low[start] = timer++;
+            tarjanStack[tarjanTop++] = start;
+            onStack[start] = true;
+            dfsNode[dfsTop] = start;
+            dfsEdgeIdx[dfsTop] = 0;
+            dfsTop++;
+
+            while (dfsTop > 0) {
+                int u = dfsNode[dfsTop - 1];
+                int ei = dfsEdgeIdx[dfsTop - 1];
+                int[] neighbors = adj[u];
+                if (ei < neighbors.length) {
+                    dfsEdgeIdx[dfsTop - 1] = ei + 1;
+                    int v = neighbors[ei];
+                    if (disc[v] == -1) {
+                        disc[v] = low[v] = timer++;
+                        tarjanStack[tarjanTop++] = v;
+                        onStack[v] = true;
+                        dfsNode[dfsTop] = v;
+                        dfsEdgeIdx[dfsTop] = 0;
+                        dfsTop++;
+                    } else if (onStack[v] && disc[v] < low[u]) {
+                        low[u] = disc[v];
+                    }
+                } else {
+                    dfsTop--;
+                    if (low[u] == disc[u]) {
+                        int startIdx = tarjanTop;
+                        int w;
+                        do {
+                            w = tarjanStack[--tarjanTop];
+                            onStack[w] = false;
+                        } while (w != u);
+                        int len = startIdx - tarjanTop;
+                        int[] scc = new int[len];
+                        System.arraycopy(tarjanStack, tarjanTop, scc, 0, len);
+                        if (len > 1) {
+                            Arrays.sort(scc);
+                        }
+                        sccsReverseTopo.add(scc);
+                    }
+                    if (dfsTop > 0) {
+                        int parent = dfsNode[dfsTop - 1];
+                        if (low[u] < low[parent]) {
+                            low[parent] = low[u];
+                        }
+                    }
+                }
+            }
+        }
+
+        int rank = 0;
+        for (int i = sccsReverseTopo.size() - 1; i >= 0; i--) {
+            for (int v : sccsReverseTopo.get(i)) {
+                topoRanks.put(vertices.get(v), rank++);
+            }
+        }
     }
 
     private void updateScopeThrottleStates(
@@ -460,6 +649,9 @@ public final class WireGraphEngine {
         }
         if (!sweepCursor.hasNext()) {
             sweepCursor = null;
+        }
+        if (removed > 0) {
+            topologyDirty = true;
         }
         return removed;
     }

@@ -373,4 +373,128 @@ class WireGraphEngineTest {
         assertEquals(2, removed);
         assertEquals(0, engine.getReverseIndexSourceCount());
     }
+
+    @Test
+    void asymmetricDiamondEvaluatesSinkOnceRegardlessOfRegistrationOrder() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        // Asymmetric diamond: A -> D (1 hop) AND A -> B -> C -> D (3 hops)
+        // Register D BEFORE B and C so FIFO BFS would evaluate D prematurely with stale C.
+        GridPos pA = new GridPos(0, 64, 0);
+        GridPos pB = new GridPos(1, 64, 0);
+        GridPos pC = new GridPos(2, 64, 0);
+        GridPos pD = new GridPos(3, 64, 0);
+
+        TestNode a = new TestNode("add");
+        a.constants.put("A", WireValue.ofNumber(5));
+
+        TestNode b = new TestNode("multiply");
+        b.constants.put("B", WireValue.ofNumber(2)); // 5 * 2 = 10
+        b.conns.put("A", WireConnection.local(pB, pA, "Out", 0xFFFFFF));
+
+        TestNode c = new TestNode("add");
+        c.constants.put("B", WireValue.ofNumber(3)); // 10 + 3 = 13
+        c.conns.put("A", WireConnection.local(pC, pB, "Out", 0xFFFFFF));
+
+        TestNode d = new TestNode("add"); // A (5) + C (13) = 18
+        d.conns.put("A", WireConnection.local(pD, pA, "Out", 0xFFFFFF));
+        d.conns.put("B", WireConnection.local(pD, pC, "Out", 0xFFFFFF));
+
+        // Worst-case registration order: sink D registered before B and C
+        host.put(pA, a, engine);
+        host.put(pD, d, engine);
+        host.put(pC, c, engine);
+        host.put(pB, b, engine);
+
+        engine.scheduleDirty(pA);
+        engine.tick();
+
+        assertEquals(18.0, d.getOutputValue("Out").asNumber(), 1e-9);
+        assertEquals(1, d.evalCount, "Sink D must evaluate exactly once with fresh A and C");
+        assertFalse(engine.wasDeferredForCycle(pD), "Acyclic sink D must not be falsely flagged as a cycle");
+    }
+
+    @Test
+    void multiSlotSameBlockIsIndependentOfRegistrationOrder() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos board = new GridPos(10, 64, 10);
+        NodeAddr slot0 = NodeAddr.of(board, 0);
+        NodeAddr slot1 = NodeAddr.of(board, 1);
+        NodeAddr slot2 = NodeAddr.of(board, 2);
+
+        // slot0 = 10; slot1 = slot0 * 4 = 40; slot2 = slot0 + slot1 = 50
+        TestNode g0 = new TestNode("add");
+        g0.constants.put("A", WireValue.ofNumber(10));
+
+        TestNode g1 = new TestNode("multiply");
+        g1.constants.put("B", WireValue.ofNumber(4));
+        g1.conns.put("A", WireConnection.local(slot1, slot0, "Out", 0xFFFFFF));
+
+        TestNode g2 = new TestNode("add");
+        g2.conns.put("A", WireConnection.local(slot2, slot0, "Out", 0xFFFFFF));
+        g2.conns.put("B", WireConnection.local(slot2, slot1, "Out", 0xFFFFFF));
+
+        // Register slot2 BEFORE slot1 (reversing the order in multiSlotSameBlockAndExternalGatesPropagatesCleanly)
+        host.put(slot2, g2, engine);
+        host.put(slot1, g1, engine);
+        host.put(slot0, g0, engine);
+
+        engine.scheduleDirty(slot0);
+        engine.tick();
+
+        assertEquals(50.0, g2.getOutputValue("Out").asNumber(), 1e-9);
+        assertEquals(1, g2.evalCount);
+        assertFalse(engine.wasDeferredForCycle(slot2));
+    }
+
+    @Test
+    void cycleFeedingDownstreamDiamondDefersCycleAndEvaluatesSinkOnce() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        // Give sink T smaller coordinates than A, B, C to verify SCC ordering never lets T jump ahead
+        GridPos pT = new GridPos(0, 64, 0);
+        GridPos pS = new GridPos(1, 64, 0);
+        GridPos pA = new GridPos(2, 64, 0);
+        GridPos pB = new GridPos(3, 64, 0);
+        GridPos pC = new GridPos(4, 64, 0);
+
+        // S = 2; A = S + B; B = A + 1; C = B * 10; T = S + C
+        TestNode s = new TestNode("add");
+        s.constants.put("A", WireValue.ofNumber(2));
+
+        TestNode a = new TestNode("add");
+        a.conns.put("A", WireConnection.local(pA, pS, "Out", 0xFFFFFF));
+        a.conns.put("B", WireConnection.local(pA, pB, "Out", 0xFFFFFF));
+
+        TestNode b = new TestNode("add");
+        b.constants.put("B", WireValue.ofNumber(1));
+        b.conns.put("A", WireConnection.local(pB, pA, "Out", 0xFFFFFF));
+
+        TestNode c = new TestNode("multiply");
+        c.constants.put("B", WireValue.ofNumber(10));
+        c.conns.put("A", WireConnection.local(pC, pB, "Out", 0xFFFFFF));
+
+        TestNode t = new TestNode("add");
+        t.conns.put("A", WireConnection.local(pT, pS, "Out", 0xFFFFFF));
+        t.conns.put("B", WireConnection.local(pT, pC, "Out", 0xFFFFFF));
+
+        host.put(pT, t, engine);
+        host.put(pC, c, engine);
+        host.put(pB, b, engine);
+        host.put(pA, a, engine);
+        host.put(pS, s, engine);
+
+        engine.scheduleDirty(pS);
+        engine.tick();
+
+        // Tick 1: S=2 -> A=2+0=2 -> B=2+1=3 (defers A to tick 2) -> C=3*10=30 -> T=2+30=32
+        assertEquals(32.0, t.getOutputValue("Out").asNumber(), 1e-9);
+        assertEquals(1, t.evalCount);
+        assertTrue(engine.wasDeferredForCycle(pA));
+        assertFalse(engine.wasDeferredForCycle(pT));
+    }
 }

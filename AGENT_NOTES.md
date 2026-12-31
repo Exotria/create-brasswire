@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Workspace bootstrap + audited v17 `docs/ROADMAP.md` committed (`v0.4.3-alpha.1` baseline, 13/13 JUnit suites green).
-- **Next Up (Priority 0 — Slice 1):** Deterministic topological evaluation in `WireGraphEngine#tick()` (preserving 1-tick cycle deferral & budgets) + JUnit tests.
+- **Last Checkpoint:** Priority 0 — Slice 1 complete: deterministic topological evaluation in `WireGraphEngine#tick()` via cached iterative Tarjan SCC ranking + 3 new JUnit tests (all 13 suites green).
+- **Next Up (Priority 0 — Slice 2):** Consolidate per-block `BlockEntityTicker`s (active button timers + staggered polling) into `LevelWireGraphHost` + unit tests for the staggered poll scheduler.
 
 ## Verified Commands
 - **Unit tests (pure-Java `core` + coverage tests — verified passing, 13 suites):** `./gradlew test --console=plain`
