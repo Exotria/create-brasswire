@@ -12,6 +12,7 @@
 
 ## Verified Commands
 - **Unit tests (15 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Client UI/render smoke tests (planned after Priority 0):** Headless `xvfb-run ./gradlew runClient` + dev-only `sparten11740/mc-blockpilot` CLI scripts (`run/mods/`, MIT/Apache-2.0, Mesa `llvmpipe` preinstalled in VM).
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
 
