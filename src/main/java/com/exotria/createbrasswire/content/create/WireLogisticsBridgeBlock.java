@@ -51,10 +51,9 @@ public class WireLogisticsBridgeBlock extends AbstractWireBlock implements IBE<W
             BlockState state,
             BlockEntityType<T> type
     ) {
-        if (level.isClientSide) return null;
-        return type == ModBlockEntities.WIRE_LOGISTICS_BRIDGE.get()
-                ? (lvl, pos, st, be) -> ((WireLogisticsBridgeBlockEntity) be).serverTick()
-                : null;
+        // Explicitly override Create IBE's default getTicker so polling runs strictly via
+        // LevelWireGraphHost's staggered poll scheduler (zero per-block Minecraft ticker).
+        return null;
     }
 
     @Override

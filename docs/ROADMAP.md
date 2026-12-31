@@ -137,8 +137,8 @@
 
 > **Audit Baseline (`v0.4.3-alpha.1`):** `WireGraphEngine`, `GateRegistry` (55+ gates), `NodeAddr`/`WireConnection`, `NodeEdgeAnchor`, `ChipGridBakedModel`, `WireLevelRenderer`, `AbstractBrasswireScreen`, and pure-Java `core/` tests are already in place. Priority 0 focuses on closing the verified gaps below before Priority 1 feature work.
 
-* [ ] **1. Graph-First Simulation, Deterministic Order, Cycle Safety & Staggered Poll Scheduler**:
-  * [ ] Consolidate the remaining 7 individual `BlockEntityTicker`s (active button timers & polling sensors/bridges) into `LevelWireGraphHost` via an active-timer set and global **Staggered Poll Scheduler**, plus **Shared Storage Network Snapshot** cache (1 snapshot/sec per AE2/RS2/Create network).
+* [x] **1. Graph-First Simulation, Deterministic Order, Cycle Safety & Staggered Poll Scheduler**:
+  * [x] Consolidate the remaining 8 individual `BlockEntityTicker`s (active button timers & polling sensors/bridges) into `LevelWireGraphHost` via `StaggeredPollScheduler` (active wake-ups + phase-staggered polling) and `NetworkSnapshotCache` (shared 1 snapshot/sec per storage network).
   * [x] Upgrade `WireGraphEngine#tick()` from FIFO `ArrayDeque` to deterministic topological ordering for dirty acyclic subgraphs while preserving existing 1-tick cycle deferral and strike-based scope throttling.
 * [x] **2. Declarative Gate Registry** *(Verified in `GateRegistry` / `SimpleGateOp` — 55+ gates already registered declaratively; reserve dedicated classes for stateful/custom-UI blocks)*.
 * [ ] **3. Unified Addressing, Pure Relative-Offset Serialization, Block-Shift Hook, Schematicannon Survival & Span Limits**:

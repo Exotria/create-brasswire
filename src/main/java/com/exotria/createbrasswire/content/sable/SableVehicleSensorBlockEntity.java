@@ -272,6 +272,7 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
         registerInHost();
         if (level != null && !level.isClientSide) {
             slots[clamped].applySnapshot(SableHelper.sampleTelemetry(level, worldPosition));
+            refreshTelemetryPollSchedule();
         }
         syncToClientsImmediate();
     }
@@ -286,6 +287,7 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
         registerInHost();
         if (level != null && !level.isClientSide) {
             slots[clamped].applySnapshot(SableHelper.sampleTelemetry(level, worldPosition));
+            refreshTelemetryPollSchedule();
         }
         syncToClientsImmediate();
         return true;
@@ -300,6 +302,7 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
         slots[clamped].clear();
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
+            refreshTelemetryPollSchedule();
         }
         syncToClientsImmediate();
         return new ItemStack(ModItems.SABLE_VEHICLE_SENSOR.get());
@@ -312,7 +315,19 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
         }
     }
 
-    public void serverTick() {
+    private void refreshTelemetryPollSchedule() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        if (getOccupiedCount() > 0 && SableHelper.isInSubLevel(level, worldPosition)) {
+            registerScheduledPoll(1);
+        } else {
+            unregisterScheduledPoll();
+        }
+    }
+
+    @Override
+    public void onScheduledPoll(long gameTime) {
         if (level == null || level.isClientSide) {
             return;
         }
@@ -349,6 +364,7 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
                     ss.applySnapshot(snap);
                 }
             }
+            refreshTelemetryPollSchedule();
         }
     }
 

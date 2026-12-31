@@ -6,6 +6,7 @@ import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
 import com.exotria.createbrasswire.core.graph.StaggeredPollScheduler;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.graph.WireGraphHost;
+import com.exotria.createbrasswire.core.logistics.NetworkSnapshotCache;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.WireNode;
@@ -17,26 +18,31 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 /**
  * Ephemeral per-{@link ServerLevel} wire graph host (zero global SavedData sprawl).
  *
  * <p>Works seamlessly for both main-world chunks and Sable sublevel plot-grid chunks since both
  * reside inside the {@link ServerLevel} with normal {@link BlockEntity} lifecycle hooks. Owns
- * event-driven active wake-ups, phase-staggered polling, and deferred burst-flushes so idle
- * Brasswire blocks sleep at zero server tick cost.
+ * event-driven active wake-ups, phase-staggered polling, shared 1-snapshot/sec storage network
+ * caching, and deferred burst-flushes so idle Brasswire blocks sleep at zero server tick cost.
  */
 public final class LevelWireGraphHost implements WireGraphHost {
 
     private static final int SWEEP_INTERVAL_TICKS = 200;
     private static final int SWEEP_SLICE_LIMIT = 64;
+    private static final int STORAGE_SNAPSHOT_TTL_TICKS = 20; // 1 snapshot/sec per network
 
     private static final Map<ServerLevel, LevelWireGraphHost> INSTANCES = new WeakHashMap<>();
 
     private final ServerLevel level;
     private final WireGraphEngine engine;
     private final StaggeredPollScheduler pollScheduler = new StaggeredPollScheduler();
+    private final NetworkSnapshotCache<UUID, Object> storageSnapshots =
+            new NetworkSnapshotCache<>(STORAGE_SNAPSHOT_TTL_TICKS);
     private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
     private final Set<BlockPos> deferredVisualSyncs = new LinkedHashSet<>();
 
@@ -59,6 +65,15 @@ public final class LevelWireGraphHost implements WireGraphHost {
 
     public StaggeredPollScheduler pollScheduler() {
         return pollScheduler;
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> T getCachedStorageSnapshot(UUID networkId, Supplier<T> loader) {
+        return (T) storageSnapshots.getOrCompute(networkId, level.getGameTime(), loader::get);
+    }
+
+    public void invalidateStorageSnapshot(UUID networkId) {
+        storageSnapshots.invalidate(networkId);
     }
 
     public void requestActiveTick(BlockPos pos) {
@@ -112,6 +127,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
         flushDeferredVisualSyncs();
         if (now % SWEEP_INTERVAL_TICKS == 0) {
             engine.sweepStaleEntries(SWEEP_SLICE_LIMIT);
+            storageSnapshots.evictExpired(now);
         }
     }
 

@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 2B complete: removed per-block `BlockEntityTicker`s from `WireDisplaySource`, `WireDisplayTarget`, `RedstoneBridge` (event-driven wake-ups + staggered comparator polling), and `WireRedstoneLink` (14/14 JUnit suites green in 4s).
-- **Next Up (Priority 0 — Slice 2C):** Migrate the last 2 per-block tickers (`WireLogisticsBridge` + shared 1-sec `InventorySummary` network snapshot cache, and `SableVehicleSensor`) onto `LevelWireGraphHost`, completing Priority 0 #1.
+- **Last Checkpoint:** Priority 0 — Slice 2C complete (Priority 0 #1 DONE!): zero active `BlockEntityTicker`s remain; added shared 1-sec `NetworkSnapshotCache`, migrated `WireLogisticsBridge` & `SableVehicleSensor` onto `LevelWireGraphHost` (15/15 JUnit suites green in 5s).
+- **Next Up (Priority 0 — Slice 3):** Remesh stall fix (`UPDATE_ALL_IMMEDIATE` → `UPDATE_CLIENTS`), `WireLevelRenderer` 48-block anchor distance culling, and `BrasswireClient` NeoForge 21.1 `@EventBusSubscriber` deprecation cleanup (Priority 0 #5 baseline).
 
 ## Verified Commands
-- **Unit tests (14 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (15 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
 
@@ -24,7 +24,7 @@
 - **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
 - **Pure-Java core (no MC imports):**
   - Values & ports: `core/value/WireValue.java`, `PortType.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`
-  - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`
+  - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`, `core/logistics/NetworkSnapshotCache.java`
   - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`
 - **World & Contraption hosts:** `world/LevelWireGraphHost.java`, `compat/create/contraption/ContraptionWireGraphHost.java`

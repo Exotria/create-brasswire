@@ -141,12 +141,15 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         }
 
         void pollSummary() {
-            if (!occupied || level == null || level.isClientSide) return;
+            if (!occupied || !(level instanceof ServerLevel sl)) return;
             if (networkId == null) {
                 applyPollResult(new StockPollGuard.StockPollResult(0, false, 0));
                 return;
             }
-            InventorySummary summary = LogisticsManager.getSummaryOfNetwork(networkId, false);
+            InventorySummary summary = LevelWireGraphHost.get(sl).getCachedStorageSnapshot(
+                    networkId,
+                    () -> LogisticsManager.getSummaryOfNetwork(networkId, false)
+            );
             if (summary == null) {
                 applyPollResult(StockPollGuard.resolve(lastKnownCount, 0, 0));
                 return;
@@ -221,6 +224,9 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
                     null,
                     address
             );
+            if (level instanceof ServerLevel sl) {
+                LevelWireGraphHost.get(sl).invalidateStorageSnapshot(networkId);
+            }
             lastRequestTick = now;
             setChanged();
         }
@@ -331,6 +337,7 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         slots[clamped].reset(tuned);
         registerInHost();
         slots[clamped].pollSummary();
+        refreshPollSchedule();
         syncToClientsImmediate();
     }
 
@@ -342,6 +349,7 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         slots[clamped].reset(tuned);
         registerInHost();
         slots[clamped].pollSummary();
+        refreshPollSchedule();
         syncToClientsImmediate();
         return true;
     }
@@ -354,6 +362,7 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
         }
+        refreshPollSchedule();
         syncToClientsImmediate();
         return new ItemStack(ModItems.WIRE_LOGISTICS_BRIDGE.get());
     }
@@ -368,10 +377,32 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         if (ls.isOccupied()) ls.configure(defaultAddress, defaultRequestCount, clearFilter, label);
     }
 
-    public void serverTick() {
+    private void refreshPollSchedule() {
         if (level == null || level.isClientSide) return;
-        if (level.getGameTime() % POLL_INTERVAL_TICKS == 0) {
-            for (LogisticsSlot ls : slots) ls.pollSummary();
+        for (LogisticsSlot ls : slots) {
+            if (ls.isOccupied() && ls.networkId != null) {
+                registerScheduledPoll(POLL_INTERVAL_TICKS);
+                return;
+            }
+        }
+        unregisterScheduledPoll();
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) {
+            refreshPollSchedule();
+        }
+    }
+
+    @Override
+    public void onScheduledPoll(long gameTime) {
+        if (level == null || level.isClientSide) return;
+        for (LogisticsSlot ls : slots) {
+            if (ls.isOccupied() && ls.networkId != null) {
+                ls.pollSummary();
+            }
         }
     }
 
