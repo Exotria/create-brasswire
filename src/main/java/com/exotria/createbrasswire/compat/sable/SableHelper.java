@@ -1,6 +1,7 @@
 package com.exotria.createbrasswire.compat.sable;
 
 import com.exotria.createbrasswire.core.sable.OrientationMath;
+import com.exotria.createbrasswire.core.sable.SpaceTransform;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
@@ -11,7 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniondc;
 
 /**
- * Thin wrapper around {@link SableCompanion} (safe no-op defaults when Sable is not installed).
+ * Thin wrapper around {@link SableCompanion} (safe no-op defaults when Sable is not installed),
+ * bridging Minecraft/Sable sublevel poses onto pure-Java {@link SpaceTransform}.
  */
 public final class SableHelper {
     private SableHelper() {}
@@ -51,6 +53,34 @@ public final class SableHelper {
     }
 
     /**
+     * Builds a pure-Java {@link SpaceTransform} representing the coordinate frame containing
+     * {@code referencePos}. Returns {@link SpaceTransform#IDENTITY} when in the main world or
+     * when Sable is not active for this position.
+     */
+    public static SpaceTransform getSpaceTransform(Level level, BlockPos referencePos) {
+        if (level == null || referencePos == null) {
+            return SpaceTransform.IDENTITY;
+        }
+        SubLevelAccess access = getContaining(level, referencePos);
+        if (access == null || access.logicalPose() == null) {
+            return SpaceTransform.IDENTITY;
+        }
+        Pose3dc pose = access.logicalPose();
+        Vec3 refLocalCenter = Vec3.atCenterOf(referencePos);
+        Vec3 refGlobalCenter = pose.transformPosition(refLocalCenter);
+        Quaterniondc q = pose.orientation();
+        double qx = q != null ? q.x() : 0.0;
+        double qy = q != null ? q.y() : 0.0;
+        double qz = q != null ? q.z() : 0.0;
+        double qw = q != null ? q.w() : 1.0;
+        return SpaceTransform.of(
+                new Vec3d(refLocalCenter.x, refLocalCenter.y, refLocalCenter.z),
+                new Vec3d(refGlobalCenter.x, refGlobalCenter.y, refGlobalCenter.z),
+                qx, qy, qz, qw
+        );
+    }
+
+    /**
      * Projects a global world-space position into the coordinate frame containing {@code referencePos}.
      * When {@code referencePos} is in the main world (not a Sable sublevel), returns {@code globalPos}.
      */
@@ -58,21 +88,54 @@ public final class SableHelper {
         if (level == null || referencePos == null || globalPos == null) {
             return globalPos;
         }
-        SubLevelAccess access = getContaining(level, referencePos);
-        if (access == null || access.logicalPose() == null) {
+        SpaceTransform transform = getSpaceTransform(level, referencePos);
+        if (transform.isIdentity()) {
             return globalPos;
         }
-        Pose3dc pose = access.logicalPose();
-        Vec3 refLocalCenter = Vec3.atCenterOf(referencePos);
-        Vec3 refGlobalCenter = pose.transformPosition(refLocalCenter);
-        Vec3 deltaGlobal = globalPos.subtract(refGlobalCenter);
-        Quaterniondc q = pose.orientation();
-        if (q != null) {
-            org.joml.Vector3d localDelta = new org.joml.Vector3d(deltaGlobal.x, deltaGlobal.y, deltaGlobal.z);
-            q.transformInverse(localDelta);
-            return refLocalCenter.add(localDelta.x, localDelta.y, localDelta.z);
+        Vec3d local = transform.worldPointToLocal(new Vec3d(globalPos.x, globalPos.y, globalPos.z));
+        return new Vec3(local.x(), local.y(), local.z());
+    }
+
+    /**
+     * Projects a position stored in {@code fromRef}'s coordinate frame into {@code toRef}'s
+     * coordinate frame. Returns {@code posInFromFrame} unchanged when both positions share a frame.
+     */
+    public static Vec3 projectBetweenFrames(Level level, BlockPos fromRef, Vec3 posInFromFrame, BlockPos toRef) {
+        if (level == null || fromRef == null || toRef == null || posInFromFrame == null
+                || isSameFrame(level, fromRef, toRef)) {
+            return posInFromFrame;
         }
-        return refLocalCenter.add(deltaGlobal);
+        return projectGlobalToLocal(level, toRef, projectToGlobal(level, posInFromFrame));
+    }
+
+    /**
+     * Rotates a direction/velocity vector from {@code referencePos}'s local frame into world space.
+     */
+    public static Vec3 localDirToGlobal(Level level, BlockPos referencePos, Vec3 localDir) {
+        if (localDir == null) {
+            return Vec3.ZERO;
+        }
+        SpaceTransform transform = getSpaceTransform(level, referencePos);
+        if (transform.isIdentity()) {
+            return localDir;
+        }
+        Vec3d world = transform.localDirectionToWorld(new Vec3d(localDir.x, localDir.y, localDir.z));
+        return new Vec3(world.x(), world.y(), world.z());
+    }
+
+    /**
+     * Rotates a direction/velocity vector from host world space into {@code referencePos}'s local frame.
+     */
+    public static Vec3 globalDirToLocal(Level level, BlockPos referencePos, Vec3 globalDir) {
+        if (globalDir == null) {
+            return Vec3.ZERO;
+        }
+        SpaceTransform transform = getSpaceTransform(level, referencePos);
+        if (transform.isIdentity()) {
+            return globalDir;
+        }
+        Vec3d local = transform.worldDirectionToLocal(new Vec3d(globalDir.x, globalDir.y, globalDir.z));
+        return new Vec3(local.x(), local.y(), local.z());
     }
 
     public static SubLevelAccess getContaining(Level level, BlockPos pos) {

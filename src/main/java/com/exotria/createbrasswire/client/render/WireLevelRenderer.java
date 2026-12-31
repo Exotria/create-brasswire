@@ -355,18 +355,14 @@ public final class WireLevelRenderer {
                         recvPos.getY() + lastWp.y(),
                         recvPos.getZ() + lastWp.z()
                 );
-                Vec3 wpInAimedFrame = SableHelper.isSameFrame(level, recvPos, aimedWirePos)
-                        ? wpWorld
-                        : SableHelper.projectGlobalToLocal(level, aimedWirePos, SableHelper.projectToGlobal(level, wpWorld));
+                Vec3 wpInAimedFrame = SableHelper.projectBetweenFrames(level, recvPos, wpWorld, aimedWirePos);
                 destRelToAimed = new Vec3d(
                         wpInAimedFrame.x - aimedWirePos.getX(),
                         wpInAimedFrame.y - aimedWirePos.getY(),
                         wpInAimedFrame.z - aimedWirePos.getZ()
                 );
             } else {
-                Vec3 recvInAimedFrame = SableHelper.isSameFrame(level, recvPos, aimedWirePos)
-                        ? recvLocal
-                        : SableHelper.projectGlobalToLocal(level, aimedWirePos, recvGlobal);
+                Vec3 recvInAimedFrame = SableHelper.projectBetweenFrames(level, recvPos, recvLocal, aimedWirePos);
                 destRelToAimed = new Vec3d(
                         recvInAimedFrame.x - aimedWirePos.getX(),
                         recvInAimedFrame.y - aimedWirePos.getY(),

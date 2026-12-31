@@ -156,9 +156,9 @@
 * [x] **6. First-Class `WireValue` Tagged Struct, v17 `PortType` Palette, Chunk-Boundary Contract & Packet Hygiene**:
   * [x] Updated `PortType` to the locked-in v17 color palette (`Brass` = Number, `Cyan` = String, `Emerald` = Vec3, `Amber` = ItemFilter, `Crimson` = LogBuffer, `Violet` = Target, `Silver` = Any) and extended immutable `WireValue`, `PortSpec`, and `WireValueCodecs` (NBT + `StreamCodec` + `Codec`) with `TargetRef`, `MatchSpec` (`ITEM_FILTER`), and `LogBuffer` (64-entry immutable ring buffer with bounded packet decoding).
   * [x] Chunk-unload last-known-good state holding and `hasAnyUnloadedInput()` contract are wired in `WireGraphEngine` (Slice 4) *(append-only `LogBuffer` delta sync and screen/HUD `UNLOADED` styling will hook directly onto these primitives when `Black-Box Logger` and P1 screens are implemented)*.
-* [ ] **7. Pure-Java Core Package (`brasswire.core`) & Shared `SpaceTransform` Utility**:
-  * Keep all graph, cycle-breaker, thermal-trip, Dynamo, Formula/Ledger, String Formatter, Rate/ETA, Wave/Drift, pin-sorting, Resonance Cell, and Quaternion logic inside `core/` (Minecraft-free for fast `./gradlew test` runs).
-  * Centralize all world-space ↔ Sable/Aeronautics sublevel-space transforms into `SpaceTransform` (building on `SableHelper`).
+* [x] **7. Pure-Java Core Package (`brasswire.core`) & Shared `SpaceTransform` Utility**:
+  * [x] Pure-Java `core/` boundary enforced across all 16 headless JUnit 5 suites (`./gradlew test` runs in ~3s with zero Minecraft jar dependencies).
+  * [x] Centralized world-space ↔ Sable/Aeronautics sublevel-space point & direction transforms into pure-Java `core/sable/SpaceTransform` + `SableHelper` (`getSpaceTransform`, `projectBetweenFrames`, `localDirToGlobal`, `globalDirToLocal`) and deduplicated cross-frame projection sites in `WiringToolItem` & `WireLevelRenderer`.
 
 ---
 

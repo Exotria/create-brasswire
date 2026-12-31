@@ -299,9 +299,7 @@ public class WiringToolItem extends Item {
                         destRel = waypoints.get(0);
                     } else {
                         Vec3 srcWorld = anchorOrDefaultWorld(targetPos, targetBe, targetSlot, srcAnchor);
-                        Vec3 srcInRecvFrame = sameFrame
-                                ? srcWorld
-                                : SableHelper.projectGlobalToLocal(level, receiverPos, SableHelper.projectToGlobal(level, srcWorld));
+                        Vec3 srcInRecvFrame = SableHelper.projectBetweenFrames(level, targetPos, srcWorld, receiverPos);
                         destRel = new Vec3d(
                                 srcInRecvFrame.x - receiverPos.getX(),
                                 srcInRecvFrame.y - receiverPos.getY(),
@@ -324,9 +322,7 @@ public class WiringToolItem extends Item {
                         );
                     } else {
                         Vec3 recvWorld = anchorOrDefaultWorld(receiverPos, receiverBe, receiverSlot, recvAnchor);
-                        Vec3 recvInSrcFrame = sameFrame
-                                ? recvWorld
-                                : SableHelper.projectGlobalToLocal(level, targetPos, SableHelper.projectToGlobal(level, recvWorld));
+                        Vec3 recvInSrcFrame = SableHelper.projectBetweenFrames(level, receiverPos, recvWorld, targetPos);
                         destRel = new Vec3d(
                                 recvInSrcFrame.x - targetPos.getX(),
                                 recvInSrcFrame.y - targetPos.getY(),
