@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 2A complete: pure-Java `StaggeredPollScheduler` + `LevelWireGraphHost` active-tick/staggered-poll integration + `WireGate`/`WireButton` per-block tickers removed (14/14 JUnit suites green).
-- **Next Up (Priority 0 — Slice 2B):** Migrate `WireDisplaySource`, `WireDisplayTarget`, `RedstoneBridge`, and `WireRedstoneLink` off per-block `BlockEntityTicker`s onto `LevelWireGraphHost`.
+- **Last Checkpoint:** Priority 0 — Slice 2B complete: removed per-block `BlockEntityTicker`s from `WireDisplaySource`, `WireDisplayTarget`, `RedstoneBridge` (event-driven wake-ups + staggered comparator polling), and `WireRedstoneLink` (14/14 JUnit suites green in 4s).
+- **Next Up (Priority 0 — Slice 2C):** Migrate the last 2 per-block tickers (`WireLogisticsBridge` + shared 1-sec `InventorySummary` network snapshot cache, and `SableVehicleSensor`) onto `LevelWireGraphHost`, completing Priority 0 #1.
 
 ## Verified Commands
 - **Unit tests (14 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

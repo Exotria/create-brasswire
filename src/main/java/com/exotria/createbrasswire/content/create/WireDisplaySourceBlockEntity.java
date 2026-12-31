@@ -232,19 +232,24 @@ public class WireDisplaySourceBlockEntity extends AbstractWireBlockEntity implem
                 DisplayLinkBlock.notifyGatherers(level, worldPosition);
             } else {
                 pendingNotify = true;
+                requestActiveTick();
             }
         }
     }
 
-    public void serverTick() {
-        if (pendingNotify && level != null && !level.isClientSide) {
-            long now = level.getGameTime();
-            if (lastNotifyTick == Long.MIN_VALUE || now - lastNotifyTick >= MIN_NOTIFY_INTERVAL_TICKS) {
-                pendingNotify = false;
-                lastNotifyTick = now;
-                DisplayLinkBlock.notifyGatherers(level, worldPosition);
-            }
+    @Override
+    public boolean onScheduledActiveTick() {
+        if (!pendingNotify || level == null || level.isClientSide) {
+            return false;
         }
+        long now = level.getGameTime();
+        if (lastNotifyTick == Long.MIN_VALUE || now - lastNotifyTick >= MIN_NOTIFY_INTERVAL_TICKS) {
+            pendingNotify = false;
+            lastNotifyTick = now;
+            DisplayLinkBlock.notifyGatherers(level, worldPosition);
+            return false;
+        }
+        return true;
     }
 
     @Override

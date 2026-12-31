@@ -203,6 +203,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
                 notifyRedstoneNeighbors(true);
             }
             pollInput();
+            refreshComparatorPollSchedule();
             markDirtyAndSchedule(slotIndex);
             syncToClientsImmediate();
         }
@@ -252,14 +253,17 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             }
         }
 
-        void tickSlot() {
-            if (!occupied || level == null || level.isClientSide) return;
-            if (comparatorMode && directionMode != DirectionMode.WRITE && (level.getGameTime() % 2 == 0)) {
-                pollInput();
-            }
+        boolean needsComparatorPoll() {
+            return occupied && comparatorMode && directionMode != DirectionMode.WRITE;
+        }
+
+        boolean tickPendingTransition() {
+            if (!occupied || level == null || level.isClientSide) return false;
             if (hasPendingTransition && directionMode != DirectionMode.READ) {
                 tryCommitOutputStrength(pendingStrength);
+                return hasPendingTransition;
             }
+            return false;
         }
 
         private void tryCommitOutputStrength(int targetStrength) {
@@ -275,6 +279,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             if (!rateLimiter.canTransition(now, minTicks)) {
                 pendingStrength = clamped;
                 hasPendingTransition = true;
+                requestActiveTick();
                 return;
             }
             emittedStrength = clamped;
@@ -428,6 +433,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         slots[clamped].reset();
         registerInHost();
         slots[clamped].pollInput();
+        refreshComparatorPollSchedule();
         markDirtyAndSchedule(clamped);
         syncToClientsImmediate();
     }
@@ -439,6 +445,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         slots[clamped].reset();
         registerInHost();
         slots[clamped].pollInput();
+        refreshComparatorPollSchedule();
         markDirtyAndSchedule(clamped);
         syncToClientsImmediate();
         return true;
@@ -452,6 +459,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
         }
+        refreshComparatorPollSchedule();
         notifyRedstoneNeighbors(true);
         syncToClientsImmediate();
         return new ItemStack(ModItems.REDSTONE_BRIDGE.get());
@@ -503,9 +511,34 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         }
     }
 
-    public void serverTick() {
+    private void refreshComparatorPollSchedule() {
+        if (level == null || level.isClientSide) return;
         for (BridgeSlot bs : slots) {
-            bs.tickSlot();
+            if (bs.needsComparatorPoll()) {
+                registerScheduledPoll(2);
+                return;
+            }
+        }
+        unregisterScheduledPoll();
+    }
+
+    @Override
+    public boolean onScheduledActiveTick() {
+        boolean anyPending = false;
+        for (BridgeSlot bs : slots) {
+            if (bs.tickPendingTransition()) {
+                anyPending = true;
+            }
+        }
+        return anyPending;
+    }
+
+    @Override
+    public void onScheduledPoll(long gameTime) {
+        for (BridgeSlot bs : slots) {
+            if (bs.needsComparatorPoll()) {
+                bs.pollInput();
+            }
         }
     }
 
@@ -571,6 +604,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         super.onLoad();
         if (level != null && !level.isClientSide) {
             pollRedstoneInput();
+            refreshComparatorPollSchedule();
         }
     }
 

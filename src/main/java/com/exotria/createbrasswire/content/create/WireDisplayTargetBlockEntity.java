@@ -126,6 +126,7 @@ public class WireDisplayTargetBlockEntity extends AbstractWireBlockEntity implem
             if (triggerPulse) {
                 changed |= setOut("Updated", WireValue.ONE);
                 pulsePendingClear = true;
+                requestActiveTick();
             }
             if (changed) {
                 notifyOutputsChanged(slotIndex);
@@ -271,8 +272,10 @@ public class WireDisplayTargetBlockEntity extends AbstractWireBlockEntity implem
         }
     }
 
-    public void serverTick() {
+    @Override
+    public boolean onScheduledActiveTick() {
         for (TargetSlot ts : slots) ts.tickSlot();
+        return false;
     }
 
     @Override public int getSlotCount() { return ChipGridGeometry.MAX_SLOTS; }

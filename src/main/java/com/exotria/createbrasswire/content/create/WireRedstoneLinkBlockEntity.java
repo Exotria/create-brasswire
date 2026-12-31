@@ -173,10 +173,12 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
             syncToClientsImmediate();
         }
 
-        void tickSlot() {
+        boolean tickSlot() {
             if (occupied && hasPendingTransmit && !receiving && level != null && !level.isClientSide) {
                 tryCommitTransmit(pendingTransmit);
+                return hasPendingTransmit;
             }
+            return false;
         }
 
         private void tryCommitTransmit(int target) {
@@ -192,6 +194,7 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
             if (!rateLimiter.canTransition(now, minTicks)) {
                 pendingTransmit = clamped;
                 hasPendingTransmit = true;
+                requestActiveTick();
                 return;
             }
             transmittedStrength = clamped;
@@ -417,8 +420,15 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
         if (ls.isOccupied()) ls.configure(receivingMode, clearFreq, inScaler, outScaler, label);
     }
 
-    public void serverTick() {
-        for (LinkSlot ls : slots) ls.tickSlot();
+    @Override
+    public boolean onScheduledActiveTick() {
+        boolean anyPending = false;
+        for (LinkSlot ls : slots) {
+            if (ls.tickSlot()) {
+                anyPending = true;
+            }
+        }
+        return anyPending;
     }
 
     @Override public int getSlotCount() { return ChipGridGeometry.MAX_SLOTS; }
