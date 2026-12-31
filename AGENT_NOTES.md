@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 4 complete (chunk-unload safety + stateful gate freeze DONE!): guarded `onChunkUnloaded()` vs `setRemoved()`, added `WireGraphEngine#unloadNode`, froze `pid_controller`/`smoother`/`timer_oscillator`/`delay_ticks` on unloaded inputs with PID `LinkValid` output (15/15 JUnit suites green in 5s).
-- **Next Up (Priority 0 — Slice 5):** Update `PortType` to locked-in v17 color palette (`Brass`/`Cyan`/`Emerald`/`Amber`/`Crimson`/`Violet`) and extend immutable `WireValue` + codecs with `TARGET`, `ITEM_FILTER` (`MatchSpec`), and `LOG_BUFFER` + JUnit tests (Priority 0 #6).
+- **Last Checkpoint:** Priority 0 — Slice 5 complete (P0 #6 DONE!): updated `PortType` to the v17 color palette, added immutable `TargetRef`, `MatchSpec`, and `LogBuffer` (64-entry cap), extended `WireValue`, `PortSpec`, `WireValueCodecs` (NBT/`StreamCodec`/`Codec`), and exhaustive switches + expanded `WireValueTest` (15/15 JUnit suites green in 3s).
+- **Next Up (Priority 0 — Slice 6):** Centralize world-space ↔ Sable sublevel-space transforms into `SpaceTransform` (building on `SableHelper`) with unit tests, closing Priority 0 #7 (then P0 #4 pin rails / angular re-sorting, then P0 #3 `BrasswireAPI.notifyNodeMoved`, 3×3 `rotate()`/`mirror()`, & Schematicannon survival).
 
 ## Verified Commands
 - **Unit tests (15 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
@@ -24,7 +24,7 @@
 - **Mod entry & config:** `src/main/java/com/exotria/createbrasswire/CreateBrasswire.java`, `config/BrasswireConfig.java`, `command/BrasswireCommand.java`
 - **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
 - **Pure-Java core (no MC imports):**
-  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`
+  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`
   - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`, `core/logistics/NetworkSnapshotCache.java`
   - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`
@@ -33,7 +33,7 @@
 - **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`
 - **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
 - **Client Rendering & UI:** `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`
-- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (13 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`)
+- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (15 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`)
 
 ## Project Conventions & Locked-In Decisions
 - **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).

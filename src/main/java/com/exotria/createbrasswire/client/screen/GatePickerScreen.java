@@ -6,6 +6,7 @@ import com.exotria.createbrasswire.core.gate.GateRegistry;
 import com.exotria.createbrasswire.core.gate.WireGateOp;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.value.MatchSpec;
 import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.network.GateConfigPayload;
@@ -220,6 +221,8 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
                 double z = parts.length > 2 ? parseDoubleSafe(parts[2]) : 0.0;
                 yield WireValue.ofVector(x, y, z);
             }
+            case ITEM_FILTER -> WireValue.ofItemFilter(MatchSpec.parse(raw));
+            case TARGET, LOG_BUFFER -> type.defaultValue();
             case NUMBER, ANY -> {
                 try {
                     yield WireValue.ofNumber(Double.parseDouble(raw));

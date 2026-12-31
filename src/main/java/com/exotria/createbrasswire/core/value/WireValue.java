@@ -7,7 +7,13 @@ import java.util.Objects;
 /**
  * Strongly typed, immutable signal payload passed across Create: Brasswire ports.
  */
-public sealed interface WireValue permits WireValue.NumberValue, WireValue.StringValue, WireValue.VectorValue {
+public sealed interface WireValue permits
+        WireValue.NumberValue,
+        WireValue.StringValue,
+        WireValue.VectorValue,
+        WireValue.TargetValue,
+        WireValue.ItemFilterValue,
+        WireValue.LogBufferValue {
 
     int DEFAULT_MAX_STRING_LENGTH = 1024;
 
@@ -15,6 +21,9 @@ public sealed interface WireValue permits WireValue.NumberValue, WireValue.Strin
     NumberValue ONE = new NumberValue(1.0);
     StringValue EMPTY_STRING = new StringValue("");
     VectorValue ZERO_VECTOR = new VectorValue(0.0, 0.0, 0.0);
+    TargetValue EMPTY_TARGET = new TargetValue(TargetRef.EMPTY);
+    ItemFilterValue EMPTY_ITEM_FILTER = new ItemFilterValue(MatchSpec.EMPTY);
+    LogBufferValue EMPTY_LOG_BUFFER = new LogBufferValue(LogBuffer.EMPTY);
 
     PortType type();
 
@@ -25,6 +34,18 @@ public sealed interface WireValue permits WireValue.NumberValue, WireValue.Strin
     String asString();
 
     Vec3d asVector();
+
+    default TargetRef asTarget() {
+        return TargetRef.EMPTY;
+    }
+
+    default MatchSpec asItemFilter() {
+        return MatchSpec.EMPTY;
+    }
+
+    default LogBuffer asLogBuffer() {
+        return LogBuffer.EMPTY;
+    }
 
     String formatCompact();
 
@@ -80,6 +101,18 @@ public sealed interface WireValue permits WireValue.NumberValue, WireValue.Strin
 
     static VectorValue ofVector(Vec3d vec) {
         return vec == null ? ZERO_VECTOR : ofVector(vec.x(), vec.y(), vec.z());
+    }
+
+    static TargetValue ofTarget(TargetRef ref) {
+        return (ref == null || !ref.isValid()) ? EMPTY_TARGET : new TargetValue(ref);
+    }
+
+    static ItemFilterValue ofItemFilter(MatchSpec spec) {
+        return (spec == null || spec.isEmpty()) ? EMPTY_ITEM_FILTER : new ItemFilterValue(spec);
+    }
+
+    static LogBufferValue ofLogBuffer(LogBuffer buffer) {
+        return (buffer == null || buffer.isEmpty()) ? EMPTY_LOG_BUFFER : new LogBufferValue(buffer);
     }
 
     static String formatNumberCompact(double value) {
@@ -212,6 +245,135 @@ public sealed interface WireValue permits WireValue.NumberValue, WireValue.Strin
         @Override
         public String formatCompact() {
             return "(" + formatNumberCompact(x) + ", " + formatNumberCompact(y) + ", " + formatNumberCompact(z) + ")";
+        }
+    }
+
+    record TargetValue(TargetRef ref) implements WireValue {
+        public TargetValue {
+            ref = ref == null ? TargetRef.EMPTY : ref;
+        }
+
+        @Override
+        public PortType type() {
+            return PortType.TARGET;
+        }
+
+        @Override
+        public boolean asBoolean() {
+            return ref.isValid();
+        }
+
+        @Override
+        public double asNumber() {
+            return ref.isValid() ? 1.0 : 0.0;
+        }
+
+        @Override
+        public String asString() {
+            return ref.formatCompact();
+        }
+
+        @Override
+        public Vec3d asVector() {
+            if (ref.kind() == TargetRef.Kind.BLOCK && ref.blockPos() != null) {
+                return new Vec3d(ref.blockPos().x(), ref.blockPos().y(), ref.blockPos().z());
+            }
+            return Vec3d.ZERO;
+        }
+
+        @Override
+        public TargetRef asTarget() {
+            return ref;
+        }
+
+        @Override
+        public String formatCompact() {
+            return ref.formatCompact();
+        }
+    }
+
+    record ItemFilterValue(MatchSpec spec) implements WireValue {
+        public ItemFilterValue {
+            spec = spec == null ? MatchSpec.EMPTY : spec;
+        }
+
+        @Override
+        public PortType type() {
+            return PortType.ITEM_FILTER;
+        }
+
+        @Override
+        public boolean asBoolean() {
+            return !spec.isEmpty();
+        }
+
+        @Override
+        public double asNumber() {
+            if (spec.isEmpty()) {
+                return 0.0;
+            }
+            return spec.count() > 0 ? spec.count() : 1.0;
+        }
+
+        @Override
+        public String asString() {
+            return spec.toSpecString();
+        }
+
+        @Override
+        public Vec3d asVector() {
+            return Vec3d.ZERO;
+        }
+
+        @Override
+        public MatchSpec asItemFilter() {
+            return spec;
+        }
+
+        @Override
+        public String formatCompact() {
+            return spec.formatCompact();
+        }
+    }
+
+    record LogBufferValue(LogBuffer buffer) implements WireValue {
+        public LogBufferValue {
+            buffer = buffer == null ? LogBuffer.EMPTY : buffer;
+        }
+
+        @Override
+        public PortType type() {
+            return PortType.LOG_BUFFER;
+        }
+
+        @Override
+        public boolean asBoolean() {
+            return !buffer.isEmpty();
+        }
+
+        @Override
+        public double asNumber() {
+            return buffer.size();
+        }
+
+        @Override
+        public String asString() {
+            return buffer.latestMessage();
+        }
+
+        @Override
+        public Vec3d asVector() {
+            return Vec3d.ZERO;
+        }
+
+        @Override
+        public LogBuffer asLogBuffer() {
+            return buffer;
+        }
+
+        @Override
+        public String formatCompact() {
+            return buffer.formatCompact();
         }
     }
 }

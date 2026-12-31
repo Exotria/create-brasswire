@@ -208,7 +208,7 @@ public final class WireScreenLayout {
                 String fmt = "%." + Math.min(2, decimals) + "f";
                 yield sanitize(String.format(Locale.ROOT, fmt + "," + fmt + "," + fmt, v.x(), v.y(), v.z()), MAX_LINE_LEN);
             }
-            case ANY -> sanitize(value.formatCompact(), MAX_LINE_LEN);
+            case TARGET, ITEM_FILTER, LOG_BUFFER, ANY -> sanitize(value.formatCompact(), MAX_LINE_LEN);
         };
     }
 

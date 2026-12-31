@@ -47,6 +47,18 @@ public record PortSpec(
         return new PortSpec(id, id, PortDirection.INPUT, PortType.VECTOR, WireValue.ZERO_VECTOR);
     }
 
+    public static PortSpec targetInput(String id) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.TARGET, WireValue.EMPTY_TARGET);
+    }
+
+    public static PortSpec itemFilterInput(String id) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.ITEM_FILTER, WireValue.EMPTY_ITEM_FILTER);
+    }
+
+    public static PortSpec logBufferInput(String id) {
+        return new PortSpec(id, id, PortDirection.INPUT, PortType.LOG_BUFFER, WireValue.EMPTY_LOG_BUFFER);
+    }
+
     public static PortSpec anyInput(String id) {
         return new PortSpec(id, id, PortDirection.INPUT, PortType.ANY, WireValue.ZERO);
     }
@@ -65,6 +77,18 @@ public record PortSpec(
 
     public static PortSpec vectorOutput(String id) {
         return output(id, PortType.VECTOR);
+    }
+
+    public static PortSpec targetOutput(String id) {
+        return output(id, PortType.TARGET);
+    }
+
+    public static PortSpec itemFilterOutput(String id) {
+        return output(id, PortType.ITEM_FILTER);
+    }
+
+    public static PortSpec logBufferOutput(String id) {
+        return output(id, PortType.LOG_BUFFER);
     }
 
     public static PortSpec anyOutput(String id) {
