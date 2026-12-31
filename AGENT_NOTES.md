@@ -12,7 +12,7 @@
 
 ## Verified Commands
 - **Unit tests (17 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
-- **Client UI/render smoke tests (planned after Priority 0):** Headless `xvfb-run ./gradlew runClient` (Mesa `llvmpipe` preinstalled; check Blockpilot's `game-tests.yml` for exact flags) + `sparten11740/mc-blockpilot` CLI (`MIT`/`Apache-2.0`). Load strictly via gitignored `run/mods/` (or an opt-in Gradle flag) — **never** add unconditionally to `build.gradle`, and keep `run/` in `.gitignore` (verified) so `run/config/blockpilot/token`, launchers, worlds, and screenshots are never committed.
+- **Client UI/render smoke tests (VERIFIED!):** Drop `blockpilot-1.13.1+1.21.1-neoforge.jar` (`Apache-2.0`) into gitignored `run/mods/` (never add to `build.gradle`), set `renderDistance:4` in `run/options.txt`, launch headless with `ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pneo_version=21.1.248 --daemon --console=plain`, and drive via `run/blockpilot/blockpilot --wait-ready 180 "..."` (note: `server` commands run as console, so use `@p`/`@a`, not `@s`). **Version disparity note:** `gradle.properties` stays on `21.1.219` while Blockpilot `1.13.1` requires `-Pneo_version=21.1.248` — flag any environment-only quirks as potential NeoForge patch-version disparities and finalize target `neo_version` before public release.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
 
