@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 2C complete (Priority 0 #1 DONE!): zero active `BlockEntityTicker`s remain; added shared 1-sec `NetworkSnapshotCache`, migrated `WireLogisticsBridge` & `SableVehicleSensor` onto `LevelWireGraphHost` (15/15 JUnit suites green in 5s).
-- **Next Up (Priority 0 — Slice 3):** Remesh stall fix (`UPDATE_ALL_IMMEDIATE` → `UPDATE_CLIENTS`), `WireLevelRenderer` 48-block anchor distance culling, and `BrasswireClient` NeoForge 21.1 `@EventBusSubscriber` deprecation cleanup (Priority 0 #5 baseline).
+- **Last Checkpoint:** Priority 0 — Slice 3 complete (Priority 0 #5 baseline DONE!): async `UPDATE_CLIENTS` remesh fix, 48-block Sable-aware anchor culling in `WireLevelRenderer`, zero-warning `BrasswireClient` (15/15 JUnit suites green in 6s).
+- **Next Up (Priority 0 — Slice 4):** Chunk-unload safety (`onChunkUnloaded()` vs `setRemoved()` guard in `AbstractWireBlockEntity` + subscriber reload notify) and stateful gate freeze (`pid_controller`, `smoother`, `timer_oscillator`) on unloaded inputs + JUnit tests.
 
 ## Verified Commands
 - **Unit tests (15 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

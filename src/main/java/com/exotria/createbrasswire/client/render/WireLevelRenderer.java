@@ -412,8 +412,14 @@ public final class WireLevelRenderer {
             }
         }
 
+        final double maxAnchorScanDistSqr = 48.0 * 48.0;
         for (BlockPos otherPos : ClientWireRegistry.getNodes(level)) {
             if (!level.isLoaded(otherPos)) {
+                continue;
+            }
+            // Fast bounding-distance filter for megabases with 1,000+ wire blocks
+            if (otherPos.distSqr(nodePos) > maxAnchorScanDistSqr
+                    && SableHelper.distanceSquared(level, otherPos, nodePos) > maxAnchorScanDistSqr) {
                 continue;
             }
             if (!(level.getBlockEntity(otherPos) instanceof AbstractWireBlockEntity otherBe)) {

@@ -32,7 +32,7 @@ import java.util.Map;
 public final class BrasswireClient {
     private BrasswireClient() {}
 
-    @EventBusSubscriber(modid = CreateBrasswire.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = CreateBrasswire.MOD_ID, value = Dist.CLIENT)
     public static final class ModEvents {
         @SubscribeEvent
         public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
@@ -85,7 +85,7 @@ public final class BrasswireClient {
         }
     }
 
-    @EventBusSubscriber(modid = CreateBrasswire.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+    @EventBusSubscriber(modid = CreateBrasswire.MOD_ID, value = Dist.CLIENT)
     public static final class GameEvents {
         @SubscribeEvent
         public static void onRenderLevelStage(RenderLevelStageEvent event) {

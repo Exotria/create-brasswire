@@ -514,7 +514,8 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     protected void refreshClientModel() {
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL_IMMEDIATE);
+            // Schedule async chunk remesh rather than UPDATE_ALL_IMMEDIATE to avoid main-thread stalls on blinking chips
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
