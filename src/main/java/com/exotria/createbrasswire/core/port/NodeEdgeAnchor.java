@@ -63,7 +63,8 @@ public final class NodeEdgeAnchor {
 
     /**
      * 2D surface-plane perimeter rectangle {@code [uMin, uMax] x [vMin, vMax]}, normal-axis depth
-     * for low/high surfaces, and target spacing between adjacent cable pins along the perimeter.
+     * for low/high surfaces, target spacing between adjacent cable pins, and optional corner
+     * keep-out distance (in block units) to avoid bevel clipping on full blocks/faceplates.
      */
     public record PerimeterBox(
             double uMin,
@@ -72,8 +73,30 @@ public final class NodeEdgeAnchor {
             double vMax,
             double depthLow,
             double depthHigh,
-            double spacing
-    ) {}
+            double spacing,
+            double cornerKeepOut
+    ) {
+        public PerimeterBox(
+                double uMin,
+                double uMax,
+                double vMin,
+                double vMax,
+                double depthLow,
+                double depthHigh,
+                double spacing
+        ) {
+            this(uMin, uMax, vMin, vMax, depthLow, depthHigh, spacing, 0.0);
+        }
+
+        public PerimeterBox {
+            double maxKeep = 0.45 * Math.min(Math.max(0.0, uMax - uMin), Math.max(0.0, vMax - vMin));
+            cornerKeepOut = Double.isFinite(cornerKeepOut) ? Math.max(0.0, Math.min(maxKeep, cornerKeepOut)) : 0.0;
+        }
+
+        public PerimeterBox withCornerKeepOut(double keepOut) {
+            return new PerimeterBox(uMin, uMax, vMin, vMax, depthLow, depthHigh, spacing, keepOut);
+        }
+    }
 
     private NodeEdgeAnchor() {}
 
@@ -90,6 +113,105 @@ public final class NodeEdgeAnchor {
      */
     public static Vec3d closestEdgeAnchor(Surface surface, PerimeterBox box, Vec3d targetRelToBlock) {
         return closestEdgeAnchor(surface, box, targetRelToBlock, List.of());
+    }
+
+    /**
+     * Computes uncluttered block-local perimeter anchors for a batch of wires attached to the same
+     * node and re-sorts their pin assignments in monotonic cyclic angular order (starting from the
+     * largest angular gap between destinations) so fanning wires never form "X" crossings.
+     *
+     * <p>Designed to be called only on wire connect/disconnect (zero per-tick runtime cost).
+     * Returns a list index-aligned with {@code destinationRelList}.
+     */
+    public static List<Vec3d> sortAnchorsAngularly(
+            Surface surface,
+            PerimeterBox box,
+            List<Vec3d> destinationRelList
+    ) {
+        if (destinationRelList == null || destinationRelList.isEmpty()) {
+            return List.of();
+        }
+        int n = destinationRelList.size();
+        if (surface == null || box == null) {
+            Vec3d fallback = new Vec3d(0.5, 0.5, 0.5);
+            return java.util.Collections.nCopies(n, fallback);
+        }
+        if (n == 1) {
+            return List.of(closestEdgeAnchor(surface, box, destinationRelList.get(0), List.of()));
+        }
+
+        double centerU = 0.5 * (box.uMin() + box.uMax());
+        double centerV = 0.5 * (box.vMin() + box.vMax());
+        double w = box.uMax() - box.uMin();
+        double h = box.vMax() - box.vMin();
+
+        // 1. Compute destination angles around the node center in [0, 2*pi)
+        double[] destAngles = new double[n];
+        Integer[] wireOrder = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            Vec3d d = destinationRelList.get(i);
+            double du = d != null ? extractU(surface, d.x(), d.y(), d.z()) - centerU : 0.0;
+            double dv = d != null ? extractV(surface, d.x(), d.y(), d.z()) - centerV : -1.0;
+            destAngles[i] = positiveAngle(dv, du);
+            wireOrder[i] = i;
+        }
+        java.util.Arrays.sort(wireOrder, (a, b) -> {
+            int cmp = Double.compare(destAngles[a], destAngles[b]);
+            return cmp != 0 ? cmp : Integer.compare(a, b);
+        });
+
+        // 2. Rotate cyclic wire order so it starts right after the widest angular gap (prevents seam splits)
+        int startIdx = findStartAfterLargestGap(wireOrder, destAngles);
+        int[] cyclicWires = new int[n];
+        for (int k = 0; k < n; k++) {
+            cyclicWires[k] = wireOrder[(startIdx + k) % n];
+        }
+
+        // 3. Pick N uncluttered perimeter anchor spots toward the actual destinations
+        java.util.ArrayList<Vec3d> chosenSpots = new java.util.ArrayList<>(n);
+        for (int k = 0; k < n; k++) {
+            Vec3d dest = destinationRelList.get(cyclicWires[k]);
+            chosenSpots.add(closestEdgeAnchor(surface, box, dest, chosenSpots));
+        }
+
+        // 4. Sort the chosen perimeter spots by their polar angle around the node center,
+        //    cut at the matching cyclic seam so pin k pairs monotonically with wire k
+        double[] spotAngles = new double[n];
+        double[] spotParams = new double[n];
+        Integer[] spotOrder = new Integer[n];
+        for (int i = 0; i < n; i++) {
+            Vec3d s = chosenSpots.get(i);
+            double su = extractU(surface, s.x(), s.y(), s.z());
+            double sv = extractV(surface, s.x(), s.y(), s.z());
+            spotAngles[i] = positiveAngle(sv - centerV, su - centerU);
+            spotParams[i] = perimeterParam(box, su, sv, w, h);
+            spotOrder[i] = i;
+        }
+        java.util.Arrays.sort(spotOrder, (a, b) -> {
+            int cmp = Double.compare(spotAngles[a], spotAngles[b]);
+            return cmp != 0 ? cmp : Double.compare(spotParams[a], spotParams[b]);
+        });
+
+        // Pick the cyclic rotation of spotOrder that minimizes total angular deviation to cyclicWires
+        int bestSpotShift = 0;
+        double bestCost = Double.POSITIVE_INFINITY;
+        for (int shift = 0; shift < n; shift++) {
+            double cost = 0.0;
+            for (int k = 0; k < n; k++) {
+                double diff = shortestAngleDiff(destAngles[cyclicWires[k]], spotAngles[spotOrder[(shift + k) % n]]);
+                cost += diff * diff;
+            }
+            if (cost < bestCost - 1e-12) {
+                bestCost = cost;
+                bestSpotShift = shift;
+            }
+        }
+
+        Vec3d[] assigned = new Vec3d[n];
+        for (int k = 0; k < n; k++) {
+            assigned[cyclicWires[k]] = chosenSpots.get(spotOrder[(bestSpotShift + k) % n]);
+        }
+        return List.of(assigned);
     }
 
     /**
@@ -175,6 +297,9 @@ public final class NodeEdgeAnchor {
                 double[] pt = samplePerimeter(box, s, w, h);
                 double cu = pt[0];
                 double cv = pt[1];
+                if (isInCornerKeepOut(box, cu, cv)) {
+                    continue;
+                }
 
                 int crowd = 0;
                 double minExistDistSqr = Double.POSITIVE_INFINITY;
@@ -226,12 +351,25 @@ public final class NodeEdgeAnchor {
         return minExistDistSqr > bestMinExistDistSqr + 1e-9;
     }
 
+    private static boolean isInCornerKeepOut(PerimeterBox box, double u, double v) {
+        double keep = box.cornerKeepOut();
+        if (keep <= 1e-9) {
+            return false;
+        }
+        boolean nearU = (u - box.uMin() < keep - 1e-9) || (box.uMax() - u < keep - 1e-9);
+        boolean nearV = (v - box.vMin() < keep - 1e-9) || (box.vMax() - v < keep - 1e-9);
+        return nearU && nearV;
+    }
+
     private static double[] projectOntoPerimeter(PerimeterBox box, double u, double v) {
         double uMin = box.uMin();
         double uMax = box.uMax();
         double vMin = box.vMin();
         double vMax = box.vMax();
+        double keep = box.cornerKeepOut();
 
+        double pu;
+        double pv;
         if (u > uMin && u < uMax && v > vMin && v < vMax) {
             // Destination projects inside the face: push out to the nearest edge.
             // Prefer vMin (bottom edge on walls) on exact dead-center ties.
@@ -240,17 +378,62 @@ public final class NodeEdgeAnchor {
             double dLeft = u - uMin;
             double dRight = uMax - u;
             if (dBottom <= dTop && dBottom <= dLeft && dBottom <= dRight) {
-                return new double[]{u, vMin};
+                pu = u;
+                pv = vMin;
+            } else if (dTop <= dLeft && dTop <= dRight) {
+                pu = u;
+                pv = vMax;
+            } else if (dLeft <= dRight) {
+                pu = uMin;
+                pv = v;
+            } else {
+                pu = uMax;
+                pv = v;
             }
-            if (dTop <= dLeft && dTop <= dRight) {
-                return new double[]{u, vMax};
-            }
-            if (dLeft <= dRight) {
-                return new double[]{uMin, v};
-            }
-            return new double[]{uMax, v};
+        } else {
+            pu = clamp(u, uMin, uMax);
+            pv = clamp(v, vMin, vMax);
         }
-        return new double[]{clamp(u, uMin, uMax), clamp(v, vMin, vMax)};
+
+        if (keep > 1e-9 && isInCornerKeepOut(box, pu, pv)) {
+            // Snap out of corner bevel dead zone onto whichever adjacent edge is closer to (u, v)
+            double centerU = 0.5 * (uMin + uMax);
+            double centerV = 0.5 * (vMin + vMax);
+            if (Math.abs(u - centerU) >= Math.abs(v - centerV)) {
+                pu = (u >= centerU) ? uMax : uMin;
+                pv = clamp(v, vMin + keep, vMax - keep);
+            } else {
+                pv = (v >= centerV) ? vMax : vMin;
+                pu = clamp(u, uMin + keep, uMax - keep);
+            }
+        }
+        return new double[]{pu, pv};
+    }
+
+    private static double positiveAngle(double dv, double du) {
+        double a = Math.atan2(dv, du);
+        return a < 0.0 ? a + 2.0 * Math.PI : a;
+    }
+
+    private static int findStartAfterLargestGap(Integer[] sortedOrder, double[] angles) {
+        int n = sortedOrder.length;
+        double maxGap = -1.0;
+        int startIdx = 0;
+        for (int i = 0; i < n; i++) {
+            double a0 = angles[sortedOrder[i]];
+            double a1 = angles[sortedOrder[(i + 1) % n]];
+            double gap = (i == n - 1) ? (a1 + 2.0 * Math.PI - a0) : (a1 - a0);
+            if (gap > maxGap) {
+                maxGap = gap;
+                startIdx = (i + 1) % n;
+            }
+        }
+        return startIdx;
+    }
+
+    private static double shortestAngleDiff(double a, double b) {
+        double d = Math.abs(a - b) % (2.0 * Math.PI);
+        return d > Math.PI ? (2.0 * Math.PI - d) : d;
     }
 
     private static double perimeterParam(PerimeterBox box, double u, double v, double w, double h) {

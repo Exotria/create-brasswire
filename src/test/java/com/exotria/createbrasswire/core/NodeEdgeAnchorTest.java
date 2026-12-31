@@ -149,6 +149,39 @@ class NodeEdgeAnchorTest {
         assertEquals(anchorWest.z(), rotatedAnchor.z(), EPS);
     }
 
+    @Test
+    void angularPinResortingEliminatesCrossingsRegardlessOfConnectOrder() {
+        PerimeterBox slot4 = NodeEdgeAnchor.chipSlotBox(4);
+        // Connect in deliberately scrambled order across the right edge (crossing the 0/360 angle seam!):
+        // Wire 0 -> top-right (+2, +0.9), Wire 1 -> bottom-right (+2, +0.1), Wire 2 -> straight-right (+2, +0.5)
+        List<Vec3d> dests = List.of(
+                new Vec3d(2.0, 0.9, 1.0 / 16.0),
+                new Vec3d(2.0, 0.1, 1.0 / 16.0),
+                new Vec3d(2.0, 0.5, 1.0 / 16.0)
+        );
+        List<Vec3d> anchors = NodeEdgeAnchor.sortAnchorsAngularly(Surface.WALL_SOUTH, slot4, dests);
+        assertEquals(3, anchors.size());
+
+        // Anchors must match destination Y ordering monotonically (top > mid > bottom) — zero "X" crossing!
+        assertTrue(anchors.get(0).y() > anchors.get(2).y(), "Top wire should take upper pin");
+        assertTrue(anchors.get(2).y() > anchors.get(1).y(), "Mid wire should sit above bottom wire");
+    }
+
+    @Test
+    void cornerKeepOutPreventsAnchorsFromClippingCornerBevels() {
+        double keepOut = 2.5 / 16.0;
+        PerimeterBox beveled = NodeEdgeAnchor.WIRE_SCREEN_BOX.withCornerKeepOut(keepOut);
+
+        // Aim directly at top-right corner (2.0, 2.0) — must snap cleanly out of the corner keep-out zone
+        Vec3d cornerAim = NodeEdgeAnchor.closestEdgeAnchor(
+                Surface.WALL_SOUTH, beveled, new Vec3d(2.0, 2.0, 1.5 / 16.0));
+        boolean nearU = (cornerAim.x() - beveled.uMin() < keepOut - 1e-6)
+                || (beveled.uMax() - cornerAim.x() < keepOut - 1e-6);
+        boolean nearV = (cornerAim.y() - beveled.vMin() < keepOut - 1e-6)
+                || (beveled.vMax() - cornerAim.y() < keepOut - 1e-6);
+        assertTrue(!(nearU && nearV), "Anchor violated corner keep-out dead zone: " + cornerAim);
+    }
+
     private static Vec3d rotateAroundCenter(Vec3d p, int quarterTurnsCW) {
         Vec3d c = new Vec3d(p.x() - 0.5, p.y() - 0.5, p.z() - 0.5);
         Vec3d r = OffsetTransformUtil.rotateVecY(c, quarterTurnsCW);

@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 6 complete (P0 #7 DONE!): added pure-Java `core/sable/SpaceTransform` + `SpaceTransformTest`, bridged `SableHelper` (`getSpaceTransform`, `projectBetweenFrames`, `localDirToGlobal`, `globalDirToLocal`), and deduplicated cross-frame projections in `WiringToolItem` & `WireLevelRenderer` (16/16 JUnit suites green in 3s).
-- **Next Up (Priority 0 — Slice 7):** Upgrade `NodeEdgeAnchor` with subtle corner clearance + **Angular Pin Re-Sorting** for 4×4px 3×3 micro-chips and full-block 16×16 pin-rail / corner keep-out / spillover geometry (Priority 0 #4), then P0 #3 (`BrasswireAPI.notifyNodeMoved`, 3×3 `rotate()`/`mirror()`, & Schematicannon survival).
+- **Last Checkpoint:** Priority 0 — Slice 7 complete (P0 #4 DONE!): added `NodeEdgeAnchor#sortAnchorsAngularly` (cyclic largest-gap zero-crossing sort) + `PerimeterBox#cornerKeepOut`, and created pure-Java `core/port/PinRailLayout` (`FULL_BLOCK_12`/`FACEPLATE_16` discrete lugs, `2.5px` corner keep-out, staggered perimeter spillover waypoints, and elevated bus overflow) + `PinRailLayoutTest` (17/17 JUnit suites green in 4s).
+- **Next Up (Priority 0 — Slice 8 — final Priority 0 item #3):** Split P0 #3 into crisp sub-slices: **8A** = public `create_brasswire.api` / `BrasswireAPI.notifyNodeMoved(level, oldPos, newPos)` (+ batch shift, over-stretched wires turn red & inactive instead of snapping) + tests; **8B** = 3×3 `rotate()`/`mirror()` slot remapping, `ClipboardCloneable` aimed-slot fix, and Schematicannon pending-connection buffer.
 
 ## Verified Commands
-- **Unit tests (16 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (17 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Client UI/render smoke tests (planned after Priority 0):** Headless `xvfb-run ./gradlew runClient` (Mesa `llvmpipe` preinstalled; check Blockpilot's `game-tests.yml` for exact flags) + `sparten11740/mc-blockpilot` CLI (`MIT`/`Apache-2.0`). Load strictly via gitignored `run/mods/` (or an opt-in Gradle flag) — **never** add unconditionally to `build.gradle`, and keep `run/` in `.gitignore` (verified) so `run/config/blockpilot/token`, launchers, worlds, and screenshots are never committed.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
@@ -24,7 +24,7 @@
 - **Mod entry & config:** `src/main/java/com/exotria/createbrasswire/CreateBrasswire.java`, `config/BrasswireConfig.java`, `command/BrasswireCommand.java`
 - **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
 - **Pure-Java core (no MC imports):**
-  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`
+  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`, `PinRailLayout.java`
   - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`, `core/logistics/NetworkSnapshotCache.java`
   - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`, `SpaceTransform.java`
@@ -33,7 +33,7 @@
 - **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`
 - **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
 - **Client Rendering & UI:** `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`
-- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (16 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`)
+- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (17 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`)
 
 ## Project Conventions & Locked-In Decisions
 - **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).
