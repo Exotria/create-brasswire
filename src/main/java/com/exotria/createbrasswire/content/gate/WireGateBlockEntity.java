@@ -439,19 +439,27 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             } else {
                 buttonActive = true;
                 buttonRemainingTicks = buttonPulseDuration;
+                requestActiveTick();
             }
             applyButtonOutput();
             return buttonActive;
         }
 
-        void tickButton() {
-            if (occupied && kind == ChipSlotKind.BUTTON && !buttonToggle && buttonActive && buttonRemainingTicks > 0) {
+        boolean hasActivePulse() {
+            return occupied && kind == ChipSlotKind.BUTTON && !buttonToggle && buttonActive && buttonRemainingTicks > 0;
+        }
+
+        boolean tickButton() {
+            if (hasActivePulse()) {
                 buttonRemainingTicks--;
                 if (buttonRemainingTicks == 0) {
                     buttonActive = false;
                     applyButtonOutput();
+                    return false;
                 }
+                return true;
             }
+            return false;
         }
 
         private void applyButtonOutput() {
@@ -729,10 +737,26 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         }
     }
 
-    public void serverTick() {
+    @Override
+    public void onLoad() {
+        super.onLoad();
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            slots[i].tickButton();
+            if (slots[i].hasActivePulse()) {
+                requestActiveTick();
+                break;
+            }
         }
+    }
+
+    @Override
+    public boolean onScheduledActiveTick() {
+        boolean anyStillActive = false;
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            if (slots[i].tickButton()) {
+                anyStillActive = true;
+            }
+        }
+        return anyStillActive;
     }
 
     public boolean toggleButtonMode(int slot) {

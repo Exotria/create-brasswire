@@ -54,19 +54,32 @@ public class WireButtonBlockEntity extends AbstractWireBlockEntity {
         } else {
             this.active = true;
             this.remainingPulseTicks = pulseDurationTicks;
+            requestActiveTick();
         }
         applyOutput();
         return this.active;
     }
 
-    public void serverTick() {
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!toggleMode && active && remainingPulseTicks > 0) {
+            requestActiveTick();
+        }
+    }
+
+    @Override
+    public boolean onScheduledActiveTick() {
         if (!toggleMode && active && remainingPulseTicks > 0) {
             remainingPulseTicks--;
             if (remainingPulseTicks == 0) {
                 active = false;
                 applyOutput();
+                return false;
             }
+            return true;
         }
+        return false;
     }
 
     private void applyOutput() {

@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.world;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
+import com.exotria.createbrasswire.core.graph.StaggeredPollScheduler;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.graph.WireGraphHost;
 import com.exotria.createbrasswire.core.port.GridPos;
@@ -22,8 +23,9 @@ import java.util.WeakHashMap;
  * Ephemeral per-{@link ServerLevel} wire graph host (zero global SavedData sprawl).
  *
  * <p>Works seamlessly for both main-world chunks and Sable sublevel plot-grid chunks since both
- * reside inside the {@link ServerLevel} with normal {@link BlockEntity} ticking, and manages
- * deferred burst-flushes for rate-limited {@link WireScreenBlockEntity} nodes with zero idle cost.
+ * reside inside the {@link ServerLevel} with normal {@link BlockEntity} lifecycle hooks. Owns
+ * event-driven active wake-ups, phase-staggered polling, and deferred burst-flushes so idle
+ * Brasswire blocks sleep at zero server tick cost.
  */
 public final class LevelWireGraphHost implements WireGraphHost {
 
@@ -34,6 +36,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
 
     private final ServerLevel level;
     private final WireGraphEngine engine;
+    private final StaggeredPollScheduler pollScheduler = new StaggeredPollScheduler();
     private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
     private final Set<BlockPos> deferredVisualSyncs = new LinkedHashSet<>();
 
@@ -54,6 +57,34 @@ public final class LevelWireGraphHost implements WireGraphHost {
         return engine;
     }
 
+    public StaggeredPollScheduler pollScheduler() {
+        return pollScheduler;
+    }
+
+    public void requestActiveTick(BlockPos pos) {
+        if (pos != null) {
+            pollScheduler.requestActiveTick(PosUtil.toGrid(pos));
+        }
+    }
+
+    public void cancelActiveTick(BlockPos pos) {
+        if (pos != null) {
+            pollScheduler.cancelActiveTick(PosUtil.toGrid(pos));
+        }
+    }
+
+    public void registerPoll(BlockPos pos, int intervalTicks) {
+        if (pos != null) {
+            pollScheduler.registerPoll(PosUtil.toGrid(pos), intervalTicks);
+        }
+    }
+
+    public void unregisterPoll(BlockPos pos) {
+        if (pos != null) {
+            pollScheduler.unregisterPoll(PosUtil.toGrid(pos));
+        }
+    }
+
     public void scheduleDeferredScreenSync(BlockPos pos) {
         if (pos != null) {
             deferredScreenSyncs.add(pos.immutable());
@@ -71,12 +102,45 @@ public final class LevelWireGraphHost implements WireGraphHost {
     }
 
     public void tickServer() {
+        long now = level.getGameTime();
+        // Run active wake-ups and due staggered polls BEFORE engine.tick() so any newly emitted
+        // outputs propagate on the exact same server tick with zero extra 1-tick delay.
+        runScheduledActiveTicks();
+        runDuePolls(now);
         engine.tick();
         flushDeferredScreenSyncs();
         flushDeferredVisualSyncs();
-        if (level.getGameTime() % SWEEP_INTERVAL_TICKS == 0) {
+        if (now % SWEEP_INTERVAL_TICKS == 0) {
             engine.sweepStaleEntries(SWEEP_SLICE_LIMIT);
         }
+    }
+
+    private void runScheduledActiveTicks() {
+        pollScheduler.drainActiveTicks(gridPos -> {
+            BlockPos bp = PosUtil.toBlock(gridPos);
+            if (!level.isLoaded(bp)) {
+                return false;
+            }
+            if (level.getBlockEntity(bp) instanceof AbstractWireBlockEntity wireBe && !wireBe.isRemoved()) {
+                return wireBe.onScheduledActiveTick();
+            }
+            return false;
+        });
+    }
+
+    private void runDuePolls(long now) {
+        pollScheduler.collectDuePolls(now, gridPos -> {
+            BlockPos bp = PosUtil.toBlock(gridPos);
+            if (!level.isLoaded(bp)) {
+                pollScheduler.unregisterPoll(gridPos);
+                return;
+            }
+            if (level.getBlockEntity(bp) instanceof AbstractWireBlockEntity wireBe && !wireBe.isRemoved()) {
+                wireBe.onScheduledPoll(now);
+            } else {
+                pollScheduler.unregisterPoll(gridPos);
+            }
+        });
     }
 
     private void flushDeferredScreenSyncs() {

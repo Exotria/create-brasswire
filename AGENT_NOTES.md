@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 1 complete: deterministic topological evaluation in `WireGraphEngine#tick()` via cached iterative Tarjan SCC ranking + 3 new JUnit tests (all 13 suites green).
-- **Next Up (Priority 0 — Slice 2):** Consolidate per-block `BlockEntityTicker`s (active button timers + staggered polling) into `LevelWireGraphHost` + unit tests for the staggered poll scheduler.
+- **Last Checkpoint:** Priority 0 — Slice 2A complete: pure-Java `StaggeredPollScheduler` + `LevelWireGraphHost` active-tick/staggered-poll integration + `WireGate`/`WireButton` per-block tickers removed (14/14 JUnit suites green).
+- **Next Up (Priority 0 — Slice 2B):** Migrate `WireDisplaySource`, `WireDisplayTarget`, `RedstoneBridge`, and `WireRedstoneLink` off per-block `BlockEntityTicker`s onto `LevelWireGraphHost`.
 
 ## Verified Commands
-- **Unit tests (pure-Java `core` + coverage tests — verified passing, 13 suites):** `./gradlew test --console=plain`
+- **Unit tests (14 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
 
@@ -24,7 +24,7 @@
 - **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
 - **Pure-Java core (no MC imports):**
   - Values & ports: `core/value/WireValue.java`, `PortType.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`
-  - Graph engine: `core/graph/WireGraphEngine.java`, `WireGraphHost.java`, `WireGraphConfig.java`
+  - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`
   - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`
 - **World & Contraption hosts:** `world/LevelWireGraphHost.java`, `compat/create/contraption/ContraptionWireGraphHost.java`

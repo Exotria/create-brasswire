@@ -3,17 +3,13 @@ package com.exotria.createbrasswire.content.gate;
 import com.exotria.createbrasswire.client.ClientScreenOpener;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.base.ChipSlotKind;
-import com.exotria.createbrasswire.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
@@ -36,20 +32,6 @@ public class WireGateBlock extends AbstractWireBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new WireGateBlockEntity(pos, state);
-    }
-
-    @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
-            Level level,
-            BlockState state,
-            BlockEntityType<T> type
-    ) {
-        if (level.isClientSide) {
-            return null;
-        }
-        return type == ModBlockEntities.WIRE_GATE.get()
-                ? (lvl, pos, st, be) -> ((WireGateBlockEntity) be).serverTick()
-                : null;
     }
 
     @Override

@@ -422,10 +422,54 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     protected void unregisterFromHost() {
         if (level instanceof ServerLevel sl) {
+            LevelWireGraphHost host = LevelWireGraphHost.get(sl);
+            host.cancelActiveTick(worldPosition);
+            host.unregisterPoll(worldPosition);
             GridPos gp = PosUtil.toGrid(worldPosition);
             for (int s = 0; s < getSlotCount(); s++) {
-                LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(gp, s));
+                host.engine().unregisterNode(NodeAddr.of(gp, s));
             }
+        }
+    }
+
+    /**
+     * Called by {@link LevelWireGraphHost} on ticks where this block entity requested an active
+     * wake-up via {@link #requestActiveTick()}. Return {@code true} to keep ticking next tick, or
+     * {@code false} to go back to sleep at zero CPU cost.
+     */
+    public boolean onScheduledActiveTick() {
+        return false;
+    }
+
+    /**
+     * Called by {@link LevelWireGraphHost} on staggered poll intervals registered via
+     * {@link #registerScheduledPoll(int)}.
+     */
+    public void onScheduledPoll(long gameTime) {
+        // Subclasses that perform periodic polling override this.
+    }
+
+    protected void requestActiveTick() {
+        if (level instanceof ServerLevel sl) {
+            LevelWireGraphHost.get(sl).requestActiveTick(worldPosition);
+        }
+    }
+
+    protected void cancelActiveTick() {
+        if (level instanceof ServerLevel sl) {
+            LevelWireGraphHost.get(sl).cancelActiveTick(worldPosition);
+        }
+    }
+
+    protected void registerScheduledPoll(int intervalTicks) {
+        if (level instanceof ServerLevel sl) {
+            LevelWireGraphHost.get(sl).registerPoll(worldPosition, intervalTicks);
+        }
+    }
+
+    protected void unregisterScheduledPoll() {
+        if (level instanceof ServerLevel sl) {
+            LevelWireGraphHost.get(sl).unregisterPoll(worldPosition);
         }
     }
 
