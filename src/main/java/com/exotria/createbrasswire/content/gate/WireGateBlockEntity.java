@@ -59,7 +59,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     );
 
     public final class ChipSlot implements WireNode {
-        private final int slotIndex;
+        private int slotIndex;
         private boolean occupied = false;
         private ChipSlotKind kind = ChipSlotKind.GATE;
         private String label = "";
@@ -831,6 +831,24 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     }
 
     @Override
+    protected boolean remapSlots(int[] oldToNewSlot) {
+        if (com.exotria.createbrasswire.core.port.OffsetTransformUtil.isIdentitySlotRemap(oldToNewSlot)) {
+            return false;
+        }
+        ChipSlot[] relocated = new ChipSlot[ChipGridGeometry.MAX_SLOTS];
+        for (int oldIdx = 0; oldIdx < ChipGridGeometry.MAX_SLOTS; oldIdx++) {
+            int newIdx = oldToNewSlot[oldIdx];
+            ChipSlot cs = slots[oldIdx];
+            cs.slotIndex = newIdx;
+            com.exotria.createbrasswire.core.port.OffsetTransformUtil.remapSameBlockSourceSlots(cs.slotConnections, oldToNewSlot);
+            relocated[newIdx] = cs;
+        }
+        System.arraycopy(relocated, 0, slots, 0, ChipGridGeometry.MAX_SLOTS);
+        registerInHost();
+        return true;
+    }
+
+    @Override
     protected boolean transformAllSlotConnections(
             java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform,
             java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
@@ -890,7 +908,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
-        ChipSlot cs = slots[ChipGridGeometry.firstOccupiedSlot(getOccupiedMask())];
+        ChipSlot cs = slots[resolveAimedSlot(null)];
         if (cs.getKind() == ChipSlotKind.GATE) {
             tag.putString("GateId", cs.gateId);
             tag.putString("Label", cs.label);
@@ -917,7 +935,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         if (!GateRegistry.contains(id)) {
             return false;
         }
-        int targetSlot = ChipGridGeometry.firstOccupiedSlot(getOccupiedMask());
+        int targetSlot = resolveAimedSlot(player);
         if (slots[targetSlot].getKind() != ChipSlotKind.GATE) {
             return false;
         }

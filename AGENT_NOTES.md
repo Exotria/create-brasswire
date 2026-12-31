@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 0 — Slice 8A complete: added public `api/BrasswireAPI` (`notifyNodeMoved`, batch `notifyNodesMoved`, `isWireOverstretched`), `WireGraphEngine#notifyBlocksMoved`, `LevelWireGraphHost#notifyBlocksMoved`, non-snapping red/taut inactive over-stretch handling in `WireGraphEngine` & `WireLevelRenderer`, and 3 new unit tests in `WireGraphEngineTest` (17/17 JUnit suites green in 4s).
-- **Next Up (Priority 0 — Slice 8B — closes Priority 0!):** Fix 3×3 host `rotate()`/`mirror()` slot remapping in `transform()`, fix `ClipboardCloneable` to target the aimed slot, and add the Schematicannon pending-connection buffer (then ready for post-P0 Blockpilot smoke test + Priority 1!).
+- **Last Checkpoint:** **PRIORITY 0 COMPLETE!** Slice 8B finished (P0 #3b DONE!): added 3×3 `rotate()`/`mirror()` slot & internal jumper remapping (`OffsetTransformUtil#computeSlotRemap` + `WireGateBlockEntity#remapSlots`), aimed-slot `ClipboardCloneable` (`AbstractWireBlockEntity#resolveAimedSlot`), and zero-polling Schematicannon pending-connection grace buffer (`WireGraphEngine#registerNodeWithGrace`), all verified by 17/17 JUnit suites in 3s.
+- **Next Up:** Set up & smoke-test headless `xvfb-run` + `mc-blockpilot` client harness (dev-only in gitignored `run/mods/`), OR jump into **Priority 1 — Polish Pack** (e.g., Non-Wireable 3×3 Chip Label Plates & Custom Chip Labels, RGB Upgrade on `WireIndicator` + RGB Lamp, Higher-Res Gate Textures).
 
 ## Verified Commands
 - **Unit tests (17 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

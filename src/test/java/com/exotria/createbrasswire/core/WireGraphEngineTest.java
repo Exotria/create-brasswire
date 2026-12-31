@@ -714,4 +714,68 @@ class WireGraphEngineTest {
         assertFalse(dst.conns.get("A").isOverstretched(pNear, 16.0));
         assertEquals(55.0, dst.getOutputValue("Out").asNumber(), 1e-9);
     }
+
+    @Test
+    void schematicannonPendingConnectionBufferHoldsWireUntilPartnerLayerPrints() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos pLowerReceiver = new GridPos(0, 64, 0);
+        GridPos pUpperSource = new GridPos(0, 66, 0);
+
+        // Layer Y=64 prints FIRST: receiver already has NBT connection pointing up to Y=66 (still air!)
+        TestNode recv = new TestNode("multiply");
+        recv.constants.put("B", WireValue.ofNumber(2));
+        recv.conns.put("A", WireConnection.local(pLowerReceiver, pUpperSource, "Out", 0xD9A441));
+
+        host.nodes.put(NodeAddr.of(pLowerReceiver), recv);
+        engine.registerNodeWithGrace(NodeAddr.of(pLowerReceiver), recv, 200L);
+        engine.scheduleDirty(pLowerReceiver);
+        engine.tick(); // tick 1: source is null, but grace holds the wire without pruning!
+
+        assertTrue(recv.conns.containsKey("A"), "Pending connection buffer must hold wire during Schematicannon print");
+        assertEquals(0.0, recv.getOutputValue("Out").asNumber(), 1e-9);
+
+        // 50 ticks later, Layer Y=66 prints: source loads & notifies subscribers -> wire snaps live immediately!
+        host.tick = 51;
+        TestNode src = new TestNode("add");
+        src.constants.put("A", WireValue.ofNumber(15));
+        host.nodes.put(NodeAddr.of(pUpperSource), src);
+        engine.registerNodeWithGrace(NodeAddr.of(pUpperSource), src, 200L);
+        engine.scheduleDirty(pUpperSource);
+        engine.notifyOutputsChanged(pUpperSource);
+        engine.tick();
+
+        assertEquals(30.0, recv.getOutputValue("Out").asNumber(), 1e-9);
+
+        // Normal block break (unregisterNode) STILL prunes immediately with zero grace delay!
+        host.nodes.remove(NodeAddr.of(pUpperSource));
+        engine.unregisterNode(pUpperSource);
+        host.tick = 52;
+        engine.tick();
+        assertFalse(recv.conns.containsKey("A"), "Explicit block removal must prune broken wires immediately");
+    }
+
+    @Test
+    void pendingConnectionBufferPrunesOnceGraceWindowExpiresIfPartnerNeverArrives() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos pRecv = new GridPos(0, 64, 0);
+        GridPos pMissing = new GridPos(0, 66, 0);
+
+        TestNode recv = new TestNode("add");
+        recv.conns.put("A", WireConnection.local(pRecv, pMissing, "Out", 0xD9A441));
+        host.nodes.put(NodeAddr.of(pRecv), recv);
+        engine.registerNodeWithGrace(NodeAddr.of(pRecv), recv, 20L);
+        engine.scheduleDirty(pRecv);
+        engine.tick(); // tick 1 (within grace)
+        assertTrue(recv.conns.containsKey("A"));
+
+        // After grace expires (tick 25 >= 21), next evaluation prunes the orphaned wire
+        host.tick = 25;
+        engine.scheduleDirty(pRecv);
+        engine.tick();
+        assertFalse(recv.conns.containsKey("A"), "Orphaned pending wire should prune after grace window expires");
+    }
 }

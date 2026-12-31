@@ -189,17 +189,79 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         return OffsetTransformUtil.transformConnectionMap(inputConnections, offsetTransform, centeredVecTransform);
     }
 
+    /**
+     * Remaps internal 3x3 chip slot indices (and same-block jumper {@code sourceSlot} refs) when
+     * this block is rotated or mirrored via {@link #transform(BlockEntity, StructureTransform)}.
+     * Multi-slot block entities override this to relocate their slot entries.
+     */
+    protected boolean remapSlots(int[] oldToNewSlot) {
+        return false;
+    }
+
+    /**
+     * Resolves the occupied 3x3 chip slot currently targeted by {@code player} (or the nearest
+     * player within interaction reach when {@code player} is {@code null}, e.g., Create's
+     * {@code ClipboardCloneable#writeToClipboard}), falling back to {@code firstOccupiedSlot}.
+     */
+    protected int resolveAimedSlot(net.minecraft.world.entity.player.Player player) {
+        int mask = getOccupiedMask();
+        int fallback = ChipGridGeometry.firstOccupiedSlot(mask);
+        if (getSlotCount() <= 1 || level == null) {
+            return fallback;
+        }
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return fallback;
+        }
+        net.minecraft.world.entity.player.Player targetPlayer = player;
+        if (targetPlayer == null) {
+            targetPlayer = level.getNearestPlayer(
+                    worldPosition.getX() + 0.5,
+                    worldPosition.getY() + 0.5,
+                    worldPosition.getZ() + 0.5,
+                    7.0,
+                    false
+            );
+        }
+        if (targetPlayer == null) {
+            return fallback;
+        }
+        double reach = targetPlayer.blockInteractionRange() + 1.0;
+        net.minecraft.world.phys.HitResult hit = targetPlayer.pick(reach, 0.0f, false);
+        if (hit instanceof net.minecraft.world.phys.BlockHitResult bhr && bhr.getBlockPos().equals(worldPosition)) {
+            return ChipGridGeometry.getHitSlot(
+                    state.getValue(AbstractWireBlock.FACE),
+                    state.getValue(AbstractWireBlock.FACING),
+                    mask,
+                    worldPosition,
+                    bhr.getLocation()
+            );
+        }
+        return fallback;
+    }
+
     @Override
     public void transform(BlockEntity be, StructureTransform transform) {
         if (transform == null) {
             return;
         }
-        boolean changed = transformAllSlotConnections(
+        UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform = vec -> {
+            Vec3 r = transform.applyWithoutOffsetUncentered(new Vec3(vec.x(), vec.y(), vec.z()));
+            return new com.exotria.createbrasswire.core.value.Vec3d(r.x, r.y, r.z);
+        };
+        boolean changed = false;
+        if (getSlotCount() > 1) {
+            com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface afterSurface = toEdgeSurface(getBlockState());
+            com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface beforeSurface =
+                    OffsetTransformUtil.findBeforeSurface(afterSurface, centeredVecTransform);
+            int[] slotRemap = OffsetTransformUtil.computeSlotRemap(beforeSurface, afterSurface, centeredVecTransform);
+            if (!OffsetTransformUtil.isIdentitySlotRemap(slotRemap)) {
+                changed |= remapSlots(slotRemap);
+            }
+        }
+        changed |= transformAllSlotConnections(
                 offset -> PosUtil.toGrid(transform.applyWithoutOffset(PosUtil.toBlock(offset))),
-                vec -> {
-                    Vec3 r = transform.applyWithoutOffsetUncentered(new Vec3(vec.x(), vec.y(), vec.z()));
-                    return new com.exotria.createbrasswire.core.value.Vec3d(r.x, r.y, r.z);
-                }
+                centeredVecTransform
         );
         if (changed) {
             setChanged();
@@ -566,9 +628,9 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
                         WireNode node = getNodeForSlot(s);
                         if (node != null) {
                             NodeAddr addr = NodeAddr.of(gp, s);
-                            host.engine().registerNode(addr, node);
+                            host.engine().registerNodeWithGrace(addr, node);
                             host.engine().scheduleDirty(addr);
-                            // Wake any loaded downstream subscribers that were frozen while this chunk was unloaded
+                            // Wake any loaded downstream subscribers waiting on this partner (chunk reload or Schematicannon layer print)
                             host.engine().notifyOutputsChanged(addr);
                         }
                     }

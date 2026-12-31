@@ -199,6 +199,64 @@ class ContraptionTransformAndGraphTest {
         assertEquals(45.0, adder.getOutputValue("Out").asNumber(), 1e-6);
     }
 
+    @Test
+    void threeByThreeSlotRemapIsBijectionUnderRotationAndMirrorAndRemapsSameBlockJumpers() {
+        // 1. FLOOR rotated 90 deg CW around Y: (x, y, z) -> (-z, y, x)
+        // Slot 0 = (col=0, row=0) -> u=-5/16, v=-5/16 -> rotated (+5/16, -5/16) -> col=2, row=0 -> slot 2!
+        int[] floorCw = OffsetTransformUtil.computeSlotRemap(
+                com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.FLOOR,
+                com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.FLOOR,
+                v -> OffsetTransformUtil.rotateVecY(v, 1)
+        );
+        assertEquals(2, floorCw[0]);
+        assertEquals(4, floorCw[4]); // center stays center
+        assertEquals(8, floorCw[2]);
+        assertEquals(6, floorCw[8]);
+        assertEquals(0, floorCw[6]);
+
+        // Applying 4 quarter-turns returns every slot to its original index
+        int[] composed = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+        for (int turn = 0; turn < 4; turn++) {
+            int[] next = new int[9];
+            for (int i = 0; i < 9; i++) {
+                next[i] = floorCw[composed[i]];
+            }
+            composed = next;
+        }
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8}, composed);
+
+        // 2. WALL_SOUTH rotated 90 deg CW becomes WALL_WEST; findBeforeSurface infers WALL_SOUTH
+        java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> rotCw =
+                v -> OffsetTransformUtil.rotateVecY(v, 1);
+        assertEquals(
+                com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_SOUTH,
+                OffsetTransformUtil.findBeforeSurface(
+                        com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_WEST,
+                        rotCw
+                )
+        );
+
+        // 3. Mirror across X (flip X) on WALL_SOUTH reverses columns: col 0 <-> col 2, preserving row
+        int[] wallMirrorX = OffsetTransformUtil.computeSlotRemap(
+                com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_SOUTH,
+                com.exotria.createbrasswire.core.port.NodeEdgeAnchor.Surface.WALL_SOUTH,
+                v -> new com.exotria.createbrasswire.core.value.Vec3d(-v.x(), v.y(), v.z())
+        );
+        assertEquals(2, wallMirrorX[0]);
+        assertEquals(1, wallMirrorX[1]);
+        assertEquals(0, wallMirrorX[2]);
+        assertEquals(8, wallMirrorX[6]);
+
+        // 4. Same-block jumper connection (sourceOffset == ZERO) remaps sourceSlot cleanly;
+        //    external connection (sourceOffset != ZERO) leaves external sourceSlot untouched
+        Map<String, WireConnection> conns = new LinkedHashMap<>();
+        conns.put("A", WireConnection.local(NodeAddr.of(0, 0, 0, 4), NodeAddr.of(0, 0, 0, 0), "Out", 0xD9A441));
+        conns.put("B", WireConnection.local(NodeAddr.of(0, 0, 0, 4), NodeAddr.of(2, 0, 0, 0), "Out", 0xD9A441));
+        assertTrue(OffsetTransformUtil.remapSameBlockSourceSlots(conns, floorCw));
+        assertEquals(2, conns.get("A").sourceSlot());
+        assertEquals(0, conns.get("B").sourceSlot());
+    }
+
     private static final class SimpleOutputNode implements WireNode {
         final String portId;
         WireValue value;

@@ -138,4 +138,149 @@ public final class OffsetTransformUtil {
                 flipZ ? -offset.z() : offset.z()
         );
     }
+
+    /**
+     * Infers the pre-transform {@link NodeEdgeAnchor.Surface} given the post-transform surface
+     * and the block-centered rotation/mirror operator by matching inward surface normals.
+     */
+    public static NodeEdgeAnchor.Surface findBeforeSurface(
+            NodeEdgeAnchor.Surface afterSurface,
+            UnaryOperator<Vec3d> centeredVecTransform
+    ) {
+        if (afterSurface == null || centeredVecTransform == null) {
+            return afterSurface;
+        }
+        Vec3d targetNormal = surfaceInwardNormal(afterSurface);
+        NodeEdgeAnchor.Surface best = afterSurface;
+        double bestDot = -2.0;
+        for (NodeEdgeAnchor.Surface candidate : NodeEdgeAnchor.Surface.values()) {
+            Vec3d transformed = centeredVecTransform.apply(surfaceInwardNormal(candidate));
+            double dot = transformed.dot(targetNormal);
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Computes the bijection {@code oldSlot -> newSlot} ({@code 0..8}) for a 3x3 chip grid when a
+     * block is rotated or mirrored from {@code beforeSurface} onto {@code afterSurface}.
+     */
+    public static int[] computeSlotRemap(
+            NodeEdgeAnchor.Surface beforeSurface,
+            NodeEdgeAnchor.Surface afterSurface,
+            UnaryOperator<Vec3d> centeredVecTransform
+    ) {
+        int[] remap = new int[9];
+        for (int i = 0; i < 9; i++) {
+            remap[i] = i;
+        }
+        if (beforeSurface == null || afterSurface == null || centeredVecTransform == null) {
+            return remap;
+        }
+        double step = 5.0 / 16.0;
+        for (int oldSlot = 0; oldSlot < 9; oldSlot++) {
+            int col = oldSlot % 3;
+            int row = oldSlot / 3;
+            double u = (col - 1) * step;
+            double v = (row - 1) * step;
+            Vec3d centeredBefore = surfaceCenteredPos(beforeSurface, u, v);
+            Vec3d centeredAfter = centeredVecTransform.apply(centeredBefore);
+            double uAfter = extractSurfaceU(afterSurface, centeredAfter);
+            double vAfter = extractSurfaceV(afterSurface, centeredAfter);
+            int newCol = Math.max(0, Math.min(2, (int) Math.round(uAfter / step) + 1));
+            int newRow = Math.max(0, Math.min(2, (int) Math.round(vAfter / step) + 1));
+            remap[oldSlot] = newRow * 3 + newCol;
+        }
+        return remap;
+    }
+
+    public static boolean isIdentitySlotRemap(int[] slotRemap) {
+        if (slotRemap == null || slotRemap.length != 9) {
+            return true;
+        }
+        for (int i = 0; i < 9; i++) {
+            if (slotRemap[i] != i) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Remaps {@code sourceSlot} on every same-block {@link WireLinkMode#LOCAL_RELATIVE} jumper
+     * ({@code sourceOffset == ZERO}) using {@code oldToNewSlot}.
+     */
+    public static boolean remapSameBlockSourceSlots(Map<String, WireConnection> map, int[] oldToNewSlot) {
+        if (map == null || map.isEmpty() || isIdentitySlotRemap(oldToNewSlot)) {
+            return false;
+        }
+        boolean changed = false;
+        for (Map.Entry<String, WireConnection> entry : map.entrySet()) {
+            WireConnection c = entry.getValue();
+            if (c != null && c.linkMode() == WireLinkMode.LOCAL_RELATIVE
+                    && c.sourceOffset().equals(GridPos.ZERO)
+                    && c.sourceSlot() >= 0 && c.sourceSlot() < oldToNewSlot.length) {
+                int newSrcSlot = oldToNewSlot[c.sourceSlot()];
+                if (newSrcSlot != c.sourceSlot()) {
+                    entry.setValue(new WireConnection(
+                            c.sourceOffset(),
+                            newSrcSlot,
+                            c.sourcePort(),
+                            c.colorRgb(),
+                            c.linkMode(),
+                            c.dimensionId(),
+                            c.absoluteSourcePos(),
+                            c.invisible(),
+                            c.thickness(),
+                            c.sag(),
+                            c.receiverAnchor(),
+                            c.sourceAnchor(),
+                            c.waypoints()
+                    ));
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static Vec3d surfaceInwardNormal(NodeEdgeAnchor.Surface surface) {
+        return switch (surface) {
+            case FLOOR -> new Vec3d(0.0, 1.0, 0.0);
+            case CEILING -> new Vec3d(0.0, -1.0, 0.0);
+            case WALL_NORTH -> new Vec3d(0.0, 0.0, -1.0);
+            case WALL_SOUTH -> new Vec3d(0.0, 0.0, 1.0);
+            case WALL_WEST -> new Vec3d(-1.0, 0.0, 0.0);
+            case WALL_EAST -> new Vec3d(1.0, 0.0, 0.0);
+        };
+    }
+
+    private static Vec3d surfaceCenteredPos(NodeEdgeAnchor.Surface surface, double u, double v) {
+        double d = 0.4375;
+        return switch (surface) {
+            case FLOOR -> new Vec3d(u, -d, v);
+            case CEILING -> new Vec3d(u, d, v);
+            case WALL_NORTH -> new Vec3d(u, v, d);
+            case WALL_SOUTH -> new Vec3d(u, v, -d);
+            case WALL_WEST -> new Vec3d(d, v, u);
+            case WALL_EAST -> new Vec3d(-d, v, u);
+        };
+    }
+
+    private static double extractSurfaceU(NodeEdgeAnchor.Surface surface, Vec3d p) {
+        return switch (surface) {
+            case FLOOR, CEILING, WALL_NORTH, WALL_SOUTH -> p.x();
+            case WALL_WEST, WALL_EAST -> p.z();
+        };
+    }
+
+    private static double extractSurfaceV(NodeEdgeAnchor.Surface surface, Vec3d p) {
+        return switch (surface) {
+            case FLOOR, CEILING -> p.z();
+            case WALL_NORTH, WALL_SOUTH, WALL_WEST, WALL_EAST -> p.y();
+        };
+    }
 }

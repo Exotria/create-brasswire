@@ -65,7 +65,12 @@ public final class WireGraphEngine {
     private final Set<NodeAddr> evaluatedThisTick = new HashSet<>();
     private final Set<NodeAddr> deferredCycleNodes = new HashSet<>();
 
+    /** Default grace window (30s) during which newly loaded Schematicannon layers hold wires waiting for unprinted partners. */
+    public static final long PENDING_PRUNE_GRACE_TICKS = 600L;
+
     private final Map<Long, ScopeThrottleState> scopeThrottles = new HashMap<>();
+    private final Map<NodeAddr, Long> pendingGraceUntilTick = new HashMap<>();
+    private final Set<NodeAddr> explicitlyRemovedSources = new HashSet<>();
 
     private Iterator<Map.Entry<NodeAddr, Set<SubscriberRef>>> sweepCursor = null;
 
@@ -101,6 +106,7 @@ public final class WireGraphEngine {
      */
     public void registerNode(NodeAddr receiverAddr, WireNode node) {
         unregisterReceiverSubscriptions(receiverAddr);
+        explicitlyRemovedSources.remove(receiverAddr);
         topologyDirty = true;
         if (node == null) {
             return;
@@ -122,6 +128,26 @@ public final class WireGraphEngine {
         registeredSourcesByReceiver.put(receiverAddr, sources);
     }
 
+    public void registerNodeWithGrace(GridPos receiverPos, WireNode node) {
+        registerNodeWithGrace(NodeAddr.of(receiverPos), node, PENDING_PRUNE_GRACE_TICKS);
+    }
+
+    public void registerNodeWithGrace(NodeAddr receiverAddr, WireNode node) {
+        registerNodeWithGrace(receiverAddr, node, PENDING_PRUNE_GRACE_TICKS);
+    }
+
+    /**
+     * Registers a newly loaded/printed node with a pending-connection grace buffer so layer-by-layer
+     * Schematicannon printing never prematurely prunes wires whose partner blocks haven't been
+     * placed yet. Once a waiting partner loads, {@code reverseIndex} wakes this receiver immediately.
+     */
+    public void registerNodeWithGrace(NodeAddr receiverAddr, WireNode node, long graceTicks) {
+        registerNode(receiverAddr, node);
+        if (node != null && !node.getInputConnections().isEmpty() && graceTicks > 0L) {
+            pendingGraceUntilTick.put(receiverAddr, host.getCurrentTick() + graceTicks);
+        }
+    }
+
     public void unregisterNode(GridPos pos) {
         unregisterNode(NodeAddr.of(pos));
     }
@@ -132,6 +158,8 @@ public final class WireGraphEngine {
      */
     public void unregisterNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
+        pendingGraceUntilTick.remove(addr);
+        explicitlyRemovedSources.add(addr);
         topologyDirty = true;
         Set<SubscriberRef> subs = reverseIndex.get(addr);
         if (subs != null) {
@@ -157,6 +185,7 @@ public final class WireGraphEngine {
      */
     public void unloadNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
+        pendingGraceUntilTick.remove(addr);
         topologyDirty = true;
         Set<SubscriberRef> subs = reverseIndex.get(addr);
         if (subs != null) {
@@ -718,6 +747,13 @@ public final class WireGraphEngine {
         Set<String> overstretchedPorts = new HashSet<>();
         List<String> stalePortsToPrune = null;
 
+        Long graceUntil = pendingGraceUntilTick.get(addr);
+        boolean inGraceWindow = graceUntil != null && tick < graceUntil;
+        if (graceUntil != null && !inGraceWindow) {
+            pendingGraceUntilTick.remove(addr);
+        }
+        boolean waitingForPartner = false;
+
         for (PortSpec spec : node.getPorts()) {
             if (spec.direction() != PortDirection.INPUT) {
                 continue;
@@ -741,11 +777,17 @@ public final class WireGraphEngine {
                 } else {
                     WireNode sourceNode = host.getNode(sourceAddr);
                     if (sourceNode == null || !sourceNode.hasOutputPort(conn.sourcePort())) {
-                        if (stalePortsToPrune == null) {
-                            stalePortsToPrune = new ArrayList<>();
+                        if (inGraceWindow && sourceNode == null && !explicitlyRemovedSources.contains(sourceAddr)) {
+                            // Layer-by-layer Schematicannon printing: hold wire until partner block arrives.
+                            waitingForPartner = true;
+                            resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
+                        } else {
+                            if (stalePortsToPrune == null) {
+                                stalePortsToPrune = new ArrayList<>();
+                            }
+                            stalePortsToPrune.add(inputId);
+                            resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
                         }
-                        stalePortsToPrune.add(inputId);
-                        resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
                     } else {
                         WireValue liveVal = sourceNode.getOutputValue(conn.sourcePort());
                         if (liveVal == null) {
@@ -758,6 +800,10 @@ public final class WireGraphEngine {
             } else {
                 resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
             }
+        }
+
+        if (inGraceWindow && !waitingForPartner) {
+            pendingGraceUntilTick.remove(addr);
         }
 
         if (stalePortsToPrune != null) {
