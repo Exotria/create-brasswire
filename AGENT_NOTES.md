@@ -1,0 +1,40 @@
+# Agent Notes & Shortcuts (`AGENT_NOTES.md`)
+
+> **Purpose:** Living cheat sheet for AI agents to save tokens across fresh sessions. Read this before scanning the repo. Keep under ~120 lines and prune outdated entries.
+
+## Active Roadmap
+- **Master Roadmap (v17, audited):** `docs/ROADMAP.md`
+- **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
+
+## Verified Commands
+- **Unit tests (pure-Java `core` + coverage tests — verified passing, 13 suites):** `./gradlew test --console=plain`
+- **Build mod JAR:** `./gradlew build`
+- **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
+
+## Hands-Off / Generated Files
+- `src/generated/resources/` → Regenerate with `./gradlew runData` (never hand-edit)
+- `build/generated/sources/modMetadata/` → Regenerated from `src/main/templates/META-INF/neoforge.mods.toml` by `generateModMetadata`
+
+## Repo Map (Key Entry Points)
+- **Mod entry & config:** `src/main/java/com/exotria/createbrasswire/CreateBrasswire.java`, `config/BrasswireConfig.java`, `command/BrasswireCommand.java`
+- **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
+- **Pure-Java core (no MC imports):**
+  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`
+  - Graph engine: `core/graph/WireGraphEngine.java`, `WireGraphHost.java`, `WireGraphConfig.java`
+  - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`
+  - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`
+- **World & Contraption hosts:** `world/LevelWireGraphHost.java`, `compat/create/contraption/ContraptionWireGraphHost.java`
+- **3×3 Chip Host Base & Blocks:** `content/base/AbstractWireBlock.java`, `AbstractWireBlockEntity.java`, `ChipGridGeometry.java`, `content/gate/WireGateBlockEntity.java`
+- **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`
+- **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
+- **Client Rendering & UI:** `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`
+- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (13 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`)
+
+## Project Conventions & Locked-In Decisions
+- **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).
+- **Wiring:** Pure relative offsets (`LOCAL_RELATIVE`) + Schematicannon pending-connection buffer + public `notifyNodeMoved(level, oldPos, newPos)` hook for Cutaway/block-movers (no global UUID registry).
+- **Pin Geometry:** 3D brass terminal lugs & corner keep-out on full 16×16 blocks only; sleek 4×4px 3×3 micro-chips use `NodeEdgeAnchor` + angular pin re-sorting.
+- **Chips & Migration:** Transitioning 3×3 micro-modules to Tier 1/2/3 Blank Chips flashed by Toolgun; pre-1.0 outdated blocks/items should show a clear "outdated/replace" notice or break safely instead of crashing.
+- **Port Colors (v17):** Brass=`Number`, Cyan=`String`, Emerald=`Vec3`, Amber=`ItemFilter`, Crimson=`LogBuffer`, Violet=`Target`.
+- **Expansion Gating:** Priority 5B narrative/worldgen/entities gated behind server config / datapack toggles.
+- **Docs:** Constitution `AGENTS.md` · Pitfalls `PITFALLS.md` · Base Screen `AbstractBrasswireScreen`.
