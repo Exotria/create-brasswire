@@ -6,6 +6,10 @@
 - **Master Roadmap (v17, audited):** `docs/ROADMAP.md`
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
+## Current Progress / Next Up
+- **Last Checkpoint:** Workspace bootstrap + audited v17 `docs/ROADMAP.md` committed (`v0.4.3-alpha.1` baseline, 13/13 JUnit suites green).
+- **Next Up (Priority 0 — Slice 1):** Deterministic topological evaluation in `WireGraphEngine#tick()` (preserving 1-tick cycle deferral & budgets) + JUnit tests.
+
 ## Verified Commands
 - **Unit tests (pure-Java `core` + coverage tests — verified passing, 13 suites):** `./gradlew test --console=plain`
 - **Build mod JAR:** `./gradlew build`

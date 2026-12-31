@@ -11,13 +11,14 @@
 
 ## Quick Boundaries
 
-* **Always:** Read `AGENT_NOTES.md` first, work in small verified batches, reproduce bugs with a failing test before fixing, and log non-obvious gotchas in `PITFALLS.md`.
+* **Always:** Read `AGENT_NOTES.md` first, work in small verified slices and commit each green checkpoint locally, reproduce bugs with a failing test before fixing, and log non-obvious gotchas in `PITFALLS.md`.
 * **Ask First:** Break a rule, add a dependency, change save/data schemas, draft an upstream PR, or register a new keybind.
 * **Never:** Commit secrets/personal paths, run destructive Git/file commands, swallow errors silently, hand-edit auto-generated files, or copy third-party code/assets.
 
 ## Workflow Guardrails (How You Work)
 
 * **Small Batches & Verify:** Implement one small, testable piece at a time. Run the build/compiler—and write/run simple unit tests for pure logic—after each chunk before moving on. Never edit a dozen files blindly and declare victory.
+* **Slice, Commit & Pause (Anti-Loss Checkpoints):** Break any multi-part request or roadmap bullet into small, self-contained slices (typically **1 focused behavior / ~1–6 files**). Complete **one slice at a time**: as soon as it compiles and passes tests, **immediately commit it locally**, update the roadmap checklist and `Next Up` line in `AGENT_NOTES.md`, and **pause to report** before starting the next slice—unless the user explicitly asks to chain multiple slices (or invokes `/goal`).
 * **Reproduce First, Then Fix:** When fixing a bug, write a minimal failing test (or concrete reproduction check) first, confirm it fails, then implement the fix and verify it passes.
 * **Stay in Your Lane (Minimal Blast Radius):** Never refactor, rename, or reorganize unrelated working code unless explicitly asked. Clean up any unused imports or orphan helpers created by *your own* edits; if you spot pre-existing dead code, report it rather than silently deleting it.
 * **Hands-Off & Generated Zones:** Never hand-edit lockfiles, compiled artifacts, or auto-generated files (e.g., **`[Minecraft / NeoForge]`** datagen JSONs). Always modify the source generator and re-run the generation command listed in `AGENT_NOTES.md`.
@@ -33,7 +34,7 @@
 * **Maintain `PITFALLS.md` (Project-Start & Ongoing):**
   * **At Project Start:** Before writing feature code on a new project, check for well-known pitfalls of the target platform, version, and key dependencies, and seed `PITFALLS.md` with them.
   * **Before & After Subsystem Work:** Scan `PITFALLS.md` before modifying a subsystem (UI, networking, persistence, etc.). Whenever you fix a non-obvious framework, version, or third-party quirk, append a date-stamped 2–3 line entry: **`YYYY-MM-DD` — [Short Title]: Symptom → Root Cause → Rule to Avoid It**.
-* **Clean Session Handoffs:** Before wrapping up a milestone or when suggesting a fresh chat to save tokens, update `AGENT_NOTES.md` (current status/shortcuts) and `PITFALLS.md` (any new gotchas) so the next session picks up seamlessly.
+* **Crash-Proof Session Handoffs:** Keep `AGENT_NOTES.md`'s `Next Up` pointer updated *at every checkpoint commit* (not only at the end of a milestone) alongside any new `PITFALLS.md` entries, so even an abrupt usage-limit cutoff loses at most one small in-progress slice and the next session picks up seamlessly.
 
 ## 1. Non-Interference & API-First Interop
 
