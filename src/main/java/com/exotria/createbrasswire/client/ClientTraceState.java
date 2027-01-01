@@ -79,8 +79,21 @@ public final class ClientTraceState {
 
     public record WorldPing(BlockPos pos, int slot, String label, long startMs, long expireMs) {}
 
+    public record MassOverlay(
+            com.exotria.createbrasswire.core.value.Vec3d comWorld,
+            com.exotria.createbrasswire.core.value.Vec3d boundsMin,
+            com.exotria.createbrasswire.core.value.Vec3d boundsMax,
+            String title,
+            int blockCount,
+            double totalMassKg,
+            boolean isSubLevel,
+            long startMs,
+            long expireMs
+    ) {}
+
     private static volatile LiveGraph currentGraph = null;
     private static volatile WorldPing activePing = null;
+    private static volatile MassOverlay activeMassOverlay = null;
 
     private ClientTraceState() {}
 
@@ -153,8 +166,49 @@ public final class ClientTraceState {
         return p;
     }
 
+    public static void setMassOverlay(
+            com.exotria.createbrasswire.core.value.Vec3d comWorld,
+            com.exotria.createbrasswire.core.value.Vec3d boundsMin,
+            com.exotria.createbrasswire.core.value.Vec3d boundsMax,
+            String title,
+            int blockCount,
+            double totalMassKg,
+            boolean isSubLevel,
+            long durationMs
+    ) {
+        if (comWorld == null) {
+            return;
+        }
+        long now = Util.getMillis();
+        activeMassOverlay = new MassOverlay(
+                comWorld,
+                boundsMin == null ? comWorld : boundsMin,
+                boundsMax == null ? comWorld : boundsMax,
+                title == null ? "" : title,
+                blockCount,
+                totalMassKg,
+                isSubLevel,
+                now,
+                now + Math.max(1000L, durationMs)
+        );
+    }
+
+    @Nullable
+    public static MassOverlay getActiveMassOverlay() {
+        MassOverlay m = activeMassOverlay;
+        if (m == null) {
+            return null;
+        }
+        if (Util.getMillis() > m.expireMs()) {
+            activeMassOverlay = null;
+            return null;
+        }
+        return m;
+    }
+
     public static void clearAll() {
         currentGraph = null;
         activePing = null;
+        activeMassOverlay = null;
     }
 }

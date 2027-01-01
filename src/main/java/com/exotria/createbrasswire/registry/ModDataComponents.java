@@ -1,7 +1,10 @@
 package com.exotria.createbrasswire.registry;
 
 import com.exotria.createbrasswire.CreateBrasswire;
+import com.exotria.createbrasswire.content.tool.CircuitBlueprintData;
+import com.exotria.createbrasswire.content.tool.LinkedTargetData;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
+import com.exotria.createbrasswire.content.tool.RulerMeasureData;
 import com.exotria.createbrasswire.content.tool.SavedChipData;
 import com.exotria.createbrasswire.content.tool.WiringToolSettings;
 import net.minecraft.core.component.DataComponentType;
@@ -41,6 +44,21 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("copied_chip_config", builder -> builder
                     .persistent(SavedChipData.CODEC)
                     .networkSynchronized(SavedChipData.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CircuitBlueprintData>> COPIED_CIRCUIT_BOARD =
+            DATA_COMPONENTS.registerComponentType("copied_circuit_board", builder -> builder
+                    .persistent(CircuitBlueprintData.CODEC)
+                    .networkSynchronized(CircuitBlueprintData.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<RulerMeasureData>> RULER_STATE =
+            DATA_COMPONENTS.registerComponentType("ruler_state", builder -> builder
+                    .persistent(RulerMeasureData.CODEC)
+                    .networkSynchronized(RulerMeasureData.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LinkedTargetData>> LINKED_TARGET =
+            DATA_COMPONENTS.registerComponentType("linked_target", builder -> builder
+                    .persistent(LinkedTargetData.CODEC)
+                    .networkSynchronized(LinkedTargetData.STREAM_CODEC));
 
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);

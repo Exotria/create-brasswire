@@ -97,6 +97,7 @@ public class WiringToolItem extends Item {
             case TRACE -> handleTraceUseOn(context);
             case CONCEAL, TIDY -> InteractionResult.sidedSuccess(level.isClientSide);
             case COPY_PASTE -> handleCopyPasteUseOn(stack, context);
+            case UTILITY -> ToolgunUtilityHandler.handleUseOn(stack, context);
         };
     }
 
@@ -256,7 +257,28 @@ public class WiringToolItem extends Item {
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
+        if (getMode(stack) == ToolgunMode.UTILITY && ToolgunUtilityHandler.handleUseInAir(level, player, stack)) {
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         return InteractionResultHolder.pass(stack);
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(
+            ItemStack stack,
+            Player player,
+            net.minecraft.world.entity.LivingEntity interactionTarget,
+            InteractionHand usedHand
+    ) {
+        if (!player.isShiftKeyDown()
+                && getMode(stack) == ToolgunMode.UTILITY
+                && getSettings(stack).utilitySubMode() == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.LINKER) {
+            if (!player.level().isClientSide) {
+                ToolgunUtilityHandler.captureEntityTarget(player.level(), player, stack, interactionTarget);
+            }
+            return InteractionResult.sidedSuccess(player.level().isClientSide);
+        }
+        return super.interactLivingEntity(stack, player, interactionTarget, usedHand);
     }
 
     /**

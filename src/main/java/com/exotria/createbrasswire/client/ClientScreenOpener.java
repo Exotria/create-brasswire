@@ -147,4 +147,9 @@ public final class ClientScreenOpener {
     public static void openTraceFlowchart(BlockPos pos, int slot) {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.TraceFlowchartScreen(pos, slot));
     }
+
+    public static void openQuickLabel(BlockPos pos, int slot, String currentLabel, String chipTitle) {
+        Minecraft.getInstance().setScreen(
+                new com.exotria.createbrasswire.client.screen.QuickLabelScreen(pos, slot, currentLabel, chipTitle));
+    }
 }

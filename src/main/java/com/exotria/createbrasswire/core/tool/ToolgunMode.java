@@ -16,10 +16,11 @@ public enum ToolgunMode {
     TRACE("trace", 0xA855F7, "T"),
     CONCEAL("conceal", 0x94A3B8, "H"),
     TIDY("tidy", 0xF59E0B, "D"),
-    COPY_PASTE("copy_paste", 0x14B8A6, "K");
+    COPY_PASTE("copy_paste", 0x14B8A6, "K"),
+    UTILITY("utility", 0xFB923C, "U");
 
     private static final List<ToolgunMode> WHEEL_ORDER = List.of(
-            WIRE, CHIP_PLACER, CONFIGURE, TRACE, CONCEAL, TIDY, COPY_PASTE
+            WIRE, CHIP_PLACER, CONFIGURE, TRACE, CONCEAL, TIDY, COPY_PASTE, UTILITY
     );
 
     private final String serializedName;

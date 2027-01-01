@@ -267,15 +267,15 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Upstream/Downstream Chain Highlight**: Holding `Shift` while aiming at any Brasswire chip in `Trace` mode highlights its loaded upstream signal chain in Cyan (`#38BDF8`) and downstream consumers in Emerald (`#22C55E`) purely client-side (`WireLevelRenderer#computeClientSignalChains`, zero server packets).
   * **Signal Override ("Force Value")**: Transient zero-idle-cost port override map in `WireGraphEngine#setPortOverride` / `clearPortOverride` surfaced directly in `TraceFlowchartScreen`'s Advanced footer (`Force` / `Clear` + `OVR` badge) so players can spoof outputs live to bench-test PID loops and sequences safely.
 
-* [ ] **Entity / Seat / Sublevel Linker** — click a Create Seat, Brasswire Seat, entity, or Sable airship to bind it to a Pod Controller, `Entity & Spill Census`, or `ApplyForce` chip.
+* [x] **Entity / Seat / Sublevel Linker** (`ToolgunMode.UTILITY` → `LINKER` + `IToolgunLinkable` public API) — click any entity (including non-living Create `SeatEntity`/contraptions via client entity ray-pick), Create `SeatBlock`, Sable sublevel, or world block to capture a versioned `TargetRef` (`ModDataComponents.LINKED_TARGET`) and bind it onto any `IToolgunLinkable` Brasswire chip (`Constant Value` `Out1`, `FX Emitter` default target, and future Pod Controller / Census / ApplyForce chips).
 
-* [ ] **Measuring Stick / Ruler** — click two points for exact distance, `(dX, dY, dZ)` delta vector, and pitch/yaw (copyable into Constant / PID / Holo chips).
+* [x] **Measuring Stick / Ruler** (`ToolgunMode.UTILITY` → `RULER` + `ToolgunRulerMath` / `ModDataComponents.RULER_STATE`) — click two Sable-projected points for exact distance, `(dX, dY, dZ)` delta vector, and Minecraft pitch/yaw with a live 3D sky-blue laser beam + brass endpoint pins in `WireLevelRenderer` Pass 3; `Shift + Left-click` any `Constant Value` chip pastes `Out1 = Delta`, `Out2 = Distance`, `Out3 = (Pitch, Yaw, 0)` directly.
 
-* [ ] **Mass Center / Total Mass Inspector** — point at a Sable sublevel/airship to display a 3D Center-of-Mass crosshair and mass/inertia readout.
+* [x] **Mass Center / Total Mass Inspector** (`ToolgunMode.UTILITY` → `MASS_INSPECTOR` + `MassInspectionMath` / `MassInspectorOverlayPayload`) — point at any Sable sublevel (or main-world block) to sample block-weighted Center of Mass, total mass, and principal inertia `(Ixx, Iyy, Izz)` (capped at 4,096 blocks with uniform-cuboid fallback for giant airships) and display a timed 3D X-ray RGB CoM crosshair + sublevel bounds outline.
 
-* [ ] **Circuit Duplicator** — copy & paste an entire 3×3 chip face including internal jumpers and gate configs (drawing required Tier 1/2/3 Blank Chips from the Toolgun magazine first, then main inventory).
+* [x] **Circuit Duplicator** (`ToolgunMode.UTILITY` → `DUPLICATOR` + `CircuitDuplicatorMath` / `ModDataComponents.COPIED_CIRCUIT_BOARD`) — `Shift + Left-click` copies an entire 3×3 `WireGateBlock` face including all occupied chip configs and internal same-block jumpers (`sourceOffset == ZERO`, stripping external world wires); plain Right-click atomically draws required Tier 1/2/3 Blank Chips from the Toolgun magazine first, then main inventory, and stamps the board cleanly.
 
-* [ ] **Label Tool** — click any 3×3 slot to quickly stamp or edit a Chip Label Plate or custom chip/port label.
+* [x] **Label Tool** (`ToolgunMode.UTILITY` → `LABEL_TOOL` + `QuickLabelScreen` / `OpenLabelEditorPayload`) — click any empty 3×3 cell or surface to stamp a new `Label Plate` (1 Tier 1 Blank Chip) and open `LabelPlateScreen`, or click any occupied Brasswire chip to open the minimal 1-click `QuickLabelScreen` custom label editor.
 
 ---
 

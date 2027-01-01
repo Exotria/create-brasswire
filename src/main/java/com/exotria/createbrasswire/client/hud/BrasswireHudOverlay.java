@@ -119,6 +119,21 @@ public final class BrasswireHudOverlay {
             event.setCanceled(true);
             return;
         }
+        if (mode == ToolgunMode.UTILITY) {
+            int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
+            com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
+            com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode nextSub = cur.utilitySubMode().step(delta);
+            com.exotria.createbrasswire.content.tool.WiringToolSettings next = cur.withUtilitySubMode(nextSub);
+            tool.set(ModDataComponents.TOOL_SETTINGS.get(), next);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new com.exotria.createbrasswire.network.ToolSettingsPayload(next));
+            player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.35f);
+            player.displayClientMessage(Component.translatable(
+                    "message.create_brasswire.utility_submode_switched",
+                    Component.translatable(nextSub.nameTranslationKey())), true);
+            event.setCanceled(true);
+            return;
+        }
         if (mode != ToolgunMode.WIRE) {
             return;
         }
@@ -326,6 +341,36 @@ public final class BrasswireHudOverlay {
             subLine = (paste ? "Paste" : "Copy") + " [" + copiedTag + "]";
             subColor = paste ? 0xFF2DD4BF : 0xFF38BDF8;
             hintLine = Component.translatable("hud.create_brasswire.copypaste_hint").getString();
+        } else if (mode == ToolgunMode.UTILITY) {
+            var sub = WiringToolItem.getSettings(tool).utilitySubMode();
+            String subName = Component.translatable(sub.nameTranslationKey()).getString();
+            String detail = "";
+            switch (sub) {
+                case DUPLICATOR -> {
+                    var bp = tool.get(ModDataComponents.COPIED_CIRCUIT_BOARD.get());
+                    detail = (bp != null && !bp.isEmpty())
+                            ? " [" + bp.slotCount() + "x " + bp.formatCostCompact() + "]"
+                            : " [Empty]";
+                }
+                case RULER -> {
+                    var r = tool.get(ModDataComponents.RULER_STATE.get());
+                    if (r != null && r.hasCompleteMeasurement()) {
+                        detail = String.format(java.util.Locale.ROOT, " [%.2fm]", r.computeMeasurement().distance());
+                    } else if (r != null && r.hasPointA()) {
+                        detail = " [A set]";
+                    }
+                }
+                case LINKER -> {
+                    var lnk = tool.get(ModDataComponents.LINKED_TARGET.get());
+                    if (lnk != null && lnk.isValid()) {
+                        detail = " [" + lnk.target().formatCompact() + "]";
+                    }
+                }
+                default -> {}
+            }
+            subLine = "[" + sub.shortBadge() + "] " + subName + detail;
+            subColor = 0xFF000000 | sub.accentRgb();
+            hintLine = Component.translatable(sub.hintTranslationKey()).getString();
         }
 
         int maxW = Math.max(font.width(modeLine), font.width(hintLine));

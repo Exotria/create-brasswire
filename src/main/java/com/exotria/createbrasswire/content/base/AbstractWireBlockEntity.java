@@ -173,6 +173,18 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         }
     }
 
+    /** Returns the editable custom label for {@code slot} (overridden by multi-slot boards). */
+    public String getSlotCustomLabel(int slot) {
+        return customLabel == null ? "" : customLabel;
+    }
+
+    /** Updates the custom label for {@code slot} and syncs to clients (overridden by multi-slot boards). */
+    public void setSlotCustomLabel(int slot, String newLabel) {
+        this.customLabel = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+        setChanged();
+        syncToClientsImmediate();
+    }
+
     /**
      * Builds the item drop for {@code slot}, attaching {@code SAVED_CHIP_CONFIG} when stateful.
      */

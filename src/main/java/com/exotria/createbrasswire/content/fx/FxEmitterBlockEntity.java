@@ -51,7 +51,8 @@ import java.util.function.UnaryOperator;
  * validated per-slot snapshot and delta-syncs to tracking clients so particles, trails, and
  * Tesla arcs render locally within each player's FPS budget.
  */
-public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+public class FxEmitterBlockEntity extends AbstractWireBlockEntity
+        implements ClipboardCloneable, com.exotria.createbrasswire.api.IToolgunLinkable {
 
     public final class FxSlot implements WireNode {
         private int slotIndex;
@@ -69,6 +70,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
         private double defaultWidth = FxEmitterSpec.DEFAULT_WIDTH;
         private double defaultLifetimeSec = FxEmitterSpec.DEFAULT_LIFETIME_SEC;
         private double defaultIntensity = FxEmitterSpec.DEFAULT_ARC_INTENSITY;
+        private TargetRef boundTarget = TargetRef.EMPTY;
 
         // Live evaluated snapshot (synced to clients)
         private boolean active = false;
@@ -146,6 +148,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
             defaultWidth = FxEmitterSpec.DEFAULT_WIDTH;
             defaultLifetimeSec = FxEmitterSpec.DEFAULT_LIFETIME_SEC;
             defaultIntensity = FxEmitterSpec.DEFAULT_ARC_INTENSITY;
+            boundTarget = TargetRef.EMPTY;
             resetRuntimeState();
             slotConnections.clear();
             slotCachedInputs.clear();
@@ -168,7 +171,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
             liveStartPos = Vec3d.ZERO;
             hasCustomEnd = false;
             liveEndPos = Vec3d.ZERO;
-            liveTarget = TargetRef.EMPTY;
+            liveTarget = boundTarget;
         }
 
         public SlotVisual toVisual() {
@@ -262,7 +265,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
             int nextColor = ctx.isConnected("Color")
                     ? FxEmitterSpec.decodeColor(ctx.getInput("Color"), defaultColorRgb)
                     : defaultColorRgb;
-            TargetRef nextTarget = ctx.isConnected("Target") ? ctx.getInput("Target").asTarget() : TargetRef.EMPTY;
+            TargetRef nextTarget = ctx.isConnected("Target") ? ctx.getInput("Target").asTarget() : boundTarget;
 
             boolean allowFull = allowUnrestrictedParticle
                     || (BrasswireConfig.SERVER_SPEC.isLoaded() && BrasswireConfig.SERVER.fxAllowAllParticlesInSurvival.get());
@@ -460,6 +463,9 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
                 t.putBoolean("HasEnd", true);
                 t.put("LiveEnd", WireValueCodecs.toTag(WireValue.ofVector(liveEndPos)));
             }
+            if (boundTarget.isValid()) {
+                t.put("BoundTarget", WireValueCodecs.toTag(WireValue.ofTarget(boundTarget)));
+            }
             if (liveTarget.isValid()) {
                 t.put("LiveTarget", WireValueCodecs.toTag(WireValue.ofTarget(liveTarget)));
             }
@@ -487,6 +493,9 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
             defaultLifetimeSec = t.contains("DefLife") ? FxEmitterSpec.clampLifetimeSec(t.getDouble("DefLife")) : FxEmitterSpec.DEFAULT_LIFETIME_SEC;
             defaultIntensity = t.contains("DefIntensity") ? FxEmitterSpec.clampArcIntensity(t.getDouble("DefIntensity")) : FxEmitterSpec.DEFAULT_ARC_INTENSITY;
             label = t.getString("Label");
+            boundTarget = t.contains("BoundTarget", Tag.TAG_COMPOUND)
+                    ? WireValueCodecs.fromTag(t.getCompound("BoundTarget")).asTarget()
+                    : TargetRef.EMPTY;
 
             active = t.getBoolean("Active");
             liveParticleId = t.contains("LiveParticle") ? FxEmitterSpec.sanitizeParticleId(t.getString("LiveParticle")) : particleId;
@@ -504,7 +513,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
             liveStartPos = t.contains("LiveStart", Tag.TAG_COMPOUND) ? WireValueCodecs.fromTag(t.getCompound("LiveStart")).asVector() : Vec3d.ZERO;
             hasCustomEnd = t.getBoolean("HasEnd");
             liveEndPos = t.contains("LiveEnd", Tag.TAG_COMPOUND) ? WireValueCodecs.fromTag(t.getCompound("LiveEnd")).asVector() : Vec3d.ZERO;
-            liveTarget = t.contains("LiveTarget", Tag.TAG_COMPOUND) ? WireValueCodecs.fromTag(t.getCompound("LiveTarget")).asTarget() : TargetRef.EMPTY;
+            liveTarget = t.contains("LiveTarget", Tag.TAG_COMPOUND) ? WireValueCodecs.fromTag(t.getCompound("LiveTarget")).asTarget() : boundTarget;
 
             readConnectionsTag(t, "Connections", slotConnections);
             readValueMapTag(t, "CachedInputs", slotCachedInputs);
@@ -523,6 +532,40 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
 
     public FxSlot getSlot(int slot) {
         return slots[ChipGridGeometry.clampSlot(slot)];
+    }
+
+    @Override
+    public String getSlotCustomLabel(int slot) {
+        return isSlotOccupied(slot) ? getSlot(slot).label : "";
+    }
+
+    @Override
+    public void setSlotCustomLabel(int slot, String newLabel) {
+        if (!isSlotOccupied(slot)) {
+            return;
+        }
+        getSlot(slot).label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+        setChanged();
+        syncToClientsImmediate();
+    }
+
+    @Override
+    public boolean onToolgunLink(
+            net.minecraft.world.level.Level level,
+            BlockPos pos,
+            int slot,
+            TargetRef target,
+            Player player
+    ) {
+        if (target == null || !target.isValid() || !isSlotOccupied(slot)) {
+            return false;
+        }
+        FxSlot fx = getSlot(slot);
+        fx.boundTarget = target;
+        fx.liveTarget = target;
+        markDirtyAndSchedule(slot);
+        syncToClientsImmediate();
+        return true;
     }
 
     public void configureSlot(

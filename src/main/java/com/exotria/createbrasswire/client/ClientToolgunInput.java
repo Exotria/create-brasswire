@@ -105,6 +105,19 @@ public final class ClientToolgunInput {
             }
         }
 
+        // Plain Right-click in Utility/Linker mode aiming at any entity -> link entity (including non-living Seat/Contraption entities)
+        if (event.isUseItem() && !shiftDown && activeMode == ToolgunMode.UTILITY
+                && WiringToolItem.getSettings(tool).utilitySubMode()
+                        == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.LINKER
+                && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult ehr) {
+            PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                    com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.LINK_ENTITY,
+                    BlockPos.ZERO, 0, ehr.getEntity().getId(), ""));
+            event.setCanceled(true);
+            event.setSwingHand(true);
+            return;
+        }
+
         // Shift + Left-click in Wire mode -> Unwire selected input / Pop waypoint / Cancel pending
         if (event.isAttack() && shiftDown && activeMode == ToolgunMode.WIRE) {
             event.setCanceled(true);
@@ -138,6 +151,34 @@ public final class ClientToolgunInput {
             trySendWireUtility(mc, player,
                     com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CLEAR_WIRES,
                     WiringToolItem.getSettings(tool).wholeBlockScope());
+            return;
+        }
+
+        // Shift + Left-click in Utility mode -> Circuit Duplicator Copy Board OR Ruler Paste into Constant Value
+        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.UTILITY) {
+            var sub = WiringToolItem.getSettings(tool).utilitySubMode();
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.DUPLICATOR
+                    && mc.hitResult instanceof BlockHitResult bhr) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                        com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.COPY_BOARD,
+                        bhr.getBlockPos(), 0, 0, ""));
+                return;
+            }
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.RULER
+                    && mc.hitResult instanceof BlockHitResult bhr) {
+                BlockPos pos = bhr.getBlockPos();
+                if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity) {
+                    int slot = AbstractWireBlock.resolveHitSlot(
+                            mc.level.getBlockState(pos), mc.level, pos, bhr.getLocation());
+                    event.setCanceled(true);
+                    event.setSwingHand(false);
+                    PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                            com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.APPLY_RULER_TO_CONSTANT,
+                            pos, slot, 0, ""));
+                }
+            }
         }
     }
 

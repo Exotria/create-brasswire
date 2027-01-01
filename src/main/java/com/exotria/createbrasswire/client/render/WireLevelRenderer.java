@@ -235,8 +235,19 @@ public final class WireLevelRenderer {
 
         com.exotria.createbrasswire.client.ClientTraceState.WorldPing activePing =
                 com.exotria.createbrasswire.client.ClientTraceState.getActivePing();
+        com.exotria.createbrasswire.client.ClientTraceState.MassOverlay activeMass =
+                com.exotria.createbrasswire.client.ClientTraceState.getActiveMassOverlay();
+        com.exotria.createbrasswire.content.tool.RulerMeasureData activeRuler = null;
+        if (holdingTool && WiringToolItem.getMode(heldTool) == com.exotria.createbrasswire.core.tool.ToolgunMode.UTILITY
+                && WiringToolItem.getSettings(heldTool).utilitySubMode()
+                        == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.RULER) {
+            var r = heldTool.get(ModDataComponents.RULER_STATE.get());
+            if (r != null && r.hasPointA() && level.dimension().location().toString().equals(r.dimensionId())) {
+                activeRuler = r;
+            }
+        }
 
-        if (edges.isEmpty() && pending == null && activePing == null) {
+        if (edges.isEmpty() && pending == null && activePing == null && activeMass == null && activeRuler == null) {
             return;
         }
         if (edges.size() > frameCap) {
@@ -327,11 +338,111 @@ public final class WireLevelRenderer {
             buffers.endBatch(RenderType.lines());
         }
 
-        // Pass 3: Pulsing through-walls brass wireframe beacon for Trace Flowchart In-World Ping
+        // Pass 3: Through-walls Trace Ping beacon, 3D Ruler laser line, and 3D RGB Center-of-Mass crosshair
         if (activePing != null) {
             renderWorldPing(poseStack, buffers, level, activePing);
         }
+        if (activeRuler != null) {
+            renderRulerOverlay(poseStack, buffers, mc, level, activeRuler);
+        }
+        if (activeMass != null) {
+            renderMassCenterOverlay(poseStack, buffers, activeMass);
+        }
         poseStack.popPose();
+    }
+
+    private static void renderRulerOverlay(
+            PoseStack poseStack,
+            MultiBufferSource.BufferSource buffers,
+            Minecraft mc,
+            ClientLevel level,
+            com.exotria.createbrasswire.content.tool.RulerMeasureData ruler
+    ) {
+        Vec3 ptA = new Vec3(ruler.pointA().x(), ruler.pointA().y(), ruler.pointA().z());
+        Vec3 ptB = null;
+        if (ruler.hasPointB()) {
+            ptB = new Vec3(ruler.pointB().x(), ruler.pointB().y(), ruler.pointB().z());
+        } else if (mc.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+            ptB = SableHelper.projectToGlobal(level, bhr.getLocation());
+        }
+
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        VertexConsumer vc = buffers.getBuffer(RenderType.lines());
+        PoseStack.Pose pose = poseStack.last();
+
+        double pin = 0.08;
+        LevelRenderer.renderLineBox(poseStack, vc,
+                ptA.x - pin, ptA.y - pin, ptA.z - pin,
+                ptA.x + pin, ptA.y + pin, ptA.z + pin,
+                0.98f, 0.75f, 0.14f, 0.95f);
+
+        if (ptB != null) {
+            LevelRenderer.renderLineBox(poseStack, vc,
+                    ptB.x - pin, ptB.y - pin, ptB.z - pin,
+                    ptB.x + pin, ptB.y + pin, ptB.z + pin,
+                    0.22f, 0.74f, 0.97f, 0.95f);
+            emitColoredLine(vc, pose, ptA, ptB, 0.22f, 0.74f, 0.97f, 0.95f);
+        }
+
+        buffers.endBatch(RenderType.lines());
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+    }
+
+    private static void renderMassCenterOverlay(
+            PoseStack poseStack,
+            MultiBufferSource.BufferSource buffers,
+            com.exotria.createbrasswire.client.ClientTraceState.MassOverlay mass
+    ) {
+        Vec3 c = new Vec3(mass.comWorld().x(), mass.comWorld().y(), mass.comWorld().z());
+        long now = net.minecraft.Util.getMillis();
+        float pulse = 0.75f + 0.25f * (float) Math.sin((now - mass.startMs()) * 0.009);
+        double arm = mass.isSubLevel() ? 1.15 : 0.75;
+        double core = 0.14 + 0.03 * pulse;
+
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        VertexConsumer vc = buffers.getBuffer(RenderType.lines());
+        PoseStack.Pose pose = poseStack.last();
+
+        // Subtle bounding-box frame for inspected Sable sublevels
+        if (mass.isSubLevel()) {
+            LevelRenderer.renderLineBox(poseStack, vc,
+                    mass.boundsMin().x(), mass.boundsMin().y(), mass.boundsMin().z(),
+                    mass.boundsMax().x(), mass.boundsMax().y(), mass.boundsMax().z(),
+                    0.96f, 0.62f, 0.04f, 0.42f);
+        }
+
+        // Pulsing Center-of-Mass core cube
+        LevelRenderer.renderLineBox(poseStack, vc,
+                c.x - core, c.y - core, c.z - core,
+                c.x + core, c.y + core, c.z + core,
+                0.98f, 0.80f, 0.18f, 0.95f);
+
+        // RGB X/Y/Z axis crosshair arms
+        emitColoredLine(vc, pose, c.add(-arm, 0, 0), c.add(arm, 0, 0), 0.96f, 0.25f, 0.37f, 0.98f);
+        emitColoredLine(vc, pose, c.add(0, -arm, 0), c.add(0, arm, 0), 0.20f, 0.85f, 0.45f, 0.98f);
+        emitColoredLine(vc, pose, c.add(0, 0, -arm), c.add(0, 0, arm), 0.22f, 0.65f, 0.98f, 0.98f);
+
+        buffers.endBatch(RenderType.lines());
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+    }
+
+    private static void emitColoredLine(
+            VertexConsumer vc,
+            PoseStack.Pose pose,
+            Vec3 a,
+            Vec3 b,
+            float r,
+            float g,
+            float bl,
+            float alpha
+    ) {
+        Vec3 dir = b.subtract(a);
+        double len = dir.length();
+        float nx = len > 1e-6 ? (float) (dir.x / len) : 0.0f;
+        float ny = len > 1e-6 ? (float) (dir.y / len) : 1.0f;
+        float nz = len > 1e-6 ? (float) (dir.z / len) : 0.0f;
+        vc.addVertex(pose, (float) a.x, (float) a.y, (float) a.z).setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, (float) b.x, (float) b.y, (float) b.z).setColor(r, g, bl, alpha).setNormal(pose, nx, ny, nz);
     }
 
     private static void renderWorldPing(

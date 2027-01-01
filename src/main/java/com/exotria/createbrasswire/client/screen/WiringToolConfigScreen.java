@@ -44,6 +44,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     private final java.util.List<String> favoriteChipIds;
     private final boolean wholeBlockScope;
     private final boolean pasteMode;
+    private final com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode utilitySubMode;
 
     private EditBox hexBox;
     private Button colorModeBtn;
@@ -62,6 +63,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         this.favoriteChipIds = s.favoriteChipIds();
         this.wholeBlockScope = s.wholeBlockScope();
         this.pasteMode = s.pasteMode();
+        this.utilitySubMode = s.utilitySubMode();
     }
 
     private static int nearestIndex(float[] arr, float val) {
@@ -148,7 +150,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.open_browser"), btn -> {
             WiringToolSettings current = new WiringToolSettings(
                     invisible, customColor, colorRgb, THICKNESS_PRESETS[thicknessIdx],
-                    SAG_PRESETS[sagIdx], anchorMode, mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode);
+                    SAG_PRESETS[sagIdx], anchorMode, mode, selectedChipId, favoriteChipIds,
+                    wholeBlockScope, pasteMode, utilitySubMode);
             com.exotria.createbrasswire.client.ClientScreenOpener.openChipBrowser(current);
         }).bounds(left + 10, top + 202, 92, 20).build());
 
@@ -202,7 +205,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 selectedChipId,
                 favoriteChipIds,
                 wholeBlockScope,
-                pasteMode
+                pasteMode,
+                utilitySubMode
         );
         if (minecraft != null && minecraft.player != null) {
             net.minecraft.world.item.ItemStack main = minecraft.player.getMainHandItem();

@@ -22,7 +22,8 @@ import java.util.List;
 /**
  * Emits up to 4 configurable constant outputs ({@code Out1}..{@code Out4}).
  */
-public class ConstantValueBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+public class ConstantValueBlockEntity extends AbstractWireBlockEntity
+        implements ClipboardCloneable, com.exotria.createbrasswire.api.IToolgunLinkable {
 
     public static final int SLOT_COUNT = 4;
 
@@ -53,6 +54,34 @@ public class ConstantValueBlockEntity extends AbstractWireBlockEntity implements
         syncSlotOutputs();
         notifyOutputsChanged();
         syncToClientsImmediate();
+    }
+
+    public void applyRulerMeasurement(com.exotria.createbrasswire.core.tool.ToolgunRulerMath.Measurement m) {
+        if (m == null) return;
+        slots[0] = WireValue.ofVector(m.roundedDelta());
+        slots[1] = WireValue.ofNumber(m.roundedDistance());
+        slots[2] = WireValue.ofVector(m.pitchYawVector());
+        syncSlotOutputs();
+        notifyOutputsChanged();
+        syncToClientsImmediate();
+    }
+
+    @Override
+    public boolean onToolgunLink(
+            net.minecraft.world.level.Level level,
+            BlockPos pos,
+            int slot,
+            com.exotria.createbrasswire.core.value.TargetRef target,
+            Player player
+    ) {
+        if (target == null || !target.isValid()) {
+            return false;
+        }
+        slots[0] = WireValue.ofTarget(target);
+        syncSlotOutputs();
+        notifyOutputsChanged();
+        syncToClientsImmediate();
+        return true;
     }
 
     private void syncSlotOutputs() {

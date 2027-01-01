@@ -50,7 +50,8 @@ import java.util.Objects;
  * {@link ChipSlotKind#GATE}, {@link ChipSlotKind#CONSTANT}, {@link ChipSlotKind#BUTTON},
  * and {@link ChipSlotKind#INDICATOR} in a single blockspace.
  */
-public class WireGateBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+public class WireGateBlockEntity extends AbstractWireBlockEntity
+        implements ClipboardCloneable, com.exotria.createbrasswire.api.IToolgunLinkable {
 
     private static final List<PortSpec> BUTTON_PORTS = List.of(PortSpec.numberOutput("Out"));
     private static final List<PortSpec> INDICATOR_PORTS = List.of(
@@ -971,6 +972,133 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         getSlot(slot).applySavedChipData(data, maxDelay);
         syncSlotsToGraph();
         syncToClientsImmediate();
+    }
+
+    @Override
+    public String getSlotCustomLabel(int slot) {
+        return isSlotOccupied(slot) ? getSlot(slot).label : "";
+    }
+
+    @Override
+    public void setSlotCustomLabel(int slot, String newLabel) {
+        if (!isSlotOccupied(slot)) {
+            return;
+        }
+        getSlot(slot).label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+        setChanged();
+        syncToClientsImmediate();
+    }
+
+    public boolean applyRulerToConstantSlot(int slot, com.exotria.createbrasswire.core.tool.ToolgunRulerMath.Measurement m) {
+        if (m == null || !isSlotOccupied(slot)) {
+            return false;
+        }
+        ChipSlot cs = getSlot(slot);
+        if (cs.getKind() != ChipSlotKind.CONSTANT) {
+            return false;
+        }
+        cs.constSlots[0] = WireValue.ofVector(m.roundedDelta());
+        cs.constSlots[1] = WireValue.ofNumber(m.roundedDistance());
+        cs.constSlots[2] = WireValue.ofVector(m.pitchYawVector());
+        cs.syncConstOutputs();
+        markDirtyAndSchedule(slot);
+        syncToClientsImmediate();
+        return true;
+    }
+
+    @Override
+    public boolean onToolgunLink(
+            net.minecraft.world.level.Level level,
+            BlockPos pos,
+            int slot,
+            com.exotria.createbrasswire.core.value.TargetRef target,
+            Player player
+    ) {
+        if (target == null || !target.isValid() || !isSlotOccupied(slot)) {
+            return false;
+        }
+        ChipSlot cs = getSlot(slot);
+        if (cs.getKind() != ChipSlotKind.CONSTANT) {
+            return false;
+        }
+        cs.constSlots[0] = WireValue.ofTarget(target);
+        cs.syncConstOutputs();
+        markDirtyAndSchedule(slot);
+        syncToClientsImmediate();
+        return true;
+    }
+
+    /**
+     * Exports all occupied 3x3 slots, their configurations, and internal same-block jumpers
+     * ({@code sourceOffset == ZERO}) into a portable {@link com.exotria.createbrasswire.content.tool.CircuitBlueprintData}.
+     */
+    public com.exotria.createbrasswire.content.tool.CircuitBlueprintData exportBoardBlueprint() {
+        int mask = getOccupiedMask();
+        if (mask == 0) {
+            return com.exotria.createbrasswire.content.tool.CircuitBlueprintData.EMPTY;
+        }
+        List<com.exotria.createbrasswire.core.tool.ChipTier> tiers = new ArrayList<>();
+        ListTag slotList = new ListTag();
+        int jumperCount = 0;
+        String boardName = "";
+
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            ChipSlot cs = slots[i];
+            if (!cs.isOccupied()) {
+                continue;
+            }
+            tiers.add(cs.getChipTier());
+            if (boardName.isEmpty() && !cs.label.isEmpty()) {
+                boardName = cs.label;
+            }
+            CompoundTag t = cs.saveToTag();
+            // Strip transient runtime state and external world links; keep only internal same-block jumpers
+            t.remove("Connections");
+            t.remove("CachedInputs");
+            t.remove("Outputs");
+            t.remove("GateState");
+            Map<String, WireConnection> internalJumpers = com.exotria.createbrasswire.core.tool.CircuitDuplicatorMath
+                    .filterInternalJumpers(cs.slotConnections, mask, ChipGridGeometry.MAX_SLOTS);
+            if (!internalJumpers.isEmpty()) {
+                t.put("Connections", writeConnectionsTag(internalJumpers));
+                jumperCount += internalJumpers.size();
+            }
+            slotList.add(t);
+        }
+
+        CompoundTag boardTag = new CompoundTag();
+        boardTag.put("Slots", slotList);
+        if (boardName.isEmpty()) {
+            boardName = tiers.size() + "-Chip Board";
+        }
+        var cost = com.exotria.createbrasswire.core.tool.CircuitDuplicatorMath.computeCost(tiers, jumperCount);
+        return com.exotria.createbrasswire.content.tool.CircuitBlueprintData.of(boardName, boardTag, cost);
+    }
+
+    /**
+     * Stamps a copied {@link com.exotria.createbrasswire.content.tool.CircuitBlueprintData} onto
+     * this freshly placed 3x3 board, restoring all slots, configs, and internal jumpers.
+     */
+    public boolean importBoardBlueprint(CompoundTag boardTag) {
+        if (boardTag == null || !boardTag.contains("Slots", Tag.TAG_LIST)) {
+            return false;
+        }
+        ListTag slotList = boardTag.getList("Slots", Tag.TAG_COMPOUND);
+        if (slotList.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            slots[i].clear();
+        }
+        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
+        for (int i = 0; i < slotList.size(); i++) {
+            CompoundTag st = slotList.getCompound(i);
+            int idx = ChipGridGeometry.clampSlot(st.getInt("Slot"));
+            slots[idx].loadFromTag(st, maxDelay);
+        }
+        syncSlotsToGraph();
+        syncToClientsImmediate();
+        return true;
     }
 
     @Override

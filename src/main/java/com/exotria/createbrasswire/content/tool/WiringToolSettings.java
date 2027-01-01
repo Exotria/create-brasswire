@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.content.tool;
 import com.exotria.createbrasswire.core.tool.ChipCatalog;
 import com.exotria.createbrasswire.core.tool.ChipMagazineMath;
 import com.exotria.createbrasswire.core.tool.ToolgunMode;
+import com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
@@ -14,7 +15,7 @@ import java.util.List;
 /**
  * Per-tool configuration stored on a {@link WiringToolItem} stack controlling the active
  * {@link ToolgunMode}, newly created wire style (visibility, color, thickness, sag, anchor),
- * and {@code Chip Placer} selection + pinned Favorites row.
+ * {@code Chip Placer} selection + pinned Favorites row, and {@link ToolgunUtilitySubMode}.
  */
 public record WiringToolSettings(
         boolean invisible,
@@ -27,7 +28,8 @@ public record WiringToolSettings(
         String selectedChipId,
         List<String> favoriteChipIds,
         boolean wholeBlockScope,
-        boolean pasteMode
+        boolean pasteMode,
+        ToolgunUtilitySubMode utilitySubMode
 ) {
     public static final int ANCHOR_SMART = 0;       // Closest unoccupied edge/bezel on chips & screens
     public static final int ANCHOR_EXACT_CLICK = 1; // Always pin to exact clicked surface spot
@@ -45,7 +47,8 @@ public record WiringToolSettings(
                     ChipCatalog.DEFAULT_ENTRY_ID,
                     ChipCatalog.DEFAULT_FAVORITES,
                     false,
-                    false
+                    false,
+                    ToolgunUtilitySubMode.DUPLICATOR
             );
 
     public WiringToolSettings(
@@ -58,7 +61,8 @@ public record WiringToolSettings(
             ToolgunMode mode
     ) {
         this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
-                ChipCatalog.DEFAULT_ENTRY_ID, ChipCatalog.DEFAULT_FAVORITES, false, false);
+                ChipCatalog.DEFAULT_ENTRY_ID, ChipCatalog.DEFAULT_FAVORITES, false, false,
+                ToolgunUtilitySubMode.DUPLICATOR);
     }
 
     public WiringToolSettings(
@@ -73,7 +77,24 @@ public record WiringToolSettings(
             List<String> favoriteChipIds
     ) {
         this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
-                selectedChipId, favoriteChipIds, false, false);
+                selectedChipId, favoriteChipIds, false, false, ToolgunUtilitySubMode.DUPLICATOR);
+    }
+
+    public WiringToolSettings(
+            boolean invisible,
+            boolean customColor,
+            int colorRgb,
+            float thickness,
+            float sag,
+            int anchorMode,
+            ToolgunMode mode,
+            String selectedChipId,
+            List<String> favoriteChipIds,
+            boolean wholeBlockScope,
+            boolean pasteMode
+    ) {
+        this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
+                selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, ToolgunUtilitySubMode.DUPLICATOR);
     }
 
     public WiringToolSettings {
@@ -84,31 +105,37 @@ public record WiringToolSettings(
         mode = mode == null ? ToolgunMode.WIRE : mode;
         selectedChipId = ChipCatalog.contains(selectedChipId) ? selectedChipId : ChipCatalog.DEFAULT_ENTRY_ID;
         favoriteChipIds = ChipMagazineMath.sanitizeFavorites(favoriteChipIds);
+        utilitySubMode = utilitySubMode == null ? ToolgunUtilitySubMode.DUPLICATOR : utilitySubMode;
     }
 
     public WiringToolSettings withMode(ToolgunMode nextMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                nextMode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode);
+                nextMode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode);
     }
 
     public WiringToolSettings withSelectedChip(String chipId) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, chipId, favoriteChipIds, wholeBlockScope, pasteMode);
+                mode, chipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode);
     }
 
     public WiringToolSettings withFavorites(List<String> favorites) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favorites, wholeBlockScope, pasteMode);
+                mode, selectedChipId, favorites, wholeBlockScope, pasteMode, utilitySubMode);
     }
 
     public WiringToolSettings withWholeBlockScope(boolean nextWholeBlock) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favoriteChipIds, nextWholeBlock, pasteMode);
+                mode, selectedChipId, favoriteChipIds, nextWholeBlock, pasteMode, utilitySubMode);
     }
 
     public WiringToolSettings withPasteMode(boolean nextPasteMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favoriteChipIds, wholeBlockScope, nextPasteMode);
+                mode, selectedChipId, favoriteChipIds, wholeBlockScope, nextPasteMode, utilitySubMode);
+    }
+
+    public WiringToolSettings withUtilitySubMode(ToolgunUtilitySubMode nextSubMode) {
+        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
+                mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, nextSubMode);
     }
 
     public String anchorModeLabel() {
@@ -147,7 +174,10 @@ public record WiringToolSettings(
             Codec.STRING.listOf().optionalFieldOf("favorite_chips", ChipCatalog.DEFAULT_FAVORITES)
                     .forGetter(WiringToolSettings::favoriteChipIds),
             Codec.BOOL.optionalFieldOf("whole_block_scope", false).forGetter(WiringToolSettings::wholeBlockScope),
-            Codec.BOOL.optionalFieldOf("paste_mode", false).forGetter(WiringToolSettings::pasteMode)
+            Codec.BOOL.optionalFieldOf("paste_mode", false).forGetter(WiringToolSettings::pasteMode),
+            Codec.STRING.optionalFieldOf("utility_sub_mode", ToolgunUtilitySubMode.DUPLICATOR.serializedName())
+                    .xmap(ToolgunUtilitySubMode::byNameOrDefault, ToolgunUtilitySubMode::serializedName)
+                    .forGetter(WiringToolSettings::utilitySubMode)
     ).apply(instance, WiringToolSettings::new));
 
     public static final StreamCodec<FriendlyByteBuf, WiringToolSettings> STREAM_CODEC = new StreamCodec<>() {
@@ -168,7 +198,8 @@ public record WiringToolSettings(
             }
             boolean wholeBlock = buf.readBoolean();
             boolean paste = buf.readBoolean();
-            return new WiringToolSettings(inv, custom, rgb, thick, sagVal, anchor, m, selChip, favs, wholeBlock, paste);
+            ToolgunUtilitySubMode sub = ToolgunUtilitySubMode.byNameOrDefault(buf.readUtf(32));
+            return new WiringToolSettings(inv, custom, rgb, thick, sagVal, anchor, m, selChip, favs, wholeBlock, paste, sub);
         }
 
         @Override
@@ -189,6 +220,7 @@ public record WiringToolSettings(
             }
             buf.writeBoolean(s.wholeBlockScope());
             buf.writeBoolean(s.pasteMode());
+            buf.writeUtf(s.utilitySubMode().serializedName(), 32);
         }
     };
 }
