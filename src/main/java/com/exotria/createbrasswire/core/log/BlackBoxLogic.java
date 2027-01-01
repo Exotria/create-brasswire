@@ -168,4 +168,54 @@ public final class BlackBoxLogic {
 
         return new StepResult(buf, appendedAny, cleared, triggerHigh, clearHigh, nextPrevFaults);
     }
+
+    public static final int[] CAPACITY_PRESETS = {16, 32, 48, 64};
+
+    public static int nextCapacityPreset(int current) {
+        for (int i = 0; i < CAPACITY_PRESETS.length; i++) {
+            if (current < CAPACITY_PRESETS[i]) {
+                return CAPACITY_PRESETS[i];
+            }
+            if (current == CAPACITY_PRESETS[i]) {
+                return CAPACITY_PRESETS[(i + 1) % CAPACITY_PRESETS.length];
+            }
+        }
+        return CAPACITY_PRESETS[0];
+    }
+
+    public static String severityBadge(byte severity) {
+        if (severity >= LogBuffer.SEVERITY_CRIT) {
+            return "CRT";
+        }
+        if (severity == LogBuffer.SEVERITY_WARN) {
+            return "WRN";
+        }
+        return "INF";
+    }
+
+    public static byte nextSeverity(byte severity) {
+        if (severity <= LogBuffer.SEVERITY_INFO) {
+            return LogBuffer.SEVERITY_WARN;
+        }
+        if (severity == LogBuffer.SEVERITY_WARN) {
+            return LogBuffer.SEVERITY_CRIT;
+        }
+        return LogBuffer.SEVERITY_INFO;
+    }
+
+    /** Returns entries with {@code severity >= minSeverity}, ordered newest-first for the log viewer. */
+    public static List<LogBuffer.LogEntry> filterEntriesNewestFirst(LogBuffer buffer, int minSeverity) {
+        if (buffer == null || buffer.isEmpty()) {
+            return List.of();
+        }
+        List<LogBuffer.LogEntry> entries = buffer.entries();
+        List<LogBuffer.LogEntry> result = new java.util.ArrayList<>(entries.size());
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            LogBuffer.LogEntry entry = entries.get(i);
+            if (entry != null && entry.severity() >= minSeverity) {
+                result.add(entry);
+            }
+        }
+        return List.copyOf(result);
+    }
 }

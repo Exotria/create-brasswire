@@ -155,4 +155,43 @@ class BlackBoxLogicTest {
         assertTrue(ChipStatePolicy.isBlackBoxStateful("", 0, 32, false, new String[]{"Alarm", "Fault 2", "Fault 3", "Fault 4"}, DEF_SEVS));
         assertTrue(ChipStatePolicy.isBlackBoxStateful("", 0, 32, false, DEF_LABELS, new byte[]{2, 1, 1, 1}));
     }
+
+    @Test
+    void viewerFiltersNewestFirstAndCyclesPresetsAndSeverities() {
+        assertTrue(BlackBoxLogic.filterEntriesNewestFirst(null, 0).isEmpty());
+        assertTrue(BlackBoxLogic.filterEntriesNewestFirst(LogBuffer.EMPTY, 0).isEmpty());
+
+        LogBuffer buf = LogBuffer.EMPTY;
+        buf = BlackBoxLogic.appendBounded(buf, 32, 10L, LogBuffer.SEVERITY_INFO, "Info 1");
+        buf = BlackBoxLogic.appendBounded(buf, 32, 20L, LogBuffer.SEVERITY_WARN, "Warn 1");
+        buf = BlackBoxLogic.appendBounded(buf, 32, 30L, LogBuffer.SEVERITY_CRIT, "Crit 1");
+        buf = BlackBoxLogic.appendBounded(buf, 32, 40L, LogBuffer.SEVERITY_INFO, "Info 2");
+
+        var all = BlackBoxLogic.filterEntriesNewestFirst(buf, LogBuffer.SEVERITY_INFO);
+        assertEquals(4, all.size());
+        assertEquals("Info 2", all.get(0).message());
+        assertEquals("Info 1", all.get(3).message());
+
+        var warnPlus = BlackBoxLogic.filterEntriesNewestFirst(buf, LogBuffer.SEVERITY_WARN);
+        assertEquals(2, warnPlus.size());
+        assertEquals("Crit 1", warnPlus.get(0).message());
+        assertEquals("Warn 1", warnPlus.get(1).message());
+
+        var critOnly = BlackBoxLogic.filterEntriesNewestFirst(buf, LogBuffer.SEVERITY_CRIT);
+        assertEquals(1, critOnly.size());
+        assertEquals("Crit 1", critOnly.get(0).message());
+
+        assertEquals(16, BlackBoxLogic.nextCapacityPreset(8));
+        assertEquals(32, BlackBoxLogic.nextCapacityPreset(16));
+        assertEquals(48, BlackBoxLogic.nextCapacityPreset(32));
+        assertEquals(64, BlackBoxLogic.nextCapacityPreset(48));
+        assertEquals(16, BlackBoxLogic.nextCapacityPreset(64));
+
+        assertEquals("INF", BlackBoxLogic.severityBadge(LogBuffer.SEVERITY_INFO));
+        assertEquals("WRN", BlackBoxLogic.severityBadge(LogBuffer.SEVERITY_WARN));
+        assertEquals("CRT", BlackBoxLogic.severityBadge(LogBuffer.SEVERITY_CRIT));
+        assertEquals(LogBuffer.SEVERITY_WARN, BlackBoxLogic.nextSeverity(LogBuffer.SEVERITY_INFO));
+        assertEquals(LogBuffer.SEVERITY_CRIT, BlackBoxLogic.nextSeverity(LogBuffer.SEVERITY_WARN));
+        assertEquals(LogBuffer.SEVERITY_INFO, BlackBoxLogic.nextSeverity(LogBuffer.SEVERITY_CRIT));
+    }
 }

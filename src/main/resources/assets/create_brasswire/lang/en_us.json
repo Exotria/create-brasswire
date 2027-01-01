@@ -369,5 +369,21 @@
   "tooltip.create_brasswire.black_box_logger.ports": "In: Trigger, Message, Severity (0-2), Clear [, Fault_1..4] | Out: Log (LogBuffer), LastEntry, EntryCount, HasCrit, NewLogEntry (1t pulse).",
   "tooltip.create_brasswire.black_box_logger.tip": "Wire Log into a Wire Screen or carry a recovered chip back to your workshop for post-mortem analysis.",
   "tooltip.create_brasswire.black_box_saved_logs": "Stored Flight Logs: %s entries",
-  "message.create_brasswire.black_box_status": "Black-Box: %s/%s logs | Last: %s"
+  "message.create_brasswire.black_box_status": "Black-Box: %s/%s logs | Last: %s",
+  "screen.create_brasswire.black_box_logger": "Black-Box Logger",
+  "ui.create_brasswire.black_box.tab_log": "Flight Log",
+  "ui.create_brasswire.black_box.tab_settings": "Auto-Watch & Config",
+  "ui.create_brasswire.black_box.filter_all": "Filter: All",
+  "ui.create_brasswire.black_box.filter_warn": "Filter: Warn+",
+  "ui.create_brasswire.black_box.filter_crit": "Filter: Crit",
+  "ui.create_brasswire.black_box.empty": "No matching log entries recorded.",
+  "ui.create_brasswire.black_box.clear": "Clear Log",
+  "ui.create_brasswire.black_box.close": "Close",
+  "ui.create_brasswire.black_box.label": "Label:",
+  "ui.create_brasswire.black_box.capacity": "Capacity: %s entries",
+  "ui.create_brasswire.black_box.autowatch_on": "Auto-Watch: ON",
+  "ui.create_brasswire.black_box.autowatch_off": "Auto-Watch: OFF",
+  "ui.create_brasswire.black_box.autowatch_header": "Auto-Watch Fault Channels (rising-edge):",
+  "ui.create_brasswire.black_box.apply": "Apply",
+  "ui.create_brasswire.black_box.cancel": "Cancel"
 }

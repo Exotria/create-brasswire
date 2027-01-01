@@ -113,17 +113,28 @@ public class WireGateBlock extends AbstractWireBlock {
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             case BLACK_BOX_LOGGER -> {
-                if (!level.isClientSide && player != null
+                if (!level.isClientSide
+                        && player instanceof net.minecraft.server.level.ServerPlayer sp
                         && boardBe.getSlot(slot).getModule() instanceof com.exotria.createbrasswire.content.gate.module.BlackBoxLoggerSlotModule logger) {
-                    String last = logger.getDisplayLastMessage();
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.translatable(
-                                    "message.create_brasswire.black_box_status",
-                                    logger.getDisplayEntryCount(),
+                    int n = com.exotria.createbrasswire.core.log.BlackBoxLogic.MAX_AUTO_WATCH_CHANNELS;
+                    java.util.List<String> labels = new java.util.ArrayList<>(n);
+                    byte[] sevs = new byte[n];
+                    for (int i = 0; i < n; i++) {
+                        labels.add(logger.getWatchLabel(i));
+                        sevs[i] = logger.getWatchSeverity(i);
+                    }
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                            sp,
+                            new com.exotria.createbrasswire.network.BlackBoxOpenPayload(
+                                    pos,
+                                    slot,
+                                    boardBe.getSlot(slot).getLabel(),
                                     logger.getCapacity(),
-                                    last.isBlank() ? "—" : last
-                            ),
-                            true
+                                    logger.isAutoWatchEnabled(),
+                                    labels,
+                                    sevs,
+                                    logger.getBuffer()
+                            )
                     );
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);

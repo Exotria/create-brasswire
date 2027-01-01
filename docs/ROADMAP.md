@@ -367,7 +367,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Schematic & Sable Resilience**: Store wire endpoints on the *receiving* Brasswire chip (relative offset + `notifyNodeMoved` shift hook) so foreign blocks stay untouched and survive Create Schematics and Sable sublevels.
   * **Zero-Waste Polling**: `WireGraphEngine` only polls foreign blocks that currently have an active wire attached.
 
-* [ ] **Decoupled `Black-Box Logger` (3×3 Panel Chip / Standalone Block — `[Low TPS]`)** `[Helium]`:
+* [x] **Decoupled `Black-Box Logger` (3×3 Panel Chip / Standalone Block — `[Low TPS]`)** `[Helium]`:
   * **Wire-Native Event Storage (`PortType.LOG_BUFFER`)**:
     * **Inputs**: `Trigger (0/1)` (rising-edge capture), `Message (String)`, optional `Severity (0=Info, 1=Warn, 2=Crit)`, and `Clear (0/1)`.
     * **Auto-Watch Mode (Optional)**: Bind 1–4 digital fault inputs with custom labels to automatically log rising edges without external string gates.

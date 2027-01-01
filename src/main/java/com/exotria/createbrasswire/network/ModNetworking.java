@@ -8,7 +8,7 @@ public final class ModNetworking {
     private ModNetworking() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("19");
+        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("20");
         registrar.playToServer(ModuleConfigPayload.TYPE, ModuleConfigPayload.STREAM_CODEC, ModuleConfigPayload::handle);
         registrar.playToServer(ToolPortSelectPayload.TYPE, ToolPortSelectPayload.STREAM_CODEC, ToolPortSelectPayload::handle);
         registrar.playToServer(ToolSettingsPayload.TYPE, ToolSettingsPayload.STREAM_CODEC, ToolSettingsPayload::handle);
@@ -18,6 +18,7 @@ public final class ModNetworking {
         registrar.playToServer(ToolgunSpecialActionPayload.TYPE, ToolgunSpecialActionPayload.STREAM_CODEC, ToolgunSpecialActionPayload::handle);
         registrar.playToClient(MassInspectorOverlayPayload.TYPE, MassInspectorOverlayPayload.STREAM_CODEC, MassInspectorOverlayPayload::handle);
         registrar.playToClient(OpenLabelEditorPayload.TYPE, OpenLabelEditorPayload.STREAM_CODEC, OpenLabelEditorPayload::handle);
+        registrar.playToClient(BlackBoxOpenPayload.TYPE, BlackBoxOpenPayload.STREAM_CODEC, BlackBoxOpenPayload::handle);
         registrar.playToServer(DyeWirePayload.TYPE, DyeWirePayload.STREAM_CODEC, DyeWirePayload::handle);
         registrar.playToServer(GateConfigPayload.TYPE, GateConfigPayload.STREAM_CODEC, GateConfigPayload::handle);
         registrar.playToServer(PidAutoTunePayload.TYPE, PidAutoTunePayload.STREAM_CODEC, PidAutoTunePayload::handle);

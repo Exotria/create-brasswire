@@ -161,4 +161,8 @@ public final class ClientScreenOpener {
         Minecraft.getInstance().setScreen(
                 new com.exotria.createbrasswire.client.screen.QuickLabelScreen(pos, slot, currentLabel, chipTitle));
     }
+
+    public static void openBlackBoxLogger(com.exotria.createbrasswire.network.BlackBoxOpenPayload payload) {
+        Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.BlackBoxLoggerScreen(payload));
+    }
 }
