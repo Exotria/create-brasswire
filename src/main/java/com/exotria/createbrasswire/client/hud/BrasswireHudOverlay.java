@@ -87,7 +87,7 @@ public final class BrasswireHudOverlay {
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (player == null || mc.level == null || mc.options.hideGui) {
+        if (player == null || mc.level == null || mc.options.hideGui || mc.screen != null) {
             return;
         }
         ItemStack tool = getHeldWiringTool(player);

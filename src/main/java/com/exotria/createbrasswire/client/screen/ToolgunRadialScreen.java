@@ -137,20 +137,18 @@ public class ToolgunRadialScreen extends Screen {
                 Component.translatable("screen.create_brasswire.toolgun_radial"),
                 (int) cx, headerY, 0xFFFBBF24);
 
-        int descY = Math.min(height - 26, (int) (cy + rOuter + 12));
-        if (hoveredIndex >= 0 && hoveredIndex < count) {
-            ToolgunMode hoveredMode = modes.get(hoveredIndex);
-            graphics.drawCenteredString(font,
-                    Component.translatable(hoveredMode.descriptionTranslationKey()),
-                    (int) cx, descY, 0xFFE2E8F0);
-        } else {
-            graphics.drawCenteredString(font,
-                    Component.translatable("toolgun.create_brasswire.radial.keep_current"),
-                    (int) cx, descY, 0xFF94A3B8);
-        }
-        graphics.drawCenteredString(font,
-                Component.translatable("toolgun.create_brasswire.radial.hint"),
-                (int) cx, Math.min(height - 13, descY + 11), 0xFF64748B);
+        Component descText = (hoveredIndex >= 0 && hoveredIndex < count)
+                ? Component.translatable(modes.get(hoveredIndex).descriptionTranslationKey())
+                : Component.translatable("toolgun.create_brasswire.radial.keep_current");
+        Component hintText = Component.translatable("toolgun.create_brasswire.radial.hint");
+        int descY = Math.min(height - 30, (int) (cy + rOuter + 10));
+        int stripW = Math.min(width - 12, Math.max(font.width(descText), font.width(hintText)) + 16);
+        int stripX = (int) cx - stripW / 2;
+        graphics.fill(stripX, descY - 4, stripX + stripW, descY + 23, 0xDD121418);
+        graphics.renderOutline(stripX, descY - 4, stripW, 27, 0x88D97706);
+        graphics.drawCenteredString(font, descText, (int) cx, descY,
+                hoveredIndex >= 0 ? 0xFFE2E8F0 : 0xFF94A3B8);
+        graphics.drawCenteredString(font, hintText, (int) cx, descY + 11, 0xFF94A3B8);
     }
 
     @Override

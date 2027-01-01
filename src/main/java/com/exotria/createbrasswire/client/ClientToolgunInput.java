@@ -51,6 +51,7 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientToolgunInput {
 
     private static final ToolgunGestureState GESTURE = new ToolgunGestureState();
+    private static boolean useKeyWasPhysicallyDown = false;
 
     private ClientToolgunInput() {}
 
@@ -76,8 +77,11 @@ public final class ClientToolgunInput {
             return;
         }
 
+        // Check both player sneak state and raw keyShift binding so same-tick Shift+Click never leaks
+        boolean shiftDown = player.isShiftKeyDown() || mc.options.keyShift.isDown();
+
         // Shift + Right-click anywhere -> Hold for Radial Wheel / Quick-Tap for Active-Mode UI
-        if (event.isUseItem() && player.isShiftKeyDown()) {
+        if (event.isUseItem() && shiftDown) {
             event.setCanceled(true);
             event.setSwingHand(false);
             if (GESTURE.phase() == ToolgunGestureState.Phase.IDLE) {
@@ -87,7 +91,7 @@ public final class ClientToolgunInput {
         }
 
         // Shift + Left-click in Wire mode -> Unwire selected input / Pop waypoint / Cancel pending
-        if (event.isAttack() && player.isShiftKeyDown() && WiringToolItem.getMode(tool) == ToolgunMode.WIRE) {
+        if (event.isAttack() && shiftDown && WiringToolItem.getMode(tool) == ToolgunMode.WIRE) {
             event.setCanceled(true);
             event.setSwingHand(false);
             handleShiftLeftClickWire(mc, tool);
@@ -141,12 +145,14 @@ public final class ClientToolgunInput {
         Player player = mc.player;
         if (player == null || mc.level == null) {
             GESTURE.cancel();
+            useKeyWasPhysicallyDown = false;
             return;
         }
         ItemStack tool = findHeldTool(player);
         if (tool.isEmpty()) {
             if (GESTURE.phase() != ToolgunGestureState.Phase.IDLE) {
                 GESTURE.cancel();
+                useKeyWasPhysicallyDown = false;
                 if (mc.screen instanceof ToolgunRadialScreen radial) {
                     radial.cancelAndClose();
                 }
@@ -157,14 +163,25 @@ public final class ClientToolgunInput {
             return;
         }
 
-        // Use physical GLFW key/mouse state because Minecraft#setScreen calls KeyMapping.releaseAll(),
-        // which clears mc.options.keyUse.isDown() the instant the radial wheel opens.
-        boolean useDown = isUseKeyPhysicallyDown(mc);
+        // During PRESSING (no screen open), accept either Minecraft's KeyMapping or physical GLFW.
+        // Once WHEEL_OPEN, Minecraft#setScreen has called KeyMapping.releaseAll(), so poll physical
+        // GLFW if it was physically pressed (and rely on Screen#mouseReleased/keyReleased otherwise).
+        boolean useDown;
+        if (GESTURE.phase() == ToolgunGestureState.Phase.PRESSING) {
+            useDown = mc.options.keyUse.isDown() || isUseKeyPhysicallyDown(mc);
+        } else {
+            useDown = !useKeyWasPhysicallyDown || isUseKeyPhysicallyDown(mc);
+        }
+
         ToolgunGestureState.Outcome outcome = GESTURE.update(Util.getMillis(), useDown);
         switch (outcome) {
             case QUICK_TAP -> ClientScreenOpener.openToolActiveModeUi(WiringToolItem.getSettings(tool));
-            case OPEN_RADIAL_WHEEL -> ClientScreenOpener.openToolRadialWheel(WiringToolItem.getSettings(tool));
+            case OPEN_RADIAL_WHEEL -> {
+                useKeyWasPhysicallyDown = isUseKeyPhysicallyDown(mc);
+                ClientScreenOpener.openToolRadialWheel(WiringToolItem.getSettings(tool));
+            }
             case COMMIT_WHEEL -> {
+                useKeyWasPhysicallyDown = false;
                 if (mc.screen instanceof ToolgunRadialScreen radial) {
                     radial.commitAndClose();
                 }
@@ -180,6 +197,7 @@ public final class ClientToolgunInput {
 
     public static void cancelGesture() {
         GESTURE.cancel();
+        useKeyWasPhysicallyDown = false;
     }
 
     /**
