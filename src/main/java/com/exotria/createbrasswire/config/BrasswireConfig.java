@@ -140,6 +140,7 @@ public final class BrasswireConfig {
         public final ModConfigSpec.DoubleValue fxRenderDistance;
         public final ModConfigSpec.IntValue maxFxParticlesPerTick;
         public final ModConfigSpec.BooleanValue defaultAdvancedMode;
+        public final ModConfigSpec.BooleanValue toolgunHudMirror;
 
         Client(ModConfigSpec.Builder b) {
             b.push("rendering");
@@ -173,6 +174,9 @@ public final class BrasswireConfig {
             defaultAdvancedMode = b
                     .comment("Default state of the [Simple | Adv] progressive disclosure toggle in complex Brasswire config screens.")
                     .define("defaultAdvancedMode", false);
+            toolgunHudMirror = b
+                    .comment("Accessibility option: mirror the 3D Toolgun's built-in CRT display as a 2D HUD panel in the lower-right corner (false by default).")
+                    .define("toolgunHudMirror", false);
             b.pop();
         }
     }

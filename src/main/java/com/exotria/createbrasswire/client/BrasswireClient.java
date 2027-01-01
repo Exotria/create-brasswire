@@ -97,11 +97,31 @@ public final class BrasswireClient {
         }
 
         @SubscribeEvent
+        public static void onRegisterClientExtensions(
+                net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event
+        ) {
+            event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+                @Override
+                public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                    return com.exotria.createbrasswire.client.render.ToolgunItemRenderer.getInstance();
+                }
+            }, com.exotria.createbrasswire.registry.ModItems.WIRING_TOOL.get());
+        }
+
+        @SubscribeEvent
         public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
             Map<ModelResourceLocation, BakedModel> models = event.getModels();
             for (Map.Entry<ModelResourceLocation, BakedModel> entry : models.entrySet()) {
                 ModelResourceLocation loc = entry.getKey();
                 if (!CreateBrasswire.MOD_ID.equals(loc.id().getNamespace())) {
+                    continue;
+                }
+                // Wrap the 3D Brass Toolgun item model so ToolgunItemRenderer draws live CRT content onto top_crt_screen
+                if ("wiring_tool".equals(loc.id().getPath())
+                        && ModelResourceLocation.INVENTORY_VARIANT.equals(loc.variant())) {
+                    BakedModel original = entry.getValue();
+                    com.exotria.createbrasswire.client.render.ToolgunItemRenderer.setBaseModel(original);
+                    entry.setValue(new com.exotria.createbrasswire.client.render.ToolgunItemRenderer.CustomBakedModel(original));
                     continue;
                 }
                 // Full-face panels & full blocks keep their baked models directly

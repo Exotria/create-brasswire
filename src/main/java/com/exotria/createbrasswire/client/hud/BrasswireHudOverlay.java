@@ -42,7 +42,29 @@ public final class BrasswireHudOverlay {
     private static final float[] SCOPE_SCRATCH =
             new float[com.exotria.createbrasswire.core.tool.OscilloscopeBuffer.CAPACITY];
 
+    public record SnifferSnapshot(boolean hasSignal, double distance, String bearing, int nodeCount) {
+        public static final SnifferSnapshot EMPTY = new SnifferSnapshot(false, 0.0, "--", 0);
+
+        public String formatCompact() {
+            if (!hasSignal) {
+                return "SNIFF: 0 nodes";
+            }
+            return String.format(java.util.Locale.ROOT, "SNIFF: %.0fm %s (%d)", distance, bearing, nodeCount);
+        }
+    }
+
+    private static SnifferSnapshot cachedSniffer = SnifferSnapshot.EMPTY;
+    private static int snifferTickCounter = 0;
+
     private BrasswireHudOverlay() {}
+
+    public static com.exotria.createbrasswire.core.tool.OscilloscopeBuffer getScopeBuffer() {
+        return SCOPE_BUFFER;
+    }
+
+    public static SnifferSnapshot getSnifferSnapshot() {
+        return cachedSniffer;
+    }
 
     public static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
@@ -50,6 +72,7 @@ public final class BrasswireHudOverlay {
         if (player == null || mc.level == null) {
             LiveInspectState.clear();
             SCOPE_BUFFER.clear();
+            cachedSniffer = SnifferSnapshot.EMPTY;
             return;
         }
         ItemStack heldTool = getHeldWiringTool(player);
@@ -65,13 +88,44 @@ public final class BrasswireHudOverlay {
             LiveInspectState.setTarget(aimed.pos(), aimed.slot());
         }
 
-        // Feed Pocket Oscilloscope ring buffer only while actively viewing it with Precision Lens
+        // Feed Pocket Oscilloscope ring buffer & 5 Hz Spectrum Sniffer cache while viewing Oscilloscope with Precision Lens
         if (!heldTool.isEmpty()
                 && WiringToolItem.hasPrecisionLens(heldTool)
                 && WiringToolItem.getSettings(heldTool).screenView()
                         == com.exotria.createbrasswire.core.tool.ToolgunScreenView.OSCILLOSCOPE) {
             SCOPE_BUFFER.push(samplePrimaryNumericValue());
+            if ((snifferTickCounter++ % 4) == 0) {
+                cachedSniffer = computeSnifferSnapshot(player);
+            }
         }
+    }
+
+    private static SnifferSnapshot computeSnifferSnapshot(Player player) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return SnifferSnapshot.EMPTY;
+        }
+        var nodes = com.exotria.createbrasswire.client.render.ClientWireRegistry.getNodes(mc.level);
+        if (nodes.isEmpty()) {
+            return SnifferSnapshot.EMPTY;
+        }
+        BlockPos nearest = null;
+        double bestDistSqr = Double.MAX_VALUE;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        for (BlockPos p : nodes) {
+            double d2 = p.distToCenterSqr(eye.x, eye.y, eye.z);
+            if (d2 < bestDistSqr) {
+                bestDistSqr = d2;
+                nearest = p;
+            }
+        }
+        if (nearest == null) {
+            return SnifferSnapshot.EMPTY;
+        }
+        double dist = Math.sqrt(bestDistSqr);
+        String dir = com.exotria.createbrasswire.core.tool.ToolgunReachMath.compassBearing(
+                nearest.getX() + 0.5 - eye.x, nearest.getZ() + 0.5 - eye.z);
+        return new SnifferSnapshot(true, dist, dir, nodes.size());
     }
 
     private static double samplePrimaryNumericValue() {
@@ -90,7 +144,7 @@ public final class BrasswireHudOverlay {
         return 0.0;
     }
 
-    private static Double parseLeadingNumber(String text) {
+    public static Double parseLeadingNumber(String text) {
         if (text == null || text.isBlank()) {
             return null;
         }
@@ -217,9 +271,12 @@ public final class BrasswireHudOverlay {
         int centerY = graphics.guiHeight() / 2;
         ToolgunMode mode = holdingTool ? WiringToolItem.getMode(tool) : ToolgunMode.WIRE;
 
-        // 0. Always-visible Toolgun mode badge + radial-hold progress indicator when holding Toolgun
+        // 0. Optional accessibility 2D mirror (off by default — the live screen renders directly on the 3D Toolgun CRT)
         if (holdingTool && mc.screen == null) {
-            renderToolgunModeBadge(graphics, font, mode, tool, player);
+            if (com.exotria.createbrasswire.config.BrasswireConfig.CLIENT_SPEC.isLoaded()
+                    && com.exotria.createbrasswire.config.BrasswireConfig.CLIENT.toolgunHudMirror.get()) {
+                renderToolgunModeBadge(graphics, font, mode, tool, player);
+            }
             float holdProgress = ClientToolgunInput.getHoldProgress();
             if (holdProgress > 0.0f) {
                 int barW = 32;

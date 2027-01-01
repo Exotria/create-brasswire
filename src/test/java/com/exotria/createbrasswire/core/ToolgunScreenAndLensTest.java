@@ -82,4 +82,46 @@ class ToolgunScreenAndLensTest {
         assertEquals("NE", ToolgunReachMath.compassBearing(5, -5));
         assertEquals("HERE", ToolgunReachMath.compassBearing(0, 0));
     }
+
+    @Test
+    void crtLayoutMapsWaveformsAndMatchesModelJson() throws Exception {
+        // Virtual canvas & physical inner glass bounds are positive and proportional
+        assertTrue(com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.innerWidthBlocks() > 0.25f);
+        assertTrue(com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.innerHeightBlocks() > 0.18f);
+        assertTrue(com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scaleX() > 0.0f);
+        assertTrue(com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scaleY() > 0.0f);
+
+        // Oscilloscope plot mapping stays strictly inside plot frame
+        float x0 = com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scopePointX(0, OscilloscopeBuffer.CAPACITY);
+        float xEnd = com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scopePointX(OscilloscopeBuffer.CAPACITY - 1, OscilloscopeBuffer.CAPACITY);
+        assertTrue(x0 > com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.SCOPE_X);
+        assertTrue(xEnd < com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.SCOPE_X + com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.SCOPE_W);
+        assertTrue(xEnd > x0);
+
+        float yLow = com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scopePointY(0.0f);
+        float yMid = com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scopePointY(0.5f);
+        float yHigh = com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.scopePointY(1.0f);
+        assertTrue(yHigh < yMid && yMid < yLow);
+        assertTrue(yHigh > com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.SCOPE_Y);
+        assertTrue(yLow < com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.SCOPE_Y + com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.SCOPE_H);
+
+        // Telemetry bar normalization handles 0, unit range, large values, and NaN safely
+        assertEquals(0.0f, com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.telemetryBarFraction(Double.NaN), 1e-6f);
+        assertEquals(0.0f, com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.telemetryBarFraction(0.0), 1e-6f);
+        assertEquals(0.65f, com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.telemetryBarFraction(-0.65), 1e-5f);
+        float big = com.exotria.createbrasswire.core.tool.ToolgunCrtLayout.telemetryBarFraction(256.0);
+        assertTrue(big > 0.9f && big <= 1.0f);
+
+        // Verify wiring_tool.json "top_crt_screen" stays synced with ToolgunCrtLayout constants
+        java.nio.file.Path modelPath = java.nio.file.Path.of(
+                "src/main/resources/assets/create_brasswire/models/item/wiring_tool.json");
+        assertTrue(java.nio.file.Files.exists(modelPath), "wiring_tool.json should exist");
+        String json = java.nio.file.Files.readString(modelPath);
+        int idx = json.indexOf("\"top_crt_screen\"");
+        assertTrue(idx > 0, "top_crt_screen element must exist in wiring_tool.json");
+        String slice = json.substring(idx, Math.min(json.length(), idx + 320));
+        assertTrue(slice.contains("[4.9, 10.3, 9.0]"), "from bounds must match ToolgunCrtLayout");
+        assertTrue(slice.contains("[11.1, 14.7, 10.6]"), "to bounds must match ToolgunCrtLayout");
+        assertTrue(slice.contains("-22.5"), "X tilt angle must match ToolgunCrtLayout");
+    }
 }
