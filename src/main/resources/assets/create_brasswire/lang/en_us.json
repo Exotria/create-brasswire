@@ -317,5 +317,31 @@
   "message.create_brasswire.linker_captured": "Linked target: %s",
   "message.create_brasswire.linker_bound": "Bound [%s] -> %s",
   "message.create_brasswire.linker_none_selected": "No target captured yet (Right-click an entity, Seat, or Sable sublevel first).",
-  "message.create_brasswire.linker_cleared": "Cleared linked target."
+  "message.create_brasswire.linker_cleared": "Cleared linked target.",
+
+  "item.create_brasswire.precision_lens": "Toolgun Precision Lens",
+  "tooltip.create_brasswire.precision_lens.tier": "Tier 3 Toolgun Optical Upgrade",
+  "tooltip.create_brasswire.precision_lens.summary": "Upgrades the Brass Toolgun with 2x wiring reach, X-Ray concealed-wire trace, and Pocket Oscilloscope.",
+  "tooltip.create_brasswire.precision_lens.usage": "Right-click onto a Brass Toolgun in your inventory or click Install Precision Lens inside Toolgun Settings (Shift+Right-click).",
+  "tooltip.create_brasswire.precision_lens.ports": "Upgrades: 2x tool & cable reach, through-walls X-Ray trace for concealed wires, and live Oscilloscope + Spectrum Sniffer screen view.",
+  "tooltip.create_brasswire.precision_lens.tip": "Can be removed at any time from Toolgun Settings without losing your loaded chip magazine or settings.",
+
+  "tooltip.create_brasswire.wiring_tool.lens_installed": "Upgrade: Precision Lens [2x Reach • X-Ray • Scope]",
+  "toolgun.create_brasswire.screen_view.diagnostics": "Diagnostics",
+  "toolgun.create_brasswire.screen_view.magazine": "Chip Magazine",
+  "toolgun.create_brasswire.screen_view.telemetry": "Telemetry",
+  "toolgun.create_brasswire.screen_view.oscilloscope": "Oscilloscope",
+
+  "ui.create_brasswire.toolgun.screen_view_btn": "Screen: %s",
+  "ui.create_brasswire.toolgun.mag_bars": "Magazine: Bar Graphs",
+  "ui.create_brasswire.toolgun.mag_nums": "Magazine: Numbers",
+  "ui.create_brasswire.toolgun.tele_style": "Telemetry: %s",
+  "ui.create_brasswire.toolgun.xray_on": "X-Ray Wires: ON",
+  "ui.create_brasswire.toolgun.xray_off": "X-Ray Wires: OFF",
+  "ui.create_brasswire.toolgun.lens_install_btn": "Install Precision Lens (Requires Lens in Inv)",
+  "ui.create_brasswire.toolgun.lens_installed_btn": "Precision Lens: INSTALLED (Click to Remove)",
+
+  "message.create_brasswire.lens_installed": "Precision Lens installed! (2x Reach, X-Ray Trace & Oscilloscope unlocked)",
+  "message.create_brasswire.lens_removed": "Precision Lens removed and returned to inventory.",
+  "message.create_brasswire.lens_missing": "Craft a Toolgun Precision Lens first to install this upgrade."
 }

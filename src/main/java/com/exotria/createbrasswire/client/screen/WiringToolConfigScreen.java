@@ -45,9 +45,16 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     private final boolean wholeBlockScope;
     private final boolean pasteMode;
     private final com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode utilitySubMode;
+    private com.exotria.createbrasswire.core.tool.ToolgunScreenView screenView;
+    private boolean magazineBarGraph;
+    private boolean xrayConcealedWires;
+    private int telemetryDisplayStyle;
 
     private EditBox hexBox;
     private Button colorModeBtn;
+    private Button screenViewBtn;
+    private Button screenSubOptBtn;
+    private Button lensBtn;
 
     public WiringToolConfigScreen(WiringToolSettings current) {
         super(Component.translatable("screen.create_brasswire.wiring_tool"));
@@ -64,6 +71,18 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         this.wholeBlockScope = s.wholeBlockScope();
         this.pasteMode = s.pasteMode();
         this.utilitySubMode = s.utilitySubMode();
+        this.screenView = s.screenView();
+        this.magazineBarGraph = s.magazineBarGraph();
+        this.xrayConcealedWires = s.xrayConcealedWires();
+        this.telemetryDisplayStyle = s.telemetryDisplayStyle();
+    }
+
+    private boolean hasLensInstalled() {
+        if (minecraft == null || minecraft.player == null) {
+            return false;
+        }
+        var tool = com.exotria.createbrasswire.content.tool.WiringToolItem.findHeldTool(minecraft.player);
+        return com.exotria.createbrasswire.content.tool.WiringToolItem.hasPrecisionLens(tool);
     }
 
     private static int nearestIndex(float[] arr, float val) {
@@ -94,27 +113,27 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         addRenderableWidget(Button.builder(visibilityLabel(), btn -> {
             invisible = !invisible;
             btn.setMessage(visibilityLabel());
-        }).bounds(left + 10, top + 24, 148, 18).build());
+        }).bounds(left + 10, top + 22, 148, 18).build());
 
         colorModeBtn = addRenderableWidget(Button.builder(colorModeLabel(), btn -> {
             customColor = !customColor;
             btn.setMessage(colorModeLabel());
-        }).bounds(left + 164, top + 24, 150, 18).build());
+        }).bounds(left + 164, top + 22, 150, 18).build());
 
         addRenderableWidget(Button.builder(thicknessLabel(), btn -> {
             thicknessIdx = (thicknessIdx + 1) % THICKNESS_PRESETS.length;
             btn.setMessage(thicknessLabel());
-        }).bounds(left + 10, top + 48, 148, 18).build());
+        }).bounds(left + 10, top + 44, 148, 18).build());
 
         addRenderableWidget(Button.builder(sagLabel(), btn -> {
             sagIdx = (sagIdx + 1) % SAG_PRESETS.length;
             btn.setMessage(sagLabel());
-        }).bounds(left + 164, top + 48, 150, 18).build());
+        }).bounds(left + 164, top + 44, 150, 18).build());
 
         addRenderableWidget(Button.builder(anchorLabel(), btn -> {
             anchorMode = (anchorMode + 1) % 3;
             btn.setMessage(anchorLabel());
-        }).bounds(left + 10, top + 72, 304, 18).build());
+        }).bounds(left + 10, top + 66, 304, 18).build());
 
         // 8 color preset swatches
         for (int i = 0; i < COLOR_PRESETS.length; i++) {
@@ -129,10 +148,10 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 if (hexBox != null) {
                     hexBox.setValue(String.format(Locale.ROOT, "%06X", rgb));
                 }
-            }).bounds(bx, top + 106, 22, 18).build());
+            }).bounds(bx, top + 98, 22, 18).build());
         }
 
-        hexBox = new EditBox(font, left + 236, top + 107, 78, 16, Component.literal("Hex"));
+        hexBox = new EditBox(font, left + 236, top + 99, 78, 16, Component.literal("Hex"));
         hexBox.setMaxLength(7);
         hexBox.setValue(String.format(Locale.ROOT, "%06X", colorRgb));
         hexBox.setResponder(text -> {
@@ -147,18 +166,44 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         });
         addRenderableWidget(hexBox);
 
+        // Diegetic Screen View + Context Display Option
+        screenViewBtn = addRenderableWidget(Button.builder(screenViewLabel(), btn -> {
+            screenView = screenView.step(1, hasLensInstalled());
+            btn.setMessage(screenViewLabel());
+            if (screenSubOptBtn != null) {
+                screenSubOptBtn.setMessage(screenSubOptLabel());
+            }
+        }).bounds(left + 10, top + 150, 148, 18).build());
+
+        screenSubOptBtn = addRenderableWidget(Button.builder(screenSubOptLabel(), btn -> {
+            var activeView = screenView.resolveAvailable(hasLensInstalled());
+            if (activeView == com.exotria.createbrasswire.core.tool.ToolgunScreenView.MAGAZINE) {
+                magazineBarGraph = !magazineBarGraph;
+            } else if (activeView == com.exotria.createbrasswire.core.tool.ToolgunScreenView.TELEMETRY) {
+                telemetryDisplayStyle = (telemetryDisplayStyle + 1) % 4;
+            } else {
+                xrayConcealedWires = !xrayConcealedWires;
+            }
+            btn.setMessage(screenSubOptLabel());
+        }).bounds(left + 164, top + 150, 150, 18).build());
+
+        // Tier 3 Precision Lens install / remove + X-Ray toggle
+        lensBtn = addRenderableWidget(Button.builder(lensLabel(), btn -> {
+            PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                    com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.TOGGLE_PRECISION_LENS,
+                    net.minecraft.core.BlockPos.ZERO, 0, 0, ""));
+            onClose();
+        }).bounds(left + 10, top + 172, 304, 18).build());
+
         addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.open_browser"), btn -> {
-            WiringToolSettings current = new WiringToolSettings(
-                    invisible, customColor, colorRgb, THICKNESS_PRESETS[thicknessIdx],
-                    SAG_PRESETS[sagIdx], anchorMode, mode, selectedChipId, favoriteChipIds,
-                    wholeBlockScope, pasteMode, utilitySubMode);
+            WiringToolSettings current = buildCurrentSettings(colorRgb);
             com.exotria.createbrasswire.client.ClientScreenOpener.openChipBrowser(current);
-        }).bounds(left + 10, top + 202, 92, 20).build());
+        }).bounds(left + 10, top + 206, 92, 20).build());
 
         addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.save"), btn -> applyAndClose())
-                .bounds(left + 108, top + 202, 114, 20).build());
+                .bounds(left + 108, top + 206, 114, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), btn -> onClose())
-                .bounds(left + 228, top + 202, 86, 20).build());
+                .bounds(left + 228, top + 206, 86, 20).build());
     }
 
     private Component modeLabel() {
@@ -191,10 +236,36 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         return Component.literal("Pin Anchor: " + name);
     }
 
-    private void applyAndClose() {
-        Integer parsed = parseHexRgb(hexBox.getValue());
-        int rgb = parsed != null ? parsed : colorRgb;
-        WiringToolSettings next = new WiringToolSettings(
+    private Component screenViewLabel() {
+        var resolved = screenView.resolveAvailable(hasLensInstalled());
+        return Component.translatable("ui.create_brasswire.toolgun.screen_view_btn",
+                Component.translatable(resolved.nameTranslationKey()));
+    }
+
+    private Component screenSubOptLabel() {
+        var resolved = screenView.resolveAvailable(hasLensInstalled());
+        if (resolved == com.exotria.createbrasswire.core.tool.ToolgunScreenView.MAGAZINE) {
+            return Component.translatable(magazineBarGraph
+                    ? "ui.create_brasswire.toolgun.mag_bars"
+                    : "ui.create_brasswire.toolgun.mag_nums");
+        }
+        if (resolved == com.exotria.createbrasswire.core.tool.ToolgunScreenView.TELEMETRY) {
+            return Component.translatable("ui.create_brasswire.toolgun.tele_style",
+                    WiringToolSettings.telemetryStyleLabel(telemetryDisplayStyle));
+        }
+        return Component.translatable(xrayConcealedWires
+                ? "ui.create_brasswire.toolgun.xray_on"
+                : "ui.create_brasswire.toolgun.xray_off");
+    }
+
+    private Component lensLabel() {
+        return Component.translatable(hasLensInstalled()
+                ? "ui.create_brasswire.toolgun.lens_installed_btn"
+                : "ui.create_brasswire.toolgun.lens_install_btn");
+    }
+
+    private WiringToolSettings buildCurrentSettings(int rgb) {
+        return new WiringToolSettings(
                 invisible,
                 customColor,
                 rgb,
@@ -206,8 +277,18 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 favoriteChipIds,
                 wholeBlockScope,
                 pasteMode,
-                utilitySubMode
+                utilitySubMode,
+                screenView.resolveAvailable(hasLensInstalled()),
+                magazineBarGraph,
+                xrayConcealedWires,
+                telemetryDisplayStyle
         );
+    }
+
+    private void applyAndClose() {
+        Integer parsed = parseHexRgb(hexBox.getValue());
+        int rgb = parsed != null ? parsed : colorRgb;
+        WiringToolSettings next = buildCurrentSettings(rgb);
         if (minecraft != null && minecraft.player != null) {
             net.minecraft.world.item.ItemStack main = minecraft.player.getMainHandItem();
             if (main.getItem() instanceof com.exotria.createbrasswire.content.tool.WiringToolItem) {
@@ -243,25 +324,24 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         int top = (height - 236) / 2;
 
         graphics.drawString(font, title, left + 10, top + 5, 0xFBBF24, false);
-        graphics.drawString(font, "Custom Wire Color:", left + 10, top + 95, 0xCBD5E1, false);
-        graphics.drawString(font, "Hex:", left + 210, top + 111, 0xCBD5E1, false);
+        graphics.drawString(font, "Custom Wire Color:", left + 10, top + 87, 0xCBD5E1, false);
+        graphics.drawString(font, "Hex:", left + 210, top + 103, 0xCBD5E1, false);
 
         for (int i = 0; i < COLOR_PRESETS.length; i++) {
             int bx = left + 10 + i * 24;
-            graphics.fill(bx + 1, top + 126, bx + 21, top + 132, 0xFF000000 | COLOR_PRESETS[i]);
+            graphics.fill(bx + 1, top + 118, bx + 21, top + 123, 0xFF000000 | COLOR_PRESETS[i]);
         }
 
         // Cable style preview bar
-        graphics.fill(left + 10, top + 138, left + 314, top + 158, 0xFF0F172A);
+        graphics.fill(left + 10, top + 128, left + 314, top + 144, 0xFF0F172A);
         int barThickness = Math.max(1, Math.round(THICKNESS_PRESETS[thicknessIdx] * 1.8f));
         int previewColor = invisible ? 0x5538BDF8 : (0xFF000000 | (customColor ? colorRgb : 0x38BDF8));
-        int midY = top + 148;
+        int midY = top + 136;
         graphics.fill(left + 18, midY - barThickness / 2, left + 140, midY - barThickness / 2 + barThickness, previewColor);
-        String previewText = invisible ? "Hidden (shows when holding tool)" : (customColor ? String.format(Locale.ROOT, "#%06X", colorRgb) : "Auto Port Color");
-        graphics.drawString(font, previewText, left + 148, top + 144, 0xE2E8F0, false);
+        String previewText = invisible ? "Hidden (shows with tool)" : (customColor ? String.format(Locale.ROOT, "#%06X", colorRgb) : "Auto Port Color");
+        graphics.drawString(font, previewText, left + 148, top + 132, 0xE2E8F0, false);
 
-        graphics.drawString(font, Component.translatable("ui.create_brasswire.toolgun.help_wheel"), left + 10, top + 166, 0x94A3B8, false);
-        graphics.drawString(font, Component.translatable("ui.create_brasswire.toolgun.help_wire"), left + 10, top + 178, 0x64748B, false);
+        graphics.drawString(font, Component.translatable("ui.create_brasswire.toolgun.help_wheel"), left + 10, top + 193, 0x94A3B8, false);
     }
 
     private static Integer parseHexRgb(String s) {

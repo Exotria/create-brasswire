@@ -93,7 +93,7 @@ public record ToolgunUtilityPayload(
             if (tool.isEmpty() || !level.isLoaded(payload.targetPos())) {
                 return;
             }
-            double reach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+            double reach = WiringToolItem.getEffectiveReach(tool);
             double maxDist = (payload.action() == Action.FORCE_VALUE || payload.action() == Action.CLEAR_FORCE_VALUE)
                     ? Math.max(40.0, reach * 4.5)
                     : reach + 2.0;

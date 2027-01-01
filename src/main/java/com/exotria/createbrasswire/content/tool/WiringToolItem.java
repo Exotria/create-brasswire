@@ -71,6 +71,45 @@ public class WiringToolItem extends Item {
         return getSettings(stack).mode();
     }
 
+    public static boolean hasPrecisionLens(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && Boolean.TRUE.equals(stack.get(ModDataComponents.PRECISION_LENS_INSTALLED.get()));
+    }
+
+    public static double getEffectiveReach(ItemStack stack) {
+        double base = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        return com.exotria.createbrasswire.core.tool.ToolgunReachMath.effectiveToolReach(base, hasPrecisionLens(stack));
+    }
+
+    public static double getEffectiveWireLength(ItemStack stack, double baseMaxLength) {
+        return com.exotria.createbrasswire.core.tool.ToolgunReachMath.effectiveWireLength(
+                baseMaxLength, hasPrecisionLens(stack));
+    }
+
+    /**
+     * Allows players to install a {@link PrecisionLensItem} onto the Brass Toolgun by right-clicking
+     * the Lens onto the Toolgun directly inside their inventory.
+     */
+    @Override
+    public boolean overrideOtherStackedOnMe(
+            ItemStack stack,
+            ItemStack other,
+            net.minecraft.world.inventory.Slot slot,
+            net.minecraft.world.inventory.ClickAction action,
+            Player player,
+            net.minecraft.world.entity.SlotAccess access
+    ) {
+        if (action == net.minecraft.world.inventory.ClickAction.SECONDARY
+                && other.getItem() instanceof PrecisionLensItem
+                && !hasPrecisionLens(stack)) {
+            stack.set(ModDataComponents.PRECISION_LENS_INSTALLED.get(), Boolean.TRUE);
+            other.shrink(1);
+            player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7f, 1.45f);
+            return true;
+        }
+        return super.overrideOtherStackedOnMe(stack, other, slot, action, player, access);
+    }
+
     /**
      * Runs BEFORE the target block's {@code useItemOn}/{@code useWithoutItem} so plain Right-clicks
      * execute the active Toolgun mode and suppress foreign block GUIs (chests, furnaces, doors,
@@ -314,7 +353,7 @@ public class WiringToolItem extends Item {
             return;
         }
 
-        double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        double maxReach = getEffectiveReach(toolStack);
         if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(targetPos))
                 > maxReach * maxReach) {
             player.displayClientMessage(Component.translatable("message.create_brasswire.too_far"), true);
@@ -406,9 +445,10 @@ public class WiringToolItem extends Item {
                     return;
                 }
 
-                double maxLen = sameFrame
+                double baseMaxLen = sameFrame
                         ? (BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxLocalWireLength.get() : 32.0)
                         : (BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxCrossFrameLength.get() : 48.0);
+                double maxLen = getEffectiveWireLength(toolStack, baseMaxLen);
                 double distSqr = SableHelper.distanceSquared(level, receiverPos, targetPos);
                 if (distSqr > maxLen * maxLen) {
                     player.displayClientMessage(
@@ -716,6 +756,10 @@ public class WiringToolItem extends Item {
                 "tooltip.create_brasswire.wiring_tool.active_mode",
                 Component.translatable(mode.nameTranslationKey())
         ).withStyle(ChatFormatting.GOLD));
+        if (hasPrecisionLens(stack)) {
+            tooltipComponents.add(Component.translatable("tooltip.create_brasswire.wiring_tool.lens_installed")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         int t1 = ToolgunMagazine.getTierCount(stack, com.exotria.createbrasswire.core.tool.ChipTier.TIER_1);
         int t2 = ToolgunMagazine.getTierCount(stack, com.exotria.createbrasswire.core.tool.ChipTier.TIER_2);
         int t3 = ToolgunMagazine.getTierCount(stack, com.exotria.createbrasswire.core.tool.ChipTier.TIER_3);

@@ -60,6 +60,11 @@ public final class ModDataComponents {
                     .persistent(LinkedTargetData.CODEC)
                     .networkSynchronized(LinkedTargetData.STREAM_CODEC));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> PRECISION_LENS_INSTALLED =
+            DATA_COMPONENTS.registerComponentType("precision_lens_installed", builder -> builder
+                    .persistent(com.mojang.serialization.Codec.BOOL)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.BOOL));
+
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);
     }

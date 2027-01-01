@@ -338,7 +338,31 @@ public final class WireLevelRenderer {
             buffers.endBatch(RenderType.lines());
         }
 
-        // Pass 3: Through-walls Trace Ping beacon, 3D Ruler laser line, and 3D RGB Center-of-Mass crosshair
+        // Pass 3: Through-walls Trace Ping beacon, X-Ray Concealed-Wire Trace (Precision Lens), 3D Ruler beam, and RGB CoM crosshair
+        boolean xrayConcealed = holdingTool
+                && WiringToolItem.hasPrecisionLens(heldTool)
+                && WiringToolItem.getSettings(heldTool).xrayConcealedWires();
+        if (xrayConcealed && !edges.isEmpty()) {
+            VertexConsumer xrayConsumer = null;
+            for (RenderEdge edge : edges) {
+                if (!edge.invisibleGuide || edge.stubOnly) {
+                    continue;
+                }
+                float alpha = computeAlpha(Math.max(Math.sqrt(edge.camDistSqr), edge.spanLength), fadeStart, cutoff);
+                if (alpha > 0.02f) {
+                    if (xrayConsumer == null) {
+                        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+                        xrayConsumer = buffers.getBuffer(RenderType.lines());
+                    }
+                    drawPolylineLines(xrayConsumer, pose, edge.points, edge.colorRgb, alpha * 0.62f,
+                            edge.sag, edge.camDistSqr, edge.sameBlockJumper);
+                }
+            }
+            if (xrayConsumer != null) {
+                buffers.endBatch(RenderType.lines());
+                com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+            }
+        }
         if (activePing != null) {
             renderWorldPing(poseStack, buffers, level, activePing);
         }

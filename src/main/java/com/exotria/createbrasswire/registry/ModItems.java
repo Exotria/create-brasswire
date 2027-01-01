@@ -5,6 +5,7 @@ import com.exotria.createbrasswire.content.base.ChipBlockItem;
 import com.exotria.createbrasswire.content.base.ChipSlotKind;
 import com.exotria.createbrasswire.content.create.WireLogisticsBridgeItem;
 import com.exotria.createbrasswire.content.tool.BlankChipItem;
+import com.exotria.createbrasswire.content.tool.PrecisionLensItem;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.tool.ChipTier;
 import net.minecraft.world.item.Item;
@@ -19,6 +20,9 @@ public final class ModItems {
 
     public static final DeferredItem<WiringToolItem> WIRING_TOOL =
             ITEMS.register("wiring_tool", () -> new WiringToolItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<PrecisionLensItem> PRECISION_LENS =
+            ITEMS.register("precision_lens", () -> new PrecisionLensItem(new Item.Properties().stacksTo(1)));
 
     // Priority 2: Tiered stackable Blank Chip substrates flashed by the Brass Toolgun
     public static final DeferredItem<BlankChipItem> BLANK_BRASS_CHIP =

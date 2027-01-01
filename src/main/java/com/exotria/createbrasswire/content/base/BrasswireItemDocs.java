@@ -26,6 +26,7 @@ public final class BrasswireItemDocs {
 
     public static final List<String> DOCUMENTED_ITEM_IDS = List.of(
             "wiring_tool",
+            "precision_lens",
             "blank_brass_chip",
             "blank_electron_chip",
             "blank_precision_chip",

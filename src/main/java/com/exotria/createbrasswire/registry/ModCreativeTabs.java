@@ -21,6 +21,7 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.WIRING_TOOL.get()))
                     .displayItems((params, output) -> {
                         output.accept(ModItems.WIRING_TOOL.get());
+                        output.accept(ModItems.PRECISION_LENS.get());
                         output.accept(ModItems.BLANK_BRASS_CHIP.get());
                         output.accept(ModItems.BLANK_ELECTRON_CHIP.get());
                         output.accept(ModItems.BLANK_PRECISION_CHIP.get());

@@ -224,16 +224,17 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * Plain Right-click on any Brasswire block or targeted 3×3 micro-module (including buttons) opens its config GUI directly via `AbstractWireBlock#onToolgunConfigure` without putting the Toolgun away, while `WiringToolItem#onItemUseFirst` suppresses foreign non-Brasswire block GUIs across all modes. Empty hand / Create Wrench remain supported as standard fallbacks.
   * Hold `Shift + Right-click` opens `ToolgunRadialScreen` (`ToolgunMode`, `RadialWheelMath`, `ToolgunGestureState`, `ClientToolgunInput` with physical GLFW release tracking); Quick-Tap `Shift + Right-click` opens the active-mode UI (`WiringToolConfigScreen`); `Shift + Scroll` cycles ports in `Wire` mode; `Shift + Left-click` unwires/pops waypoints cleanly without breaking blocks (`ToolgunCoreTest` passing).
 
-* [ ] **Configurable Diegetic Toolgun Screen (Always-On Mode Header + User-Selectable Views)**:
-  * **Persistent Mode Readout**: Top status strip on the Toolgun's physical brass screen always displays the active mode (`WIRE`, `CHIP PLACER`, `CONFIGURE`, `TRACE`, `TIDY`, etc.) and any quick context (e.g., currently selected chip or active wire color).
-  * **Selectable Main Screen Views** (configured in the Toolgun settings tab):
-    * **Chip Magazine View**: Displays live counts for loaded **Tier 1 / Tier 2 / Tier 3 Blank Chips** (toggleable between compact **Numeric Counts** and **Bar Graphs**).
-    * **Wireless Telemetry Monitor**: Pairs with a **Wireless Telemetry Transceiver** (1-to-1 or 8–16 signal bundle) to stream live variables onto the Toolgun's screen while held. Users can configure the **display mode per variable** (numeric readout, mini bargraph, status lamp/indicator, or string/label) — turning the Toolgun itself into a pocket diagnostic monitor.
-    * **Context / Diagnostics View (Default)**: Displays live port values, wire status, or active tool readouts (ruler distance, mass center, etc.).
-    * **Pocket Oscilloscope & Spectrum Sniffer View (Tier 3 Precision Lens Upgrade)**: Live mini-waveform graph and active-channel direction finder right on the Toolgun screen.
+* [x] **Configurable Diegetic Toolgun Screen (Always-On Mode Header + User-Selectable Views)** (`ToolgunScreenView` / `BrasswireHudOverlay` / `WiringToolConfigScreen`):
+  * **Persistent Mode Readout**: Riveted brass-bezel status strip always displays the active mode (`WIRE`, `CHIP PLACER`, `CONFIGURE`, `TRACE`, `CONCEAL`, `TIDY`, `COPY/PASTE`, `UTILITY`), optical `[LENS]` badge when upgraded, and quick context (selected chip, wire color, copied board, ruler distance, linked target).
+  * **Selectable Main Screen Views** (configured directly in `WiringToolConfigScreen`):
+    * **Context / Diagnostics View (Default)**: Live mode/wire/utility status and contextual control hints.
+    * **Chip Magazine View**: Live loaded counts for **Tier 1 / Tier 2 / Tier 3 Blank Chips**, toggleable between **Bar Graphs** and **Numeric Counts**.
+    * **Wireless Telemetry Monitor**: Displays 4 live variable channels with user-selectable display styles (**Numeric**, **Bargraph**, **Status Lamp**, **Text**) — currently fed from inspected chips and ready to pair directly with Priority 3/4 Wireless Telemetry Transceivers.
+    * **Pocket Oscilloscope & Spectrum Sniffer View (Tier 3 Precision Lens Upgrade)**: Real-time 36-sample auto-scaling waveform trace (`OscilloscopeBuffer`, zero per-tick allocations) plus an 8-point compass **Spectrum Sniffer** reporting distance and bearing to the nearest active Brasswire node.
 
-* [ ] **Toolgun Precision Lens (Tier 3 Upgrade)**:
-  * Unlocks **X-Ray Concealed-Wire Trace** (temporarily renders concealed/buried wires through walls while held), **Pocket Oscilloscope / Spectrum View** on the Toolgun screen, and **Extended Wiring Range** (doubles max reach across hangars/drydocks).
+* [x] **Toolgun Precision Lens (Tier 3 Upgrade)** (`ModItems.PRECISION_LENS` / `PrecisionLensItem` / `ModDataComponents.PRECISION_LENS_INSTALLED` / `ToolgunReachMath`):
+  * Craftable Tier 3 upgrade with original 32×32 optical texture, JEI/tooltip docs, and server-authoritative installation (right-click onto the Toolgun in inventory or click `Install Precision Lens` in Toolgun Settings; removable at any time without losing magazine or settings).
+  * Unlocks **X-Ray Concealed-Wire Trace** (toggleable through-walls concealed-wire render pass in `WireLevelRenderer` Pass 3), **Pocket Oscilloscope & Spectrum Sniffer** view, and **Extended Wiring Range (2×)** across Toolgun reach and max wire span length (`ToolgunScreenAndLensTest` passing).
 
 * [x] **Hybrid Tiered Blank Chip Magazine & `Chip Placer` Mode**:
   * **Three Tiered Blank Substrates**: Implemented stackable `blank_brass_chip` (Tier 1), `blank_electron_chip` (Tier 2), and `blank_precision_chip` (Tier 3) with original 32×32 textures, item models, survival recipes, JEI/tooltip docs, and pure-Java `ChipTier` / `ChipCatalog` mapping every 3×3 micro-module (`WireScreen` & `WireRgbLamp` remain standard crafted blocks).

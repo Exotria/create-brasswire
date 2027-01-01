@@ -35,6 +35,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         Map<String, Item> items = new LinkedHashMap<>();
         items.put("wiring_tool", ModItems.WIRING_TOOL.get());
+        items.put("precision_lens", ModItems.PRECISION_LENS.get());
         items.put("blank_brass_chip", ModItems.BLANK_BRASS_CHIP.get());
         items.put("blank_electron_chip", ModItems.BLANK_ELECTRON_CHIP.get());
         items.put("blank_precision_chip", ModItems.BLANK_PRECISION_CHIP.get());

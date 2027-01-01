@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.content.tool;
 import com.exotria.createbrasswire.core.tool.ChipCatalog;
 import com.exotria.createbrasswire.core.tool.ChipMagazineMath;
 import com.exotria.createbrasswire.core.tool.ToolgunMode;
+import com.exotria.createbrasswire.core.tool.ToolgunScreenView;
 import com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -15,7 +16,8 @@ import java.util.List;
 /**
  * Per-tool configuration stored on a {@link WiringToolItem} stack controlling the active
  * {@link ToolgunMode}, newly created wire style (visibility, color, thickness, sag, anchor),
- * {@code Chip Placer} selection + pinned Favorites row, and {@link ToolgunUtilitySubMode}.
+ * {@code Chip Placer} selection + pinned Favorites row, {@link ToolgunUtilitySubMode}, and
+ * {@link ToolgunScreenView} / Diegetic Screen preferences.
  */
 public record WiringToolSettings(
         boolean invisible,
@@ -29,11 +31,20 @@ public record WiringToolSettings(
         List<String> favoriteChipIds,
         boolean wholeBlockScope,
         boolean pasteMode,
-        ToolgunUtilitySubMode utilitySubMode
+        ToolgunUtilitySubMode utilitySubMode,
+        ToolgunScreenView screenView,
+        boolean magazineBarGraph,
+        boolean xrayConcealedWires,
+        int telemetryDisplayStyle
 ) {
     public static final int ANCHOR_SMART = 0;       // Closest unoccupied edge/bezel on chips & screens
     public static final int ANCHOR_EXACT_CLICK = 1; // Always pin to exact clicked surface spot
     public static final int ANCHOR_CENTER = 2;      // Always snap to chip/block center
+
+    public static final int TELEMETRY_NUMERIC = 0;
+    public static final int TELEMETRY_BARGRAPH = 1;
+    public static final int TELEMETRY_LAMP = 2;
+    public static final int TELEMETRY_STRING = 3;
 
     public static final WiringToolSettings DEFAULT =
             new WiringToolSettings(
@@ -48,7 +59,11 @@ public record WiringToolSettings(
                     ChipCatalog.DEFAULT_FAVORITES,
                     false,
                     false,
-                    ToolgunUtilitySubMode.DUPLICATOR
+                    ToolgunUtilitySubMode.DUPLICATOR,
+                    ToolgunScreenView.DIAGNOSTICS,
+                    true,
+                    true,
+                    TELEMETRY_NUMERIC
             );
 
     public WiringToolSettings(
@@ -62,7 +77,7 @@ public record WiringToolSettings(
     ) {
         this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
                 ChipCatalog.DEFAULT_ENTRY_ID, ChipCatalog.DEFAULT_FAVORITES, false, false,
-                ToolgunUtilitySubMode.DUPLICATOR);
+                ToolgunUtilitySubMode.DUPLICATOR, ToolgunScreenView.DIAGNOSTICS, true, true, TELEMETRY_NUMERIC);
     }
 
     public WiringToolSettings(
@@ -77,7 +92,8 @@ public record WiringToolSettings(
             List<String> favoriteChipIds
     ) {
         this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
-                selectedChipId, favoriteChipIds, false, false, ToolgunUtilitySubMode.DUPLICATOR);
+                selectedChipId, favoriteChipIds, false, false, ToolgunUtilitySubMode.DUPLICATOR,
+                ToolgunScreenView.DIAGNOSTICS, true, true, TELEMETRY_NUMERIC);
     }
 
     public WiringToolSettings(
@@ -94,7 +110,27 @@ public record WiringToolSettings(
             boolean pasteMode
     ) {
         this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
-                selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, ToolgunUtilitySubMode.DUPLICATOR);
+                selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, ToolgunUtilitySubMode.DUPLICATOR,
+                ToolgunScreenView.DIAGNOSTICS, true, true, TELEMETRY_NUMERIC);
+    }
+
+    public WiringToolSettings(
+            boolean invisible,
+            boolean customColor,
+            int colorRgb,
+            float thickness,
+            float sag,
+            int anchorMode,
+            ToolgunMode mode,
+            String selectedChipId,
+            List<String> favoriteChipIds,
+            boolean wholeBlockScope,
+            boolean pasteMode,
+            ToolgunUtilitySubMode utilitySubMode
+    ) {
+        this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
+                selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
+                ToolgunScreenView.DIAGNOSTICS, true, true, TELEMETRY_NUMERIC);
     }
 
     public WiringToolSettings {
@@ -106,36 +142,55 @@ public record WiringToolSettings(
         selectedChipId = ChipCatalog.contains(selectedChipId) ? selectedChipId : ChipCatalog.DEFAULT_ENTRY_ID;
         favoriteChipIds = ChipMagazineMath.sanitizeFavorites(favoriteChipIds);
         utilitySubMode = utilitySubMode == null ? ToolgunUtilitySubMode.DUPLICATOR : utilitySubMode;
+        screenView = screenView == null ? ToolgunScreenView.DIAGNOSTICS : screenView;
+        telemetryDisplayStyle = Math.floorMod(telemetryDisplayStyle, 4);
     }
 
     public WiringToolSettings withMode(ToolgunMode nextMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                nextMode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode);
+                nextMode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle);
     }
 
     public WiringToolSettings withSelectedChip(String chipId) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, chipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode);
+                mode, chipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle);
     }
 
     public WiringToolSettings withFavorites(List<String> favorites) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favorites, wholeBlockScope, pasteMode, utilitySubMode);
+                mode, selectedChipId, favorites, wholeBlockScope, pasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle);
     }
 
     public WiringToolSettings withWholeBlockScope(boolean nextWholeBlock) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favoriteChipIds, nextWholeBlock, pasteMode, utilitySubMode);
+                mode, selectedChipId, favoriteChipIds, nextWholeBlock, pasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle);
     }
 
     public WiringToolSettings withPasteMode(boolean nextPasteMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favoriteChipIds, wholeBlockScope, nextPasteMode, utilitySubMode);
+                mode, selectedChipId, favoriteChipIds, wholeBlockScope, nextPasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle);
     }
 
     public WiringToolSettings withUtilitySubMode(ToolgunUtilitySubMode nextSubMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
-                mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, nextSubMode);
+                mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, nextSubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle);
+    }
+
+    public WiringToolSettings withScreenPrefs(
+            ToolgunScreenView nextView,
+            boolean nextMagBar,
+            boolean nextXray,
+            int nextTeleStyle
+    ) {
+        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
+                mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
+                nextView, nextMagBar, nextXray, nextTeleStyle);
     }
 
     public String anchorModeLabel() {
@@ -159,6 +214,15 @@ public record WiringToolSettings(
         return "Normal Catenary";
     }
 
+    public static String telemetryStyleLabel(int style) {
+        return switch (Math.floorMod(style, 4)) {
+            case TELEMETRY_BARGRAPH -> "Bars";
+            case TELEMETRY_LAMP -> "Lamps";
+            case TELEMETRY_STRING -> "Text";
+            default -> "Numeric";
+        };
+    }
+
     public static final Codec<WiringToolSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.BOOL.optionalFieldOf("invisible", false).forGetter(WiringToolSettings::invisible),
             Codec.BOOL.optionalFieldOf("custom_color", false).forGetter(WiringToolSettings::customColor),
@@ -177,7 +241,13 @@ public record WiringToolSettings(
             Codec.BOOL.optionalFieldOf("paste_mode", false).forGetter(WiringToolSettings::pasteMode),
             Codec.STRING.optionalFieldOf("utility_sub_mode", ToolgunUtilitySubMode.DUPLICATOR.serializedName())
                     .xmap(ToolgunUtilitySubMode::byNameOrDefault, ToolgunUtilitySubMode::serializedName)
-                    .forGetter(WiringToolSettings::utilitySubMode)
+                    .forGetter(WiringToolSettings::utilitySubMode),
+            Codec.STRING.optionalFieldOf("screen_view", ToolgunScreenView.DIAGNOSTICS.serializedName())
+                    .xmap(ToolgunScreenView::byNameOrDefault, ToolgunScreenView::serializedName)
+                    .forGetter(WiringToolSettings::screenView),
+            Codec.BOOL.optionalFieldOf("magazine_bar_graph", true).forGetter(WiringToolSettings::magazineBarGraph),
+            Codec.BOOL.optionalFieldOf("xray_concealed_wires", true).forGetter(WiringToolSettings::xrayConcealedWires),
+            Codec.INT.optionalFieldOf("telemetry_display_style", TELEMETRY_NUMERIC).forGetter(WiringToolSettings::telemetryDisplayStyle)
     ).apply(instance, WiringToolSettings::new));
 
     public static final StreamCodec<FriendlyByteBuf, WiringToolSettings> STREAM_CODEC = new StreamCodec<>() {
@@ -199,7 +269,12 @@ public record WiringToolSettings(
             boolean wholeBlock = buf.readBoolean();
             boolean paste = buf.readBoolean();
             ToolgunUtilitySubMode sub = ToolgunUtilitySubMode.byNameOrDefault(buf.readUtf(32));
-            return new WiringToolSettings(inv, custom, rgb, thick, sagVal, anchor, m, selChip, favs, wholeBlock, paste, sub);
+            ToolgunScreenView view = ToolgunScreenView.byNameOrDefault(buf.readUtf(32));
+            boolean magBar = buf.readBoolean();
+            boolean xray = buf.readBoolean();
+            int teleStyle = buf.readVarInt();
+            return new WiringToolSettings(inv, custom, rgb, thick, sagVal, anchor, m, selChip, favs,
+                    wholeBlock, paste, sub, view, magBar, xray, teleStyle);
         }
 
         @Override
@@ -221,6 +296,10 @@ public record WiringToolSettings(
             buf.writeBoolean(s.wholeBlockScope());
             buf.writeBoolean(s.pasteMode());
             buf.writeUtf(s.utilitySubMode().serializedName(), 32);
+            buf.writeUtf(s.screenView().serializedName(), 32);
+            buf.writeBoolean(s.magazineBarGraph());
+            buf.writeBoolean(s.xrayConcealedWires());
+            buf.writeVarInt(s.telemetryDisplayStyle());
         }
     };
 }

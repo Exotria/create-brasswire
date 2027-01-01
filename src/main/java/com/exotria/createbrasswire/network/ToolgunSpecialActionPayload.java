@@ -27,7 +27,8 @@ public record ToolgunSpecialActionPayload(
         COPY_BOARD,
         APPLY_RULER_TO_CONSTANT,
         SET_QUICK_LABEL,
-        LINK_ENTITY
+        LINK_ENTITY,
+        TOGGLE_PRECISION_LENS
     }
 
     public static final Type<ToolgunSpecialActionPayload> TYPE = new Type<>(
@@ -75,6 +76,7 @@ public record ToolgunSpecialActionPayload(
                 case SET_QUICK_LABEL -> ToolgunUtilityHandler.handleSetQuickLabel(
                         player, payload.targetPos(), payload.slot(), payload.textArg());
                 case LINK_ENTITY -> ToolgunUtilityHandler.handleLinkEntity(player, payload.entityId());
+                case TOGGLE_PRECISION_LENS -> ToolgunUtilityHandler.handleTogglePrecisionLens(player);
             }
         });
     }

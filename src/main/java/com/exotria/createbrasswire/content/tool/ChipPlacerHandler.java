@@ -224,7 +224,7 @@ public final class ChipPlacerHandler {
         if (tool.isEmpty() || !level.isLoaded(pos) || !level.mayInteract(player, pos)) {
             return;
         }
-        double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        double maxReach = WiringToolItem.getEffectiveReach(tool);
         if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(pos)) > maxReach * maxReach) {
             player.displayClientMessage(Component.translatable("message.create_brasswire.too_far"), true);
             return;

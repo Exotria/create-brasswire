@@ -627,12 +627,78 @@ public final class ToolgunUtilityHandler {
         if (entity == null || !entity.isAlive()) {
             return;
         }
-        double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        double maxReach = WiringToolItem.getEffectiveReach(tool);
         if (SableHelper.distanceSquared(level, player.getEyePosition(), entity.position()) > (maxReach + 2.0) * (maxReach + 2.0)) {
             player.displayClientMessage(Component.translatable("message.create_brasswire.too_far"), true);
             return;
         }
         captureEntityTarget(level, player, tool, entity);
+    }
+
+    /** Server-authoritative install/remove for the Tier 3 Precision Lens upgrade. */
+    public static void handleTogglePrecisionLens(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        ItemStack tool = WiringToolItem.findHeldTool(player);
+        if (tool.isEmpty()) {
+            return;
+        }
+        boolean installed = WiringToolItem.hasPrecisionLens(tool);
+        if (installed) {
+            tool.remove(ModDataComponents.PRECISION_LENS_INSTALLED.get());
+            WiringToolSettings cur = WiringToolItem.getSettings(tool);
+            if (cur.screenView().requiresPrecisionLens()) {
+                tool.set(ModDataComponents.TOOL_SETTINGS.get(), cur.withScreenPrefs(
+                        cur.screenView().resolveAvailable(false),
+                        cur.magazineBarGraph(),
+                        cur.xrayConcealedWires(),
+                        cur.telemetryDisplayStyle()));
+            }
+            if (!player.getAbilities().instabuild) {
+                ItemStack refunded = new ItemStack(com.exotria.createbrasswire.registry.ModItems.PRECISION_LENS.get());
+                if (!player.getInventory().add(refunded)) {
+                    player.drop(refunded, false);
+                }
+            }
+            level.playSound(null, player.blockPosition(), SoundEvents.COPPER_BREAK, SoundSource.PLAYERS, 0.55f, 1.3f);
+            player.displayClientMessage(Component.translatable("message.create_brasswire.lens_removed"), true);
+            syncPlayerInventory(player);
+            return;
+        }
+
+        boolean consumed = player.getAbilities().instabuild;
+        if (!consumed) {
+            var lensItem = com.exotria.createbrasswire.registry.ModItems.PRECISION_LENS.get();
+            for (int i = 0; i < player.getInventory().items.size(); i++) {
+                ItemStack inv = player.getInventory().items.get(i);
+                if (!inv.isEmpty() && inv.is(lensItem)) {
+                    inv.shrink(1);
+                    if (inv.isEmpty()) {
+                        player.getInventory().items.set(i, ItemStack.EMPTY);
+                    }
+                    consumed = true;
+                    break;
+                }
+            }
+            if (!consumed) {
+                ItemStack off = player.getOffhandItem();
+                if (!off.isEmpty() && off.is(lensItem)) {
+                    off.shrink(1);
+                    consumed = true;
+                }
+            }
+        }
+        if (!consumed) {
+            level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                    SoundSource.PLAYERS, 0.45f, 0.65f);
+            player.displayClientMessage(Component.translatable("message.create_brasswire.lens_missing"), true);
+            return;
+        }
+
+        tool.set(ModDataComponents.PRECISION_LENS_INSTALLED.get(), Boolean.TRUE);
+        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 0.7f, 1.45f);
+        player.displayClientMessage(Component.translatable("message.create_brasswire.lens_installed"), true);
+        syncPlayerInventory(player);
     }
 
     public static void captureEntityTarget(Level level, Player player, ItemStack tool, Entity entity) {
@@ -651,7 +717,8 @@ public final class ToolgunUtilityHandler {
     }
 
     private static boolean withinReach(ServerLevel level, ServerPlayer player, BlockPos pos) {
-        double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        ItemStack tool = WiringToolItem.findHeldTool(player);
+        double maxReach = WiringToolItem.getEffectiveReach(tool);
         if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(pos))
                 > (maxReach + 2.0) * (maxReach + 2.0)) {
             player.displayClientMessage(Component.translatable("message.create_brasswire.too_far"), true);

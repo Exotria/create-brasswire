@@ -37,6 +37,11 @@ public final class BrasswireHudOverlay {
 
     private record AimedTarget(BlockPos pos, int slot, AbstractWireBlockEntity be, WireNode node) {}
 
+    private static final com.exotria.createbrasswire.core.tool.OscilloscopeBuffer SCOPE_BUFFER =
+            new com.exotria.createbrasswire.core.tool.OscilloscopeBuffer();
+    private static final float[] SCOPE_SCRATCH =
+            new float[com.exotria.createbrasswire.core.tool.OscilloscopeBuffer.CAPACITY];
+
     private BrasswireHudOverlay() {}
 
     public static void onClientTick() {
@@ -44,9 +49,11 @@ public final class BrasswireHudOverlay {
         Player player = mc.player;
         if (player == null || mc.level == null) {
             LiveInspectState.clear();
+            SCOPE_BUFFER.clear();
             return;
         }
-        boolean canInspect = isHoldingWiringTool(player) || GogglesItem.isWearingGoggles(player);
+        ItemStack heldTool = getHeldWiringTool(player);
+        boolean canInspect = !heldTool.isEmpty() || GogglesItem.isWearingGoggles(player);
         if (!canInspect) {
             LiveInspectState.setTarget(null, 0);
             return;
@@ -56,6 +63,46 @@ public final class BrasswireHudOverlay {
             LiveInspectState.setTarget(null, 0);
         } else {
             LiveInspectState.setTarget(aimed.pos(), aimed.slot());
+        }
+
+        // Feed Pocket Oscilloscope ring buffer only while actively viewing it with Precision Lens
+        if (!heldTool.isEmpty()
+                && WiringToolItem.hasPrecisionLens(heldTool)
+                && WiringToolItem.getSettings(heldTool).screenView()
+                        == com.exotria.createbrasswire.core.tool.ToolgunScreenView.OSCILLOSCOPE) {
+            SCOPE_BUFFER.push(samplePrimaryNumericValue());
+        }
+    }
+
+    private static double samplePrimaryNumericValue() {
+        InspectValuesPayload snap = LiveInspectState.getLatest();
+        if (snap == null) {
+            return 0.0;
+        }
+        for (InspectValuesPayload.PortLine out : snap.outputs()) {
+            Double parsed = parseLeadingNumber(out.valueText());
+            if (parsed != null) return parsed;
+        }
+        for (InspectValuesPayload.PortLine in : snap.inputs()) {
+            Double parsed = parseLeadingNumber(in.valueText());
+            if (parsed != null) return parsed;
+        }
+        return 0.0;
+    }
+
+    private static Double parseLeadingNumber(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String t = text.trim();
+        if (t.startsWith("(") && t.contains(",")) {
+            t = t.substring(1, t.indexOf(',')).trim();
+        }
+        try {
+            double v = Double.parseDouble(t);
+            return Double.isFinite(v) ? v : null;
+        } catch (NumberFormatException ignored) {
+            return null;
         }
     }
 
@@ -296,16 +343,21 @@ public final class BrasswireHudOverlay {
             ItemStack tool,
             Player player
     ) {
+        com.exotria.createbrasswire.content.tool.WiringToolSettings settings = WiringToolItem.getSettings(tool);
+        boolean hasLens = WiringToolItem.hasPrecisionLens(tool);
+        com.exotria.createbrasswire.core.tool.ToolgunScreenView view =
+                settings.screenView().resolveAvailable(hasLens);
+
         String modeLine = "[" + mode.shortGlyph() + "] "
                 + Component.translatable(mode.nameTranslationKey()).getString();
+        String lensBadge = hasLens ? " [LENS]" : "";
         String subLine = null;
         int subColor = 0xFFE2E8F0;
         String hintLine = Component.translatable("hud.create_brasswire.toolgun_hint").getString();
 
         if (mode == ToolgunMode.CHIP_PLACER) {
-            com.exotria.createbrasswire.content.tool.WiringToolSettings s = WiringToolItem.getSettings(tool);
             com.exotria.createbrasswire.core.tool.ChipCatalogEntry entry =
-                    com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(s.selectedChipId());
+                    com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(settings.selectedChipId());
             int avail = com.exotria.createbrasswire.content.tool.ToolgunMagazine
                     .getTotalAvailableCount(player, tool, entry.tier());
             String stockStr = player.getAbilities().instabuild
@@ -317,32 +369,29 @@ public final class BrasswireHudOverlay {
                     : (0xFF000000 | entry.tier().accentRgb());
             hintLine = Component.translatable("hud.create_brasswire.placer_hint").getString();
         } else if (mode == ToolgunMode.CONCEAL) {
-            boolean whole = WiringToolItem.getSettings(tool).wholeBlockScope();
-            subLine = Component.translatable(whole
+            subLine = Component.translatable(settings.wholeBlockScope()
                     ? "hud.create_brasswire.scope_whole_block"
                     : "hud.create_brasswire.scope_single_wire").getString();
             subColor = 0xFFCBD5E1;
             hintLine = Component.translatable("hud.create_brasswire.conceal_hint").getString();
         } else if (mode == ToolgunMode.TIDY) {
-            boolean whole = WiringToolItem.getSettings(tool).wholeBlockScope();
-            subLine = Component.translatable(whole
+            subLine = Component.translatable(settings.wholeBlockScope()
                     ? "hud.create_brasswire.scope_whole_block"
                     : "hud.create_brasswire.scope_single_wire").getString();
             subColor = 0xFFFBBF24;
             hintLine = Component.translatable("hud.create_brasswire.tidy_hint").getString();
         } else if (mode == ToolgunMode.COPY_PASTE) {
-            boolean paste = WiringToolItem.getSettings(tool).pasteMode();
             com.exotria.createbrasswire.content.tool.SavedChipData copied =
                     tool.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
             String copiedTag = (copied != null && !copied.isEmpty())
                     ? (!copied.label().isEmpty() ? copied.label()
                     : com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(copied.entryId()).displayName())
                     : "Empty";
-            subLine = (paste ? "Paste" : "Copy") + " [" + copiedTag + "]";
-            subColor = paste ? 0xFF2DD4BF : 0xFF38BDF8;
+            subLine = (settings.pasteMode() ? "Paste" : "Copy") + " [" + copiedTag + "]";
+            subColor = settings.pasteMode() ? 0xFF2DD4BF : 0xFF38BDF8;
             hintLine = Component.translatable("hud.create_brasswire.copypaste_hint").getString();
         } else if (mode == ToolgunMode.UTILITY) {
-            var sub = WiringToolItem.getSettings(tool).utilitySubMode();
+            var sub = settings.utilitySubMode();
             String subName = Component.translatable(sub.nameTranslationKey()).getString();
             String detail = "";
             switch (sub) {
@@ -371,26 +420,224 @@ public final class BrasswireHudOverlay {
             subLine = "[" + sub.shortBadge() + "] " + subName + detail;
             subColor = 0xFF000000 | sub.accentRgb();
             hintLine = Component.translatable(sub.hintTranslationKey()).getString();
+        } else if (mode == ToolgunMode.WIRE) {
+            String colorStr = settings.customColor()
+                    ? String.format(java.util.Locale.ROOT, "#%06X", settings.colorRgb())
+                    : "Auto";
+            subLine = "Wire: " + (settings.invisible() ? "Hidden" : "Visible") + " | " + colorStr;
+            subColor = settings.customColor() ? (0xFF000000 | settings.colorRgb()) : 0xFFE2E8F0;
         }
 
-        int maxW = Math.max(font.width(modeLine), font.width(hintLine));
-        if (subLine != null) {
-            maxW = Math.max(maxW, font.width(subLine));
+        int bodyH = switch (view) {
+            case DIAGNOSTICS -> (subLine != null ? 24 : 13);
+            case MAGAZINE -> settings.magazineBarGraph() ? 42 : 24;
+            case TELEMETRY -> 48;
+            case OSCILLOSCOPE -> 54;
+        };
+        int headerH = 15;
+        int minW = switch (view) {
+            case DIAGNOSTICS -> Math.max(font.width(modeLine + lensBadge), font.width(hintLine)) + 14;
+            case MAGAZINE, TELEMETRY, OSCILLOSCOPE -> 196;
+        };
+        if (subLine != null && view == com.exotria.createbrasswire.core.tool.ToolgunScreenView.DIAGNOSTICS) {
+            minW = Math.max(minW, font.width(subLine) + 14);
         }
-        int boxW = maxW + 12;
-        int boxH = subLine != null ? 37 : 26;
+        int boxW = Math.max(160, Math.min(graphics.guiWidth() - 12, minW));
+        int boxH = headerH + bodyH + 4;
         int x = Math.max(6, graphics.guiWidth() - boxW - 8);
         int y = Math.max(6, graphics.guiHeight() - boxH - 8);
+
         int accent = mode.accentRgb();
-        graphics.fill(x, y, x + boxW, y + boxH, 0xCC121418);
-        graphics.renderOutline(x, y, boxW, boxH, 0xCC000000 | accent);
-        graphics.drawString(font, modeLine, x + 6, y + 4, 0xFF000000 | accent, false);
-        if (subLine != null) {
-            graphics.drawString(font, subLine, x + 6, y + 15, subColor, false);
-            graphics.drawString(font, hintLine, x + 6, y + 26, 0xFF94A3B8, false);
+        // Riveted brass diegetic screen housing
+        graphics.fill(x - 1, y - 1, x + boxW + 1, y + boxH + 1, 0xCC78521D);
+        graphics.fill(x, y, x + boxW, y + boxH, 0xDC0F141B);
+        graphics.renderOutline(x, y, boxW, boxH, 0xE6D9A441);
+
+        // Always-On Persistent Mode Header strip
+        graphics.fill(x + 1, y + 1, x + boxW - 1, y + headerH, 0xEE1A212B);
+        graphics.fill(x + 1, y + headerH, x + boxW - 1, y + headerH + 1, 0x99D9A441);
+        graphics.fill(x + 4, y + 5, x + 8, y + 10, 0xFF000000 | accent);
+        graphics.drawString(font, modeLine, x + 11, y + 4, 0xFF000000 | accent, false);
+        if (hasLens) {
+            int lw = font.width("[LENS]");
+            graphics.drawString(font, "[LENS]", x + boxW - lw - 5, y + 4, 0xFFA855F7, false);
         } else {
-            graphics.drawString(font, hintLine, x + 6, y + 15, 0xFF94A3B8, false);
+            String viewTag = Component.translatable(view.nameTranslationKey()).getString();
+            int vw = font.width(viewTag);
+            if (11 + font.width(modeLine) + 8 + vw < boxW) {
+                graphics.drawString(font, viewTag, x + boxW - vw - 5, y + 4, 0xFF94A3B8, false);
+            }
         }
+
+        int bodyY = y + headerH + 3;
+        switch (view) {
+            case DIAGNOSTICS -> {
+                if (subLine != null) {
+                    graphics.drawString(font, trimWidth(font, subLine, boxW - 10), x + 5, bodyY, subColor, false);
+                    graphics.drawString(font, trimWidth(font, hintLine, boxW - 10), x + 5, bodyY + 11, 0xFF94A3B8, false);
+                } else {
+                    graphics.drawString(font, trimWidth(font, hintLine, boxW - 10), x + 5, bodyY, 0xFF94A3B8, false);
+                }
+            }
+            case MAGAZINE -> renderMagazineScreenBody(graphics, font, tool, player, x + 5, bodyY, boxW - 10, settings.magazineBarGraph());
+            case TELEMETRY -> renderTelemetryScreenBody(graphics, font, x + 5, bodyY, boxW - 10, settings.telemetryDisplayStyle());
+            case OSCILLOSCOPE -> renderOscilloscopeScreenBody(graphics, font, player, x + 5, bodyY, boxW - 10);
+        }
+    }
+
+    private static void renderMagazineScreenBody(
+            GuiGraphics graphics,
+            Font font,
+            ItemStack tool,
+            Player player,
+            int x,
+            int y,
+            int w,
+            boolean barGraph
+    ) {
+        var tiers = com.exotria.createbrasswire.core.tool.ChipTier.values();
+        int maxPerTier = com.exotria.createbrasswire.core.tool.ChipMagazineMath.SLOTS_PER_TIER * 64;
+        if (!barGraph) {
+            int t1 = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTierCount(tool, tiers[0]);
+            int t2 = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTierCount(tool, tiers[1]);
+            int t3 = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTierCount(tool, tiers[2]);
+            String line1 = "Mag  T1:" + t1 + "  T2:" + t2 + "  T3:" + t3;
+            int tot1 = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTotalAvailableCount(player, tool, tiers[0]);
+            int tot2 = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTotalAvailableCount(player, tool, tiers[1]);
+            int tot3 = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTotalAvailableCount(player, tool, tiers[2]);
+            String line2 = player.getAbilities().instabuild
+                    ? "Total: Creative (Unlimited)"
+                    : "Total T1:" + tot1 + "  T2:" + tot2 + "  T3:" + tot3;
+            graphics.drawString(font, trimWidth(font, line1, w), x, y, 0xFFFBBF24, false);
+            graphics.drawString(font, trimWidth(font, line2, w), x, y + 11, 0xFF94A3B8, false);
+            return;
+        }
+        int barLeft = x + 22;
+        int barW = Math.max(40, w - 58);
+        for (int i = 0; i < tiers.length; i++) {
+            var tier = tiers[i];
+            int rowY = y + i * 13;
+            int magCount = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTierCount(tool, tier);
+            int totalCount = com.exotria.createbrasswire.content.tool.ToolgunMagazine.getTotalAvailableCount(player, tool, tier);
+            graphics.drawString(font, tier.shortBadge(), x, rowY + 1, 0xFF000000 | tier.accentRgb(), false);
+            graphics.fill(barLeft, rowY + 1, barLeft + barW, rowY + 9, 0xFF1E293B);
+            float ratio = Math.max(0.0f, Math.min(1.0f, (float) magCount / (float) maxPerTier));
+            int fillW = Math.round(barW * ratio);
+            if (fillW > 0) {
+                graphics.fill(barLeft, rowY + 1, barLeft + fillW, rowY + 9, 0xEE000000 | tier.accentRgb());
+            }
+            graphics.renderOutline(barLeft, rowY + 1, barW, 8, 0x6694A3B8);
+            String num = player.getAbilities().instabuild ? "INF" : (magCount + "/" + totalCount);
+            graphics.drawString(font, num, barLeft + barW + 4, rowY + 1, 0xFFE2E8F0, false);
+        }
+    }
+
+    private static void renderTelemetryScreenBody(
+            GuiGraphics graphics,
+            Font font,
+            int x,
+            int y,
+            int w,
+            int style
+    ) {
+        InspectValuesPayload snap = LiveInspectState.getLatest();
+        if (snap == null || (snap.outputs().isEmpty() && snap.inputs().isEmpty())) {
+            graphics.drawString(font, "Telemetry [" + com.exotria.createbrasswire.content.tool.WiringToolSettings.telemetryStyleLabel(style) + "]",
+                    x, y, 0xFF38BDF8, false);
+            graphics.drawString(font, "Aim at chip or pair transceiver", x, y + 12, 0xFF94A3B8, false);
+            graphics.drawString(font, "4 live channels standby...", x, y + 24, 0xFF64748B, false);
+            return;
+        }
+        java.util.List<InspectValuesPayload.PortLine> lines = new java.util.ArrayList<>();
+        lines.addAll(snap.outputs());
+        lines.addAll(snap.inputs());
+        int shown = Math.min(4, lines.size());
+        for (int i = 0; i < shown; i++) {
+            var pl = lines.get(i);
+            int rowY = y + i * 11;
+            int col = 0xFF000000 | (pl.colorRgb() & 0xFFFFFF);
+            String name = trimWidth(font, pl.name(), 54);
+            graphics.drawString(font, name, x, rowY, col, false);
+
+            Double num = parseLeadingNumber(pl.valueText());
+            switch (style) {
+                case com.exotria.createbrasswire.content.tool.WiringToolSettings.TELEMETRY_BARGRAPH -> {
+                    int bx = x + 58;
+                    int bw = Math.max(30, w - 92);
+                    double val = num == null ? 0.0 : num;
+                    double frac = Math.max(0.0, Math.min(1.0, Math.abs(val) <= 1.0 ? Math.abs(val) : (Math.abs(val) / (Math.abs(val) + 10.0))));
+                    graphics.fill(bx, rowY + 1, bx + bw, rowY + 8, 0xFF1E293B);
+                    graphics.fill(bx, rowY + 1, bx + Math.round((float) (bw * frac)), rowY + 8, col);
+                    graphics.drawString(font, trimWidth(font, pl.valueText(), 32), bx + bw + 3, rowY, 0xFFE2E8F0, false);
+                }
+                case com.exotria.createbrasswire.content.tool.WiringToolSettings.TELEMETRY_LAMP -> {
+                    boolean lit = num != null ? Math.abs(num) > 1e-6 : !pl.valueText().isBlank() && !"0".equals(pl.valueText());
+                    graphics.fill(x + 58, rowY + 1, x + 66, rowY + 8, lit ? 0xFF22C55E : 0xFF334155);
+                    graphics.drawString(font, lit ? "ACTIVE" : "IDLE", x + 70, rowY, lit ? 0xFF4ADE80 : 0xFF64748B, false);
+                }
+                default -> graphics.drawString(font, trimWidth(font, pl.valueText(), w - 60), x + 58, rowY, 0xFFE2E8F0, false);
+            }
+        }
+    }
+
+    private static void renderOscilloscopeScreenBody(
+            GuiGraphics graphics,
+            Font font,
+            Player player,
+            int x,
+            int y,
+            int w
+    ) {
+        int plotH = 30;
+        graphics.fill(x, y, x + w, y + plotH, 0xFF071318);
+        graphics.renderOutline(x, y, w, plotH, 0xAA22D3EE);
+        // Midline graticule
+        graphics.fill(x + 1, y + plotH / 2, x + w - 1, y + plotH / 2 + 1, 0x3322D3EE);
+
+        int count = SCOPE_BUFFER.copyNormalized(SCOPE_SCRATCH);
+        if (count >= 2) {
+            int cap = com.exotria.createbrasswire.core.tool.OscilloscopeBuffer.CAPACITY;
+            for (int i = 0; i < count; i++) {
+                int px = x + 2 + (i * (w - 4)) / Math.max(1, cap - 1);
+                int py = y + plotH - 3 - Math.round(SCOPE_SCRATCH[i] * (plotH - 6));
+                graphics.fill(px, py - 1, px + 2, py + 1, 0xFF34D399);
+            }
+        }
+        String rangeTxt = String.format(java.util.Locale.ROOT, "Val:%.2f [%.1f..%.1f]",
+                SCOPE_BUFFER.latest(), SCOPE_BUFFER.min(), SCOPE_BUFFER.max());
+        graphics.drawString(font, trimWidth(font, rangeTxt, w), x, y + plotH + 3, 0xFF34D399, false);
+
+        // Spectrum Sniffer: nearest loaded Brasswire node bearing & distance
+        String sniffer = buildSpectrumSnifferLine(player);
+        graphics.drawString(font, trimWidth(font, sniffer, w), x, y + plotH + 13, 0xFFA855F7, false);
+    }
+
+    private static String buildSpectrumSnifferLine(Player player) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return "Sniffer: No signal";
+        }
+        var nodes = com.exotria.createbrasswire.client.render.ClientWireRegistry.getNodes(mc.level);
+        if (nodes.isEmpty()) {
+            return "Sniffer: 0 active nodes";
+        }
+        BlockPos nearest = null;
+        double bestDistSqr = Double.MAX_VALUE;
+        net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+        for (BlockPos p : nodes) {
+            double d2 = p.distToCenterSqr(eye.x, eye.y, eye.z);
+            if (d2 < bestDistSqr) {
+                bestDistSqr = d2;
+                nearest = p;
+            }
+        }
+        if (nearest == null) {
+            return "Sniffer: 0 active nodes";
+        }
+        double dist = Math.sqrt(bestDistSqr);
+        String dir = com.exotria.createbrasswire.core.tool.ToolgunReachMath.compassBearing(
+                nearest.getX() + 0.5 - eye.x, nearest.getZ() + 0.5 - eye.z);
+        return String.format(java.util.Locale.ROOT, "Sniffer: %.0fm %s (%d nodes)", dist, dir, nodes.size());
     }
 
     private static String trimWidth(Font font, String text, int maxWidth) {
