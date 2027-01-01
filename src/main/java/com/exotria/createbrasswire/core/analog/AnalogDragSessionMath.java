@@ -44,10 +44,11 @@ public final class AnalogDragSessionMath {
     private final AnalogControlSpec spec;
     private final double initialValue;
     private final double pixelsPerFullSpan;
+    private final double[] detentNorms;
 
     private double rawNorm;
     private double currentValue;
-    private boolean inCenterDetent;
+    private int activeDetentIndex; // -1 when free
     private double detentAccumulator;
     private int lastAudioBucket;
     private int atLimitEdge; // -1 at min, 0 interior, +1 at max
@@ -55,18 +56,32 @@ public final class AnalogDragSessionMath {
     private long lastSentTimeMs = Long.MIN_VALUE;
 
     public AnalogDragSessionMath(AnalogControlSpec spec, double initialValue) {
-        this(spec, initialValue, DEFAULT_PIXELS_PER_FULL_SPAN);
+        this(spec, initialValue, DEFAULT_PIXELS_PER_FULL_SPAN, 0);
+    }
+
+    public AnalogDragSessionMath(AnalogControlSpec spec, double initialValue, int throttleDetents) {
+        this(spec, initialValue, DEFAULT_PIXELS_PER_FULL_SPAN, throttleDetents);
     }
 
     public AnalogDragSessionMath(AnalogControlSpec spec, double initialValue, double pixelsPerFullSpan) {
+        this(spec, initialValue, pixelsPerFullSpan, 0);
+    }
+
+    public AnalogDragSessionMath(
+            AnalogControlSpec spec,
+            double initialValue,
+            double pixelsPerFullSpan,
+            int throttleDetents
+    ) {
         this.spec = spec == null ? AnalogControlSpec.defaultSlider() : spec;
         this.pixelsPerFullSpan = Math.max(MIN_PIXELS_PER_FULL_SPAN, WireValue.sanitize(pixelsPerFullSpan));
+        this.detentNorms = this.spec.isDegenerate()
+                ? new double[0]
+                : ControlHardwareModifiers.computeDetentPositions(this.spec.centerDetent(), throttleDetents);
         this.initialValue = this.spec.quantize(initialValue);
         this.currentValue = this.initialValue;
         this.rawNorm = this.spec.toNormalized(this.currentValue);
-        this.inCenterDetent = this.spec.centerDetent()
-                && !this.spec.isDegenerate()
-                && Math.abs(this.rawNorm - 0.5) <= DETENT_CAPTURE_NORM * 0.5;
+        this.activeDetentIndex = findCapturedDetent(this.rawNorm, DETENT_CAPTURE_NORM * 0.5);
         this.detentAccumulator = 0.0;
         this.lastAudioBucket = computeAudioBucket(this.rawNorm);
         this.atLimitEdge = computeLimitEdge(this.currentValue);
@@ -88,34 +103,34 @@ public final class AnalogDragSessionMath {
                     currentValue,
                     spec.toNormalized(currentValue),
                     false,
-                    inCenterDetent,
+                    activeDetentIndex >= 0,
                     AudioTickKind.NONE,
                     1.0f
             );
         }
 
-        boolean wasInDetent = inCenterDetent;
+        boolean wasInDetent = activeDetentIndex >= 0;
         double prevValue = currentValue;
         double prevRaw = rawNorm;
 
-        if (spec.centerDetent()) {
-            if (inCenterDetent) {
+        if (detentNorms.length > 0) {
+            if (activeDetentIndex >= 0) {
                 detentAccumulator += normDelta;
                 double breakout = DETENT_BREAKOUT_NORM * (fineMode ? FINE_DETENT_BREAKOUT_SCALE : 1.0);
                 if (Math.abs(detentAccumulator) >= breakout) {
+                    double anchor = detentNorms[activeDetentIndex];
                     double overflow = detentAccumulator - Math.copySign(breakout, detentAccumulator);
-                    rawNorm = clamp01(0.5 + overflow);
-                    inCenterDetent = false;
+                    rawNorm = clamp01(anchor + overflow);
+                    activeDetentIndex = -1;
                     detentAccumulator = 0.0;
                 }
             } else {
                 double candidate = clamp01(prevRaw + normDelta);
                 double capture = fineMode ? DETENT_CAPTURE_NORM * 0.5 : DETENT_CAPTURE_NORM;
-                boolean crossedCenter = (prevRaw < 0.5 && candidate >= 0.5) || (prevRaw > 0.5 && candidate <= 0.5);
-                boolean enteredBand = Math.abs(prevRaw - 0.5) > capture && Math.abs(candidate - 0.5) <= capture;
-                if (crossedCenter || enteredBand) {
-                    rawNorm = 0.5;
-                    inCenterDetent = true;
+                int hitIdx = findCrossedOrEnteredDetent(prevRaw, candidate, normDelta >= 0.0, capture);
+                if (hitIdx >= 0) {
+                    rawNorm = detentNorms[hitIdx];
+                    activeDetentIndex = hitIdx;
                     detentAccumulator = 0.0;
                 } else {
                     rawNorm = candidate;
@@ -123,12 +138,13 @@ public final class AnalogDragSessionMath {
             }
         } else {
             rawNorm = clamp01(prevRaw + normDelta);
-            inCenterDetent = false;
+            activeDetentIndex = -1;
             detentAccumulator = 0.0;
         }
 
-        double nextValue = inCenterDetent
-                ? spec.quantize(spec.midpoint())
+        boolean inDetent = activeDetentIndex >= 0;
+        double nextValue = inDetent
+                ? spec.quantize(spec.fromNormalized(detentNorms[activeDetentIndex]))
                 : spec.quantize(spec.fromNormalized(rawNorm));
         double displayNorm = spec.toNormalized(nextValue);
         boolean valueChanged = Math.abs(nextValue - prevValue) > VALUE_EPSILON;
@@ -138,7 +154,7 @@ public final class AnalogDragSessionMath {
 
         AudioTickKind audioTick = AudioTickKind.NONE;
         float audioPitch = 1.0f;
-        if (inCenterDetent && !wasInDetent) {
+        if (inDetent && !wasInDetent) {
             audioTick = AudioTickKind.DETENT_SNAP;
             audioPitch = 1.15f;
         } else if (newEdge != 0 && newEdge != atLimitEdge && valueChanged) {
@@ -153,7 +169,7 @@ public final class AnalogDragSessionMath {
         lastAudioBucket = newBucket;
         atLimitEdge = newEdge;
 
-        return new DragStepResult(currentValue, displayNorm, valueChanged, inCenterDetent, audioTick, audioPitch);
+        return new DragStepResult(currentValue, displayNorm, valueChanged, inDetent, audioTick, audioPitch);
     }
 
     public boolean shouldSendNetworkUpdate(long nowMs, boolean forceFinal) {
@@ -179,9 +195,7 @@ public final class AnalogDragSessionMath {
 
         currentValue = nextValue;
         rawNorm = displayNorm;
-        inCenterDetent = spec.centerDetent()
-                && !spec.isDegenerate()
-                && Math.abs(displayNorm - 0.5) <= DETENT_CAPTURE_NORM * 0.5;
+        activeDetentIndex = findCapturedDetent(displayNorm, DETENT_CAPTURE_NORM * 0.5);
         detentAccumulator = 0.0;
         lastAudioBucket = computeAudioBucket(displayNorm);
         atLimitEdge = computeLimitEdge(nextValue);
@@ -190,7 +204,7 @@ public final class AnalogDragSessionMath {
                 currentValue,
                 displayNorm,
                 valueChanged,
-                inCenterDetent,
+                activeDetentIndex >= 0,
                 valueChanged ? AudioTickKind.STEP_TICK : AudioTickKind.NONE,
                 valueChanged ? (float) (0.75 + 0.60 * displayNorm) : 1.0f
         );
@@ -212,8 +226,46 @@ public final class AnalogDragSessionMath {
         return spec.toNormalized(currentValue);
     }
 
+    public double[] detentNorms() {
+        return detentNorms.clone();
+    }
+
+    public boolean isInAnyDetent() {
+        return activeDetentIndex >= 0;
+    }
+
     public boolean isInCenterDetent() {
-        return inCenterDetent;
+        return activeDetentIndex >= 0 && Math.abs(detentNorms[activeDetentIndex] - 0.5) <= VALUE_EPSILON;
+    }
+
+    private int findCapturedDetent(double norm, double tolerance) {
+        for (int i = 0; i < detentNorms.length; i++) {
+            if (Math.abs(norm - detentNorms[i]) <= tolerance) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private int findCrossedOrEnteredDetent(double prevRaw, double candidate, boolean movingUp, double capture) {
+        if (movingUp) {
+            for (int i = 0; i < detentNorms.length; i++) {
+                double d = detentNorms[i];
+                if ((prevRaw < d && candidate >= d)
+                        || (Math.abs(prevRaw - d) > capture && Math.abs(candidate - d) <= capture)) {
+                    return i;
+                }
+            }
+        } else {
+            for (int i = detentNorms.length - 1; i >= 0; i--) {
+                double d = detentNorms[i];
+                if ((prevRaw > d && candidate <= d)
+                        || (Math.abs(prevRaw - d) > capture && Math.abs(candidate - d) <= capture)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     private int computeAudioBucket(double displayNorm) {

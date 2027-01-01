@@ -86,6 +86,7 @@ public final class ContraptionWireNode implements WireNode {
         LOGISTICS_BRIDGE,
         VEHICLE_SENSOR,
         BLACK_BOX_LOGGER,
+        ANALOG_CONTROL,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -163,6 +164,7 @@ public final class ContraptionWireNode implements WireNode {
         @Override public void requestHostActiveTick() {}
         @Override public void refreshHostPollSchedule() {}
         @Override public void notifyHostRedstoneNeighbors(boolean allSides) {}
+        @Override public boolean hasSlotInputConnection(int slotIndex, String portId) { return connections.containsKey(portId); }
         @Override public int maxDelayTicks() { return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200; }
         @Override public int maxStringLength() { return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxStringLength.get() : 1024; }
         @Override public int redstoneMinTransitionTicks() { return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.redstoneMinTransitionTicks.get() : 2; }
@@ -472,6 +474,7 @@ public final class ContraptionWireNode implements WireNode {
             case FX_EMITTER -> NodeKind.FX_EMITTER;
             case SABLE_VEHICLE_SENSOR -> NodeKind.VEHICLE_SENSOR;
             case BLACK_BOX_LOGGER -> NodeKind.BLACK_BOX_LOGGER;
+            case MICRO_SLIDER, MICRO_LEVER, MICRO_ROTARY -> NodeKind.ANALOG_CONTROL;
             default -> NodeKind.GATE;
         };
     }

@@ -120,6 +120,9 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case FX_EMITTER -> "fx_emitter";
                         case SABLE_VEHICLE_SENSOR -> "sable_vehicle_sensor";
                         case BLACK_BOX_LOGGER -> "black_box_logger";
+                        case MICRO_SLIDER -> "micro_slider";
+                        case MICRO_LEVER -> "micro_lever";
+                        case MICRO_ROTARY -> "micro_rotary";
                     };
                 }
             }

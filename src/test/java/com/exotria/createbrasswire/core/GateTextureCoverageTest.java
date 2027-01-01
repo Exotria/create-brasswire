@@ -47,7 +47,11 @@ class GateTextureCoverageTest {
                 "vs_idle", "vs_active",
                 "pid_needle",
                 "fx_particles", "fx_trail", "fx_tesla",
-                "black_box_idle", "black_box_active", "black_box_crit"
+                "black_box_idle", "black_box_active", "black_box_crit",
+                "micro_slider_0", "micro_slider_1", "micro_slider_2", "micro_slider_3", "micro_slider_4",
+                "micro_lever_0", "micro_lever_1", "micro_lever_2", "micro_lever_3", "micro_lever_4",
+                "micro_rotary_0", "micro_rotary_1", "micro_rotary_2", "micro_rotary_3",
+                "micro_guard_closed", "micro_locked"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

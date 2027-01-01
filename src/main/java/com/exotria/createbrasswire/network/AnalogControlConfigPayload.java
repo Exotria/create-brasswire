@@ -31,7 +31,8 @@ public record AnalogControlConfigPayload(
         double step,
         double defaultValue,
         boolean centerDetent,
-        String label
+        String label,
+        com.exotria.createbrasswire.core.analog.ControlHardwareModifiers modifiers
 ) implements CustomPacketPayload {
 
     public static final Type<AnalogControlConfigPayload> TYPE =
@@ -44,6 +45,9 @@ public record AnalogControlConfigPayload(
         step = Math.max(0.0, WireValue.sanitize(step));
         defaultValue = WireValue.sanitize(defaultValue);
         label = ModuleConfigPolicy.sanitizeLabel(label);
+        modifiers = modifiers == null
+                ? com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.NONE
+                : modifiers;
     }
 
     public static final StreamCodec<FriendlyByteBuf, AnalogControlConfigPayload> STREAM_CODEC = new StreamCodec<>() {
@@ -57,7 +61,14 @@ public record AnalogControlConfigPayload(
             double defaultValue = WireValue.sanitize(buf.readDouble());
             boolean centerDetent = buf.readBoolean();
             String label = buf.readUtf(ModuleConfigPolicy.MAX_LABEL_LEN);
-            return new AnalogControlConfigPayload(pos, slot, min, max, step, defaultValue, centerDetent, label);
+            boolean safetyGuard = buf.readBoolean();
+            boolean springReturn = buf.readBoolean();
+            int throttleDetents = buf.readVarInt();
+            boolean keyedLock = buf.readBoolean();
+            String lockKey = buf.readUtf(com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.MAX_LOCK_KEY_LEN);
+            var mods = new com.exotria.createbrasswire.core.analog.ControlHardwareModifiers(
+                    safetyGuard, springReturn, throttleDetents, keyedLock, lockKey);
+            return new AnalogControlConfigPayload(pos, slot, min, max, step, defaultValue, centerDetent, label, mods);
         }
 
         @Override
@@ -70,6 +81,12 @@ public record AnalogControlConfigPayload(
             buf.writeDouble(WireValue.sanitize(payload.defaultValue()));
             buf.writeBoolean(payload.centerDetent());
             buf.writeUtf(ModuleConfigPolicy.sanitizeLabel(payload.label()), ModuleConfigPolicy.MAX_LABEL_LEN);
+            var mods = payload.modifiers();
+            buf.writeBoolean(mods.safetyGuard());
+            buf.writeBoolean(mods.springReturn());
+            buf.writeVarInt(mods.throttleDetents());
+            buf.writeBoolean(mods.keyedLock());
+            buf.writeUtf(mods.lockKey(), com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.MAX_LOCK_KEY_LEN);
         }
     };
 
@@ -105,6 +122,7 @@ public record AnalogControlConfigPayload(
                         payload.defaultValue(),
                         payload.centerDetent(),
                         payload.label(),
+                        payload.modifiers(),
                         sp
                 );
             }

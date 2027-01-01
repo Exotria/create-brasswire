@@ -13,7 +13,10 @@ public enum ChipSlotKind {
     REDSTONE_BRIDGE("redstone_bridge"),
     FX_EMITTER("fx_emitter"),
     SABLE_VEHICLE_SENSOR("sable_vehicle_sensor"),
-    BLACK_BOX_LOGGER("black_box_logger");
+    BLACK_BOX_LOGGER("black_box_logger"),
+    MICRO_SLIDER("micro_slider"),
+    MICRO_LEVER("micro_lever"),
+    MICRO_ROTARY("micro_rotary");
 
     private final String serializedName;
 

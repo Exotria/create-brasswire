@@ -58,7 +58,26 @@ public final class ChipStatePolicy {
             double offVal,
             int colorRgb
     ) {
+        return isButtonStateful(
+                label, toggle, pulseDuration, onVal, offVal, colorRgb,
+                com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.NONE
+        );
+    }
+
+    /** A Button chip is preserved if labeled, customized, or given non-default hardware modifiers. */
+    public static boolean isButtonStateful(
+            String label,
+            boolean toggle,
+            int pulseDuration,
+            double onVal,
+            double offVal,
+            int colorRgb,
+            com.exotria.createbrasswire.core.analog.ControlHardwareModifiers modifiers
+    ) {
         if (hasCustomLabel(label)) {
+            return true;
+        }
+        if (modifiers != null && !modifiers.isDefault()) {
             return true;
         }
         return toggle
@@ -66,6 +85,30 @@ public final class ChipStatePolicy {
                 || Math.abs(onVal - 1.0) > 1e-9
                 || Math.abs(offVal) > 1e-9
                 || (colorRgb & 0xFFFFFF) != 0xE11D48;
+    }
+
+    /** An analog micro-control is preserved if labeled, non-default range/value, or modified hardware. */
+    public static boolean isAnalogControlStateful(
+            com.exotria.createbrasswire.core.analog.AnalogControlSpec current,
+            com.exotria.createbrasswire.core.analog.AnalogControlSpec defaultSpec,
+            double value,
+            com.exotria.createbrasswire.core.analog.ControlHardwareModifiers modifiers
+    ) {
+        if (current == null || defaultSpec == null) {
+            return true;
+        }
+        if (hasCustomLabel(current.label())) {
+            return true;
+        }
+        if (modifiers != null && !modifiers.isDefault()) {
+            return true;
+        }
+        return Math.abs(current.min() - defaultSpec.min()) > 1e-6
+                || Math.abs(current.max() - defaultSpec.max()) > 1e-6
+                || Math.abs(current.step() - defaultSpec.step()) > 1e-6
+                || Math.abs(current.defaultValue() - defaultSpec.defaultValue()) > 1e-6
+                || current.centerDetent() != defaultSpec.centerDetent()
+                || Math.abs(value - defaultSpec.defaultValue()) > 1e-6;
     }
 
     /** An Indicator chip is stateless unless given a custom label. */

@@ -46,5 +46,27 @@ public interface IAnalogControlHost {
             @Nullable ServerPlayer sender
     );
 
+    default com.exotria.createbrasswire.core.analog.ControlHardwareModifiers getAnalogHardwareModifiers(int slot) {
+        return com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.NONE;
+    }
+
+    default boolean isAnalogGuardClosed(int slot) {
+        return false;
+    }
+
+    default boolean applyAnalogControlConfig(
+            int slot,
+            double min,
+            double max,
+            double step,
+            double defaultValue,
+            boolean centerDetent,
+            String label,
+            com.exotria.createbrasswire.core.analog.ControlHardwareModifiers modifiers,
+            @Nullable ServerPlayer sender
+    ) {
+        return applyAnalogControlConfig(slot, min, max, step, defaultValue, centerDetent, label, sender);
+    }
+
     BlockPos getBlockPos();
 }

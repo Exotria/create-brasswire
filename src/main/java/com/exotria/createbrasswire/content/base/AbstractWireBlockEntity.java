@@ -231,6 +231,11 @@ public abstract class AbstractWireBlockEntity extends BlockEntity
         return drops;
     }
 
+    /** Returns the item stack produced by Creative Pick Block for {@code slot}. */
+    public ItemStack getCloneItemForSlot(int slot) {
+        return getDropForSlot(slot);
+    }
+
     /**
      * Returns the visual icon & tint for a single 3x3 cell so {@code ChipGridBakedModel} can
      * render per-function / per-state textures directly into the baked chunk mesh.

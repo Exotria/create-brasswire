@@ -198,6 +198,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
 
         @Override
+        public boolean hasSlotInputConnection(int slotIndex, String portId) {
+            return ModuleConfigPolicy.isValidSlotIndex(slotIndex, ChipGridGeometry.MAX_SLOTS)
+                    && slots[slotIndex].slotConnections.containsKey(portId);
+        }
+
+        @Override
         public int maxDelayTicks() {
             return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
         }
@@ -294,6 +300,16 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
         public int getButtonColorRgb() {
             return module instanceof ButtonSlotModule bm ? bm.getColorRgb() : 0xE11D48;
+        }
+
+        public com.exotria.createbrasswire.core.analog.ControlHardwareModifiers getButtonHardwareModifiers() {
+            return module instanceof ButtonSlotModule bm
+                    ? bm.getHardwareModifiers()
+                    : com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.NONE;
+        }
+
+        public boolean isButtonGuardOpen() {
+            return module instanceof ButtonSlotModule bm && bm.isGuardOpen();
         }
 
         public WireValue getIndicatorValue() {
@@ -454,6 +470,15 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         public ItemStack createDropItem() {
             if (!occupied) {
                 return ItemStack.EMPTY;
+            }
+            if (!module.hasDedicatedBlockItem()) {
+                SavedChipData saved = createSavedChipData();
+                if (saved != null && !saved.isEmpty()) {
+                    ItemStack preserved = new ItemStack(module.dropItem());
+                    preserved.set(ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+                    return preserved;
+                }
+                return new ItemStack(com.exotria.createbrasswire.content.tool.ToolgunMagazine.blankChipItem(module.chipTier()));
             }
             ItemStack stack = new ItemStack(module.dropItem());
             SavedChipData saved = createSavedChipData();
@@ -684,8 +709,26 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     public void setClientDragPreview(int slot, double value) {
         IAnalogControlSlot analog = getAnalogSlot(slot);
         if (analog != null && !analog.isAnalogLocked()) {
+            SlotVisual before = slots[slot].toVisual();
             analog.setClientDragPreview(moduleHost, slot, value);
+            if (level != null && level.isClientSide && !before.equals(slots[slot].toVisual())) {
+                refreshClientModel();
+            }
         }
+    }
+
+    @Override
+    public com.exotria.createbrasswire.core.analog.ControlHardwareModifiers getAnalogHardwareModifiers(int slot) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        return analog != null
+                ? analog.getHardwareModifiers()
+                : com.exotria.createbrasswire.core.analog.ControlHardwareModifiers.NONE;
+    }
+
+    @Override
+    public boolean isAnalogGuardClosed(int slot) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        return analog != null && analog.isGuardClosed();
     }
 
     @Override
@@ -704,6 +747,34 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             return false;
         }
         return analog.applyAnalogConfig(moduleHost, slot, min, max, step, defaultValue, centerDetent, label, sender);
+    }
+
+    @Override
+    public boolean applyAnalogControlConfig(
+            int slot,
+            double min,
+            double max,
+            double step,
+            double defaultValue,
+            boolean centerDetent,
+            String label,
+            com.exotria.createbrasswire.core.analog.ControlHardwareModifiers modifiers,
+            @Nullable ServerPlayer sender
+    ) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        if (analog == null) {
+            return false;
+        }
+        return analog.applyAnalogConfig(
+                moduleHost, slot, min, max, step, defaultValue, centerDetent, label, modifiers, sender);
+    }
+
+    /** Delegates direct block activation (guard flip, keyed lock, button press) to the slot module. */
+    public net.minecraft.world.InteractionResult activateSlotModule(int slot, Player player) {
+        if (!ModuleConfigPolicy.isValidSlotIndex(slot, ChipGridGeometry.MAX_SLOTS) || !slots[slot].isOccupied()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        return slots[slot].module.onActivate(moduleHost, slot, player);
     }
 
     public void initSingleSlot(int slot, ChipSlotKind kind) {
@@ -1007,6 +1078,23 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     @Override
     public ItemStack getDropForSlot(int slot) {
         return getSlot(slot).createDropItem();
+    }
+
+    @Override
+    public ItemStack getCloneItemForSlot(int slot) {
+        ChipSlot cs = getSlot(slot);
+        if (!cs.isOccupied()) {
+            return ItemStack.EMPTY;
+        }
+        if (!cs.module.hasDedicatedBlockItem()) {
+            ItemStack picked = new ItemStack(cs.module.dropItem());
+            SavedChipData saved = createCopyableChipData(slot);
+            if (saved != null && !saved.isEmpty()) {
+                picked.set(ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+            }
+            return picked;
+        }
+        return cs.createDropItem();
     }
 
     private void syncSlotsToGraph() {

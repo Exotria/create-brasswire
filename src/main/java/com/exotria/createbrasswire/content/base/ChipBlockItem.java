@@ -63,6 +63,9 @@ public class ChipBlockItem extends BlockItem {
                 case FX_EMITTER -> "block.create_brasswire.fx_emitter";
                 case SABLE_VEHICLE_SENSOR -> "block.create_brasswire.sable_vehicle_sensor";
                 case BLACK_BOX_LOGGER -> "item.create_brasswire.black_box_logger";
+                case MICRO_SLIDER -> "item.create_brasswire.micro_slider";
+                case MICRO_LEVER -> "item.create_brasswire.micro_lever";
+                case MICRO_ROTARY -> "item.create_brasswire.micro_rotary";
             };
         }
         return super.getDescriptionId();

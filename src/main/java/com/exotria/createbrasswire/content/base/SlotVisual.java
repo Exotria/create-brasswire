@@ -23,7 +23,10 @@ public record SlotVisual(
         CHIP,
         BUTTON_UP,
         BUTTON_DOWN,
-        INDICATOR_LAMP
+        BUTTON_GUARDED,
+        INDICATOR_LAMP,
+        MICRO_CONTROL,
+        MICRO_CONTROL_GUARDED
     }
 
     public static final SlotVisual EMPTY = new SlotVisual(false, "", 0xFFFFFF, ShapeStyle.CHIP, false);
@@ -39,12 +42,29 @@ public record SlotVisual(
     }
 
     public static SlotVisual button(boolean pressed, int colorRgb) {
+        return button(pressed, pressed, false, colorRgb);
+    }
+
+    public static SlotVisual button(boolean pressed, boolean illuminated, boolean guardClosed, int colorRgb) {
+        ShapeStyle style = guardClosed
+                ? ShapeStyle.BUTTON_GUARDED
+                : (pressed ? ShapeStyle.BUTTON_DOWN : ShapeStyle.BUTTON_UP);
         return new SlotVisual(
                 true,
                 pressed ? "btn_cap_down" : "btn_cap_up",
                 colorRgb & 0xFFFFFF,
-                pressed ? ShapeStyle.BUTTON_DOWN : ShapeStyle.BUTTON_UP,
-                pressed
+                style,
+                illuminated
+        );
+    }
+
+    public static SlotVisual microControl(String spriteKey, boolean guardClosed, int tintRgb) {
+        return new SlotVisual(
+                true,
+                spriteKey,
+                tintRgb & 0xFFFFFF,
+                guardClosed ? ShapeStyle.MICRO_CONTROL_GUARDED : ShapeStyle.MICRO_CONTROL,
+                false
         );
     }
 

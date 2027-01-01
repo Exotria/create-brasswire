@@ -131,6 +131,16 @@ public class ChipGridBakedModel extends BakedModelWrapper<BakedModel> {
                         1.75f / 16.0f, // depressed plunger height (visibly pushed in!)
                         topSprite, sideSprite, s, vis.emissive()
                 );
+                case BUTTON_GUARDED -> {
+                    emitTwoTierSlot(
+                            quads, box, face, facing, exposedFace, topUvRotSteps,
+                            1.1f / 16.0f,
+                            0.65f / 16.0f,
+                            3.5f / 16.0f,
+                            topSprite, sideSprite, s, vis.emissive()
+                    );
+                    emitGuardHood(quads, box, face, facing, exposedFace, topUvRotSteps, 3.8f / 16.0f);
+                }
                 case INDICATOR_LAMP -> emitTwoTierSlot(
                         quads, box, face, facing, exposedFace, topUvRotSteps,
                         1.2f / 16.0f, // brass lamp socket base
@@ -138,6 +148,23 @@ public class ChipGridBakedModel extends BakedModelWrapper<BakedModel> {
                         2.9f / 16.0f, // proud glowing lamp jewel dome
                         topSprite, sideSprite, vis.emissive() ? s : -1, vis.emissive()
                 );
+                case MICRO_CONTROL -> emitTwoTierSlot(
+                        quads, box, face, facing, exposedFace, topUvRotSteps,
+                        1.0f / 16.0f,
+                        0.15f / 16.0f,
+                        2.4f / 16.0f,
+                        topSprite, sideSprite, vis.tintRgb() != 0xFFFFFF ? s : -1, false
+                );
+                case MICRO_CONTROL_GUARDED -> {
+                    emitTwoTierSlot(
+                            quads, box, face, facing, exposedFace, topUvRotSteps,
+                            1.0f / 16.0f,
+                            0.15f / 16.0f,
+                            2.4f / 16.0f,
+                            topSprite, sideSprite, vis.tintRgb() != 0xFFFFFF ? s : -1, false
+                    );
+                    emitGuardHood(quads, box, face, facing, exposedFace, topUvRotSteps, 3.4f / 16.0f);
+                }
             }
         }
         return quads;
@@ -199,6 +226,27 @@ public class ChipGridBakedModel extends BakedModelWrapper<BakedModel> {
             int uvRot = (dir == exposedFace) ? exposedUvRot : 0;
             out.add(bakeFace(dir, cap[0], cap[1], cap[2], cap[3], cap[4], cap[5],
                     capSprite, capTintIndex, capEmissive, uvRot));
+        }
+    }
+
+    private void emitGuardHood(
+            List<BakedQuad> out,
+            float[] baseBox,
+            AttachFace face,
+            Direction facing,
+            Direction exposedFace,
+            int exposedUvRot,
+            float hoodTopHeight
+    ) {
+        TextureAtlasSprite guardSprite = resolveSprite("micro_guard_closed", sideSprite);
+        float[] hood = insetAndSetHeight(baseBox, face, facing, 0.05f / 16.0f, 1.0f / 16.0f, hoodTopHeight);
+        for (Direction dir : Direction.values()) {
+            if (dir == exposedFace.getOpposite()) {
+                continue;
+            }
+            int uvRot = (dir == exposedFace) ? exposedUvRot : 0;
+            out.add(bakeFace(dir, hood[0], hood[1], hood[2], hood[3], hood[4], hood[5],
+                    guardSprite, -1, false, uvRot));
         }
     }
 

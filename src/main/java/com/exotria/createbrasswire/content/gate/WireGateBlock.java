@@ -69,21 +69,26 @@ public class WireGateBlock extends AbstractWireBlock {
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
             case BUTTON -> {
-                if (player.isShiftKeyDown()) {
+                boolean openConfig = player.isShiftKeyDown();
+                if (openConfig && boardBe.getSlot(slot).getModule() instanceof com.exotria.createbrasswire.content.gate.module.ButtonSlotModule btn) {
+                    var mods = btn.getHardwareModifiers();
+                    boolean closingOpenGuard = mods.safetyGuard() && btn.isGuardOpen();
+                    boolean togglingKey = mods.keyedLock()
+                            && com.exotria.createbrasswire.content.analog.ControlHardwareModifiersNbt.isHoldingMatchingKey(player, mods);
+                    if (closingOpenGuard || togglingKey) {
+                        openConfig = false;
+                    }
+                }
+                if (openConfig) {
                     if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
                         ClientScreenOpener.openButtonConfig(pos, slot);
                     }
                     return InteractionResult.sidedSuccess(level.isClientSide);
                 }
-                if (!level.isClientSide) {
-                    boolean on = boardBe.pressButton(slot);
-                    level.playSound(
-                            null, pos,
-                            on ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.STONE_BUTTON_CLICK_OFF,
-                            SoundSource.BLOCKS, 0.5f, on ? 1.15f : 0.9f
-                    );
-                }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return boardBe.activateSlotModule(slot, player);
+            }
+            case MICRO_SLIDER, MICRO_LEVER, MICRO_ROTARY -> {
+                return boardBe.activateSlotModule(slot, player);
             }
             case INDICATOR -> {
                 return InteractionResult.PASS;

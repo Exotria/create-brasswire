@@ -66,6 +66,11 @@ public interface ChipModuleHost {
     /** Notifies the host that this slot's exposed port schema changed (e.g. capability invalidation). */
     default void notifyPortsChanged() {}
 
+    /** Returns true when the given input port on {@code slotIndex} has an active incoming wire. */
+    default boolean hasSlotInputConnection(int slotIndex, String portId) {
+        return false;
+    }
+
     int maxDelayTicks();
 
     int maxStringLength();

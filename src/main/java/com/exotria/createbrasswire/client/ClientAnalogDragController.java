@@ -57,6 +57,7 @@ public final class ClientAnalogDragController {
             BlockPos pos,
             int slot,
             AnalogDragSessionMath session,
+            boolean springReturn,
             long startedMs
     ) {}
 
@@ -117,6 +118,14 @@ public final class ClientAnalogDragController {
             return;
         }
 
+        var mods = host.getAnalogHardwareModifiers(slot);
+        if (mods.keyedLock() && com.exotria.createbrasswire.content.analog.ControlHardwareModifiersNbt.isHoldingMatchingKey(player, mods)) {
+            return; // Let normal activation toggle the keyed lock
+        }
+        boolean shiftDown = player.isShiftKeyDown() || mc.options.keyShift.isDown();
+        if (mods.safetyGuard() && !host.isAnalogGuardClosed(slot) && shiftDown) {
+            return; // Let Shift+Right-click close an open safety guard
+        }
         if (!host.canDirectDrag(slot, player)) {
             return;
         }
@@ -126,7 +135,13 @@ public final class ClientAnalogDragController {
         }
 
         double initialValue = host.getAnalogControlValue(slot);
-        activeDrag = new ActiveDrag(pos, slot, new AnalogDragSessionMath(spec, initialValue), Util.getMillis());
+        activeDrag = new ActiveDrag(
+                pos,
+                slot,
+                new AnalogDragSessionMath(spec, initialValue, mods.throttleDetents()),
+                mods.springReturn(),
+                Util.getMillis()
+        );
         event.setCanceled(true);
         event.setSwingHand(false);
         player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.22f, 0.95f);
@@ -205,8 +220,16 @@ public final class ClientAnalogDragController {
         ActiveDrag ended = activeDrag;
         activeDrag = null;
         if (sendFinal && ended != null) {
-            PacketDistributor.sendToServer(
-                    new AnalogDragValuePayload(ended.pos, ended.slot, ended.session.currentValue(), true));
+            double finalValue = ended.springReturn
+                    ? ended.session.spec().defaultValue()
+                    : ended.session.currentValue();
+            if (ended.springReturn) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.level != null && mc.level.getBlockEntity(ended.pos) instanceof IAnalogControlHost host) {
+                    host.setClientDragPreview(ended.slot, finalValue);
+                }
+            }
+            PacketDistributor.sendToServer(new AnalogDragValuePayload(ended.pos, ended.slot, finalValue, true));
         }
     }
 
@@ -224,7 +247,8 @@ public final class ClientAnalogDragController {
         AnalogControlSpec spec = drag.session.spec();
         double val = drag.session.currentValue();
         double norm = drag.session.normalized();
-        boolean inDetent = drag.session.isInCenterDetent();
+        boolean inAnyDetent = drag.session.isInAnyDetent();
+        boolean inCenterDetent = drag.session.isInCenterDetent();
 
         int guiW = graphics.guiWidth();
         int guiH = graphics.guiHeight();
@@ -247,15 +271,15 @@ public final class ClientAnalogDragController {
         }
         graphics.drawString(font, title, x + 6, y + 4, 0xFFE2E8F0, false);
         graphics.drawString(font, valueText, x + HUD_W - 6 - valueW, y + 4,
-                inDetent ? 0xFF4ADE80 : 0xFFFBBF24, false);
+                inAnyDetent ? 0xFF4ADE80 : 0xFFFBBF24, false);
 
-        // Middle track bar with optional bipolar detent fill and step tick notches
+        // Middle track bar with optional bipolar detent fill, step notches, and throttle detents
         int tx = x + (HUD_W - TRACK_W) / 2;
         int ty = y + 16;
         graphics.fill(tx, ty, tx + TRACK_W, ty + TRACK_H, 0xFF1E293B);
         graphics.renderOutline(tx, ty, TRACK_W, TRACK_H, 0x66475569);
 
-        int fillColor = inDetent ? 0xFF4ADE80 : (fineMode ? 0xFF38BDF8 : 0xFFF59E0B);
+        int fillColor = inAnyDetent ? 0xFF4ADE80 : (fineMode ? 0xFF38BDF8 : 0xFFF59E0B);
         int handleX = tx + (int) Math.round(norm * (TRACK_W - 1));
         if (spec.centerDetent()) {
             int centerX = tx + TRACK_W / 2;
@@ -275,9 +299,11 @@ public final class ClientAnalogDragController {
                 graphics.fill(tickX, ty + 1, tickX + 1, ty + TRACK_H - 1, 0x9994A3B8);
             }
         }
-        if (spec.centerDetent()) {
-            int centerX = tx + TRACK_W / 2;
-            graphics.fill(centerX, ty - 1, centerX + 1, ty + TRACK_H + 1, inDetent ? 0xFF4ADE80 : 0xFFCBD5E1);
+        double[] detents = drag.session.detentNorms();
+        for (double d : detents) {
+            int dxTick = tx + (int) Math.round(d * (TRACK_W - 1));
+            boolean isActiveNotch = inAnyDetent && Math.abs(norm - d) <= 1e-4;
+            graphics.fill(dxTick, ty - 1, dxTick + 1, ty + TRACK_H + 1, isActiveNotch ? 0xFF4ADE80 : 0xFFCBD5E1);
         }
 
         int pipX = Math.max(tx, Math.min(tx + TRACK_W - 3, handleX - 1));
@@ -288,8 +314,10 @@ public final class ClientAnalogDragController {
                 ? Component.translatable("ui.create_brasswire.analog_drag.fine_active")
                 : Component.translatable("ui.create_brasswire.analog_drag.hint");
         graphics.drawString(font, status, x + 6, y + 25, fineMode ? 0xFF38BDF8 : 0xFF94A3B8, false);
-        if (inDetent) {
-            Component detentBadge = Component.translatable("ui.create_brasswire.analog_drag.detent_badge");
+        if (inAnyDetent) {
+            Component detentBadge = Component.translatable(inCenterDetent
+                    ? "ui.create_brasswire.analog_drag.detent_badge"
+                    : "ui.create_brasswire.analog_drag.detent_notch_badge");
             int bw = font.width(detentBadge);
             graphics.drawString(font, detentBadge, x + HUD_W - 6 - bw, y + 25, 0xFF4ADE80, false);
         }

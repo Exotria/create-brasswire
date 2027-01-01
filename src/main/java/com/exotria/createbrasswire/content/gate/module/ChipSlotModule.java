@@ -42,6 +42,9 @@ public interface ChipSlotModule {
             case FX_EMITTER -> new FxEmitterSlotModule();
             case SABLE_VEHICLE_SENSOR -> new VehicleSensorSlotModule();
             case BLACK_BOX_LOGGER -> new BlackBoxLoggerSlotModule();
+            case MICRO_SLIDER -> new MicroSliderSlotModule();
+            case MICRO_LEVER -> new MicroLeverSlotModule();
+            case MICRO_ROTARY -> new MicroRotarySlotModule();
         };
     }
 
@@ -56,6 +59,15 @@ public interface ChipSlotModule {
     ChipTier chipTier();
 
     Item dropItem();
+
+    /** False for Toolgun-flashed 3x3 modules that have no standalone registered block item. */
+    default boolean hasDedicatedBlockItem() {
+        return true;
+    }
+
+    default net.minecraft.world.InteractionResult onActivate(ChipModuleHost host, int slotIndex, Player player) {
+        return net.minecraft.world.InteractionResult.PASS;
+    }
 
     List<PortSpec> getPorts();
 

@@ -236,7 +236,7 @@ public abstract class AbstractWireBlock extends Block implements EntityBlock, Sp
         if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
             Vec3 hitLoc = target != null ? target.getLocation() : Vec3.atCenterOf(pos);
             int slot = resolveHitSlot(state, level, pos, hitLoc);
-            ItemStack picked = be.getDropForSlot(slot);
+            ItemStack picked = be.getCloneItemForSlot(slot);
             if (!picked.isEmpty()) {
                 return picked;
             }

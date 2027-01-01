@@ -70,9 +70,27 @@ public final class ChipCatalog {
         ));
         register(new ChipCatalogEntry(
                 "chip:button", "Wire Button",
-                "Pushable momentary or toggle 3D control button",
+                "Illuminated 3D momentary/toggle pushbutton with Lamp input & optional hardware modifiers",
                 ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "button", "", "btn_mom_off"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:micro_slider", "Micro-Slider",
+                "Direct-drag 3x3 analog slider with fine control & optional hardware modifiers",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_slider", "", "micro_slider_2"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:micro_lever", "Micro-Lever",
+                "Direct-drag 3x3 cockpit lever with optional throttle detents & spring-return",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_lever", "", "micro_lever_2"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:micro_rotary", "Micro-Rotary Selector",
+                "Direct-drag 3x3 rotary switch with configurable stepped positions",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_rotary", "", "micro_rotary_0"
         ));
         register(new ChipCatalogEntry(
                 "chip:indicator", "Wire Indicator",
