@@ -302,25 +302,21 @@ public final class ToolgunItemRenderer extends BlockEntityWithoutLevelRenderer {
                 line2Color = (player != null && !player.getAbilities().instabuild && avail <= 0)
                         ? 0xFFF87171 : 0xFFE2E8F0;
             }
-            case CONCEAL, TIDY -> {
-                line1 = settings.wholeBlockScope() ? "SCOPE: WHOLE BLOCK" : "SCOPE: SINGLE WIRE";
-                line1Color = mode == ToolgunMode.TIDY ? 0xFFFBBF24 : 0xFFCBD5E1;
-                line2 = "Shift+Scroll: Scope";
-            }
-            case COPY_PASTE -> {
-                SavedChipData copied = stack.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
-                String tag = (copied != null && !copied.isEmpty())
-                        ? (!copied.label().isEmpty() ? copied.label() : ChipCatalog.getOrDefault(copied.entryId()).displayName())
-                        : "EMPTY";
-                line1 = settings.pasteMode() ? "ACTION: PASTE" : "ACTION: COPY";
-                line1Color = settings.pasteMode() ? 0xFF2DD4BF : 0xFF38BDF8;
-                line2 = "BUF: " + tag;
-            }
             case UTILITY -> {
                 var sub = settings.utilitySubMode();
                 line1 = "[" + sub.shortBadge() + "] " + Component.translatable(sub.nameTranslationKey()).getString();
                 line1Color = 0xFF000000 | sub.accentRgb();
                 line2 = switch (sub) {
+                    case TRACE -> "RClick: Flowchart • Shift: Chain";
+                    case TIDY -> settings.wholeBlockScope() ? "Tidy [Block] • Shift+L: Style" : "Tidy [Wire] • Shift+L: Style";
+                    case CONCEAL -> settings.wholeBlockScope() ? "Hide [Block] • Shift+L: Clear" : "Hide [Wire] • Shift+L: Clear";
+                    case COPY_PASTE -> {
+                        SavedChipData copied = stack.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
+                        String tag = (copied != null && !copied.isEmpty())
+                                ? (!copied.label().isEmpty() ? copied.label() : ChipCatalog.getOrDefault(copied.entryId()).displayName())
+                                : "Empty";
+                        yield "Buf: " + tag;
+                    }
                     case DUPLICATOR -> {
                         var bp = stack.get(ModDataComponents.COPIED_CIRCUIT_BOARD.get());
                         yield (bp != null && !bp.isEmpty())
@@ -338,18 +334,13 @@ public final class ToolgunItemRenderer extends BlockEntityWithoutLevelRenderer {
                         var lnk = stack.get(ModDataComponents.LINKED_TARGET.get());
                         yield (lnk != null && lnk.isValid()) ? lnk.target().formatCompact() : "No target linked";
                     }
-                    default -> "Shift+Scroll: Sub-tool";
+                    default -> "Shift+Scroll: Utility";
                 };
             }
             case CONFIGURE -> {
                 line1 = "DIRECT CONFIGURE";
                 line1Color = 0xFF38BDF8;
                 line2 = "R-Click any chip";
-            }
-            case TRACE -> {
-                line1 = "FLOWCHART TRACE";
-                line1Color = 0xFFA855F7;
-                line2 = "R-Click to inspect";
             }
         }
 
@@ -564,10 +555,6 @@ public final class ToolgunItemRenderer extends BlockEntityWithoutLevelRenderer {
             case WIRE -> "WIRE";
             case CHIP_PLACER -> "PLACER";
             case CONFIGURE -> "CONFIG";
-            case TRACE -> "TRACE";
-            case CONCEAL -> "CONCEAL";
-            case TIDY -> "TIDY";
-            case COPY_PASTE -> "COPY";
             case UTILITY -> "UTILITY";
         };
     }

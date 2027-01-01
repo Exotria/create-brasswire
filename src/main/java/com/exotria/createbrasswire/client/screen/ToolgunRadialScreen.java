@@ -1,12 +1,11 @@
 package com.exotria.createbrasswire.client.screen;
 
+import com.exotria.createbrasswire.client.ClientScreenOpener;
 import com.exotria.createbrasswire.client.ClientToolgunInput;
 import com.exotria.createbrasswire.content.tool.WiringToolSettings;
 import com.exotria.createbrasswire.core.tool.RadialWheelMath;
 import com.exotria.createbrasswire.core.tool.ToolgunMode;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderType;
@@ -17,25 +16,28 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * Non-pausing, non-blurred brass radial mode wheel for the Multi-Mode Brass Toolgun.
+ * Non-pausing, non-blurred 6-sector brass radial wheel for the Multi-Mode Brass Toolgun.
  *
- * <p>Opened by holding {@code Shift + Right-click}; moving the cursor toward any sector and
- * releasing the Use key (or left-clicking a sector) commits the selected {@link ToolgunMode}.
- * Releasing inside the center deadzone or pressing {@code Esc} keeps the current mode unchanged.
+ * <p>Opened by a short press of {@code Shift + Right-click}; click any sector (Left or Right click)
+ * to switch modes ({@code Wire}, {@code Chip Placer}, {@code Configure}, {@code Utility}) or open
+ * dedicated UI tabs ({@code Chip Browser}, {@code Settings}). Clicking inside the center hub or
+ * pressing {@code Esc} closes without changing mode.
  */
 public class ToolgunRadialScreen extends Screen {
 
     private static final int ARC_SUBDIVISIONS = 24;
 
+    private final WiringToolSettings initialSettings;
     private final ToolgunMode initialMode;
-    private final List<ToolgunMode> modes;
+    private final List<ToolgunMode.WheelSlot> slots;
     private int hoveredIndex = -1;
     private boolean finished = false;
 
     public ToolgunRadialScreen(WiringToolSettings currentSettings) {
         super(Component.translatable("screen.create_brasswire.toolgun_radial"));
-        this.initialMode = currentSettings == null ? ToolgunMode.WIRE : currentSettings.mode();
-        this.modes = ToolgunMode.wheelModes();
+        this.initialSettings = currentSettings == null ? WiringToolSettings.DEFAULT : currentSettings;
+        this.initialMode = this.initialSettings.mode();
+        this.slots = ToolgunMode.WheelSlot.ordered();
     }
 
     @Override
@@ -50,11 +52,11 @@ public class ToolgunRadialScreen extends Screen {
     }
 
     private float outerRadius() {
-        return Math.min(82.0f, Math.max(54.0f, Math.min(width, height) * 0.26f));
+        return Math.min(86.0f, Math.max(58.0f, Math.min(width, height) * 0.27f));
     }
 
     private float innerRadius() {
-        return Math.max(20.0f, outerRadius() * 0.34f);
+        return Math.max(22.0f, outerRadius() * 0.34f);
     }
 
     @Override
@@ -66,12 +68,12 @@ public class ToolgunRadialScreen extends Screen {
         float rOuter = outerRadius();
         float rInner = innerRadius();
 
-        hoveredIndex = RadialWheelMath.pickSector(mouseX - cx, mouseY - cy, rInner, modes.size());
+        hoveredIndex = RadialWheelMath.pickSector(mouseX - cx, mouseY - cy, rInner, slots.size());
 
         Matrix4f mat = graphics.pose().last().pose();
         VertexConsumer vc = graphics.bufferSource().getBuffer(RenderType.gui());
 
-        int count = modes.size();
+        int count = slots.size();
         double sectorArc = (Math.PI * 2.0) / Math.max(1, count);
         double gapRad = count > 1 ? 0.045 : 0.0;
 
@@ -81,19 +83,19 @@ public class ToolgunRadialScreen extends Screen {
         drawArcAnnulus(vc, mat, cx, cy, 0.0f, rInner - 1.0f, 0.0, Math.PI * 2.0, 32, 0xE6141821);
         drawArcAnnulus(vc, mat, cx, cy, rInner - 1.5f, rInner, 0.0, Math.PI * 2.0, 32, 0xCCF59E0B);
 
-        // 3. Individual mode wedges
+        // 3. Individual 60-degree wedges
         for (int i = 0; i < count; i++) {
-            ToolgunMode mode = modes.get(i);
+            ToolgunMode.WheelSlot slot = slots.get(i);
             boolean hovered = (i == hoveredIndex);
-            boolean active = (mode == initialMode);
+            boolean active = (!slot.isActionSlot() && slot.mode() == initialMode);
 
             double centerAngle = RadialWheelMath.sectorCenterAngleRad(i, count);
             double a0 = centerAngle - sectorArc * 0.5 + gapRad * 0.5;
             double a1 = centerAngle + sectorArc * 0.5 - gapRad * 0.5;
 
-            int accent = mode.accentRgb();
+            int accent = slot.accentRgb();
             int fillArgb;
-            float wedgeOuter = hovered ? (rOuter + 4.0f) : rOuter;
+            float wedgeOuter = hovered ? (rOuter + 4.5f) : rOuter;
             if (hovered) {
                 fillArgb = 0xE0000000 | darkenRgb(accent, 0.55f);
             } else if (active) {
@@ -111,25 +113,30 @@ public class ToolgunRadialScreen extends Screen {
         graphics.flush();
 
         // 4. Sector glyphs & labels
-        float labelRadius = (rInner + rOuter) * 0.52f;
+        float labelRadius = (rInner + rOuter) * 0.54f;
         for (int i = 0; i < count; i++) {
-            ToolgunMode mode = modes.get(i);
+            ToolgunMode.WheelSlot slot = slots.get(i);
             boolean hovered = (i == hoveredIndex);
-            boolean active = (mode == initialMode);
+            boolean active = (!slot.isActionSlot() && slot.mode() == initialMode);
             double[] pt = RadialWheelMath.sectorLabelPoint(cx, cy, labelRadius, i, count);
             int lx = (int) Math.round(pt[0]);
             int ly = (int) Math.round(pt[1]);
 
-            int accent = mode.accentRgb();
+            int accent = slot.accentRgb();
             int titleColor = hovered ? 0xFFFFFF : (active ? accent : 0xCBD5E1);
-            String badge = "[" + mode.shortGlyph() + "]";
+            String badge = "[" + slot.shortGlyph() + "]";
             graphics.drawCenteredString(font, badge, lx, ly - 10, 0xFF000000 | accent);
-            graphics.drawCenteredString(font, Component.translatable(mode.nameTranslationKey()), lx, ly + 1, 0xFF000000 | titleColor);
+            graphics.drawCenteredString(font, Component.translatable(slot.nameTranslationKey()), lx, ly + 1, 0xFF000000 | titleColor);
         }
 
-        // 5. Center hub text (current/hovered mode symbol)
-        ToolgunMode focusMode = hoveredIndex >= 0 && hoveredIndex < count ? modes.get(hoveredIndex) : initialMode;
-        graphics.drawCenteredString(font, focusMode.shortGlyph(), (int) cx, (int) cy - 4, 0xFF000000 | focusMode.accentRgb());
+        // 5. Center hub text (current/hovered glyph)
+        String hubGlyph = hoveredIndex >= 0 && hoveredIndex < count
+                ? slots.get(hoveredIndex).shortGlyph()
+                : initialMode.shortGlyph();
+        int hubAccent = hoveredIndex >= 0 && hoveredIndex < count
+                ? slots.get(hoveredIndex).accentRgb()
+                : initialMode.accentRgb();
+        graphics.drawCenteredString(font, hubGlyph, (int) cx, (int) cy - 4, 0xFF000000 | hubAccent);
 
         // 6. Top header & bottom description strip (scale-safe relative to wheel)
         int headerY = Math.max(8, (int) (cy - rOuter - 24));
@@ -138,7 +145,7 @@ public class ToolgunRadialScreen extends Screen {
                 (int) cx, headerY, 0xFFFBBF24);
 
         Component descText = (hoveredIndex >= 0 && hoveredIndex < count)
-                ? Component.translatable(modes.get(hoveredIndex).descriptionTranslationKey())
+                ? Component.translatable(slots.get(hoveredIndex).descriptionTranslationKey())
                 : Component.translatable("toolgun.create_brasswire.radial.keep_current");
         Component hintText = Component.translatable("toolgun.create_brasswire.radial.hint");
         int descY = Math.min(height - 30, (int) (cy + rOuter + 10));
@@ -153,39 +160,14 @@ public class ToolgunRadialScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             float cx = width * 0.5f;
             float cy = height * 0.5f;
-            hoveredIndex = RadialWheelMath.pickSector(mouseX - cx, mouseY - cy, innerRadius(), modes.size());
+            hoveredIndex = RadialWheelMath.pickSector(mouseX - cx, mouseY - cy, innerRadius(), slots.size());
             commitAndClose();
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        Minecraft mc = Minecraft.getInstance();
-        InputConstants.Key useKey = mc.options.keyUse.getKey();
-        if (useKey.getType() == InputConstants.Type.MOUSE && useKey.getValue() == button) {
-            float cx = width * 0.5f;
-            float cy = height * 0.5f;
-            hoveredIndex = RadialWheelMath.pickSector(mouseX - cx, mouseY - cy, innerRadius(), modes.size());
-            commitAndClose();
-            return true;
-        }
-        return super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        Minecraft mc = Minecraft.getInstance();
-        InputConstants.Key useKey = mc.options.keyUse.getKey();
-        if (useKey.getType() == InputConstants.Type.KEYSYM && useKey.getValue() == keyCode) {
-            commitAndClose();
-            return true;
-        }
-        return super.keyReleased(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -197,17 +179,29 @@ public class ToolgunRadialScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    /** Commits the hovered mode (if outside center deadzone) and closes the radial wheel. */
+    /** Commits the clicked sector (mode switch or UI tab) and closes the radial wheel. */
     public void commitAndClose() {
         if (finished) {
             return;
         }
         finished = true;
         ClientToolgunInput.cancelGesture();
-        if (hoveredIndex >= 0 && hoveredIndex < modes.size()) {
-            ToolgunMode selected = modes.get(hoveredIndex);
-            if (selected != initialMode) {
-                ClientToolgunInput.applyModeSelection(selected);
+        if (hoveredIndex >= 0 && hoveredIndex < slots.size()) {
+            ToolgunMode.WheelSlot selected = slots.get(hoveredIndex);
+            if (selected == ToolgunMode.WheelSlot.SETTINGS) {
+                ClientScreenOpener.openToolConfig(initialSettings);
+                return;
+            }
+            if (selected == ToolgunMode.WheelSlot.CHIP_BROWSER) {
+                ClientScreenOpener.openChipBrowser(initialSettings);
+                return;
+            }
+            if (selected == ToolgunMode.WheelSlot.CHIP_PLACER && initialMode == ToolgunMode.CHIP_PLACER) {
+                ClientScreenOpener.openChipBrowser(initialSettings);
+                return;
+            }
+            if (selected.mode() != null && selected.mode() != initialMode) {
+                ClientToolgunInput.applyModeSelection(selected.mode());
             }
         }
         onClose();
@@ -254,7 +248,6 @@ public class ToolgunRadialScreen extends Screen {
             float c1 = (float) Math.cos(t1);
             float s1 = (float) Math.sin(t1);
 
-            // Counter-clockwise quad order in screen coordinates (+Y down) matching GuiGraphics#fill
             vc.addVertex(mat, cx + c0 * rOuter, cy + s0 * rOuter, 0.0f).setColor(r, g, b, a);
             vc.addVertex(mat, cx + c0 * rInner, cy + s0 * rInner, 0.0f).setColor(r, g, b, a);
             vc.addVertex(mat, cx + c1 * rInner, cy + s1 * rInner, 0.0f).setColor(r, g, b, a);
@@ -263,8 +256,8 @@ public class ToolgunRadialScreen extends Screen {
     }
 
     private static int darkenRgb(int rgb, float factor) {
-        int r = Math.min(255, Math.max(0, Math.round(((rgb >>> 16) & 0xFF) * factor)));
-        int g = Math.min(255, Math.max(0, Math.round(((rgb >>> 8) & 0xFF) * factor)));
+        int r = Math.min(255, Math.max(0, Math.round(((rgb >> 16) & 0xFF) * factor)));
+        int g = Math.min(255, Math.max(0, Math.round(((rgb >> 8) & 0xFF) * factor)));
         int b = Math.min(255, Math.max(0, Math.round((rgb & 0xFF) * factor)));
         return (r << 16) | (g << 8) | b;
     }

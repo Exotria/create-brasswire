@@ -96,7 +96,9 @@ public final class WireLevelRenderer {
         java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> upstreamChain = null;
         java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> downstreamChain = null;
         if (holdingTool
-                && WiringToolItem.getMode(heldTool) == com.exotria.createbrasswire.core.tool.ToolgunMode.TRACE
+                && WiringToolItem.getMode(heldTool) == com.exotria.createbrasswire.core.tool.ToolgunMode.UTILITY
+                && WiringToolItem.getSettings(heldTool).utilitySubMode()
+                        == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.TRACE
                 && (player.isShiftKeyDown() || mc.options.keyShift.isDown())
                 && mc.hitResult instanceof BlockHitResult aimBhr
                 && level.getBlockEntity(aimBhr.getBlockPos()) instanceof AbstractWireBlockEntity aimBe) {

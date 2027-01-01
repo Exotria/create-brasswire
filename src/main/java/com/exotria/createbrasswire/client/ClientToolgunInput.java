@@ -90,32 +90,32 @@ public final class ClientToolgunInput {
             return;
         }
 
-        // Plain Right-click in Conceal / Tidy mode -> pick aimed hanging wire span first, then fallback to block/slot
+        // Plain Right-click in Utility (Conceal / Tidy / Linker-on-entity)
         ToolgunMode activeMode = WiringToolItem.getMode(tool);
-        if (event.isUseItem() && !shiftDown && (activeMode == ToolgunMode.CONCEAL || activeMode == ToolgunMode.TIDY)) {
-            boolean wholeBlock = WiringToolItem.getSettings(tool).wholeBlockScope();
-            com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action act =
-                    activeMode == ToolgunMode.CONCEAL
-                            ? com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CONCEAL
-                            : com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.TIDY;
-            if (trySendWireUtility(mc, player, act, wholeBlock)) {
+        if (event.isUseItem() && !shiftDown && activeMode == ToolgunMode.UTILITY) {
+            var sub = WiringToolItem.getSettings(tool).utilitySubMode();
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.CONCEAL
+                    || sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.TIDY) {
+                boolean wholeBlock = WiringToolItem.getSettings(tool).wholeBlockScope();
+                com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action act =
+                        sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.CONCEAL
+                                ? com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CONCEAL
+                                : com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.TIDY;
+                if (trySendWireUtility(mc, player, act, wholeBlock)) {
+                    event.setCanceled(true);
+                    event.setSwingHand(true);
+                    return;
+                }
+            }
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.LINKER
+                    && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult ehr) {
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                        com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.LINK_ENTITY,
+                        BlockPos.ZERO, 0, ehr.getEntity().getId(), ""));
                 event.setCanceled(true);
                 event.setSwingHand(true);
                 return;
             }
-        }
-
-        // Plain Right-click in Utility/Linker mode aiming at any entity -> link entity (including non-living Seat/Contraption entities)
-        if (event.isUseItem() && !shiftDown && activeMode == ToolgunMode.UTILITY
-                && WiringToolItem.getSettings(tool).utilitySubMode()
-                        == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.LINKER
-                && mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult ehr) {
-            PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
-                    com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.LINK_ENTITY,
-                    BlockPos.ZERO, 0, ehr.getEntity().getId(), ""));
-            event.setCanceled(true);
-            event.setSwingHand(true);
-            return;
         }
 
         // Shift + Left-click in Wire mode -> Unwire selected input / Pop waypoint / Cancel pending
@@ -134,29 +134,39 @@ public final class ClientToolgunInput {
             return;
         }
 
-        // Shift + Left-click in Tidy mode -> Restyle aimed wire/block with Toolgun style
-        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.TIDY) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
-            trySendWireUtility(mc, player,
-                    com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.RESTYLE,
-                    WiringToolItem.getSettings(tool).wholeBlockScope());
-            return;
-        }
-
-        // Shift + Left-click in Conceal mode -> Bulk clear incoming wires on slot / whole block
-        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.CONCEAL) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
-            trySendWireUtility(mc, player,
-                    com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CLEAR_WIRES,
-                    WiringToolItem.getSettings(tool).wholeBlockScope());
-            return;
-        }
-
-        // Shift + Left-click in Utility mode -> Circuit Duplicator Copy Board OR Ruler Paste into Constant Value
+        // Shift + Left-click in Utility mode -> Tidy Restyle, Conceal Clear, Copy Chip, Copy Board, or Ruler Paste
         if (event.isAttack() && shiftDown && activeMode == ToolgunMode.UTILITY) {
             var sub = WiringToolItem.getSettings(tool).utilitySubMode();
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.TIDY) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                trySendWireUtility(mc, player,
+                        com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.RESTYLE,
+                        WiringToolItem.getSettings(tool).wholeBlockScope());
+                return;
+            }
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.CONCEAL) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+                trySendWireUtility(mc, player,
+                        com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CLEAR_WIRES,
+                        WiringToolItem.getSettings(tool).wholeBlockScope());
+                return;
+            }
+            if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.COPY_PASTE
+                    && mc.hitResult instanceof BlockHitResult bhr) {
+                BlockPos pos = bhr.getBlockPos();
+                if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity) {
+                    int slot = AbstractWireBlock.resolveHitSlot(
+                            mc.level.getBlockState(pos), mc.level, pos, bhr.getLocation());
+                    event.setCanceled(true);
+                    event.setSwingHand(false);
+                    PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                            com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.COPY_CHIP_CONFIG,
+                            pos, slot, 0, ""));
+                    return;
+                }
+            }
             if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.DUPLICATOR
                     && mc.hitResult instanceof BlockHitResult bhr) {
                 event.setCanceled(true);
@@ -299,30 +309,11 @@ public final class ClientToolgunInput {
             return;
         }
 
-        // During PRESSING (no screen open), accept either Minecraft's KeyMapping or physical GLFW.
-        // Once WHEEL_OPEN, Minecraft#setScreen has called KeyMapping.releaseAll(), so poll physical
-        // GLFW if it was physically pressed (and rely on Screen#mouseReleased/keyReleased otherwise).
-        boolean useDown;
-        if (GESTURE.phase() == ToolgunGestureState.Phase.PRESSING) {
-            useDown = mc.options.keyUse.isDown() || isUseKeyPhysicallyDown(mc);
-        } else {
-            useDown = !useKeyWasPhysicallyDown || isUseKeyPhysicallyDown(mc);
-        }
-
+        boolean useDown = mc.options.keyUse.isDown() || isUseKeyPhysicallyDown(mc);
         ToolgunGestureState.Outcome outcome = GESTURE.update(Util.getMillis(), useDown);
         switch (outcome) {
-            case QUICK_TAP -> ClientScreenOpener.openToolActiveModeUi(WiringToolItem.getSettings(tool));
-            case OPEN_RADIAL_WHEEL -> {
-                useKeyWasPhysicallyDown = isUseKeyPhysicallyDown(mc);
-                ClientScreenOpener.openToolRadialWheel(WiringToolItem.getSettings(tool));
-            }
-            case COMMIT_WHEEL -> {
-                useKeyWasPhysicallyDown = false;
-                if (mc.screen instanceof ToolgunRadialScreen radial) {
-                    radial.commitAndClose();
-                }
-            }
-            case NONE -> {}
+            case OPEN_RADIAL_WHEEL -> ClientScreenOpener.openToolRadialWheel(WiringToolItem.getSettings(tool));
+            case LONG_PRESS_UNUSED, NONE -> {}
         }
     }
 

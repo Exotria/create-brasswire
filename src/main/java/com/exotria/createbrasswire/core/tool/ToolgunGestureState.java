@@ -1,32 +1,33 @@
 package com.exotria.createbrasswire.core.tool;
 
 /**
- * Pure-Java Hold vs. Quick-Tap state machine for the Toolgun's {@code Shift + Right-click} gesture.
+ * Pure-Java Short-Press vs. Long-Press state machine for the Toolgun's {@code Shift + Right-click}
+ * gesture.
  *
  * <p>Timing contract (zero custom keybinds):
  * <ul>
  *     <li>Pressing {@code Shift + Right-click} starts a gesture in {@link Phase#PRESSING}.</li>
- *     <li>Releasing before {@link #holdThresholdMs} fires {@link Outcome#QUICK_TAP} (opens the
- *         active mode's configuration UI / Chip Browser).</li>
- *     <li>Holding for at least {@link #holdThresholdMs} fires {@link Outcome#OPEN_RADIAL_WHEEL}
- *         and enters {@link Phase#WHEEL_OPEN}; releasing while open fires {@link Outcome#COMMIT_WHEEL}.</li>
+ *     <li>Releasing before {@link #holdThresholdMs} fires {@link Outcome#OPEN_RADIAL_WHEEL}
+ *         (short-press opens the condensed 6-sector Radial Wheel with Settings &amp; Chip Browser tabs).</li>
+ *     <li>Holding for at least {@link #holdThresholdMs} enters {@link Phase#LONG_HELD} and fires
+ *         {@link Outcome#LONG_PRESS_UNUSED} (reserved for a future long-press action), then resets
+ *         cleanly on release without opening the wheel.</li>
  * </ul>
  */
 public final class ToolgunGestureState {
 
-    public static final long DEFAULT_HOLD_THRESHOLD_MS = 180L;
+    public static final long DEFAULT_HOLD_THRESHOLD_MS = 220L;
 
     public enum Phase {
         IDLE,
         PRESSING,
-        WHEEL_OPEN
+        LONG_HELD
     }
 
     public enum Outcome {
         NONE,
-        QUICK_TAP,
         OPEN_RADIAL_WHEEL,
-        COMMIT_WHEEL
+        LONG_PRESS_UNUSED
     }
 
     private final long holdThresholdMs;
@@ -74,26 +75,22 @@ public final class ToolgunGestureState {
         if (phase == Phase.PRESSING) {
             if (!useKeyStillDown) {
                 phase = Phase.IDLE;
-                return Outcome.QUICK_TAP;
+                return Outcome.OPEN_RADIAL_WHEEL;
             }
             if (nowMs - pressStartMs >= holdThresholdMs) {
-                phase = Phase.WHEEL_OPEN;
-                return Outcome.OPEN_RADIAL_WHEEL;
+                phase = Phase.LONG_HELD;
+                return Outcome.LONG_PRESS_UNUSED;
             }
             return Outcome.NONE;
         }
-        // Phase.WHEEL_OPEN
+        // Phase.LONG_HELD: long-press is currently unused; wait cleanly for release
         if (!useKeyStillDown) {
             phase = Phase.IDLE;
-            return Outcome.COMMIT_WHEEL;
         }
         return Outcome.NONE;
     }
 
-    /**
-     * Returns normalized {@code [0.0, 1.0]} hold progress while in {@link Phase#PRESSING}, or
-     * {@code 0.0} otherwise. Used to render a subtle crosshair hold ring before the wheel opens.
-     */
+    /** Returns normalized {@code [0.0, 1.0]} hold progress while pressing, or {@code 0.0} otherwise. */
     public float holdProgress(long nowMs) {
         if (phase != Phase.PRESSING) {
             return 0.0f;
@@ -102,7 +99,7 @@ public final class ToolgunGestureState {
         return Math.min(1.0f, (float) elapsed / (float) holdThresholdMs);
     }
 
-    /** Resets cleanly back to {@link Phase#IDLE} (e.g., on Esc cancel, tool unequip, or disconnect). */
+    /** Resets cleanly back to {@link Phase#IDLE}. */
     public void cancel() {
         phase = Phase.IDLE;
         pressStartMs = 0L;

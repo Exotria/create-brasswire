@@ -78,12 +78,25 @@ public final class ToolgunUtilityHandler {
         if (player == null) {
             return InteractionResult.PASS;
         }
+        ToolgunUtilitySubMode sub = WiringToolItem.getSettings(tool).utilitySubMode();
+        if (sub == ToolgunUtilitySubMode.TRACE) {
+            BlockPos pos = context.getClickedPos();
+            if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
+                    && level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+                int slot = AbstractWireBlock.resolveHitSlot(level.getBlockState(pos), level, pos, context.getClickLocation());
+                if (be.isSlotOccupied(slot)) {
+                    com.exotria.createbrasswire.client.ClientScreenOpener.openTraceFlowchart(pos, slot);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.isClientSide) {
             // Always suppress native foreign GUIs cleanly in Utility mode
             return InteractionResult.SUCCESS;
         }
-        ToolgunUtilitySubMode sub = WiringToolItem.getSettings(tool).utilitySubMode();
         InteractionResult res = switch (sub) {
+            case TRACE, TIDY, CONCEAL -> InteractionResult.CONSUME;
+            case COPY_PASTE -> handlePasteChipConfig(tool, context);
             case DUPLICATOR -> handleDuplicatorPaste(tool, context);
             case LABEL_TOOL -> handleLabelToolUseOn(tool, context);
             case RULER -> handleRulerPinPoint(tool, context);
@@ -92,6 +105,63 @@ public final class ToolgunUtilityHandler {
         };
         syncPlayerInventory(player);
         return res;
+    }
+
+    public static void handleCopyChipConfig(ServerPlayer player, BlockPos pos, int slot) {
+        ItemStack tool = WiringToolItem.findHeldTool(player);
+        if (tool.isEmpty() || !player.level().isLoaded(pos)) {
+            return;
+        }
+        double reach = WiringToolItem.getEffectiveReach(tool);
+        if (player.distanceToSqr(Vec3.atCenterOf(pos)) > (reach + 1.5) * (reach + 1.5)) {
+            return;
+        }
+        if (!(player.level().getBlockEntity(pos) instanceof AbstractWireBlockEntity be) || !be.isSlotOccupied(slot)) {
+            return;
+        }
+        SavedChipData copied = be.createCopyableChipData(slot);
+        if (copied != null) {
+            tool.set(ModDataComponents.COPIED_CHIP_CONFIG.get(), copied);
+            player.level().playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
+                    SoundSource.PLAYERS, 0.55f, 1.3f);
+            player.displayClientMessage(Component.translatable(
+                    "message.create_brasswire.config_copied", be.getInspectTitle(slot)), true);
+            syncPlayerInventory(player);
+        }
+    }
+
+    private static InteractionResult handlePasteChipConfig(ItemStack tool, UseOnContext context) {
+        Level level = context.getLevel();
+        Player player = context.getPlayer();
+        BlockPos pos = context.getClickedPos();
+        if (!(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
+            return InteractionResult.CONSUME;
+        }
+        int slot = AbstractWireBlock.resolveHitSlot(level.getBlockState(pos), level, pos, context.getClickLocation());
+        if (!be.isSlotOccupied(slot)) {
+            return InteractionResult.CONSUME;
+        }
+        SavedChipData copied = tool.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
+        if (copied == null || copied.isEmpty()) {
+            if (player != null) {
+                player.displayClientMessage(
+                        Component.translatable("message.create_brasswire.config_none_copied"), true);
+            }
+        } else if (be.applyCopiedChipData(slot, copied)) {
+            level.playSound(null, pos, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 0.65f, 1.35f);
+            if (player != null) {
+                player.displayClientMessage(Component.translatable(
+                        "message.create_brasswire.config_pasted", be.getInspectTitle(slot)), true);
+            }
+        } else {
+            level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(),
+                    SoundSource.PLAYERS, 0.4f, 0.7f);
+            if (player != null) {
+                player.displayClientMessage(
+                        Component.translatable("message.create_brasswire.config_incompatible"), true);
+            }
+        }
+        return InteractionResult.CONSUME;
     }
 
     /** Plain Right-click in air clears active transient utility states (Ruler / Linked Target). */

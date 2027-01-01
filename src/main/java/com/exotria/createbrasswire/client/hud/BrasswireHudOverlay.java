@@ -222,34 +222,6 @@ public final class BrasswireHudOverlay {
             event.setCanceled(true);
             return;
         }
-        if (mode == ToolgunMode.CONCEAL || mode == ToolgunMode.TIDY) {
-            com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
-            com.exotria.createbrasswire.content.tool.WiringToolSettings next = cur.withWholeBlockScope(!cur.wholeBlockScope());
-            tool.set(ModDataComponents.TOOL_SETTINGS.get(), next);
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new com.exotria.createbrasswire.network.ToolSettingsPayload(next));
-            player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.3f);
-            player.displayClientMessage(Component.translatable(
-                    next.wholeBlockScope()
-                            ? "message.create_brasswire.scope_whole_block"
-                            : "message.create_brasswire.scope_single_wire"), true);
-            event.setCanceled(true);
-            return;
-        }
-        if (mode == ToolgunMode.COPY_PASTE) {
-            com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
-            com.exotria.createbrasswire.content.tool.WiringToolSettings next = cur.withPasteMode(!cur.pasteMode());
-            tool.set(ModDataComponents.TOOL_SETTINGS.get(), next);
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                    new com.exotria.createbrasswire.network.ToolSettingsPayload(next));
-            player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.3f);
-            player.displayClientMessage(Component.translatable(
-                    next.pasteMode()
-                            ? "message.create_brasswire.submode_paste"
-                            : "message.create_brasswire.submode_copy"), true);
-            event.setCanceled(true);
-            return;
-        }
         if (mode == ToolgunMode.UTILITY) {
             int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
             com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
@@ -289,15 +261,6 @@ public final class BrasswireHudOverlay {
             if (com.exotria.createbrasswire.config.BrasswireConfig.CLIENT_SPEC.isLoaded()
                     && com.exotria.createbrasswire.config.BrasswireConfig.CLIENT.toolgunHudMirror.get()) {
                 renderToolgunModeBadge(graphics, font, mode, tool, player);
-            }
-            float holdProgress = ClientToolgunInput.getHoldProgress();
-            if (holdProgress > 0.0f) {
-                int barW = 32;
-                int bx = centerX - barW / 2;
-                int by = centerY + 11;
-                graphics.fill(bx - 1, by - 1, bx + barW + 1, by + 4, 0xCC0F172A);
-                int fillW = Math.max(1, Math.round(barW * holdProgress));
-                graphics.fill(bx, by, bx + fillW, by + 3, 0xFFF59E0B);
             }
         }
 
@@ -368,7 +331,9 @@ public final class BrasswireHudOverlay {
                 graphics.renderOutline(px - 4, py - 4, boxW, 26, 0xCC38BDF8);
                 graphics.drawString(font, title, px, py, 0x38BDF8, false);
                 graphics.drawString(font, action, px, py + 11, 0xE2E8F0, false);
-            } else if (mode == ToolgunMode.TRACE) {
+            } else if (mode == ToolgunMode.UTILITY
+                    && WiringToolItem.getSettings(tool).utilitySubMode()
+                            == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.TRACE) {
                 int px = centerX + 14;
                 int py = centerY - 14;
                 String title = Component.translatable("hud.create_brasswire.trace_title").getString();
@@ -442,33 +407,19 @@ public final class BrasswireHudOverlay {
                     ? 0xFFF87171
                     : (0xFF000000 | entry.tier().accentRgb());
             hintLine = Component.translatable("hud.create_brasswire.placer_hint").getString();
-        } else if (mode == ToolgunMode.CONCEAL) {
-            subLine = Component.translatable(settings.wholeBlockScope()
-                    ? "hud.create_brasswire.scope_whole_block"
-                    : "hud.create_brasswire.scope_single_wire").getString();
-            subColor = 0xFFCBD5E1;
-            hintLine = Component.translatable("hud.create_brasswire.conceal_hint").getString();
-        } else if (mode == ToolgunMode.TIDY) {
-            subLine = Component.translatable(settings.wholeBlockScope()
-                    ? "hud.create_brasswire.scope_whole_block"
-                    : "hud.create_brasswire.scope_single_wire").getString();
-            subColor = 0xFFFBBF24;
-            hintLine = Component.translatable("hud.create_brasswire.tidy_hint").getString();
-        } else if (mode == ToolgunMode.COPY_PASTE) {
-            com.exotria.createbrasswire.content.tool.SavedChipData copied =
-                    tool.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
-            String copiedTag = (copied != null && !copied.isEmpty())
-                    ? (!copied.label().isEmpty() ? copied.label()
-                    : com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(copied.entryId()).displayName())
-                    : "Empty";
-            subLine = (settings.pasteMode() ? "Paste" : "Copy") + " [" + copiedTag + "]";
-            subColor = settings.pasteMode() ? 0xFF2DD4BF : 0xFF38BDF8;
-            hintLine = Component.translatable("hud.create_brasswire.copypaste_hint").getString();
         } else if (mode == ToolgunMode.UTILITY) {
             var sub = settings.utilitySubMode();
             String subName = Component.translatable(sub.nameTranslationKey()).getString();
             String detail = "";
             switch (sub) {
+                case COPY_PASTE -> {
+                    com.exotria.createbrasswire.content.tool.SavedChipData copied =
+                            tool.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
+                    detail = (copied != null && !copied.isEmpty())
+                            ? " [" + (!copied.label().isEmpty() ? copied.label()
+                                : com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(copied.entryId()).displayName()) + "]"
+                            : " [Empty]";
+                }
                 case DUPLICATOR -> {
                     var bp = tool.get(ModDataComponents.COPIED_CIRCUIT_BOARD.get());
                     detail = (bp != null && !bp.isEmpty())

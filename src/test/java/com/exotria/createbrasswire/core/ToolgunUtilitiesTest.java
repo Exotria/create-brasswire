@@ -22,21 +22,29 @@ class ToolgunUtilitiesTest {
 
     @Test
     void utilitySubModesParseAndCycleCleanly() {
-        assertEquals(5, ToolgunUtilitySubMode.ordered().size());
+        assertEquals(9, ToolgunUtilitySubMode.ordered().size());
+        assertEquals(ToolgunUtilitySubMode.TRACE, ToolgunUtilitySubMode.byNameOrDefault("trace"));
+        assertEquals(ToolgunUtilitySubMode.TIDY, ToolgunUtilitySubMode.byNameOrDefault("tidy"));
+        assertEquals(ToolgunUtilitySubMode.CONCEAL, ToolgunUtilitySubMode.byNameOrDefault("conceal"));
+        assertEquals(ToolgunUtilitySubMode.COPY_PASTE, ToolgunUtilitySubMode.byNameOrDefault("copy_paste"));
         assertEquals(ToolgunUtilitySubMode.DUPLICATOR, ToolgunUtilitySubMode.byNameOrDefault("duplicator"));
         assertEquals(ToolgunUtilitySubMode.LABEL_TOOL, ToolgunUtilitySubMode.byNameOrDefault("LABEL_TOOL"));
         assertEquals(ToolgunUtilitySubMode.RULER, ToolgunUtilitySubMode.byNameOrDefault("ruler"));
         assertEquals(ToolgunUtilitySubMode.MASS_INSPECTOR, ToolgunUtilitySubMode.byNameOrDefault("mass_inspector"));
         assertEquals(ToolgunUtilitySubMode.LINKER, ToolgunUtilitySubMode.byNameOrDefault("linker"));
-        assertEquals(ToolgunUtilitySubMode.DUPLICATOR, ToolgunUtilitySubMode.byNameOrDefault("unknown_v99"));
-        assertEquals(ToolgunUtilitySubMode.DUPLICATOR, ToolgunUtilitySubMode.byNameOrDefault(null));
+        assertEquals(ToolgunUtilitySubMode.TRACE, ToolgunUtilitySubMode.byNameOrDefault("unknown_v99"));
+        assertEquals(ToolgunUtilitySubMode.TRACE, ToolgunUtilitySubMode.byNameOrDefault(null));
 
+        assertEquals(ToolgunUtilitySubMode.TIDY, ToolgunUtilitySubMode.TRACE.step(1));
+        assertEquals(ToolgunUtilitySubMode.CONCEAL, ToolgunUtilitySubMode.TIDY.step(1));
+        assertEquals(ToolgunUtilitySubMode.COPY_PASTE, ToolgunUtilitySubMode.CONCEAL.step(1));
+        assertEquals(ToolgunUtilitySubMode.DUPLICATOR, ToolgunUtilitySubMode.COPY_PASTE.step(1));
         assertEquals(ToolgunUtilitySubMode.LABEL_TOOL, ToolgunUtilitySubMode.DUPLICATOR.step(1));
         assertEquals(ToolgunUtilitySubMode.RULER, ToolgunUtilitySubMode.LABEL_TOOL.step(1));
         assertEquals(ToolgunUtilitySubMode.MASS_INSPECTOR, ToolgunUtilitySubMode.RULER.step(1));
         assertEquals(ToolgunUtilitySubMode.LINKER, ToolgunUtilitySubMode.MASS_INSPECTOR.step(1));
-        assertEquals(ToolgunUtilitySubMode.DUPLICATOR, ToolgunUtilitySubMode.LINKER.step(1));
-        assertEquals(ToolgunUtilitySubMode.LINKER, ToolgunUtilitySubMode.DUPLICATOR.step(-1));
+        assertEquals(ToolgunUtilitySubMode.TRACE, ToolgunUtilitySubMode.LINKER.step(1));
+        assertEquals(ToolgunUtilitySubMode.LINKER, ToolgunUtilitySubMode.TRACE.step(-1));
     }
 
     @Test
