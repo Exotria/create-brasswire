@@ -187,7 +187,7 @@ public final class ClientFxParticleEngine {
         RandomSource rand = level.random;
         int spawnedThisTick = 0;
 
-        for (BlockPos pos : ClientWireRegistry.getNodes(level)) {
+        for (BlockPos pos : ClientWireRegistry.getNodesNearGlobal(level, camPos, renderDist + 2.0)) {
             if (spawnedThisTick >= budget) {
                 break;
             }

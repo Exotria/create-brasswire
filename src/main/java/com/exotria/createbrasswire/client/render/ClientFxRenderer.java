@@ -74,7 +74,7 @@ public final class ClientFxRenderer {
         VertexConsumer lightningConsumer = null;
         boolean pushedPose = false;
 
-        for (BlockPos pos : ClientWireRegistry.getNodes(level)) {
+        for (BlockPos pos : ClientWireRegistry.getNodesNearGlobal(level, camPos, renderDist + 2.0)) {
             if (renderedEffects >= MAX_FX_EFFECTS_PER_FRAME) {
                 break;
             }

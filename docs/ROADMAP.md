@@ -299,7 +299,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Lean Client Update Tags (`getUpdateTag`):** Omit server-only runtime payloads (`GateState` delay ring buffers, `CachedInputs`, non-visual `Outputs`, and upcoming `LogBuffer`s) from `getUpdateTag()` while keeping full disk NBT in `saveAdditional()`.
   * **Client `SlotVisual[9]` Remesh Diff:** Cache the last-applied `SlotVisual[]` on the client in `AbstractWireBlockEntity`; inside `onDataPacket` / `handleUpdateTag`, only invoke `requestModelDataUpdate()` + `Block.UPDATE_CLIENTS` chunk remeshing when `SlotVisual` sprites or tints actually changed.
 
-* [ ] **Slice 2.5-C — Chunk-Bucketed `ClientWireRegistry` Spatial Culling (`WireLevelRenderer` + `ChipLabelRenderer`)** *(~3–4 files)*:
+* [x] **Slice 2.5-C — Chunk-Bucketed `ClientWireRegistry` Spatial Culling (`WireLevelRenderer` + `ChipLabelRenderer`)** *(~3–4 files)*:
   * Upgrade `ClientWireRegistry` from a flat per-level `Set<BlockPos>` to a chunk-bucketed spatial index (`ChunkPos.asLong` → positions, plus active Sable sublevel plot buckets) with pure-Java chunk-radius helper math + JUnit coverage.
   * Update `WireLevelRenderer` (`wireVisualCutoff + maxLocalWireLength` radius) and `ChipLabelRenderer` (`chipLabelRenderDistance` radius) to iterate only candidate nearby chunks + loaded Sable sublevels instead of scanning every loaded Brasswire node across the dimension on every render frame.
 

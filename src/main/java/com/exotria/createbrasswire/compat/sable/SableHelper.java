@@ -149,6 +149,10 @@ public final class SableHelper {
         return getContaining(level, pos) != null;
     }
 
+    public static boolean isInPlotGrid(Level level, BlockPos pos) {
+        return level != null && pos != null && SableCompanion.INSTANCE.isInPlotGrid(level, pos);
+    }
+
     public static boolean isSameFrame(Level level, BlockPos a, BlockPos b) {
         SubLevelAccess sa = getContaining(level, a);
         SubLevelAccess sb = getContaining(level, b);

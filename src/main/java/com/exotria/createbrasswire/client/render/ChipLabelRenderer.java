@@ -29,8 +29,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
-import java.util.Set;
-
 /**
  * High-FPS batched in-world renderer for 1-line readable 3x3 chip labels.
  *
@@ -58,11 +56,6 @@ public final class ChipLabelRenderer {
             return;
         }
 
-        Set<BlockPos> nodes = ClientWireRegistry.getNodes(level);
-        if (nodes.isEmpty()) {
-            return;
-        }
-
         double maxDist = BrasswireConfig.CLIENT_SPEC.isLoaded()
                 ? BrasswireConfig.CLIENT.chipLabelRenderDistance.get()
                 : 14.0;
@@ -72,6 +65,10 @@ public final class ChipLabelRenderer {
                 : 128;
 
         Vec3 camPos = event.getCamera().getPosition();
+        java.util.List<BlockPos> nodes = ClientWireRegistry.getNodesNearGlobal(level, camPos, maxDist + 2.0);
+        if (nodes.isEmpty()) {
+            return;
+        }
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 

@@ -116,7 +116,10 @@ public final class WireLevelRenderer {
         }
 
         if (!skipStaticWires) {
-            Set<BlockPos> nodes = ClientWireRegistry.getNodes(level);
+            double maxLocalLen = BrasswireConfig.SERVER_SPEC.isLoaded()
+                    ? BrasswireConfig.SERVER.maxLocalWireLength.get()
+                    : com.exotria.createbrasswire.core.graph.WireGraphConfig.DEFAULT_MAX_LOCAL_WIRE_LENGTH;
+            List<BlockPos> nodes = ClientWireRegistry.getNodesNearGlobal(level, camPos, cutoff + Math.max(cutoff, maxLocalLen) + 4.0);
             for (BlockPos receiverPos : nodes) {
                 if (!level.isLoaded(receiverPos)) {
                     continue;
@@ -165,9 +168,6 @@ public final class WireLevelRenderer {
                         Vec3 startGlobal = SableHelper.projectToGlobal(level, srcLocalWorld);
 
                         double span = startGlobal.distanceTo(endGlobal);
-                        double maxLocalLen = BrasswireConfig.SERVER_SPEC.isLoaded()
-                                ? BrasswireConfig.SERVER.maxLocalWireLength.get()
-                                : com.exotria.createbrasswire.core.graph.WireGraphConfig.DEFAULT_MAX_LOCAL_WIRE_LENGTH;
                         boolean overstretched = conn.linkMode() == com.exotria.createbrasswire.core.port.WireLinkMode.LOCAL_RELATIVE
                                 && conn.isOverstretched(recvGrid, maxLocalLen);
                         int wireColor = overstretched ? 0xEF4444 : conn.colorRgb();
@@ -703,7 +703,7 @@ public final class WireLevelRenderer {
         }
 
         final double maxAnchorScanDistSqr = 48.0 * 48.0;
-        for (BlockPos otherPos : ClientWireRegistry.getNodes(level)) {
+        for (BlockPos otherPos : ClientWireRegistry.getNodesNearGlobal(level, SableHelper.projectToGlobal(level, nodePos), 50.0)) {
             if (!level.isLoaded(otherPos)) {
                 continue;
             }
@@ -1207,7 +1207,7 @@ public final class WireLevelRenderer {
         double bestRayT = Double.MAX_VALUE;
         double bestDistSq = Double.MAX_VALUE;
 
-        for (BlockPos receiverPos : ClientWireRegistry.getNodes(level)) {
+        for (BlockPos receiverPos : ClientWireRegistry.getNodesNearGlobal(level, eye, (maxReach + 12.0) * 2.0 + 2.0)) {
             if (!level.isLoaded(receiverPos)) {
                 continue;
             }
