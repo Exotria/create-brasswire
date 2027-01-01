@@ -125,6 +125,7 @@ public final class BrasswireClient {
                 WireScreenRenderer.resetFrameBudget();
             }
             WireLevelRenderer.onRenderLevelStage(event);
+            com.exotria.createbrasswire.client.render.ClientFxRenderer.onRenderLevelStage(event);
         }
 
         @SubscribeEvent
@@ -143,6 +144,7 @@ public final class BrasswireClient {
             if (event.getLevel() instanceof net.minecraft.world.level.Level lvl && lvl.isClientSide) {
                 ClientWireRegistry.clear(lvl);
                 com.exotria.createbrasswire.client.render.ClientFxParticleEngine.clear();
+                com.exotria.createbrasswire.client.render.ClientFxRenderer.clear();
                 LiveInspectState.clear();
             }
         }
