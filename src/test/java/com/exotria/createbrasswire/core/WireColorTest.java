@@ -42,4 +42,22 @@ class WireColorTest {
         assertEquals("#004ADE", WireColor.formatHex(0x004ADE));
         assertEquals("#FFFFFF", WireColor.formatHex(0xFFFFFFFF));
     }
+
+    @Test
+    void resolvesLampLightLevelAcrossActiveAndLightModes() {
+        // Nothing wired -> OFF
+        assertEquals(0, WireColor.resolveLampLightLevel(false, false, false, 15.0));
+        // Active alone -> 15 when truthy, 0 when falsy
+        assertEquals(15, WireColor.resolveLampLightLevel(true, true, false, 0.0));
+        assertEquals(0, WireColor.resolveLampLightLevel(true, false, false, 15.0));
+        // Light alone -> clamped 0..15
+        assertEquals(9, WireColor.resolveLampLightLevel(false, false, true, 8.6));
+        assertEquals(15, WireColor.resolveLampLightLevel(false, false, true, 99.0));
+        assertEquals(0, WireColor.resolveLampLightLevel(false, false, true, -5.0));
+        assertEquals(0, WireColor.resolveLampLightLevel(false, false, true, Double.NaN));
+        // Active=0 overrides Light=15
+        assertEquals(0, WireColor.resolveLampLightLevel(true, false, true, 15.0));
+        // Active=1 + Light=7 -> 7
+        assertEquals(7, WireColor.resolveLampLightLevel(true, true, true, 7.0));
+    }
 }

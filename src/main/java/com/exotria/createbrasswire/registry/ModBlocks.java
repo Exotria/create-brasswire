@@ -69,6 +69,16 @@ public final class ModBlocks {
     public static final DeferredBlock<WireScreenBlock> WIRE_SCREEN =
             BLOCKS.register("wire_screen", () -> new WireScreenBlock(wireProps()));
 
+    // Priority 1: Full-block wireable RGB Lamp / Navigation Beacon
+    public static final DeferredBlock<com.exotria.createbrasswire.content.io.WireRgbLampBlock> WIRE_RGB_LAMP =
+            BLOCKS.register("wire_rgb_lamp", () -> new com.exotria.createbrasswire.content.io.WireRgbLampBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.GOLD)
+                            .strength(1.5f, 3.0f)
+                            .sound(SoundType.GLASS)
+                            .lightLevel(state -> state.getValue(com.exotria.createbrasswire.content.io.WireRgbLampBlock.LIGHT_LEVEL))
+            ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

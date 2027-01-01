@@ -98,6 +98,31 @@ public final class WireColor {
         return String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
     }
 
+    /**
+     * Resolves a wireable lamp's clamped {@code 0..15} light level from its {@code Active} and
+     * {@code Light} inputs (supports driving via {@code Active} alone, {@code Light} alone, or both).
+     */
+    public static int resolveLampLightLevel(
+            boolean activeConnected,
+            boolean activeTruthy,
+            boolean lightConnected,
+            double rawLight
+    ) {
+        if (!activeConnected && !lightConnected) {
+            return 0;
+        }
+        if (activeConnected && !activeTruthy) {
+            return 0;
+        }
+        if (!lightConnected) {
+            return 15;
+        }
+        if (!Double.isFinite(rawLight)) {
+            return 0;
+        }
+        return Math.max(0, Math.min(15, (int) Math.round(rawLight)));
+    }
+
     private static int clampByte(int c) {
         return Math.max(0, Math.min(255, c));
     }

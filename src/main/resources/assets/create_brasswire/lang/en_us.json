@@ -5,6 +5,7 @@
   "block.create_brasswire.constant_value": "Constant Value Emitter",
   "block.create_brasswire.wire_button": "Wire Button",
   "block.create_brasswire.wire_indicator": "Wire Indicator",
+  "block.create_brasswire.wire_rgb_lamp": "Wire RGB Lamp",
   "block.create_brasswire.redstone_bridge": "Analog Redstone Bridge",
   "block.create_brasswire.wire_display_target": "Wire Display Target",
   "block.create_brasswire.wire_display_source": "Wire Display Source",
@@ -37,7 +38,7 @@
 
   "tooltip.create_brasswire.wiring_tool.summary": "Configurable GMod-style Brass Toolgun for typed wiring, cable routing, custom anchors, and wire styling.",
   "tooltip.create_brasswire.wiring_tool.usage": "Right-click in air to configure Invisible wires, Custom Color, Thickness, Sag/Tautness, and Pin Anchor mode. To link: scroll and Right-click an Input port, optionally Right-click any walls/blocks to pin up to 16 cable-routing waypoints (Shift+Right-click a block to undo last), then Right-click an Output port. Shift+Right-click an input clears its wire; Shift+Right-click air cancels.",
-  "tooltip.create_brasswire.wiring_tool.ports": "Supports Number (blue), String (gold), and Vector3 (purple) signals. Auto-filters compatible output types.",
+  "tooltip.create_brasswire.wiring_tool.ports": "Supports Number (brass), String (cyan), Vector3 (emerald), ItemFilter (amber), LogBuffer (crimson), and Target (violet) signals.",
   "tooltip.create_brasswire.wiring_tool.tip": "Smart Pin Anchor automatically connects wires to the closest unoccupied edge/bezel spot on chips and Wire Screens so cables stay clear of icons and displays without crowding. Invisible wires stay hidden unless you hold the Toolgun or wear Engineer's Goggles.",
 
   "tooltip.create_brasswire.wire_gate.summary": "Programmable micro-chip with 67 logic, math, timing, vector, string, and PID operations.",
@@ -55,10 +56,15 @@
   "tooltip.create_brasswire.wire_button.ports": "Out: Out (Number: emits configured On Value when pressed, Off Value when released; default 1 / 0).",
   "tooltip.create_brasswire.wire_button.tip": "Works interactively while mounted on moving Create contraptions (trains, bearings, elevators) so you can build live cockpit control panels!",
 
-  "tooltip.create_brasswire.wire_indicator.summary": "Compact status lamp chip that lights up on non-zero signals and supports dynamic RGB tinting.",
-  "tooltip.create_brasswire.wire_indicator.usage": "Wire any Number, String, or Vector3 output into Value to light the chip when truthy/non-zero. Optionally wire a 24-bit RGB integer (0xRRGGBB) into Color to change its glow color dynamically.",
-  "tooltip.create_brasswire.wire_indicator.ports": "In: Value (Any), Color (Number, optional 24-bit RGB hex; default green).",
+  "tooltip.create_brasswire.wire_indicator.summary": "Compact status lamp chip that lights up on non-zero signals and supports native RGB tinting.",
+  "tooltip.create_brasswire.wire_indicator.usage": "Wire any signal into Value to light the chip when truthy/non-zero. Optionally wire a Vector3 (0-255 RGB), 24-bit hex Number (0xRRGGBB), or hex/named String (#FF4500, crimson, amber) into Color.",
+  "tooltip.create_brasswire.wire_indicator.ports": "In: Value (Any), Color (Any: Vector3 0-255, 24-bit hex Number, or #RRGGBB/named String; default green).",
   "tooltip.create_brasswire.wire_indicator.tip": "Wear Engineer's Goggles or use Jade to inspect the exact live value displayed on each indicator slot.",
+
+  "tooltip.create_brasswire.wire_rgb_lamp.summary": "Full-block riveted brass RGB Lamp & Navigation Beacon with live 24-bit color and rate-limited lighting.",
+  "tooltip.create_brasswire.wire_rgb_lamp.usage": "Wire Active (or Light > 0) to illuminate the lamp, and feed Color with a Vector3 (0-255 RGB), 24-bit hex Number, or #RRGGBB/named String. Light level (0-15) updates are rate-limited to <= 2 Hz to protect chunk lighting TPS.",
+  "tooltip.create_brasswire.wire_rgb_lamp.ports": "In: Active (Any), Color (Any: Vector3 0-255 / hex Number / String), Light (Number 0-15; default 15 when Active).",
+  "tooltip.create_brasswire.wire_rgb_lamp.tip": "Ideal for airship port/starboard navigation beacons, factory status towers, and Master Caution alarm strobes.",
 
   "tooltip.create_brasswire.redstone_bridge.summary": "Analog (0-15) & digital bridge between vanilla Redstone and Brasswire with scaling and hysteresis.",
   "tooltip.create_brasswire.redstone_bridge.usage": "Right-click a chip to choose mode: Write (emits strong/weak power to all adjacent blocks & dust), Read (reads surrounding redstone or comparator levels), or Directional Split (reads rear, writes front/attached block without self-feedback).",

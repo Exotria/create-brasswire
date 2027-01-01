@@ -66,6 +66,11 @@ public final class ModItems {
             ITEMS.register("wire_screen", () ->
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(ModBlocks.WIRE_SCREEN.get(), new Item.Properties()));
 
+    // Priority 1: Full-block wireable RGB Lamp / Navigation Beacon
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRE_RGB_LAMP =
+            ITEMS.register("wire_rgb_lamp", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.WIRE_RGB_LAMP.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

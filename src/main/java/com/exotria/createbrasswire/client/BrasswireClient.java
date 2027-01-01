@@ -60,7 +60,18 @@ public final class BrasswireClient {
                     },
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_GATE.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_INDICATOR.get(),
-                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_BUTTON.get()
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_BUTTON.get(),
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_RGB_LAMP.get()
+            );
+        }
+
+        @SubscribeEvent
+        public static void onRegisterItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+            event.register(
+                    (stack, tintIndex) -> tintIndex == 0
+                            ? (0xFF000000 | com.exotria.createbrasswire.content.io.WireRgbLampBlockEntity.DEFAULT_LAMP_RGB)
+                            : 0xFFFFFFFF,
+                    com.exotria.createbrasswire.registry.ModItems.WIRE_RGB_LAMP.get()
             );
         }
 
@@ -72,8 +83,8 @@ public final class BrasswireClient {
                 if (!CreateBrasswire.MOD_ID.equals(loc.id().getNamespace())) {
                     continue;
                 }
-                // Full-face panels (like wire_screen) keep their baked panel model directly
-                if ("wire_screen".equals(loc.id().getPath())) {
+                // Full-face panels & full blocks keep their baked models directly
+                if ("wire_screen".equals(loc.id().getPath()) || "wire_rgb_lamp".equals(loc.id().getPath())) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

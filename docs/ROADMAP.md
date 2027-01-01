@@ -171,9 +171,9 @@
   * Decorative label/icon plates for empty 3×3 chip slots (zero wire ports / zero graph overhead; readable text, warning/control icons, custom tint, Create Clipboard copy/paste, contraption rendering, survival recipe).
   * **Custom Chip/Slot Labels**: Allow setting an optional `Label` string on any chip or 3×3 slot that displays in Engineer's Goggles, the Toolgun Debugger, and the Trace Flowchart for easy circuit troubleshooting.
 
-* [ ] **RGB Upgrade on `WireIndicator` + Wireable RGB Lamp**:
+* [x] **RGB Upgrade on `WireIndicator` + Wireable RGB Lamp**:
   * [x] Native RGB (`Vector3 (0–255)`, 24-bit hex `Number`, and `#RRGGBB`/named `String`) via shared pure-Java `core/value/WireColor` on standalone `WireIndicatorBlockEntity`, 3×3 `WireGateBlockEntity` indicator slots, and `ContraptionWireNode` indicators (`WireColorTest` green).
-  * Full-block wireable **RGB Lamp / Navigation Beacon** with live `Color` and rate-limited `Light` level (0–15).
+  * [x] Full-block wireable **RGB Lamp / Navigation Beacon** (`create_brasswire:wire_rgb_lamp`) with original riveted brass-cage model/textures, live `Color` via `WireColor`, and `<= 2 Hz` rate-limited `Light` level (`0–15`), verified in headless Blockpilot alongside multi-chip 3×3 placement & wiring.
 
 * [ ] **Consolidated FX Emitter Chip (Particles, Trails & Tesla Arc) + Particle Browser** `[High FPS]`:
   * Single 3×3 configurable chip with 3 modes:

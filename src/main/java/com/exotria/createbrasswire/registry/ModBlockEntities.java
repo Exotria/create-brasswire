@@ -73,6 +73,14 @@ public final class ModBlockEntities {
                             ModBlocks.WIRE_SCREEN.get()
                     ).build(null));
 
+    // Priority 1: Full-block wireable RGB Lamp / Navigation Beacon
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.io.WireRgbLampBlockEntity>> WIRE_RGB_LAMP =
+            BLOCK_ENTITIES.register("wire_rgb_lamp", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.io.WireRgbLampBlockEntity::new,
+                            ModBlocks.WIRE_RGB_LAMP.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

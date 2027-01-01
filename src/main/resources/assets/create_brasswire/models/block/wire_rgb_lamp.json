@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "glass": "create_brasswire:block/wire_rgb_lamp_glass",
+    "cage": "create_brasswire:block/wire_rgb_lamp_cage",
+    "particle": "create_brasswire:block/wire_rgb_lamp_cage"
+  },
+  "elements": [
+    {
+      "from": [0.5, 0.5, 0.5],
+      "to": [15.5, 15.5, 15.5],
+      "faces": {
+        "north": { "texture": "#glass", "tintindex": 0 },
+        "south": { "texture": "#glass", "tintindex": 0 },
+        "east":  { "texture": "#glass", "tintindex": 0 },
+        "west":  { "texture": "#glass", "tintindex": 0 },
+        "up":    { "texture": "#glass", "tintindex": 0 },
+        "down":  { "texture": "#glass", "tintindex": 0 }
+      }
+    },
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "texture": "#cage", "cullface": "north" },
+        "south": { "texture": "#cage", "cullface": "south" },
+        "east":  { "texture": "#cage", "cullface": "east" },
+        "west":  { "texture": "#cage", "cullface": "west" },
+        "up":    { "texture": "#cage", "cullface": "up" },
+        "down":  { "texture": "#cage", "cullface": "down" }
+      }
+    }
+  ]
+}

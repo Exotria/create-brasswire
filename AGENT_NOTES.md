@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 1 complete: created shared pure-Java `core/value/WireColor` (`Vector3 (0–255)`, 24-bit hex `Number`, `#RRGGBB`/named `String`), upgraded `Color` port to `PortType.ANY` across `WireIndicatorBlockEntity`, 3×3 `WireGateBlockEntity` indicator slots, and `ContraptionWireNode`, + `WireColorTest` (18/18 JUnit suites green).
-- **Next Up (Priority 1 — Slice 2):** Add the full-block wireable **RGB Lamp / Navigation Beacon** (live `Color` via `WireColor` + rate-limited `Light` 0–15 + block/item/assets/recipe), then run our Blockpilot visual checkpoint verifying the RGB Lamp, native RGB `WireIndicator`, and multi-chip 3×3 placement + wiring in a single block!
+- **Last Checkpoint:** Priority 1 — Slice 2 complete (RGB Upgrade + Wireable RGB Lamp DONE!): added full-block `create_brasswire:wire_rgb_lamp` (`WireRgbLampBlock` + `WireRgbLampBlockEntity` with live `WireColor` RGB & `<= 2 Hz` rate-limited `Light` 0–15, original riveted brass-cage textures/models, recipe, loot table, docs, `BlockColor`/`ItemColor`), verified by 18/18 JUnit suites AND headless Blockpilot (multi-chip 3×3 placement & Toolgun wiring + live amber & `Vector3(0,220,255)` cyan RGB Lamp/Indicator renders + `props.level==15`).
+- **Next Up (Priority 1 — Slice 3):** Non-Wireable 3×3 **Chip Label Plates** (decorative icon/text plate in empty 3×3 slots with 0 graph overhead, custom tint, recipe) & **Custom Chip/Slot Labels** surfaced in Goggles/Debugger.
 
 ## Verified Commands
 - **Unit tests (18 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

@@ -23,6 +23,7 @@ class ItemDocsCoverageTest {
             "constant_value",
             "wire_button",
             "wire_indicator",
+            "wire_rgb_lamp",
             "redstone_bridge",
             "wire_display_target",
             "wire_display_source",
