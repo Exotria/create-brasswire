@@ -89,6 +89,12 @@ public final class ContraptionWireNode implements WireNode {
         ANALOG_CONTROL,
         TERMINAL_POST,
         KEYPAD,
+        MINI_DIGITS,
+        MICRO_DIAL,
+        MICRO_BARGRAPH,
+        MICRO_SCOPE,
+        ANNUNCIATOR_LAMP,
+        ANNUNCIATOR_CHIME,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -479,6 +485,12 @@ public final class ContraptionWireNode implements WireNode {
             case MICRO_SLIDER, MICRO_LEVER, MICRO_ROTARY -> NodeKind.ANALOG_CONTROL;
             case TERMINAL_POST -> NodeKind.TERMINAL_POST;
             case KEYPAD -> NodeKind.KEYPAD;
+            case MINI_DIGITS -> NodeKind.MINI_DIGITS;
+            case MICRO_DIAL -> NodeKind.MICRO_DIAL;
+            case MICRO_BARGRAPH -> NodeKind.MICRO_BARGRAPH;
+            case MICRO_SCOPE -> NodeKind.MICRO_SCOPE;
+            case ANNUNCIATOR_LAMP -> NodeKind.ANNUNCIATOR_LAMP;
+            case ANNUNCIATOR_CHIME -> NodeKind.ANNUNCIATOR_CHIME;
             default -> NodeKind.GATE;
         };
     }

@@ -140,6 +140,11 @@ public final class ChipStatePolicy {
         return hasCustomLabel(label);
     }
 
+    /** A 3x3 mini-readout or annunciator is stateless unless labeled or given inline port constants. */
+    public static boolean isReadoutStateful(String label, Map<String, WireValue> constants) {
+        return hasCustomLabel(label) || (constants != null && !constants.isEmpty());
+    }
+
     /** A Label Plate is preserved if it has text, a non-default icon, or a non-default tint. */
     public static boolean isLabelPlateStateful(String label, String iconId, int colorRgb) {
         if (hasCustomLabel(label)) {

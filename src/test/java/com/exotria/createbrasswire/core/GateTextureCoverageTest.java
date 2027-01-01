@@ -53,7 +53,10 @@ class GateTextureCoverageTest {
                 "micro_rotary_0", "micro_rotary_1", "micro_rotary_2", "micro_rotary_3",
                 "micro_guard_closed", "micro_locked",
                 "terminal_post_closed", "terminal_post_open",
-                "keypad_idle", "keypad_ok", "keypad_fail"
+                "keypad_idle", "keypad_ok", "keypad_fail",
+                "mini_digits_bg", "micro_dial_bg", "micro_bargraph_bg", "micro_scope_bg",
+                "annunciator_off", "annunciator_on",
+                "chime_idle", "chime_ring"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

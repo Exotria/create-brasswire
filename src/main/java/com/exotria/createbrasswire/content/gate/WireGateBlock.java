@@ -96,8 +96,11 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            case INDICATOR -> {
+            case INDICATOR, MINI_DIGITS, MICRO_DIAL, MICRO_BARGRAPH, MICRO_SCOPE -> {
                 return InteractionResult.PASS;
+            }
+            case ANNUNCIATOR_LAMP, ANNUNCIATOR_CHIME -> {
+                return boardBe.activateSlotModule(slot, player);
             }
             case LABEL_PLATE -> {
                 if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {

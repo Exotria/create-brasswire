@@ -47,6 +47,12 @@ public interface ChipSlotModule {
             case MICRO_ROTARY -> new MicroRotarySlotModule();
             case TERMINAL_POST -> new BrassTerminalPostSlotModule();
             case KEYPAD -> new KeypadSlotModule();
+            case MINI_DIGITS -> new MiniDigitsSlotModule();
+            case MICRO_DIAL -> new MicroDialSlotModule();
+            case MICRO_BARGRAPH -> new MicroBargraphSlotModule();
+            case MICRO_SCOPE -> new MicroScopeSlotModule();
+            case ANNUNCIATOR_LAMP -> new AnnunciatorLampSlotModule();
+            case ANNUNCIATOR_CHIME -> new AnnunciatorChimeSlotModule();
         };
     }
 

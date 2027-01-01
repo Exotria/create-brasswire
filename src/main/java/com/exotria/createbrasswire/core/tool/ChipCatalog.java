@@ -111,6 +111,42 @@ public final class ChipCatalog {
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "indicator", "", "ind_on"
         ));
         register(new ChipCatalogEntry(
+                "chip:mini_digits", "Mini 3-Digit Indicator",
+                "Compact 3-character live numeric readout on a 3x3 panel cell",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "mini_digits", "", "mini_digits_bg"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:micro_dial", "Micro-Dial Gauge",
+                "3x3 brass-bezel analog needle gauge with configurable Min/Max range",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_dial", "", "micro_dial_bg"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:micro_bargraph", "Micro-Bargraph",
+                "3x3 8-segment vertical meter with emerald-to-crimson ramp or RGB tint",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_bargraph", "", "micro_bargraph_bg"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:micro_scope", "Micro-Scope Sparkline",
+                "3x3 rolling 16-sample phosphor waveform sparkline readout",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_scope", "", "micro_scope_bg"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:annunciator_lamp", "Annunciator Lamp",
+                "3x3 flashing cockpit jewel warning lamp with Ack latch reset",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "annunciator_lamp", "", "annunciator_on"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:annunciator_chime", "Brass Annunciator Chime",
+                "3x3 rising-edge panel chime & alert buzzer (Chime/Bell/Alert/Ping)",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "annunciator_chime", "", "chime_ring"
+        ));
+        register(new ChipCatalogEntry(
                 "chip:label_plate", "Chip Label Plate",
                 "Non-wireable decorative icon plaque & custom text nameplate",
                 ChipCategory.IO_CONTROLS, ChipTier.TIER_1,

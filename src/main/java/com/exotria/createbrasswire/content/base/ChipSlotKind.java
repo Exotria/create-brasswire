@@ -18,7 +18,13 @@ public enum ChipSlotKind {
     MICRO_LEVER("micro_lever"),
     MICRO_ROTARY("micro_rotary"),
     TERMINAL_POST("terminal_post"),
-    KEYPAD("keypad");
+    KEYPAD("keypad"),
+    MINI_DIGITS("mini_digits"),
+    MICRO_DIAL("micro_dial"),
+    MICRO_BARGRAPH("micro_bargraph"),
+    MICRO_SCOPE("micro_scope"),
+    ANNUNCIATOR_LAMP("annunciator_lamp"),
+    ANNUNCIATOR_CHIME("annunciator_chime");
 
     private final String serializedName;
 

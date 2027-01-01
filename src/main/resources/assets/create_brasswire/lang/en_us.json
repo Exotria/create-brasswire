@@ -465,5 +465,14 @@
   "ui.create_brasswire.keypad.mask_off": "Mask PIN Digits: OFF",
   "ui.create_brasswire.keypad.pin_security_note": "PIN is verified server-side & never sent to clients.",
   "ui.create_brasswire.keypad.apply": "Apply",
-  "ui.create_brasswire.keypad.cancel": "Cancel"
+  "ui.create_brasswire.keypad.cancel": "Cancel",
+
+  "item.create_brasswire.mini_digits": "Mini 3-Digit Indicator",
+  "item.create_brasswire.micro_dial": "Micro-Dial Gauge",
+  "item.create_brasswire.micro_bargraph": "Micro-Bargraph",
+  "item.create_brasswire.micro_scope": "Micro-Scope Sparkline",
+  "item.create_brasswire.annunciator_lamp": "Annunciator Lamp",
+  "item.create_brasswire.annunciator_chime": "Brass Annunciator Chime",
+  "message.create_brasswire.annunciator_acked": "Annunciator acknowledged.",
+  "message.create_brasswire.chime_tested": "Chime test: %s"
 }

@@ -68,6 +68,12 @@ public class ChipBlockItem extends BlockItem {
                 case MICRO_ROTARY -> "item.create_brasswire.micro_rotary";
                 case TERMINAL_POST -> "item.create_brasswire.terminal_post";
                 case KEYPAD -> "item.create_brasswire.keypad";
+                case MINI_DIGITS -> "item.create_brasswire.mini_digits";
+                case MICRO_DIAL -> "item.create_brasswire.micro_dial";
+                case MICRO_BARGRAPH -> "item.create_brasswire.micro_bargraph";
+                case MICRO_SCOPE -> "item.create_brasswire.micro_scope";
+                case ANNUNCIATOR_LAMP -> "item.create_brasswire.annunciator_lamp";
+                case ANNUNCIATOR_CHIME -> "item.create_brasswire.annunciator_chime";
             };
         }
         return super.getDescriptionId();
