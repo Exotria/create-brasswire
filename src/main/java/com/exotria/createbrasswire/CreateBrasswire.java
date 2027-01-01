@@ -44,10 +44,12 @@ public class CreateBrasswire {
         WireCompatLoader.init(modEventBus);
 
         modEventBus.addListener(ModNetworking::register);
+        modEventBus.addListener(com.exotria.createbrasswire.registry.ModCapabilities::register);
 
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
         NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
+        NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(this::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
     }
@@ -65,6 +67,16 @@ public class CreateBrasswire {
     private void onServerTickPost(ServerTickEvent.Post event) {
         InspectSubscriptionManager.tickServer(event.getServer());
         com.exotria.createbrasswire.network.TraceSessionManager.tickServer(event.getServer());
+    }
+
+    private void onChunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            LevelWireGraphHost host = LevelWireGraphHost.getIfPresent(serverLevel);
+            if (host != null) {
+                var cp = event.getChunk().getPos();
+                host.onChunkLoaded(cp.x, cp.z);
+            }
+        }
     }
 
     private void onLevelUnload(LevelEvent.Unload event) {

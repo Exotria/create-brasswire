@@ -1,7 +1,8 @@
 package com.exotria.createbrasswire.client.hud;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.client.ClientToolgunInput;
-import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.gate.WireGateBlock;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
@@ -35,7 +36,7 @@ import java.util.List;
  */
 public final class BrasswireHudOverlay {
 
-    private record AimedTarget(BlockPos pos, int slot, AbstractWireBlockEntity be, WireNode node) {}
+    private record AimedTarget(BlockPos pos, int slot, IWireNode endpoint, WireNode node) {}
 
     private static final com.exotria.createbrasswire.core.tool.OscilloscopeBuffer SCOPE_BUFFER =
             new com.exotria.createbrasswire.core.tool.OscilloscopeBuffer();
@@ -692,13 +693,13 @@ public final class BrasswireHudOverlay {
         HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult bhr && mc.level != null) {
             BlockPos pos = bhr.getBlockPos();
-            if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            IWireNode endpoint = BrasswireCapabilities.resolveAnySide(mc.level, pos, bhr.getDirection());
+            if (endpoint != null) {
                 BlockState state = mc.level.getBlockState(pos);
-                int slot = com.exotria.createbrasswire.content.base.AbstractWireBlock.resolveHitSlot(
-                        state, mc.level, pos, bhr.getLocation());
-                WireNode node = be.getNodeForSlot(slot);
+                int slot = endpoint.resolveHitSlot(state, mc.level, pos, bhr.getLocation());
+                WireNode node = endpoint.getNodeForSlot(slot);
                 if (node != null) {
-                    return new AimedTarget(pos, slot, be, node);
+                    return new AimedTarget(pos, slot, endpoint, node);
                 }
             }
         }

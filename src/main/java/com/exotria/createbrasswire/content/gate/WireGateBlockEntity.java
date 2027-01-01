@@ -136,6 +136,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
                 cs.slotOutputs.clear();
                 cs.slotConnections.keySet().removeIf(portId -> findPortIn(validPorts, portId, PortDirection.INPUT) == null);
                 cs.slotCachedInputs.keySet().removeIf(portId -> findPortIn(validPorts, portId, PortDirection.INPUT) == null);
+                invalidateWireCapability();
             }
             cs.slotConstants.clear();
             if (newConstants != null) {
@@ -145,6 +146,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
                     }
                 }
             }
+        }
+
+        @Override
+        public void notifyPortsChanged() {
+            invalidateWireCapability();
         }
 
         @Override
@@ -918,6 +924,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
         }
         removedModule.onRemovedFromBoard(moduleHost, clamped);
+        invalidateWireCapability();
         syncToClientsImmediate();
         return drop;
     }
@@ -928,6 +935,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     }
 
     private void syncSlotsToGraph() {
+        invalidateWireCapability();
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost host = LevelWireGraphHost.get(sl);
             for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
@@ -1201,6 +1209,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             relocated[newIdx] = cs;
         }
         System.arraycopy(relocated, 0, slots, 0, ChipGridGeometry.MAX_SLOTS);
+        invalidateWireCapability();
         registerInHost();
         return true;
     }

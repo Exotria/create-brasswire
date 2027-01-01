@@ -217,6 +217,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity
                 List<PortSpec> validPorts = FxEmitterSpec.portsForMode(this.mode);
                 slotConnections.keySet().removeIf(portId -> findInputIn(validPorts, portId) == null);
                 slotCachedInputs.keySet().removeIf(portId -> findInputIn(validPorts, portId) == null);
+                invalidateWireCapability();
             }
             this.liveParticleId = this.particleId;
             this.liveColorRgb = this.defaultColorRgb;
@@ -640,6 +641,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
         }
+        invalidateWireCapability();
         syncToClientsImmediate();
         return new ItemStack(ModItems.FX_EMITTER.get());
     }
@@ -650,6 +652,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity
     }
 
     private void syncSlotsToGraph() {
+        invalidateWireCapability();
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost host = LevelWireGraphHost.get(sl);
             for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
@@ -717,6 +720,7 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity
             relocated[newIdx] = s;
         }
         System.arraycopy(relocated, 0, slots, 0, ChipGridGeometry.MAX_SLOTS);
+        invalidateWireCapability();
         registerInHost();
         return true;
     }

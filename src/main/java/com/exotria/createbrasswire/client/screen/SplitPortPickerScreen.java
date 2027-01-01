@@ -1,7 +1,8 @@
 package com.exotria.createbrasswire.client.screen;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.client.hud.LiveInspectState;
-import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -141,28 +142,34 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         if (mc.level == null || mc.player == null) {
             return;
         }
-        if (!(mc.level.getBlockEntity(targetPos) instanceof AbstractWireBlockEntity be)) {
+        IWireNode endpoint = BrasswireCapabilities.resolveAnySide(mc.level, targetPos, null);
+        if (endpoint == null) {
             onClose();
             return;
         }
-        WireNode node = be.getNodeForSlot(targetSlot);
+        WireNode node = endpoint.getNodeForSlot(targetSlot);
         if (node == null) {
             onClose();
             return;
         }
-        this.nodeTitle = be.getInspectTitle(targetSlot);
+        String rawTitle = endpoint.getInspectTitle(targetSlot);
+        this.nodeTitle = (rawTitle == null || rawTitle.isBlank())
+                ? mc.level.getBlockState(targetPos).getBlock().getName().getString()
+                : rawTitle;
 
         PendingWireSelection pending = findPendingWire(mc.player);
         this.draggingInputType = null;
         this.draggingInputName = "";
-        if (pending != null && mc.level.isLoaded(pending.receiverPos())
-                && mc.level.getBlockEntity(pending.receiverPos()) instanceof AbstractWireBlockEntity recvBe) {
-            WireNode recvNode = recvBe.getNodeForSlot(pending.receiverSlot());
-            if (recvNode != null) {
-                PortSpec inSpec = recvNode.findPort(pending.inputPortId(), PortDirection.INPUT);
-                if (inSpec != null) {
-                    this.draggingInputType = inSpec.type();
-                    this.draggingInputName = inSpec.displayName();
+        if (pending != null && mc.level.isLoaded(pending.receiverPos())) {
+            IWireNode recvEndpoint = BrasswireCapabilities.resolveAnySide(mc.level, pending.receiverPos(), null);
+            if (recvEndpoint != null) {
+                WireNode recvNode = recvEndpoint.getNodeForSlot(pending.receiverSlot());
+                if (recvNode != null) {
+                    PortSpec inSpec = recvNode.findPort(pending.inputPortId(), PortDirection.INPUT);
+                    if (inSpec != null) {
+                        this.draggingInputType = inSpec.type();
+                        this.draggingInputName = inSpec.displayName();
+                    }
                 }
             }
         }

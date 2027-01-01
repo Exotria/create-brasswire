@@ -1,8 +1,11 @@
 package com.exotria.createbrasswire.world;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
+import com.exotria.createbrasswire.core.graph.ForeignPollTracker;
 import com.exotria.createbrasswire.core.graph.StaggeredPollScheduler;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.graph.WireGraphHost;
@@ -13,6 +16,8 @@ import com.exotria.createbrasswire.core.port.WireNode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+
+import javax.annotation.Nullable;
 
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -41,6 +46,37 @@ public final class LevelWireGraphHost implements WireGraphHost {
     private final ServerLevel level;
     private final WireGraphEngine engine;
     private final StaggeredPollScheduler pollScheduler = new StaggeredPollScheduler();
+    private final ForeignPollTracker foreignPollTracker = new ForeignPollTracker();
+    private final ForeignPollTracker.ForeignNodeAccess foreignNodeAccess = new ForeignPollTracker.ForeignNodeAccess() {
+        @Override
+        public boolean isPositionLoaded(GridPos pos) {
+            return level.isLoaded(PosUtil.toBlock(pos));
+        }
+
+        @Override
+        public boolean isNativeEventDrivenNode(GridPos pos) {
+            BlockPos bp = PosUtil.toBlock(pos);
+            return level.isLoaded(bp) && level.getBlockEntity(bp) instanceof AbstractWireBlockEntity;
+        }
+
+        @Override
+        public int getPassivePollIntervalTicks(GridPos pos) {
+            BlockPos bp = PosUtil.toBlock(pos);
+            IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
+            return (cap != null && !(cap instanceof AbstractWireBlockEntity)) ? cap.passivePollIntervalTicks() : 0;
+        }
+
+        @Override
+        public WireNode getForeignNode(NodeAddr addr) {
+            IWireNode cap = BrasswireCapabilities.resolveAnySide(level, PosUtil.toBlock(addr.pos()), null);
+            return cap != null ? cap.getNodeForSlot(addr.slot()) : null;
+        }
+
+        @Override
+        public void onForeignOutputsChanged(NodeAddr addr) {
+            engine.notifyOutputsChanged(addr);
+        }
+    };
     private final NetworkSnapshotCache<UUID, Object> storageSnapshots =
             new NetworkSnapshotCache<>(STORAGE_SNAPSHOT_TTL_TICKS);
     private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
@@ -55,6 +91,11 @@ public final class LevelWireGraphHost implements WireGraphHost {
         return INSTANCES.computeIfAbsent(level, LevelWireGraphHost::new);
     }
 
+    @Nullable
+    public static LevelWireGraphHost getIfPresent(ServerLevel level) {
+        return INSTANCES.get(level);
+    }
+
     public static void clearLevel(ServerLevel level) {
         INSTANCES.remove(level);
     }
@@ -65,6 +106,15 @@ public final class LevelWireGraphHost implements WireGraphHost {
 
     public StaggeredPollScheduler pollScheduler() {
         return pollScheduler;
+    }
+
+    public ForeignPollTracker foreignPollTracker() {
+        return foreignPollTracker;
+    }
+
+    /** Wakes any subscribed passive foreign nodes waiting inside a newly loaded chunk. */
+    public void onChunkLoaded(int chunkX, int chunkZ) {
+        foreignPollTracker.onChunkLoaded(GridPos.packChunkKey(chunkX, chunkZ), foreignNodeAccess);
     }
 
     @SuppressWarnings("unchecked")
@@ -122,6 +172,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
         // outputs propagate on the exact same server tick with zero extra 1-tick delay.
         runScheduledActiveTicks();
         runDuePolls(now);
+        foreignPollTracker.tick(now, foreignNodeAccess);
         engine.tick();
         flushDeferredScreenSyncs();
         flushDeferredVisualSyncs();
@@ -214,15 +265,21 @@ public final class LevelWireGraphHost implements WireGraphHost {
     }
 
     @Override
+    public void onSourceSubscriptionChanged(NodeAddr sourceAddr, boolean hasSubscribers) {
+        foreignPollTracker.onSourceSubscriptionChanged(sourceAddr, hasSubscribers, foreignNodeAccess);
+    }
+
+    @Override
     public WireNode getNode(NodeAddr addr) {
         BlockPos bp = PosUtil.toBlock(addr.pos());
         if (!level.isLoaded(bp)) {
             return null;
         }
-        BlockEntity be = level.getBlockEntity(bp);
-        if (be instanceof AbstractWireBlockEntity wireBe) {
-            return wireBe.getNodeForSlot(addr.slot());
+        IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
+        if (cap != null) {
+            return cap.getNodeForSlot(addr.slot());
         }
+        BlockEntity be = level.getBlockEntity(bp);
         return addr.slot() == 0 && be instanceof WireNode node ? node : null;
     }
 
@@ -232,9 +289,9 @@ public final class LevelWireGraphHost implements WireGraphHost {
         if (!level.isLoaded(bp)) {
             return;
         }
-        BlockEntity be = level.getBlockEntity(bp);
-        if (be instanceof AbstractWireBlockEntity wireBe) {
-            wireBe.onGraphOutputsUpdated(addr.slot());
+        IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
+        if (cap != null) {
+            cap.onGraphOutputsUpdated(addr.slot());
         }
     }
 
@@ -244,9 +301,9 @@ public final class LevelWireGraphHost implements WireGraphHost {
         if (!level.isLoaded(bp)) {
             return;
         }
-        BlockEntity be = level.getBlockEntity(bp);
-        if (be instanceof AbstractWireBlockEntity wireBe) {
-            wireBe.removeConnectionInternal(receiverAddr.slot(), inputPortId);
+        IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
+        if (cap != null) {
+            cap.removeConnectionInternal(receiverAddr.slot(), inputPortId);
         }
     }
 
@@ -256,9 +313,9 @@ public final class LevelWireGraphHost implements WireGraphHost {
         if (!level.isLoaded(bp)) {
             return;
         }
-        BlockEntity be = level.getBlockEntity(bp);
-        if (be instanceof AbstractWireBlockEntity wireBe) {
-            wireBe.setConnection(receiverAddr.slot(), inputPortId, updated);
+        IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
+        if (cap != null) {
+            cap.setConnection(receiverAddr.slot(), inputPortId, updated);
         }
     }
 
@@ -268,8 +325,8 @@ public final class LevelWireGraphHost implements WireGraphHost {
         if (!level.isLoaded(bp)) {
             return 1;
         }
-        BlockEntity be = level.getBlockEntity(bp);
-        return be instanceof AbstractWireBlockEntity wireBe ? wireBe.getSlotCount() : 1;
+        IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
+        return cap != null ? cap.getSlotCount() : 1;
     }
 
     /**

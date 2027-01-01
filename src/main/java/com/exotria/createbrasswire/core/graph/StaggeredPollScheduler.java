@@ -145,6 +145,15 @@ public final class StaggeredPollScheduler {
         return pos != null && pollEntries.containsKey(pos);
     }
 
+    /** Returns the registered poll interval in ticks for {@code pos}, or {@code 0} if not polled. */
+    public int getPollInterval(GridPos pos) {
+        if (pos == null) {
+            return 0;
+        }
+        PollEntry pe = pollEntries.get(pos);
+        return pe != null ? pe.intervalTicks() : 0;
+    }
+
     public boolean isActiveTicking(GridPos pos) {
         return pos != null && activeTicks.contains(pos);
     }

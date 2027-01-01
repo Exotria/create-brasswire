@@ -50,7 +50,8 @@ import java.util.function.UnaryOperator;
  * {@code ChipGridBakedModel}, single-chip removal, relative-offset wire persistence, Create
  * {@link TransformableBlockEntity} rotation/mirroring, and Jade hooks.
  */
-public abstract class AbstractWireBlockEntity extends BlockEntity implements WireNode, TransformableBlockEntity {
+public abstract class AbstractWireBlockEntity extends BlockEntity
+        implements com.exotria.createbrasswire.api.IWireNode, TransformableBlockEntity {
 
     private static final int VISUAL_SYNC_MIN_INTERVAL_TICKS = 4; // <= 5 Hz visual sync
 
@@ -67,6 +68,13 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     protected final boolean isWritingClientUpdateTag() {
         return writingClientUpdateTag;
+    }
+
+    /** Invalidates NeoForge BlockCapability caches when this block's dynamic slots or ports change. */
+    protected final void invalidateWireCapability() {
+        if (level != null) {
+            level.invalidateCapabilities(worldPosition);
+        }
     }
 
     protected AbstractWireBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
@@ -601,6 +609,16 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
             return new Vec3(0.5, 0.5, 0.5);
         }
         return ChipGridGeometry.getSlotAnchorLocal(state, slot);
+    }
+
+    @Override
+    public int resolveHitSlot(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, Vec3 hitWorldPos) {
+        return AbstractWireBlock.resolveHitSlot(state, level, pos, hitWorldPos);
+    }
+
+    @Override
+    public Vec3 getWireAnchorWorld(BlockPos pos, int slot) {
+        return getWireAnchorWorld(slot);
     }
 
     public Vec3 getWireAnchorWorld(int slot) {

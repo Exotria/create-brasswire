@@ -1,6 +1,8 @@
 package com.exotria.createbrasswire.content.tool;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
 import com.exotria.createbrasswire.api.IToolgunLinkable;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
@@ -81,11 +83,13 @@ public final class ToolgunUtilityHandler {
         ToolgunUtilitySubMode sub = WiringToolItem.getSettings(tool).utilitySubMode();
         if (sub == ToolgunUtilitySubMode.TRACE) {
             BlockPos pos = context.getClickedPos();
-            if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT
-                    && level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
-                int slot = AbstractWireBlock.resolveHitSlot(level.getBlockState(pos), level, pos, context.getClickLocation());
-                if (be.isSlotOccupied(slot)) {
-                    com.exotria.createbrasswire.client.ClientScreenOpener.openTraceFlowchart(pos, slot);
+            if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+                IWireNode cap = BrasswireCapabilities.resolveAnySide(level, pos, context.getClickedFace());
+                if (cap != null) {
+                    int slot = cap.resolveHitSlot(level.getBlockState(pos), level, pos, context.getClickLocation());
+                    if (cap.isSlotOccupied(slot)) {
+                        com.exotria.createbrasswire.client.ClientScreenOpener.openTraceFlowchart(pos, slot);
+                    }
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

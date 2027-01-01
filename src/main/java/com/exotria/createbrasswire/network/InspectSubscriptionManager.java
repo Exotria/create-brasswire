@@ -1,8 +1,10 @@
 package com.exotria.createbrasswire.network;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
-import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -82,20 +84,27 @@ public final class InspectSubscriptionManager {
 
     private static boolean pushIfChanged(ServerPlayer player, Subscription sub) {
         ServerLevel level = player.serverLevel();
-        double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        net.minecraft.world.item.ItemStack held = WiringToolItem.findHeldTool(player);
+        double maxReach = !held.isEmpty()
+                ? WiringToolItem.getEffectiveReach(held)
+                : (BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0);
         double maxDist = maxReach + 4.0;
         if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(sub.pos)) > maxDist * maxDist) {
             return false;
         }
-        if (!level.isLoaded(sub.pos) || !(level.getBlockEntity(sub.pos) instanceof AbstractWireBlockEntity be)) {
+        if (!level.isLoaded(sub.pos)) {
             return false;
         }
-        WireNode node = be.getNodeForSlot(sub.slot);
+        IWireNode endpoint = BrasswireCapabilities.resolveAnySide(level, sub.pos, null);
+        if (endpoint == null) {
+            return false;
+        }
+        WireNode node = endpoint.getNodeForSlot(sub.slot);
         if (node == null) {
             return false;
         }
 
-        InspectValuesPayload snapshot = buildSnapshot(level, sub.pos, sub.slot, be, node);
+        InspectValuesPayload snapshot = buildSnapshot(level, sub.pos, sub.slot, endpoint, node);
         if (!Objects.equals(sub.lastSent, snapshot)) {
             sub.lastSent = snapshot;
             PacketDistributor.sendToPlayer(player, snapshot);
@@ -107,7 +116,7 @@ public final class InspectSubscriptionManager {
             ServerLevel level,
             BlockPos pos,
             int slot,
-            AbstractWireBlockEntity be,
+            IWireNode endpoint,
             WireNode node
     ) {
         LevelWireGraphHost host = LevelWireGraphHost.get(level);
@@ -150,7 +159,10 @@ public final class InspectSubscriptionManager {
                 inputs.add(new InspectValuesPayload.PortLine(
                         spec.displayName(), spec.type().colorRgb(), val.formatCompact(), srcInfo));
             } else {
-                WireValue val = node.getOutputValue(spec.id());
+                WireValue val = host.engine().getEffectiveOutputValue(addr, node, spec.id());
+                if (val == null) {
+                    val = node.getOutputValue(spec.id());
+                }
                 outputs.add(new InspectValuesPayload.PortLine(
                         spec.displayName(), spec.type().colorRgb(), val.formatCompact(), ""));
             }
@@ -168,11 +180,15 @@ public final class InspectSubscriptionManager {
         if (SableHelper.isInSubLevel(level, pos)) {
             badges.add("Sublevel");
         }
-        String extra = be.getExtraStatusBadge(slot);
+        String extra = endpoint.getExtraStatusBadge(slot);
         if (extra != null && !extra.isEmpty()) {
             badges.add(extra);
         }
 
-        return new InspectValuesPayload(pos, slot, be.getInspectTitle(slot), inputs, outputs, badges);
+        String rawTitle = endpoint.getInspectTitle(slot);
+        String title = (rawTitle == null || rawTitle.isBlank())
+                ? level.getBlockState(pos).getBlock().getName().getString()
+                : rawTitle;
+        return new InspectValuesPayload(pos, slot, title, inputs, outputs, badges);
     }
 }

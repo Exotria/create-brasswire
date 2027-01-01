@@ -1,5 +1,7 @@
 package com.exotria.createbrasswire.content.tool;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.client.hud.PortSelectorState;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
@@ -142,7 +144,8 @@ public class WiringToolItem extends Item {
         BlockPos pos = context.getClickedPos();
         PendingWireSelection pending = stack.get(ModDataComponents.PENDING_WIRE.get());
 
-        if (!(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
+        IWireNode endpoint = BrasswireCapabilities.resolveAnySide(level, pos, context.getClickedFace());
+        if (endpoint == null) {
             if (pending != null && level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
                 Vec3 hit = context.getClickLocation();
                 Vec3 normalOffset = Vec3.atLowerCornerOf(context.getClickedFace().getNormal()).scale(0.035);
@@ -157,8 +160,8 @@ public class WiringToolItem extends Item {
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
             BlockState state = level.getBlockState(pos);
             Vec3 click = context.getClickLocation();
-            int slot = AbstractWireBlock.resolveHitSlot(state, level, pos, click);
-            WireNode node = be.getNodeForSlot(slot);
+            int slot = endpoint.resolveHitSlot(state, level, pos, click);
+            WireNode node = endpoint.getNodeForSlot(slot);
             if (node == null) {
                 return InteractionResult.sidedSuccess(true);
             }
@@ -302,10 +305,14 @@ public class WiringToolItem extends Item {
             return;
         }
 
-        if (!level.isLoaded(targetPos) || !(level.getBlockEntity(targetPos) instanceof AbstractWireBlockEntity targetBe)) {
+        if (!level.isLoaded(targetPos)) {
             return;
         }
-        WireNode targetNode = targetBe.getNodeForSlot(targetSlot);
+        IWireNode targetCap = BrasswireCapabilities.resolveAnySide(level, targetPos, null);
+        if (targetCap == null) {
+            return;
+        }
+        WireNode targetNode = targetCap.getNodeForSlot(targetSlot);
         if (targetNode == null) {
             return;
         }
@@ -314,7 +321,7 @@ public class WiringToolItem extends Item {
 
         switch (action) {
             case CLEAR_PORT -> {
-                if (targetBe.removeConnection(targetSlot, portId)) {
+                if (targetCap.removeConnection(targetSlot, portId)) {
                     player.displayClientMessage(
                             Component.translatable("message.create_brasswire.wire_cleared", portId), true);
                 } else {
@@ -348,11 +355,16 @@ public class WiringToolItem extends Item {
                 }
                 BlockPos receiverPos = pending.receiverPos();
                 int receiverSlot = pending.receiverSlot();
-                if (!level.isLoaded(receiverPos) || !(level.getBlockEntity(receiverPos) instanceof AbstractWireBlockEntity receiverBe)) {
+                if (!level.isLoaded(receiverPos)) {
                     toolStack.remove(ModDataComponents.PENDING_WIRE.get());
                     return;
                 }
-                WireNode receiverNode = receiverBe.getNodeForSlot(receiverSlot);
+                IWireNode receiverCap = BrasswireCapabilities.resolveAnySide(level, receiverPos, null);
+                if (receiverCap == null) {
+                    toolStack.remove(ModDataComponents.PENDING_WIRE.get());
+                    return;
+                }
+                WireNode receiverNode = receiverCap.getNodeForSlot(receiverSlot);
                 if (receiverNode == null) {
                     toolStack.remove(ModDataComponents.PENDING_WIRE.get());
                     return;
@@ -425,7 +437,7 @@ public class WiringToolItem extends Item {
                     if (!waypoints.isEmpty()) {
                         destRel = waypoints.get(0);
                     } else {
-                        Vec3 srcWorld = anchorOrDefaultWorld(targetPos, targetBe, targetSlot, srcAnchor);
+                        Vec3 srcWorld = anchorOrDefaultWorld(targetPos, targetCap, targetSlot, srcAnchor);
                         Vec3 srcInRecvFrame = SableHelper.projectBetweenFrames(level, targetPos, srcWorld, receiverPos);
                         destRel = new Vec3d(
                                 srcInRecvFrame.x - receiverPos.getX(),
@@ -434,8 +446,8 @@ public class WiringToolItem extends Item {
                         );
                     }
                     List<Vec3d> existingRecv = collectExistingAnchors(
-                            level, host, receiverPos, receiverSlot, receiverBe, dstAddr, inputSpec.id());
-                    recvAnchor = receiverBe.computeSmartEdgeAnchor(receiverSlot, destRel, existingRecv);
+                            level, host, receiverPos, receiverSlot, receiverCap, dstAddr, inputSpec.id());
+                    recvAnchor = receiverCap.computeSmartEdgeAnchor(receiverSlot, destRel, existingRecv);
                 }
 
                 if (srcAnchor == null && settings.anchorMode() == WiringToolSettings.ANCHOR_SMART) {
@@ -448,7 +460,7 @@ public class WiringToolItem extends Item {
                                 (receiverPos.getZ() - targetPos.getZ()) + lastWp.z()
                         );
                     } else {
-                        Vec3 recvWorld = anchorOrDefaultWorld(receiverPos, receiverBe, receiverSlot, recvAnchor);
+                        Vec3 recvWorld = anchorOrDefaultWorld(receiverPos, receiverCap, receiverSlot, recvAnchor);
                         Vec3 recvInSrcFrame = SableHelper.projectBetweenFrames(level, receiverPos, recvWorld, targetPos);
                         destRel = new Vec3d(
                                 recvInSrcFrame.x - targetPos.getX(),
@@ -457,11 +469,11 @@ public class WiringToolItem extends Item {
                         );
                     }
                     List<Vec3d> existingSrc = collectExistingAnchors(
-                            level, host, targetPos, targetSlot, targetBe, dstAddr, inputSpec.id());
+                            level, host, targetPos, targetSlot, targetCap, dstAddr, inputSpec.id());
                     if (srcAddr.equals(dstAddr) && recvAnchor != null) {
                         existingSrc.add(recvAnchor);
                     }
-                    srcAnchor = targetBe.computeSmartEdgeAnchor(targetSlot, destRel, existingSrc);
+                    srcAnchor = targetCap.computeSmartEdgeAnchor(targetSlot, destRel, existingSrc);
                 }
 
                 WireConnection conn = (sameFrame
@@ -476,7 +488,7 @@ public class WiringToolItem extends Item {
                                 waypoints
                         );
 
-                receiverBe.setConnection(receiverSlot, inputSpec.id(), conn);
+                receiverCap.setConnection(receiverSlot, inputSpec.id(), conn);
                 toolStack.remove(ModDataComponents.PENDING_WIRE.get());
                 level.playSound(null, targetPos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.45f);
                 player.displayClientMessage(
@@ -573,11 +585,11 @@ public class WiringToolItem extends Item {
         return Optional.of(new Vec3d(clampUnit(hitX), clampUnit(hitY), clampUnit(hitZ)));
     }
 
-    private static Vec3 anchorOrDefaultWorld(BlockPos pos, AbstractWireBlockEntity be, int slot, Vec3d customAnchor) {
+    private static Vec3 anchorOrDefaultWorld(BlockPos pos, IWireNode cap, int slot, Vec3d customAnchor) {
         if (customAnchor != null) {
             return new Vec3(pos.getX() + customAnchor.x(), pos.getY() + customAnchor.y(), pos.getZ() + customAnchor.z());
         }
-        return be.getWireAnchorWorld(slot);
+        return cap.getWireAnchorWorld(pos, slot);
     }
 
     /**
@@ -590,16 +602,16 @@ public class WiringToolItem extends Item {
             LevelWireGraphHost host,
             BlockPos nodePos,
             int nodeSlot,
-            AbstractWireBlockEntity nodeBe,
+            IWireNode nodeCap,
             NodeAddr excludeReceiverAddr,
             String excludeInputPortId
     ) {
         List<Vec3d> anchors = new ArrayList<>();
         NodeAddr nodeAddr = NodeAddr.of(PosUtil.toGrid(nodePos), nodeSlot);
-        Vec3 defaultLocal = nodeBe.getWireAnchorLocal(nodeSlot);
+        Vec3 defaultLocal = nodeCap.getWireAnchorLocal(nodeSlot);
         Vec3d defaultAnchor = new Vec3d(defaultLocal.x, defaultLocal.y, defaultLocal.z);
 
-        WireNode node = nodeBe.getNodeForSlot(nodeSlot);
+        WireNode node = nodeCap.getNodeForSlot(nodeSlot);
         if (node != null) {
             for (Map.Entry<String, WireConnection> entry : node.getInputConnections().entrySet()) {
                 if (nodeAddr.equals(excludeReceiverAddr) && entry.getKey().equals(excludeInputPortId)) {
@@ -618,8 +630,9 @@ public class WiringToolItem extends Item {
             if (!level.isLoaded(subPos)) {
                 continue;
             }
-            if (level.getBlockEntity(subPos) instanceof AbstractWireBlockEntity subBe) {
-                WireNode subNode = subBe.getNodeForSlot(ref.receiverAddr().slot());
+            IWireNode subCap = BrasswireCapabilities.resolveAnySide(level, subPos, null);
+            if (subCap != null) {
+                WireNode subNode = subCap.getNodeForSlot(ref.receiverAddr().slot());
                 if (subNode != null) {
                     WireConnection c = subNode.getInputConnections().get(ref.inputPortId());
                     if (c != null) {

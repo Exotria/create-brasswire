@@ -1,5 +1,7 @@
 package com.exotria.createbrasswire.client;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.client.hud.PortSelectorState;
 import com.exotria.createbrasswire.client.render.WireLevelRenderer;
 import com.exotria.createbrasswire.client.screen.ToolgunRadialScreen;
@@ -360,10 +362,11 @@ public final class ClientToolgunInput {
         HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult bhr && mc.level != null) {
             BlockPos pos = bhr.getBlockPos();
-            if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            IWireNode endpoint = BrasswireCapabilities.resolveAnySide(mc.level, pos, bhr.getDirection());
+            if (endpoint != null) {
                 BlockState state = mc.level.getBlockState(pos);
-                int slot = AbstractWireBlock.resolveHitSlot(state, mc.level, pos, bhr.getLocation());
-                WireNode node = be.getNodeForSlot(slot);
+                int slot = endpoint.resolveHitSlot(state, mc.level, pos, bhr.getLocation());
+                WireNode node = endpoint.getNodeForSlot(slot);
                 if (node != null) {
                     String selectedPort = PortSelectorState.getSelectedPort(
                             pos, slot, node, PortDirection.INPUT, pending, mc.level);

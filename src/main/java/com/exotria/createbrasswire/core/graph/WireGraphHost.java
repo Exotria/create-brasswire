@@ -54,4 +54,12 @@ public interface WireGraphHost {
     default int getSlotCount(GridPos pos) {
         return 1;
     }
+
+    /**
+     * Fired whenever {@code sourceAddr} transitions in {@code WireGraphEngine}'s reverse index
+     * between {@code 0} subscribers and {@code >= 1} subscribers ({@code 0 -> 1} sets
+     * {@code hasSubscribers = true}; {@code 1 -> 0} sets {@code hasSubscribers = false}).
+     */
+    default void onSourceSubscriptionChanged(NodeAddr sourceAddr, boolean hasSubscribers) {
+    }
 }

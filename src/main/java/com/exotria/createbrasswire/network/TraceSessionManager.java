@@ -1,9 +1,12 @@
 package com.exotria.createbrasswire.network;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.port.GridPos;
 import com.exotria.createbrasswire.core.port.NodeAddr;
@@ -97,7 +100,7 @@ public final class TraceSessionManager {
             SESSIONS.remove(player.getUUID());
             return;
         }
-        if (!level.isLoaded(centerPos) || !(level.getBlockEntity(centerPos) instanceof AbstractWireBlockEntity)) {
+        if (!level.isLoaded(centerPos) || BrasswireCapabilities.resolveAnySide(level, centerPos, null) == null) {
             SESSIONS.remove(player.getUUID());
             return;
         }
@@ -320,21 +323,27 @@ public final class TraceSessionManager {
         if (!level.isLoaded(pos)) {
             return "Unloaded Node";
         }
-        if (!(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
+        IWireNode endpoint = BrasswireCapabilities.resolveAnySide(level, pos, null);
+        if (endpoint == null) {
             return level.getBlockState(pos).getBlock().getName().getString();
         }
-        String rawTitle = be.getInspectTitle(slot);
+        String rawTitle = endpoint.getInspectTitle(slot);
+        if (rawTitle == null || rawTitle.isBlank()) {
+            return level.getBlockState(pos).getBlock().getName().getString();
+        }
         // Strip leading "[#N] " slot tag if present so cards stay clean (slot shown in subtitle)
         String cleanTitle = rawTitle.replaceFirst("^\\[#\\d+]\\s*", "");
 
         // If the block is a bridge/sensor mounted on a foreign block and has no custom label,
         // enrich with adjacent target block name (e.g. "Analog Redstone Bridge -> Lever")
-        String blockPath = net.minecraft.core.registries.BuiltInRegistries.BLOCK
-                .getKey(be.getBlockState().getBlock()).getPath();
-        if (isBridgeOrSensor(blockPath) && !be.isSlotStateful(slot)) {
-            String adj = findSupportingBlockName(level, pos, be.getBlockState());
-            if (!adj.isEmpty()) {
-                return cleanTitle + " -> " + adj;
+        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            String blockPath = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                    .getKey(be.getBlockState().getBlock()).getPath();
+            if (isBridgeOrSensor(blockPath) && !be.isSlotStateful(slot)) {
+                String adj = findSupportingBlockName(level, pos, be.getBlockState());
+                if (!adj.isEmpty()) {
+                    return cleanTitle + " -> " + adj;
+                }
             }
         }
         return cleanTitle;
@@ -344,8 +353,15 @@ public final class TraceSessionManager {
         GridPos g = PosUtil.toGrid(pos);
         String dist = TraceFlowchartLayout.formatRelativeOffset(centerGrid, g);
         String slotStr = "";
-        if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be && be.getOccupiedCount() > 1) {
-            slotStr = "#" + (slot + 1);
+        if (level.isLoaded(pos)) {
+            if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be && be.getOccupiedCount() > 1) {
+                slotStr = "#" + (slot + 1);
+            } else {
+                IWireNode cap = BrasswireCapabilities.resolveAnySide(level, pos, null);
+                if (cap != null && cap.getSlotCount() > 1) {
+                    slotStr = "#" + (slot + 1);
+                }
+            }
         }
         if (!slotStr.isEmpty() && !dist.isEmpty()) {
             return slotStr + " " + dist;
@@ -466,13 +482,15 @@ public final class TraceSessionManager {
         if (!level.isLoaded(pos)) {
             return null;
         }
-        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
-            return be.getNodeForSlot(slot);
-        }
-        return null;
+        IWireNode endpoint = BrasswireCapabilities.resolveAnySide(level, pos, null);
+        return endpoint != null ? endpoint.getNodeForSlot(slot) : null;
     }
 
     private static double getReach(ServerPlayer player) {
+        net.minecraft.world.item.ItemStack held = WiringToolItem.findHeldTool(player);
+        if (!held.isEmpty()) {
+            return WiringToolItem.getEffectiveReach(held);
+        }
         return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
     }
 }

@@ -63,6 +63,9 @@ public interface ChipModuleHost {
 
     void notifyHostRedstoneNeighbors(boolean allSides);
 
+    /** Notifies the host that this slot's exposed port schema changed (e.g. capability invalidation). */
+    default void notifyPortsChanged() {}
+
     int maxDelayTicks();
 
     int maxStringLength();

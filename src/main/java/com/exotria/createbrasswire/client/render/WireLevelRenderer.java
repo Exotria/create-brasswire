@@ -1,9 +1,10 @@
 package com.exotria.createbrasswire.client.render;
 
+import com.exotria.createbrasswire.api.BrasswireCapabilities;
+import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
-import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.content.tool.WiringToolSettings;
@@ -100,18 +101,20 @@ public final class WireLevelRenderer {
                 && WiringToolItem.getSettings(heldTool).utilitySubMode()
                         == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.TRACE
                 && (player.isShiftKeyDown() || mc.options.keyShift.isDown())
-                && mc.hitResult instanceof BlockHitResult aimBhr
-                && level.getBlockEntity(aimBhr.getBlockPos()) instanceof AbstractWireBlockEntity aimBe) {
-            int aimSlot = AbstractWireBlock.resolveHitSlot(
-                    level.getBlockState(aimBhr.getBlockPos()), level, aimBhr.getBlockPos(), aimBhr.getLocation());
-            if (aimBe.isSlotOccupied(aimSlot)) {
-                com.exotria.createbrasswire.core.port.NodeAddr focus =
-                        com.exotria.createbrasswire.core.port.NodeAddr.of(PosUtil.toGrid(aimBhr.getBlockPos()), aimSlot);
-                java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr>[] chains =
-                        computeClientSignalChains(level, focus);
-                upstreamChain = chains[0];
-                downstreamChain = chains[1];
-                chainActive = true;
+                && mc.hitResult instanceof BlockHitResult aimBhr) {
+            IWireNode aimCap = BrasswireCapabilities.resolveAnySide(level, aimBhr.getBlockPos(), aimBhr.getDirection());
+            if (aimCap != null) {
+                int aimSlot = aimCap.resolveHitSlot(
+                        level.getBlockState(aimBhr.getBlockPos()), level, aimBhr.getBlockPos(), aimBhr.getLocation());
+                if (aimCap.isSlotOccupied(aimSlot)) {
+                    com.exotria.createbrasswire.core.port.NodeAddr focus =
+                            com.exotria.createbrasswire.core.port.NodeAddr.of(PosUtil.toGrid(aimBhr.getBlockPos()), aimSlot);
+                    java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr>[] chains =
+                            computeClientSignalChains(level, focus);
+                    upstreamChain = chains[0];
+                    downstreamChain = chains[1];
+                    chainActive = true;
+                }
             }
         }
 
@@ -124,22 +127,24 @@ public final class WireLevelRenderer {
                 if (!level.isLoaded(receiverPos)) {
                     continue;
                 }
-                if (!(level.getBlockEntity(receiverPos) instanceof AbstractWireBlockEntity be)) {
+                IWireNode cap = BrasswireCapabilities.resolveAnySide(level, receiverPos, null);
+                if (cap == null) {
                     continue;
                 }
                 GridPos recvGrid = PosUtil.toGrid(receiverPos);
-                int slotCount = be.getSlotCount();
+                int slotCount = cap.getSlotCount();
+                net.minecraft.world.level.block.state.BlockState recvState = level.getBlockState(receiverPos);
                 int packedLight = sampleSoftLight(level, receiverPos);
 
                 for (int recvSlot = 0; recvSlot < slotCount; recvSlot++) {
-                    if (!be.isSlotOccupied(recvSlot)) {
+                    if (!cap.isSlotOccupied(recvSlot)) {
                         continue;
                     }
-                    WireNode recvNode = be.getNodeForSlot(recvSlot);
+                    WireNode recvNode = cap.getNodeForSlot(recvSlot);
                     if (recvNode == null || recvNode.getInputConnections().isEmpty()) {
                         continue;
                     }
-                    Vec3 defaultRecvWorld = be.getWireAnchorWorld(recvSlot);
+                    Vec3 defaultRecvWorld = cap.getWireAnchorWorld(receiverPos, recvSlot);
                     com.exotria.createbrasswire.core.port.NodeAddr recvAddr =
                             chainActive ? com.exotria.createbrasswire.core.port.NodeAddr.of(recvGrid, recvSlot) : null;
 
@@ -160,10 +165,11 @@ public final class WireLevelRenderer {
                         Vec3 srcLocalWorld;
                         if (conn.sourceAnchor() != null) {
                             srcLocalWorld = anchorToWorld(srcPos, conn.sourceAnchor());
-                        } else if (level.getBlockEntity(srcPos) instanceof AbstractWireBlockEntity srcBe) {
-                            srcLocalWorld = srcBe.getWireAnchorWorld(conn.sourceSlot());
                         } else {
-                            srcLocalWorld = Vec3.atCenterOf(srcPos);
+                            IWireNode srcCap = BrasswireCapabilities.resolveAnySide(level, srcPos, null);
+                            srcLocalWorld = srcCap != null
+                                    ? srcCap.getWireAnchorWorld(srcPos, conn.sourceSlot())
+                                    : Vec3.atCenterOf(srcPos);
                         }
                         Vec3 startGlobal = SableHelper.projectToGlobal(level, srcLocalWorld);
 
@@ -216,8 +222,8 @@ public final class WireLevelRenderer {
                         boolean stubOnly = (mode == BrasswireConfig.WireVisibilityMode.STUBS_ONLY);
                         boolean floorJumper = srcPos.equals(receiverPos)
                                 && conn.waypoints().isEmpty()
-                                && be.getBlockState().hasProperty(AbstractWireBlock.FACE)
-                                && be.getBlockState().getValue(AbstractWireBlock.FACE) == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
+                                && recvState.hasProperty(AbstractWireBlock.FACE)
+                                && recvState.getValue(AbstractWireBlock.FACE) == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
                         edges.add(new RenderEdge(
                                 polyline,
                                 camDistSqr,
@@ -479,9 +485,10 @@ public final class WireLevelRenderer {
     ) {
         Vec3 center;
         double half = 0.54;
-        if (level.isLoaded(ping.pos()) && level.getBlockEntity(ping.pos()) instanceof AbstractWireBlockEntity be) {
-            center = SableHelper.projectToGlobal(level, be.getWireAnchorWorld(ping.slot()));
-            half = be.getSlotCount() > 1 ? 0.22 : 0.54;
+        IWireNode cap = level.isLoaded(ping.pos()) ? BrasswireCapabilities.resolveAnySide(level, ping.pos(), null) : null;
+        if (cap != null) {
+            center = SableHelper.projectToGlobal(level, cap.getWireAnchorWorld(ping.pos(), ping.slot()));
+            half = cap.getSlotCount() > 1 ? 0.22 : 0.54;
         } else {
             center = SableHelper.projectToGlobal(level, Vec3.atCenterOf(ping.pos()));
         }
@@ -519,14 +526,18 @@ public final class WireLevelRenderer {
                 java.util.List<com.exotria.createbrasswire.core.port.NodeAddr>> downAdj = new java.util.HashMap<>();
 
         for (BlockPos pos : ClientWireRegistry.getNodes(level)) {
-            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            IWireNode cap = BrasswireCapabilities.resolveAnySide(level, pos, null);
+            if (cap == null) {
                 continue;
             }
             GridPos g = PosUtil.toGrid(pos);
-            int slots = be.getSlotCount();
+            int slots = cap.getSlotCount();
             for (int s = 0; s < slots; s++) {
-                if (!be.isSlotOccupied(s)) continue;
-                WireNode node = be.getNodeForSlot(s);
+                if (!cap.isSlotOccupied(s)) continue;
+                WireNode node = cap.getNodeForSlot(s);
                 if (node == null || node.getInputConnections().isEmpty()) continue;
                 com.exotria.createbrasswire.core.port.NodeAddr recv =
                         com.exotria.createbrasswire.core.port.NodeAddr.of(g, s);
@@ -587,22 +598,25 @@ public final class WireLevelRenderer {
         boolean smartMode = settings != null && settings.anchorMode() == WiringToolSettings.ANCHOR_SMART;
         BlockPos aimedWirePos = null;
         int aimedWireSlot = 0;
-        AbstractWireBlockEntity aimedWireBe = null;
+        IWireNode aimedWireCap = null;
 
         Vec3 rawTailGlobal;
         HitResult hit = mc.hitResult;
         if (hit instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
             BlockPos hitPos = bhr.getBlockPos();
-            if (smartMode && level.getBlockEntity(hitPos) instanceof AbstractWireBlockEntity hitBe) {
-                int slot = AbstractWireBlock.resolveHitSlot(level.getBlockState(hitPos), level, hitPos, bhr.getLocation());
-                if (hitBe.getNodeForSlot(slot) != null) {
-                    aimedWirePos = hitPos;
-                    aimedWireSlot = slot;
-                    aimedWireBe = hitBe;
+            if (smartMode) {
+                IWireNode hitCap = BrasswireCapabilities.resolveAnySide(level, hitPos, bhr.getDirection());
+                if (hitCap != null) {
+                    int slot = hitCap.resolveHitSlot(level.getBlockState(hitPos), level, hitPos, bhr.getLocation());
+                    if (hitCap.getNodeForSlot(slot) != null) {
+                        aimedWirePos = hitPos;
+                        aimedWireSlot = slot;
+                        aimedWireCap = hitCap;
+                    }
                 }
             }
-            Vec3 hitLoc = aimedWireBe != null
-                    ? aimedWireBe.getWireAnchorWorld(aimedWireSlot)
+            Vec3 hitLoc = aimedWireCap != null
+                    ? aimedWireCap.getWireAnchorWorld(aimedWirePos, aimedWireSlot)
                     : bhr.getLocation().add(Vec3.atLowerCornerOf(bhr.getDirection().getNormal()).scale(0.035));
             rawTailGlobal = SableHelper.projectToGlobal(level, hitLoc);
         } else {
@@ -611,10 +625,11 @@ public final class WireLevelRenderer {
 
         Vec3d computedRecvAnchor = null;
         Vec3 recvLocal;
+        IWireNode recvCap = BrasswireCapabilities.resolveAnySide(level, recvPos, null);
         if (pending.receiverAnchor().isPresent()) {
             computedRecvAnchor = pending.receiverAnchor().get();
             recvLocal = anchorToWorld(recvPos, computedRecvAnchor);
-        } else if (smartMode && level.getBlockEntity(recvPos) instanceof AbstractWireBlockEntity recvBe) {
+        } else if (smartMode && recvCap != null) {
             Vec3d destRel;
             if (!pending.waypoints().isEmpty()) {
                 destRel = pending.waypoints().get(0);
@@ -627,20 +642,20 @@ public final class WireLevelRenderer {
                 );
             }
             List<Vec3d> existingRecv = collectExistingAnchorsClient(
-                    level, recvPos, pending.receiverSlot(), recvBe,
+                    level, recvPos, pending.receiverSlot(), recvCap,
                     recvPos, pending.receiverSlot(), pending.inputPortId()
             );
-            computedRecvAnchor = recvBe.computeSmartEdgeAnchor(pending.receiverSlot(), destRel, existingRecv);
+            computedRecvAnchor = recvCap.computeSmartEdgeAnchor(pending.receiverSlot(), destRel, existingRecv);
             recvLocal = anchorToWorld(recvPos, computedRecvAnchor);
-        } else if (level.getBlockEntity(recvPos) instanceof AbstractWireBlockEntity recvBe) {
-            recvLocal = recvBe.getWireAnchorWorld(pending.receiverSlot());
+        } else if (recvCap != null) {
+            recvLocal = recvCap.getWireAnchorWorld(recvPos, pending.receiverSlot());
         } else {
             recvLocal = Vec3.atCenterOf(recvPos);
         }
         Vec3 recvGlobal = SableHelper.projectToGlobal(level, recvLocal);
 
         Vec3 tailGlobal = rawTailGlobal;
-        if (smartMode && aimedWireBe != null && aimedWirePos != null) {
+        if (smartMode && aimedWireCap != null && aimedWirePos != null) {
             Vec3d destRelToAimed;
             if (!pending.waypoints().isEmpty()) {
                 Vec3d lastWp = pending.waypoints().get(pending.waypoints().size() - 1);
@@ -664,13 +679,13 @@ public final class WireLevelRenderer {
                 );
             }
             List<Vec3d> existingAimed = collectExistingAnchorsClient(
-                    level, aimedWirePos, aimedWireSlot, aimedWireBe,
+                    level, aimedWirePos, aimedWireSlot, aimedWireCap,
                     recvPos, pending.receiverSlot(), pending.inputPortId()
             );
             if (aimedWirePos.equals(recvPos) && aimedWireSlot == pending.receiverSlot() && computedRecvAnchor != null) {
                 existingAimed.add(computedRecvAnchor);
             }
-            Vec3d aimedEdgeAnchor = aimedWireBe.computeSmartEdgeAnchor(aimedWireSlot, destRelToAimed, existingAimed);
+            Vec3d aimedEdgeAnchor = aimedWireCap.computeSmartEdgeAnchor(aimedWireSlot, destRelToAimed, existingAimed);
             tailGlobal = SableHelper.projectToGlobal(level, anchorToWorld(aimedWirePos, aimedEdgeAnchor));
         }
 
@@ -681,16 +696,16 @@ public final class WireLevelRenderer {
             ClientLevel level,
             BlockPos nodePos,
             int nodeSlot,
-            AbstractWireBlockEntity nodeBe,
+            IWireNode nodeCap,
             BlockPos excludeRecvPos,
             int excludeRecvSlot,
             String excludeInputPortId
     ) {
         List<Vec3d> anchors = new ArrayList<>();
-        Vec3 defaultLocal = nodeBe.getWireAnchorLocal(nodeSlot);
+        Vec3 defaultLocal = nodeCap.getWireAnchorLocal(nodeSlot);
         Vec3d defaultAnchor = new Vec3d(defaultLocal.x, defaultLocal.y, defaultLocal.z);
 
-        WireNode node = nodeBe.getNodeForSlot(nodeSlot);
+        WireNode node = nodeCap.getNodeForSlot(nodeSlot);
         if (node != null) {
             for (Map.Entry<String, WireConnection> entry : node.getInputConnections().entrySet()) {
                 if (nodePos.equals(excludeRecvPos) && nodeSlot == excludeRecvSlot
@@ -712,16 +727,17 @@ public final class WireLevelRenderer {
                     && SableHelper.distanceSquared(level, otherPos, nodePos) > maxAnchorScanDistSqr) {
                 continue;
             }
-            if (!(level.getBlockEntity(otherPos) instanceof AbstractWireBlockEntity otherBe)) {
+            IWireNode otherCap = BrasswireCapabilities.resolveAnySide(level, otherPos, null);
+            if (otherCap == null) {
                 continue;
             }
             GridPos otherGrid = PosUtil.toGrid(otherPos);
-            int slots = otherBe.getSlotCount();
+            int slots = otherCap.getSlotCount();
             for (int s = 0; s < slots; s++) {
-                if (!otherBe.isSlotOccupied(s)) {
+                if (!otherCap.isSlotOccupied(s)) {
                     continue;
                 }
-                WireNode otherNode = otherBe.getNodeForSlot(s);
+                WireNode otherNode = otherCap.getNodeForSlot(s);
                 if (otherNode == null || otherNode.getInputConnections().isEmpty()) {
                     continue;
                 }
@@ -1211,7 +1227,8 @@ public final class WireLevelRenderer {
             if (!level.isLoaded(receiverPos)) {
                 continue;
             }
-            if (!(level.getBlockEntity(receiverPos) instanceof AbstractWireBlockEntity be)) {
+            IWireNode cap = BrasswireCapabilities.resolveAnySide(level, receiverPos, null);
+            if (cap == null) {
                 continue;
             }
             Vec3 recvGlobalCenter = SableHelper.projectToGlobal(level, Vec3.atCenterOf(receiverPos));
@@ -1220,16 +1237,17 @@ public final class WireLevelRenderer {
             }
 
             GridPos recvGrid = PosUtil.toGrid(receiverPos);
-            int slotCount = be.getSlotCount();
+            int slotCount = cap.getSlotCount();
+            net.minecraft.world.level.block.state.BlockState recvState = level.getBlockState(receiverPos);
             for (int recvSlot = 0; recvSlot < slotCount; recvSlot++) {
-                if (!be.isSlotOccupied(recvSlot)) {
+                if (!cap.isSlotOccupied(recvSlot)) {
                     continue;
                 }
-                WireNode recvNode = be.getNodeForSlot(recvSlot);
+                WireNode recvNode = cap.getNodeForSlot(recvSlot);
                 if (recvNode == null || recvNode.getInputConnections().isEmpty()) {
                     continue;
                 }
-                Vec3 defaultRecvWorld = be.getWireAnchorWorld(recvSlot);
+                Vec3 defaultRecvWorld = cap.getWireAnchorWorld(receiverPos, recvSlot);
 
                 for (Map.Entry<String, WireConnection> entry : recvNode.getInputConnections().entrySet()) {
                     WireConnection conn = entry.getValue();
@@ -1248,18 +1266,19 @@ public final class WireLevelRenderer {
                     Vec3 srcLocal;
                     if (conn.sourceAnchor() != null) {
                         srcLocal = anchorToWorld(srcPos, conn.sourceAnchor());
-                    } else if (level.getBlockEntity(srcPos) instanceof AbstractWireBlockEntity srcBe) {
-                        srcLocal = srcBe.getWireAnchorWorld(conn.sourceSlot());
                     } else {
-                        srcLocal = Vec3.atCenterOf(srcPos);
+                        IWireNode srcCap = BrasswireCapabilities.resolveAnySide(level, srcPos, null);
+                        srcLocal = srcCap != null
+                                ? srcCap.getWireAnchorWorld(srcPos, conn.sourceSlot())
+                                : Vec3.atCenterOf(srcPos);
                     }
                     Vec3 startGlobal = SableHelper.projectToGlobal(level, srcLocal);
 
                     List<Vec3> controlPts = buildPolylineGlobal(level, receiverPos, endGlobal, startGlobal, conn.waypoints());
                     boolean floorJumper = srcPos.equals(receiverPos)
                             && conn.waypoints().isEmpty()
-                            && be.getBlockState().hasProperty(AbstractWireBlock.FACE)
-                            && be.getBlockState().getValue(AbstractWireBlock.FACE)
+                            && recvState.hasProperty(AbstractWireBlock.FACE)
+                            && recvState.getValue(AbstractWireBlock.FACE)
                             == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
                     List<Vec3d> sampled = sampleWireForHitTest(controlPts, conn.sag(), floorJumper);
                     com.exotria.createbrasswire.core.port.WireRayHitTest.SegmentHit hit =

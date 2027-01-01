@@ -28,10 +28,15 @@ public record GridPos(int x, int y, int z) {
 
     /**
      * Packs the 16x16 chunk coordinates (cx, cz) into a unique 64-bit scope key.
+     * Note: Minecraft's {@code ChunkPos.toLong()} swaps the 32-bit halves, so always bridge via
+     * {@link #packChunkKey(int, int)}.
      */
     public long chunkKey() {
-        long cx = x >> 4;
-        long cz = z >> 4;
-        return (cx << 32) | (cz & 0xFFFFFFFFL);
+        return packChunkKey(x >> 4, z >> 4);
+    }
+
+    /** Packs chunk coordinates {@code (chunkX, chunkZ)} using Brasswire's canonical 64-bit key order. */
+    public static long packChunkKey(int chunkX, int chunkZ) {
+        return ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
     }
 }

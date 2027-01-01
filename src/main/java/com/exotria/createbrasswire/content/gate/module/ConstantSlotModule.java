@@ -56,6 +56,7 @@ public final class ConstantSlotModule implements ChipSlotModule {
         }
         host.setSlotLabelInternal(slotIndex, ModuleConfigPolicy.sanitizeLabel(newLabel));
         syncOutputs(host, slotIndex);
+        host.notifyPortsChanged();
         host.notifySlotOutputsChanged(slotIndex);
         host.syncClientsImmediate();
     }
@@ -186,6 +187,7 @@ public final class ConstantSlotModule implements ChipSlotModule {
         }
         constSlots[0] = WireValue.ofTarget(target);
         syncOutputs(host, slotIndex);
+        host.notifyPortsChanged();
         host.registerAndScheduleSlot(slotIndex);
         host.syncClientsImmediate();
         return true;
@@ -200,6 +202,7 @@ public final class ConstantSlotModule implements ChipSlotModule {
         constSlots[1] = WireValue.ofNumber(m.roundedDistance());
         constSlots[2] = WireValue.ofVector(m.pitchYawVector());
         syncOutputs(host, slotIndex);
+        host.notifyPortsChanged();
         host.registerAndScheduleSlot(slotIndex);
         host.syncClientsImmediate();
         return true;
