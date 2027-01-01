@@ -1,9 +1,13 @@
 # Create: Brasswire — Technical Design Document
 
-**Version:** 1.1 (Pre-Implementation Specification)  
+**Version:** 1.1 (Pre-Implementation Baseline Specification)  
 **Target:** Minecraft `1.21.1` · NeoForge `21.1.x` · Java `21`  
 **Mod ID:** `create_brasswire` · **Base Package:** `com.exotria.createbrasswire`  
 **Repository:** `Exotria/create-brasswire` (Private)  
+
+> [!IMPORTANT]
+> **Living Spec Precedence (`docs/ROADMAP.md` v17+ Supersedes v1.1):**  
+> This document captures the initial v1.1 pre-implementation baseline. Wherever evolved invariants differ, **[`docs/ROADMAP.md`](ROADMAP.md)** is authoritative—specifically: (1) the **7-type v17 `PortType` model & color palette** (`Brass` = Number, `Cyan` = String, `Emerald` = Vec3, `Amber` = ItemFilter, `Crimson` = LogBuffer, `Violet` = Target, `Silver` = Any), (2) the **3×3 multi-module `WireGateBlock` panel** (`slots 0..8`) with **Tier 1–3 Blank Chip** substrates and polymorphic `ChipSlotModule` composition, (3) **`BlockCapability`-backed foreign block adapters** with subscription-driven zero-waste polling, and (4) **`allowCrossSubLevelPhysicalWires = false` by default** (enforcing wireless bridges across moving Sable sublevels).
 
 ---
 

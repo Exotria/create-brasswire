@@ -35,7 +35,7 @@
 * **Maintain `PITFALLS.md` (Project-Start & Ongoing):**
   * **At Project Start:** Before writing feature code on a new project, check for well-known pitfalls of the target platform, version, and key dependencies, and seed `PITFALLS.md` with them.
   * **Before & After Subsystem Work:** Scan `PITFALLS.md` before modifying a subsystem (UI, networking, persistence, etc.). Whenever you fix a non-obvious framework, version, or third-party quirk, append a date-stamped 2–3 line entry: **`YYYY-MM-DD` — [Short Title]: Symptom → Root Cause → Rule to Avoid It**.
-* **Crash-Proof Session Handoffs & Fresh-Chat Reminders:** Keep `AGENT_NOTES.md`'s `Next Up` pointer updated *at every checkpoint commit* (not only at the end of a milestone) alongside any new `PITFALLS.md` entries, so even an abrupt usage-limit cutoff loses at most one small in-progress slice and the next session picks up seamlessly. Proactively remind the user to start a **fresh chat** when context becomes heavy (e.g., at a milestone boundary or after several screenshot-heavy slices) once `AGENT_NOTES.md` and the roadmap are synced.
+* **Crash-Proof Session Handoffs, Multi-Agent Push Sync & Fresh-Chat Reminders:** Keep `AGENT_NOTES.md`'s `Next Up` pointer updated *at every checkpoint commit* (not only at the end of a milestone) alongside any new `PITFALLS.md` entries, so even an abrupt usage-limit cutoff loses at most one small in-progress slice and the next session picks up seamlessly. Keep local commits as the fast default inside a single session, **but always `git push` before switching chats, models, or agents** (and `git fetch && git pull --ff-only` when picking up in another chat) so isolated cloud sandboxes never diverge or collide on `ROADMAP.md` / `AGENT_NOTES.md`. Proactively remind the user to start a **fresh chat** when context becomes heavy (e.g., at a milestone boundary or after several screenshot-heavy slices) once `AGENT_NOTES.md` and the roadmap are synced.
 
 ## 1. Non-Interference & API-First Interop
 
@@ -44,14 +44,14 @@
 * **Upstream PR Gate:** If an integration is blocked by a genuine bug or a high-reward missing API hook, **do not** hack around it. Stop and ask before drafting an upstream pull request.
 * **Optional-Dependency Isolation:** Isolate every optional integration behind runtime feature-detection so the project runs cleanly standalone.
   * **`[Minecraft / NeoForge]`**: Guard all optional mod bridges behind `ModList.get().isLoaded(...)` proxy boundaries to prevent `ClassNotFoundException` crashes.
-* **Last-Known-Good Dependency Toggle:** Track the latest dependency versions as configured, but always record the exact **last-known-good** version in the build config (e.g., `gradle.properties`) alongside a simple boolean toggle (such as `usePinnedDeps=false`) so the user can instantly flip back to a guaranteed-working build if an upstream update breaks compilation.
+* **Pinned Dependencies & Dev/Prod Parity:** Pin exact, verified dependency versions by default in build configs (e.g., `gradle.properties`, lockfiles) rather than floating version ranges so builds stay reproducible, and record a `# last-known-good:` comment before bumping upstream versions so broken upgrades can be reverted in one edit. Keep test/automation harness runtime versions aligned with the target build version (or document and resolve any temporary patch disparity before release).
 
 ## 2. Performance by Architecture
 
 * **Correct & Simple First:** Do not invent complex caching layers, dirty-flag webs, or multithreading unless a feature is a proven bottleneck. Simple, bug-free code beats premature optimization.
 * **Event-Driven Over Polling:** Idle systems should sleep at `0` CPU cost when inputs aren't changing. When polling is unavoidable, run it on a throttled/staggered schedule and share snapshots.
 * **Network & Render Hygiene:** Transmit only deltas (not full state dumps), quantize noisy values, and only push updates to active observers.
-  * **`[Minecraft / NeoForge]`**: Sync only to players tracking the chunk, and override `getRenderBoundingBox()` on custom renderers so long spans or multiblocks don't vanish from frustum culling.
+  * **`[Minecraft / NeoForge]`**: Sync only to players tracking the chunk, separate disk-persistence dirty flags (`setChanged()`) from client network/chunk-mesh syncs (`sendBlockUpdated`—never broadcast server-only buffers in `getUpdateTag()` or trigger chunk remeshes when client-visible `ModelData`/visuals haven't changed), and override `getRenderBoundingBox()` on custom renderers so long spans or multiblocks don't vanish from frustum culling.
 
 ## 3. Respect the User's Controls & Screen
 
@@ -80,7 +80,8 @@
 ## 6. Sharp Scope & Maintainability
 
 * **Complement, Don't Clone:** Don't re-implement features the host platform or core ecosystem already does well; build distinct tools that pair with them cleanly.
-* **Shared Primitives Over Boilerplate:** Centralize cross-cutting mechanics (graph solvers, coordinate transforms, base UI classes) instead of duplicating logic.
+* **Shared Primitives Over Boilerplate:** Centralize cross-cutting mechanics (graph solvers, coordinate transforms, base UI classes, generic module config packets) instead of duplicating logic.
+* **Polymorphic Modules Over Growing Union Monoliths:** When a host container supports multiple pluggable variants or slot behaviors (e.g., **`[Minecraft / NeoForge]`** multi-slot circuit panels, multi-mode screens, or stationary-vs-contraption nodes) and grows past ~3–4 variants or ~800–1,000 lines, extract small per-variant module/strategy classes shared across runtime hosts rather than growing multi-thousand-line `switch` monoliths or duplicating evaluation/serialization logic across stationary and moving actors.
 
 ## 7. Code Craft, Readability & "Why" Comments
 
