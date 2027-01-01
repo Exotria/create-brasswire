@@ -83,6 +83,19 @@ public final class ModBlocks {
     public static final DeferredBlock<com.exotria.createbrasswire.content.fx.FxEmitterBlock> FX_EMITTER =
             BLOCKS.register("fx_emitter", () -> new com.exotria.createbrasswire.content.fx.FxEmitterBlock(wireProps()));
 
+    // Priority 3: Full-Block Cockpit Controls
+    public static final DeferredBlock<com.exotria.createbrasswire.content.cockpit.BrassThrottleLeverBlock> BRASS_THROTTLE_LEVER =
+            BLOCKS.register("brass_throttle_lever", () ->
+                    new com.exotria.createbrasswire.content.cockpit.BrassThrottleLeverBlock(wireProps()));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.cockpit.BrassPanelSliderBlock> BRASS_PANEL_SLIDER =
+            BLOCKS.register("brass_panel_slider", () ->
+                    new com.exotria.createbrasswire.content.cockpit.BrassPanelSliderBlock(wireProps()));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.cockpit.CockpitButtonBlock> COCKPIT_BUTTON =
+            BLOCKS.register("cockpit_button", () ->
+                    new com.exotria.createbrasswire.content.cockpit.CockpitButtonBlock(wireProps()));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

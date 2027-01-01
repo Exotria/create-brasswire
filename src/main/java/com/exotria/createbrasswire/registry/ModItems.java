@@ -101,6 +101,19 @@ public final class ModItems {
             ITEMS.register("black_box_logger", () ->
                     new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.BLACK_BOX_LOGGER));
 
+    // Priority 3: Full-Block Cockpit Controls
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_THROTTLE_LEVER =
+            ITEMS.register("brass_throttle_lever", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.BRASS_THROTTLE_LEVER.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_PANEL_SLIDER =
+            ITEMS.register("brass_panel_slider", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.BRASS_PANEL_SLIDER.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> COCKPIT_BUTTON =
+            ITEMS.register("cockpit_button", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.COCKPIT_BUTTON.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

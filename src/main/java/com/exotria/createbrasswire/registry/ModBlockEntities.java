@@ -89,6 +89,28 @@ public final class ModBlockEntities {
                             ModBlocks.FX_EMITTER.get()
                     ).build(null));
 
+    // Priority 3: Full-Block Cockpit Controls
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.cockpit.BrassThrottleLeverBlockEntity>> BRASS_THROTTLE_LEVER =
+            BLOCK_ENTITIES.register("brass_throttle_lever", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.cockpit.BrassThrottleLeverBlockEntity::new,
+                            ModBlocks.BRASS_THROTTLE_LEVER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.cockpit.BrassPanelSliderBlockEntity>> BRASS_PANEL_SLIDER =
+            BLOCK_ENTITIES.register("brass_panel_slider", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.cockpit.BrassPanelSliderBlockEntity::new,
+                            ModBlocks.BRASS_PANEL_SLIDER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.cockpit.CockpitButtonBlockEntity>> COCKPIT_BUTTON =
+            BLOCK_ENTITIES.register("cockpit_button", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.cockpit.CockpitButtonBlockEntity::new,
+                            ModBlocks.COCKPIT_BUTTON.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

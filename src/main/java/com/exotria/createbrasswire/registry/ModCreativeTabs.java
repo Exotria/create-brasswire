@@ -40,6 +40,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SABLE_VEHICLE_SENSOR.get());
                         output.accept(ModItems.BLACK_BOX_LOGGER.get());
                         output.accept(ModItems.WIRE_SCREEN.get());
+                        output.accept(ModItems.BRASS_THROTTLE_LEVER.get());
+                        output.accept(ModItems.BRASS_PANEL_SLIDER.get());
+                        output.accept(ModItems.COCKPIT_BUTTON.get());
                     })
                     .build());
 

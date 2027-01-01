@@ -474,5 +474,23 @@
   "item.create_brasswire.annunciator_lamp": "Annunciator Lamp",
   "item.create_brasswire.annunciator_chime": "Brass Annunciator Chime",
   "message.create_brasswire.annunciator_acked": "Annunciator acknowledged.",
-  "message.create_brasswire.chime_tested": "Chime test: %s"
+  "message.create_brasswire.chime_tested": "Chime test: %s",
+
+  "block.create_brasswire.brass_throttle_lever": "Brass Throttle Lever",
+  "tooltip.create_brasswire.brass_throttle_lever.summary": "Full-block direct-drag brass throttle lever with 5 physical handle positions.",
+  "tooltip.create_brasswire.brass_throttle_lever.usage": "Hold Right-click and drag to adjust smoothly (hold Shift for 20% fine control). Right-click with a Wrench or Toolgun Configure to set Min/Max/Step/Detents/Guard/Lock.",
+  "tooltip.create_brasswire.brass_throttle_lever.ports": "Out: Value (Number), Normalized (0-1 Number, advanced).",
+  "tooltip.create_brasswire.brass_throttle_lever.tip": "Mounts on floors, walls, or ceilings; supports Spring-Return, Safety Guard, and Keyed Lock in Advanced mode.",
+
+  "block.create_brasswire.brass_panel_slider": "Brass Panel Slider",
+  "tooltip.create_brasswire.brass_panel_slider.summary": "Full-block linear brass panel slider with calibrated track and direct-drag input.",
+  "tooltip.create_brasswire.brass_panel_slider.usage": "Hold Right-click and drag to slide (hold Shift for 20% fine control). Right-click with a Wrench or Toolgun Configure to tune range, step, center detent, and hardware modifiers.",
+  "tooltip.create_brasswire.brass_panel_slider.ports": "Out: Value (Number), Normalized (0-1 Number, advanced).",
+  "tooltip.create_brasswire.brass_panel_slider.tip": "Pair with Micro-Bargraph or Wire Screen for clean cockpit trim and ballast controls.",
+
+  "block.create_brasswire.cockpit_button": "Cockpit Wire Button",
+  "tooltip.create_brasswire.cockpit_button.summary": "Full-block illuminated pushbutton with physical travel, RGB cap, and optional safety guard.",
+  "tooltip.create_brasswire.cockpit_button.usage": "Right-click to press/toggle. Shift+Right-click or Toolgun Configure opens the configuration menu for Momentary/Toggle, Pulse, On/Off values, Color, Safety Guard, Spring-Return, and Keyed Lock.",
+  "tooltip.create_brasswire.cockpit_button.ports": "In: Lamp (Any, advanced backlight override) | Out: Out (Number).",
+  "tooltip.create_brasswire.cockpit_button.tip": "Flip on Safety Guard in Advanced mode for critical eject, reactor scram, or airlock controls."
 }

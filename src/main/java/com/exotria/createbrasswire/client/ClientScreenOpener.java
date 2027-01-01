@@ -181,4 +181,12 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.KeypadScreen(be, slot, openConfigTab));
         }
     }
+
+    public static void openCockpitButtonConfig(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.cockpit.CockpitButtonBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.ButtonConfigScreen(be));
+        }
+    }
 }

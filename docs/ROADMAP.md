@@ -382,7 +382,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Configurable Per-Slot Hardware Modifiers (Superset — Zero Item Bloat)**: Standard controls in *Simple* mode; optional **Flip-Up Safety Guard**, **Spring-Return**, **Throttle Detents**, and **Keyed Lock** in *Advanced* mode.
   * **Modules**: `3×3 Micro-Slider`, `3×3 Micro-Lever`, `3×3 Illuminated Pushbutton`, `3×3 Micro-Rotary Selector`, `3×3 Mini 3-Digit Indicator`, `3×3 Micro-Dial (Analog Needle Gauge)`, `3×3 Micro-Bargraph`, `3×3 Micro-Scope (Sparkline)`, `3×3 Annunciator Lamp (Jewel Light)`, `3×3 Brass Annunciator Chime` (strictly 3×3 built-in chimes, distinct from full-block `WireSpeaker`), `Brass Terminal Post` (span extender + right-click **Isolation Breaker** + **Test-Tap** port), and `3×3 Rotary Dial / Keypad Chip`.
 
-* [ ] **Full-Block Cockpit Controls** `[Helium]`: **Brass Throttle Lever**, **Brass Panel Slider**, and **Configurable Wire Button**.
+* [x] **Full-Block Cockpit Controls** `[Helium]`: **Brass Throttle Lever**, **Brass Panel Slider**, and **Configurable Wire Button**.
 
 * [ ] **Custom Stylish Seats (Pod Controller Native — Survival-Craftable + Creative Tab)** `[Orchestrator: Neon]`:
   * All inherit from Create's Seat base with zero-mixin NeoForge poses (`Entity#shouldRiderSit()` + passenger attachment offsets):

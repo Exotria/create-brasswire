@@ -36,7 +36,10 @@ class ItemDocsCoverageTest {
             "sable_vehicle_sensor",
             "wire_screen",
             "fx_emitter",
-            "black_box_logger"
+            "black_box_logger",
+            "brass_throttle_lever",
+            "brass_panel_slider",
+            "cockpit_button"
     );
 
     @Test

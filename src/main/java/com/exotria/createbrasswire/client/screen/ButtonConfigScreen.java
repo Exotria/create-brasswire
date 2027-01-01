@@ -40,7 +40,7 @@ public class ButtonConfigScreen extends AbstractBrasswireScreen {
             "R", "G", "A", "B", "C", "P", "W", "S"
     };
 
-    private final WireGateBlockEntity be;
+    private final net.minecraft.core.BlockPos pos;
     private final int slot;
     private final String advMemoryKey;
 
@@ -66,9 +66,9 @@ public class ButtonConfigScreen extends AbstractBrasswireScreen {
 
     public ButtonConfigScreen(WireGateBlockEntity be, int slot) {
         super(Component.translatable("screen.create_brasswire.wire_button"));
-        this.be = be;
+        this.pos = be.getBlockPos();
         this.slot = slot;
-        this.advMemoryKey = blockMemoryKey("btn_cfg", be.getBlockPos(), slot);
+        this.advMemoryKey = blockMemoryKey("btn_cfg", this.pos, slot);
         WireGateBlockEntity.ChipSlot cs = be.getSlot(slot);
         this.toggleMode = cs.isButtonToggle();
         this.selectedColorRgb = cs.getButtonColorRgb();
@@ -79,6 +79,26 @@ public class ButtonConfigScreen extends AbstractBrasswireScreen {
         this.draftHexColor = String.format(Locale.ROOT, "%06X", this.selectedColorRgb);
 
         ControlHardwareModifiers mods = cs.getButtonHardwareModifiers();
+        this.safetyGuard = mods.safetyGuard();
+        this.springReturn = mods.springReturn();
+        this.keyedLock = mods.keyedLock();
+        this.draftLockKey = mods.lockKey();
+    }
+
+    public ButtonConfigScreen(com.exotria.createbrasswire.content.cockpit.CockpitButtonBlockEntity btn) {
+        super(Component.translatable("screen.create_brasswire.wire_button"));
+        this.pos = btn.getBlockPos();
+        this.slot = 0;
+        this.advMemoryKey = blockMemoryKey("cockpit_btn_cfg", this.pos, 0);
+        this.toggleMode = btn.isToggleMode();
+        this.selectedColorRgb = btn.getColorRgb();
+        this.draftLabel = btn.getCustomLabel();
+        this.draftDuration = Integer.toString(btn.getPulseDurationTicks());
+        this.draftOnVal = formatClean(btn.getOnValue());
+        this.draftOffVal = formatClean(btn.getOffValue());
+        this.draftHexColor = String.format(Locale.ROOT, "%06X", this.selectedColorRgb);
+
+        ControlHardwareModifiers mods = btn.getHardwareModifiers();
         this.safetyGuard = mods.safetyGuard();
         this.springReturn = mods.springReturn();
         this.keyedLock = mods.keyedLock();
@@ -249,7 +269,7 @@ public class ButtonConfigScreen extends AbstractBrasswireScreen {
         cfg.putString("Label", draftLabel);
         ControlHardwareModifiersNbt.save(cfg, mods);
 
-        PacketDistributor.sendToServer(new ModuleConfigPayload(be.getBlockPos(), slot, "button", cfg));
+        PacketDistributor.sendToServer(new ModuleConfigPayload(this.pos, slot, "button", cfg));
         onClose();
     }
 

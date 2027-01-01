@@ -89,6 +89,9 @@ public record ModuleConfigPayload(
             }
             if (level.getBlockEntity(payload.pos()) instanceof WireGateBlockEntity gateBe) {
                 gateBe.applyClientModuleConfig(payload.slot(), payload.moduleId(), payload.config(), sp);
+            } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.cockpit.CockpitButtonBlockEntity btnBe
+                    && "button".equals(payload.moduleId())) {
+                btnBe.applyClientConfig(payload.config(), sp);
             }
         });
     }

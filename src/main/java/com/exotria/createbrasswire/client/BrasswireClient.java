@@ -82,7 +82,8 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_INDICATOR.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_BUTTON.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_RGB_LAMP.get(),
-                    com.exotria.createbrasswire.registry.ModBlocks.FX_EMITTER.get()
+                    com.exotria.createbrasswire.registry.ModBlocks.FX_EMITTER.get(),
+                    com.exotria.createbrasswire.registry.ModBlocks.COCKPIT_BUTTON.get()
             );
         }
 
@@ -93,6 +94,10 @@ public final class BrasswireClient {
                             ? (0xFF000000 | com.exotria.createbrasswire.content.io.WireRgbLampBlockEntity.DEFAULT_LAMP_RGB)
                             : 0xFFFFFFFF,
                     com.exotria.createbrasswire.registry.ModItems.WIRE_RGB_LAMP.get()
+            );
+            event.register(
+                    (stack, tintIndex) -> tintIndex == 0 ? 0xFFE11D48 : 0xFFFFFFFF,
+                    com.exotria.createbrasswire.registry.ModItems.COCKPIT_BUTTON.get()
             );
         }
 
@@ -139,7 +144,12 @@ public final class BrasswireClient {
                     continue;
                 }
                 // Full-face panels & full blocks keep their baked models directly
-                if ("wire_screen".equals(loc.id().getPath()) || "wire_rgb_lamp".equals(loc.id().getPath())) {
+                String path = loc.id().getPath();
+                if ("wire_screen".equals(path)
+                        || "wire_rgb_lamp".equals(path)
+                        || "brass_throttle_lever".equals(path)
+                        || "brass_panel_slider".equals(path)
+                        || "cockpit_button".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel
