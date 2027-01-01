@@ -39,6 +39,8 @@ public interface ChipSlotModule {
             case INDICATOR -> new IndicatorSlotModule();
             case LABEL_PLATE -> new LabelPlateSlotModule();
             case REDSTONE_BRIDGE -> new RedstoneBridgeSlotModule();
+            case FX_EMITTER -> new FxEmitterSlotModule();
+            case SABLE_VEHICLE_SENSOR -> new VehicleSensorSlotModule();
         };
     }
 

@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Priority 2.5 `Slice 2.5-D` COMPLETE (37/37 JUnit 5 suites + `compileJava` green on NeoForge `21.1.248`)!** Extracted polymorphic `ChipSlotModule` / `ChipModuleHost` SPI + 6 concrete modules (`GateSlotModule`, `ConstantSlotModule`, `ButtonSlotModule`, `IndicatorSlotModule`, `LabelPlateSlotModule`, `RedstoneBridgeSlotModule`), shrinking `WireGateBlockEntity` and adding generic server-validated `ModuleConfigPayload` (protocol `"18"`, wired into `LabelPlateScreen`) + pure-Java `ModuleConfigPolicyTest`.
-- **Next Up:** **`Slice 2.5-E`** (`docs/ROADMAP.md` line 310 — universal 3×3 panel mixing for `FX Emitter` / `Vehicle Sensor` + shared world/contraption execution via `ChipSlotModule`).
+- **Last Checkpoint:** **Priority 2.5 `Slices 2.5-D & 2.5-E` COMPLETE (37/37 JUnit 5 suites + `jar` green on NeoForge `21.1.248`)!** Extracted `ChipSlotModule` SPI + 8 modules (`Gate`, `Constant`, `Button`, `Indicator`, `LabelPlate`, `RedstoneBridge`, `FxEmitter`, `VehicleSensor`), added generic `ModuleConfigPayload` (protocol `"18"`), enabled universal 3×3 panel mixing (`IFxEmitterHost` across `WireGateBlockEntity` & legacy `FxEmitterBlockEntity`), and unified `ContraptionWireNode` onto `ChipSlotModule` + `WIRE_RGB_LAMP` parity.
+- **Next Up:** **`Slice 2.5-F`** (`docs/ROADMAP.md` line 314 — public `IWireNode` `BlockCapability` + subscription-driven zero-waste foreign polling spine).
 
 ## Verified Commands
 - **Unit tests (37 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

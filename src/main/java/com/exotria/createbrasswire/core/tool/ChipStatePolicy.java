@@ -82,4 +82,50 @@ public final class ChipStatePolicy {
         boolean defaultColor = (colorRgb & 0xFFFFFF) == LabelPlateIcon.DEFAULT_COLOR_RGB;
         return !defaultIcon || !defaultColor;
     }
+
+    /** A Redstone Bridge is preserved if labeled or configured away from default split raw I/O. */
+    public static boolean isRedstoneBridgeStateful(
+            String label,
+            boolean defaultSplitMode,
+            boolean comparatorMode,
+            boolean strongPower,
+            int inputSidesMask,
+            int outputSidesMask,
+            boolean defaultInputScaler,
+            boolean defaultOutputScaler
+    ) {
+        if (hasCustomLabel(label)) {
+            return true;
+        }
+        return !defaultSplitMode
+                || comparatorMode
+                || !strongPower
+                || inputSidesMask != com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK
+                || outputSidesMask != com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK
+                || !defaultInputScaler
+                || !defaultOutputScaler;
+    }
+
+    /** An FX Emitter is preserved if labeled, bound to a Target, or modified from default dust particles. */
+    public static boolean isFxEmitterStateful(
+            String label,
+            com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode mode,
+            String particleId,
+            int colorRgb,
+            double rateHz,
+            boolean hasBoundTarget
+    ) {
+        if (hasCustomLabel(label) || hasBoundTarget) {
+            return true;
+        }
+        return (mode != null && mode != com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode.PARTICLES)
+                || !com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_ID.equals(particleId)
+                || (colorRgb & 0xFFFFFF) != com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_RGB
+                || Math.abs(rateHz - com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_RATE_HZ) > 1e-6;
+    }
+
+    /** A Vehicle Sensor is stateless unless labeled or switched away from default blocks/sec units. */
+    public static boolean isVehicleSensorStateful(String label, boolean blocksPerSecond) {
+        return hasCustomLabel(label) || !blocksPerSecond;
+    }
 }

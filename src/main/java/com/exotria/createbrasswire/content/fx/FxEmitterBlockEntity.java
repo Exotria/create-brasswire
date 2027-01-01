@@ -52,9 +52,9 @@ import java.util.function.UnaryOperator;
  * Tesla arcs render locally within each player's FPS budget.
  */
 public class FxEmitterBlockEntity extends AbstractWireBlockEntity
-        implements ClipboardCloneable, com.exotria.createbrasswire.api.IToolgunLinkable {
+        implements ClipboardCloneable, com.exotria.createbrasswire.api.IToolgunLinkable, IFxEmitterHost {
 
-    public final class FxSlot implements WireNode {
+    public final class FxSlot implements WireNode, IFxEmitterHost.SlotView {
         private int slotIndex;
         private boolean occupied = false;
         private String label = "";
@@ -532,6 +532,17 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity
 
     public FxSlot getSlot(int slot) {
         return slots[ChipGridGeometry.clampSlot(slot)];
+    }
+
+    @Override
+    public boolean hasAnyFxEmitter() {
+        return getOccupiedMask() != 0;
+    }
+
+    @Override
+    @javax.annotation.Nullable
+    public IFxEmitterHost.SlotView getFxSlotView(int slot) {
+        return isSlotOccupied(slot) ? slots[slot] : null;
     }
 
     @Override

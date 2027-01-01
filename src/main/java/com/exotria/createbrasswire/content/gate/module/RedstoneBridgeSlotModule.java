@@ -165,14 +165,16 @@ public final class RedstoneBridgeSlotModule implements ChipSlotModule {
 
     @Override
     public boolean isStateful(String label, Map<String, WireValue> constants) {
-        return ChipStatePolicy.hasCustomLabel(label)
-                || directionMode != DirectionMode.DIRECTIONAL_SPLIT
-                || comparatorMode
-                || !strongPower
-                || inputSidesMask != RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK
-                || outputSidesMask != RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK
-                || !Objects.equals(inputScaler, AnalogScaler.DEFAULT_RAW_EXACT)
-                || !Objects.equals(outputScaler, AnalogScaler.DEFAULT_RAW);
+        return ChipStatePolicy.isRedstoneBridgeStateful(
+                label,
+                directionMode == DirectionMode.DIRECTIONAL_SPLIT,
+                comparatorMode,
+                strongPower,
+                inputSidesMask,
+                outputSidesMask,
+                Objects.equals(inputScaler, AnalogScaler.DEFAULT_RAW_EXACT),
+                Objects.equals(outputScaler, AnalogScaler.DEFAULT_RAW)
+        );
     }
 
     @Override

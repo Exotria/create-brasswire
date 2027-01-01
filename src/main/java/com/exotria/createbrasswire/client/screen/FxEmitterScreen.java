@@ -2,17 +2,20 @@ package com.exotria.createbrasswire.client.screen;
 
 import com.exotria.createbrasswire.client.render.ClientFxParticleEngine;
 import com.exotria.createbrasswire.config.BrasswireConfig;
-import com.exotria.createbrasswire.content.fx.FxEmitterBlockEntity;
+import com.exotria.createbrasswire.content.fx.IFxEmitterHost;
+import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import com.exotria.createbrasswire.core.fx.FxEmitterSpec;
 import com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode;
 import com.exotria.createbrasswire.core.value.WireColor;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.network.FxEmitterConfigPayload;
+import com.exotria.createbrasswire.network.ModuleConfigPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -43,7 +46,7 @@ public class FxEmitterScreen extends AbstractBrasswireScreen {
             0xF8FAFC  // Crisp White
     };
 
-    private final FxEmitterBlockEntity fxBe;
+    private final IFxEmitterHost fxBe;
     private final int slot;
     private final boolean allowFullRegistry;
     private final List<ClientFxParticleEngine.BrowsableParticle> allParticles;
@@ -65,7 +68,7 @@ public class FxEmitterScreen extends AbstractBrasswireScreen {
     private final List<Button> particleRowButtons = new ArrayList<>();
     private List<ClientFxParticleEngine.BrowsableParticle> filteredParticles = new ArrayList<>();
 
-    public FxEmitterScreen(FxEmitterBlockEntity fxBe, int slot) {
+    public FxEmitterScreen(IFxEmitterHost fxBe, int slot) {
         super(Component.translatable("screen.create_brasswire.fx_emitter"));
         this.fxBe = fxBe;
         this.slot = slot;
@@ -76,17 +79,17 @@ public class FxEmitterScreen extends AbstractBrasswireScreen {
         this.allowFullRegistry = creativeOrOp || serverAllowAll;
         this.allParticles = ClientFxParticleEngine.listBrowsableParticles(this.allowFullRegistry);
 
-        FxEmitterBlockEntity.FxSlot fs = fxBe.getSlot(slot);
-        this.mode = fs.getMode();
-        this.selectedParticleId = fs.getParticleId();
-        this.draftColorHex = String.format(Locale.ROOT, "#%06X", fs.getDefaultColorRgb() & 0xFFFFFF);
-        this.draftRate = formatNum(fs.getDefaultRateHz());
-        this.draftSize = formatNum(fs.getDefaultSize());
-        this.draftSpread = formatNum(fs.getDefaultSpread());
-        this.draftWidth = formatNum(fs.getDefaultWidth());
-        this.draftLifetime = formatNum(fs.getDefaultLifetimeSec());
-        this.draftIntensity = formatNum(fs.getDefaultIntensity());
-        this.draftLabel = fs.getLabel();
+        IFxEmitterHost.SlotView fs = fxBe.getFxSlotView(slot);
+        this.mode = fs != null ? fs.getMode() : FxMode.PARTICLES;
+        this.selectedParticleId = fs != null ? fs.getParticleId() : FxEmitterSpec.DEFAULT_PARTICLE_ID;
+        this.draftColorHex = String.format(Locale.ROOT, "#%06X", (fs != null ? fs.getDefaultColorRgb() : FxEmitterSpec.DEFAULT_PARTICLE_RGB) & 0xFFFFFF);
+        this.draftRate = formatNum(fs != null ? fs.getDefaultRateHz() : FxEmitterSpec.DEFAULT_RATE_HZ);
+        this.draftSize = formatNum(fs != null ? fs.getDefaultSize() : FxEmitterSpec.DEFAULT_SIZE);
+        this.draftSpread = formatNum(fs != null ? fs.getDefaultSpread() : FxEmitterSpec.DEFAULT_SPREAD);
+        this.draftWidth = formatNum(fs != null ? fs.getDefaultWidth() : FxEmitterSpec.DEFAULT_WIDTH);
+        this.draftLifetime = formatNum(fs != null ? fs.getDefaultLifetimeSec() : FxEmitterSpec.DEFAULT_LIFETIME_SEC);
+        this.draftIntensity = formatNum(fs != null ? fs.getDefaultIntensity() : FxEmitterSpec.DEFAULT_ARC_INTENSITY);
+        this.draftLabel = fs != null ? fs.getLabel() : "";
     }
 
     @Override
@@ -296,20 +299,43 @@ public class FxEmitterScreen extends AbstractBrasswireScreen {
     }
 
     private void applyAndClose() {
-        PacketDistributor.sendToServer(new FxEmitterConfigPayload(
-                fxBe.getBlockPos(),
-                slot,
-                mode,
-                selectedParticleId,
-                resolveDraftColorRgb(),
-                FxEmitterSpec.clampRateHz(parseDouble(draftRate, FxEmitterSpec.DEFAULT_RATE_HZ)),
-                FxEmitterSpec.clampSize(parseDouble(draftSize, FxEmitterSpec.DEFAULT_SIZE)),
-                FxEmitterSpec.clampSpread(parseDouble(draftSpread, FxEmitterSpec.DEFAULT_SPREAD)),
-                FxEmitterSpec.clampWidth(parseDouble(draftWidth, FxEmitterSpec.DEFAULT_WIDTH)),
-                FxEmitterSpec.clampLifetimeSec(parseDouble(draftLifetime, FxEmitterSpec.DEFAULT_LIFETIME_SEC)),
-                FxEmitterSpec.clampArcIntensity(parseDouble(draftIntensity, FxEmitterSpec.DEFAULT_ARC_INTENSITY)),
-                draftLabel == null ? "" : draftLabel
-        ));
+        int colorRgb = resolveDraftColorRgb();
+        double rate = FxEmitterSpec.clampRateHz(parseDouble(draftRate, FxEmitterSpec.DEFAULT_RATE_HZ));
+        double size = FxEmitterSpec.clampSize(parseDouble(draftSize, FxEmitterSpec.DEFAULT_SIZE));
+        double spread = FxEmitterSpec.clampSpread(parseDouble(draftSpread, FxEmitterSpec.DEFAULT_SPREAD));
+        double widthVal = FxEmitterSpec.clampWidth(parseDouble(draftWidth, FxEmitterSpec.DEFAULT_WIDTH));
+        double life = FxEmitterSpec.clampLifetimeSec(parseDouble(draftLifetime, FxEmitterSpec.DEFAULT_LIFETIME_SEC));
+        double intensity = FxEmitterSpec.clampArcIntensity(parseDouble(draftIntensity, FxEmitterSpec.DEFAULT_ARC_INTENSITY));
+        String label = draftLabel == null ? "" : draftLabel;
+        if (fxBe instanceof WireGateBlockEntity) {
+            CompoundTag cfg = new CompoundTag();
+            cfg.putString("Mode", mode.serializedName());
+            cfg.putString("ParticleId", selectedParticleId);
+            cfg.putInt("DefColor", colorRgb);
+            cfg.putDouble("DefRate", rate);
+            cfg.putDouble("DefSize", size);
+            cfg.putDouble("DefSpread", spread);
+            cfg.putDouble("DefWidth", widthVal);
+            cfg.putDouble("DefLife", life);
+            cfg.putDouble("DefIntensity", intensity);
+            cfg.putString("Label", label);
+            PacketDistributor.sendToServer(new ModuleConfigPayload(fxBe.getBlockPos(), slot, "fx_emitter", cfg));
+        } else {
+            PacketDistributor.sendToServer(new FxEmitterConfigPayload(
+                    fxBe.getBlockPos(),
+                    slot,
+                    mode,
+                    selectedParticleId,
+                    colorRgb,
+                    rate,
+                    size,
+                    spread,
+                    widthVal,
+                    life,
+                    intensity,
+                    label
+            ));
+        }
         onClose();
     }
 

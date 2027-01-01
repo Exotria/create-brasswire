@@ -100,6 +100,20 @@ class ChipCatalogAndMagazineTest {
         assertEquals(ChipTier.TIER_2, ChipCatalog.tierForDedicatedBlock("wire_logistics_bridge"));
         assertEquals(ChipTier.TIER_2, ChipCatalog.tierForDedicatedBlock("sable_vehicle_sensor"));
 
+        // Unified 3x3 panel mixing: Redstone Bridge, FX Emitter, and Vehicle Sensor share wire_gate boards
+        ChipCatalogEntry rsEntry = ChipCatalog.getOrDefault("block:redstone_bridge");
+        ChipCatalogEntry fxEntry = ChipCatalog.getOrDefault("block:fx_emitter");
+        ChipCatalogEntry vsEntry = ChipCatalog.getOrDefault("block:sable_vehicle_sensor");
+        assertTrue(rsEntry.isWireGateBoardChip());
+        assertEquals("redstone_bridge", rsEntry.slotKindId());
+        assertTrue(fxEntry.isWireGateBoardChip());
+        assertEquals("fx_emitter", fxEntry.slotKindId());
+        assertTrue(vsEntry.isWireGateBoardChip());
+        assertEquals("sable_vehicle_sensor", vsEntry.slotKindId());
+        assertEquals(ChipTier.TIER_1, ChipCatalog.tierForWireGateSlot("redstone_bridge", ""));
+        assertEquals(ChipTier.TIER_2, ChipCatalog.tierForWireGateSlot("fx_emitter", ""));
+        assertEquals(ChipTier.TIER_2, ChipCatalog.tierForWireGateSlot("sable_vehicle_sensor", ""));
+
         // Tier 3: Formula Gate ("E2-Lite")
         assertEquals(ChipTier.TIER_3, ChipCatalog.tierForGate("formula"));
     }
@@ -145,6 +159,49 @@ class ChipCatalogAndMagazineTest {
         assertFalse(ChipStatePolicy.isLabelPlateStateful("", LabelPlateIcon.TEXT.id(), LabelPlateIcon.DEFAULT_COLOR_RGB));
         assertTrue(ChipStatePolicy.isLabelPlateStateful("Engine 1", LabelPlateIcon.TEXT.id(), LabelPlateIcon.DEFAULT_COLOR_RGB));
         assertTrue(ChipStatePolicy.isLabelPlateStateful("", LabelPlateIcon.WARNING.id(), LabelPlateIcon.DEFAULT_COLOR_RGB));
+
+        // Redstone Bridge, FX Emitter & Vehicle Sensor
+        assertFalse(ChipStatePolicy.isRedstoneBridgeStateful(
+                "", true, false, true,
+                com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK,
+                com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK,
+                true, true));
+        assertTrue(ChipStatePolicy.isRedstoneBridgeStateful(
+                "", true, true, true,
+                com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK,
+                com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK,
+                true, true));
+        assertTrue(ChipStatePolicy.isRedstoneBridgeStateful(
+                "Throttle", true, false, true,
+                com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK,
+                com.exotria.createbrasswire.core.analog.RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK,
+                true, true));
+
+        assertFalse(ChipStatePolicy.isFxEmitterStateful(
+                "",
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode.PARTICLES,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_ID,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_RGB,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_RATE_HZ,
+                false));
+        assertTrue(ChipStatePolicy.isFxEmitterStateful(
+                "",
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode.TESLA_ARC,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_ID,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_RGB,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_RATE_HZ,
+                false));
+        assertTrue(ChipStatePolicy.isFxEmitterStateful(
+                "",
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode.PARTICLES,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_ID,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_PARTICLE_RGB,
+                com.exotria.createbrasswire.core.fx.FxEmitterSpec.DEFAULT_RATE_HZ,
+                true));
+
+        assertFalse(ChipStatePolicy.isVehicleSensorStateful("", true));
+        assertTrue(ChipStatePolicy.isVehicleSensorStateful("", false));
+        assertTrue(ChipStatePolicy.isVehicleSensorStateful("Bridge Gyro", true));
     }
 
     @Test

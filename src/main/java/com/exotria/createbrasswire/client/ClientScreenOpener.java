@@ -88,8 +88,12 @@ public final class ClientScreenOpener {
 
     public static void openVehicleSensor(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof SableVehicleSensorBlockEntity be) {
-            mc.setScreen(new VehicleSensorScreen(be, slot));
+        if (mc.level == null) return;
+        var be = mc.level.getBlockEntity(pos);
+        if (be instanceof WireGateBlockEntity gateBe) {
+            mc.setScreen(new VehicleSensorScreen(gateBe, slot));
+        } else if (be instanceof SableVehicleSensorBlockEntity legacyBe) {
+            mc.setScreen(new VehicleSensorScreen(legacyBe, slot));
         }
     }
 
@@ -118,8 +122,9 @@ public final class ClientScreenOpener {
     public static void openFxEmitter(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null
-                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.fx.FxEmitterBlockEntity be) {
-            mc.setScreen(new com.exotria.createbrasswire.client.screen.FxEmitterScreen(be, slot));
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.fx.IFxEmitterHost fxHost
+                && fxHost.getFxSlotView(slot) != null) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.FxEmitterScreen(fxHost, slot));
         }
     }
 

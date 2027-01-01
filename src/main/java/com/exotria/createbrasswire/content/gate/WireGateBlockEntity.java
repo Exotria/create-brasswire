@@ -74,7 +74,7 @@ import java.util.function.UnaryOperator;
  * Jade, and evaluation cleanly to its active {@link ChipSlotModule}.
  */
 public class WireGateBlockEntity extends AbstractWireBlockEntity
-        implements ClipboardCloneable, IToolgunLinkable {
+        implements ClipboardCloneable, IToolgunLinkable, com.exotria.createbrasswire.content.fx.IFxEmitterHost {
 
     private final class BoardModuleHost implements ChipModuleHost {
         @Override
@@ -750,10 +750,41 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     }
 
     private static void inferLegacyKindIfMissing(CompoundTag cfg) {
-        if (!cfg.contains("Kind") && cfg.contains("DirMode")) {
-            // Legacy standalone RedstoneBridgeBlockEntity SavedChipData compatibility
-            cfg.putString("Kind", ChipSlotKind.REDSTONE_BRIDGE.serializedName());
+        if (cfg.contains("Kind")) {
+            return;
         }
+        if (cfg.contains("DirMode")) {
+            cfg.putString("Kind", ChipSlotKind.REDSTONE_BRIDGE.serializedName());
+        } else if (cfg.contains("Mode")) {
+            cfg.putString("Kind", ChipSlotKind.FX_EMITTER.serializedName());
+        } else if (cfg.contains("BlocksPerSec")) {
+            cfg.putString("Kind", ChipSlotKind.SABLE_VEHICLE_SENSOR.serializedName());
+        }
+    }
+
+    // ---- IFxEmitterHost ----
+
+    @Override
+    public boolean hasAnyFxEmitter() {
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            if (slots[i].isOccupied() && slots[i].module instanceof com.exotria.createbrasswire.content.gate.module.FxEmitterSlotModule) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    @Nullable
+    public com.exotria.createbrasswire.content.fx.IFxEmitterHost.SlotView getFxSlotView(int slot) {
+        if (slot < 0 || slot >= ChipGridGeometry.MAX_SLOTS) {
+            return null;
+        }
+        ChipSlot cs = slots[slot];
+        if (cs.isOccupied() && cs.module instanceof com.exotria.createbrasswire.content.gate.module.FxEmitterSlotModule fxm) {
+            return fxm.toSlotView(cs.label);
+        }
+        return null;
     }
 
     @Override

@@ -76,10 +76,10 @@ public final class ModItems {
             ITEMS.register("wire_logistics_bridge", () ->
                     new WireLogisticsBridgeItem(ModBlocks.WIRE_LOGISTICS_BRIDGE.get(), new Item.Properties()));
 
-    // Phase 3: Sable sublevel & contraption telemetry sensor
+    // Phase 3: Sable sublevel & contraption telemetry sensor (mixable onto any 3x3 WireGateBlock panel)
     public static final DeferredItem<ChipBlockItem> SABLE_VEHICLE_SENSOR =
             ITEMS.register("sable_vehicle_sensor", () ->
-                    new ChipBlockItem(ModBlocks.SABLE_VEHICLE_SENSOR.get(), new Item.Properties()));
+                    new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.SABLE_VEHICLE_SENSOR));
 
     // Phase 4: Low-lag telemetry Wire Screen
     public static final DeferredItem<com.exotria.createbrasswire.content.screen.WirePanelBlockItem> WIRE_SCREEN =
@@ -91,10 +91,10 @@ public final class ModItems {
             ITEMS.register("wire_rgb_lamp", () ->
                     new net.minecraft.world.item.BlockItem(ModBlocks.WIRE_RGB_LAMP.get(), new Item.Properties()));
 
-    // Priority 1: Consolidated FX Emitter 3x3 chip (Particles, Trail, Tesla Arc)
+    // Priority 1: Consolidated FX Emitter 3x3 chip (mixable onto any 3x3 WireGateBlock panel)
     public static final DeferredItem<ChipBlockItem> FX_EMITTER =
             ITEMS.register("fx_emitter", () ->
-                    new ChipBlockItem(ModBlocks.FX_EMITTER.get(), new Item.Properties()));
+                    new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.FX_EMITTER));
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);

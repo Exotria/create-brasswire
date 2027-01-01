@@ -89,24 +89,42 @@ public record FxEmitterConfigPayload(
             if (SableHelper.distanceSquared(level, sp.getEyePosition(), Vec3.atCenterOf(payload.pos())) > maxReach * maxReach) {
                 return;
             }
-            if (level.isLoaded(payload.pos()) && level.getBlockEntity(payload.pos()) instanceof FxEmitterBlockEntity fxBe) {
+            if (level.isLoaded(payload.pos())) {
                 boolean allowFull = sp.isCreative()
                         || sp.hasPermissions(2)
                         || (BrasswireConfig.SERVER_SPEC.isLoaded() && BrasswireConfig.SERVER.fxAllowAllParticlesInSurvival.get());
-                fxBe.configureSlot(
-                        payload.slot(),
-                        payload.mode(),
-                        payload.particleId(),
-                        allowFull,
-                        payload.colorRgb(),
-                        payload.rateHz(),
-                        payload.size(),
-                        payload.spread(),
-                        payload.width(),
-                        payload.lifetimeSec(),
-                        payload.intensity(),
-                        payload.label()
-                );
+                var be = level.getBlockEntity(payload.pos());
+                if (be instanceof FxEmitterBlockEntity fxBe) {
+                    fxBe.configureSlot(
+                            payload.slot(),
+                            payload.mode(),
+                            payload.particleId(),
+                            allowFull,
+                            payload.colorRgb(),
+                            payload.rateHz(),
+                            payload.size(),
+                            payload.spread(),
+                            payload.width(),
+                            payload.lifetimeSec(),
+                            payload.intensity(),
+                            payload.label()
+                    );
+                } else if (be instanceof com.exotria.createbrasswire.content.gate.WireGateBlockEntity gateBe
+                        && gateBe.isSlotOccupied(payload.slot())
+                        && gateBe.getSlot(payload.slot()).getModule() instanceof com.exotria.createbrasswire.content.gate.module.FxEmitterSlotModule) {
+                    net.minecraft.nbt.CompoundTag cfg = new net.minecraft.nbt.CompoundTag();
+                    cfg.putString("Mode", payload.mode().serializedName());
+                    cfg.putString("ParticleId", payload.particleId());
+                    cfg.putInt("DefColor", payload.colorRgb());
+                    cfg.putDouble("DefRate", payload.rateHz());
+                    cfg.putDouble("DefSize", payload.size());
+                    cfg.putDouble("DefSpread", payload.spread());
+                    cfg.putDouble("DefWidth", payload.width());
+                    cfg.putDouble("DefLife", payload.lifetimeSec());
+                    cfg.putDouble("DefIntensity", payload.intensity());
+                    cfg.putString("Label", payload.label());
+                    gateBe.applyClientModuleConfig(payload.slot(), "fx_emitter", cfg, sp);
+                }
             }
         });
     }

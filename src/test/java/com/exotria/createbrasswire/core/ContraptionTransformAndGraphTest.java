@@ -257,6 +257,95 @@ class ContraptionTransformAndGraphTest {
         assertEquals(0, conns.get("B").sourceSlot());
     }
 
+    @Test
+    void contraptionLampAndFxParityEvaluatesViaPureCoreHelpers() {
+        Map<NodeAddr, WireNode> nodes = new HashMap<>();
+        long[] tick = {0L};
+        WireGraphHost host = new WireGraphHost() {
+            @Override public long getCurrentTick() { return tick[0]; }
+            @Override public boolean isPositionLoaded(GridPos pos) { return true; }
+            @Override public WireNode getNode(NodeAddr addr) { return nodes.get(addr); }
+            @Override public long getScopeKey(GridPos pos) { return 77L; }
+            @Override public void markNodeChanged(NodeAddr addr) {}
+            @Override public void pruneConnection(NodeAddr receiverAddr, String inputPortId) {}
+        };
+        WireGraphEngine engine = new WireGraphEngine(host, () -> WireGraphConfig.DEFAULT);
+
+        SimpleOutputNode lightSrc = new SimpleOutputNode("Out", WireValue.ofNumber(12.0));
+        SimpleOutputNode colorSrc = new SimpleOutputNode("Out", WireValue.ofString("#38BDF8"));
+        NodeAddr lightAddr = NodeAddr.of(0, 0, 0, 0);
+        NodeAddr colorAddr = NodeAddr.of(0, 0, 0, 1);
+        NodeAddr lampAddr = NodeAddr.of(1, 0, 0, 0);
+        NodeAddr fxAddr = NodeAddr.of(1, 0, 0, 4);
+
+        int[] lampResult = {0, 0};
+        WireNode lampSink = new WireNode() {
+            final Map<String, WireConnection> conns = Map.of(
+                    "Light", WireConnection.local(lampAddr, lightAddr, "Out", 0xF59E0B),
+                    "Color", WireConnection.local(lampAddr, colorAddr, "Out", 0x38BDF8)
+            );
+            final Map<String, WireValue> cache = new HashMap<>();
+            @Override public List<PortSpec> getPorts() {
+                return List.of(PortSpec.anyInput("Active"), PortSpec.anyInput("Color"), PortSpec.numberInput("Light", 15.0));
+            }
+            @Override public WireValue getOutputValue(String id) { return WireValue.ZERO; }
+            @Override public Map<String, WireConnection> getInputConnections() { return conns; }
+            @Override public WireValue getCachedInputValue(String id) { return cache.get(id); }
+            @Override public void setCachedInputValue(String id, WireValue v) { cache.put(id, v); }
+            @Override public WireValue getConstantOverride(String id) { return null; }
+            @Override public boolean evaluate(WireEvaluationContext ctx) {
+                lampResult[0] = com.exotria.createbrasswire.core.value.WireColor.resolveLampLightLevel(
+                        ctx.isConnected("Active"), ctx.getInput("Active").asBoolean(),
+                        ctx.isConnected("Light"), ctx.getInput("Light").asNumber());
+                lampResult[1] = com.exotria.createbrasswire.core.value.WireColor.decodeRgb(
+                        ctx.getInput("Color"), 0xF59E0B);
+                return false;
+            }
+        };
+
+        double[] fxRate = {0.0};
+        int[] fxColor = {0};
+        WireNode fxSink = new WireNode() {
+            final Map<String, WireConnection> conns = Map.of(
+                    "Rate", WireConnection.local(fxAddr, lightAddr, "Out", 0xF59E0B),
+                    "Color", WireConnection.local(fxAddr, colorAddr, "Out", 0x38BDF8)
+            );
+            final Map<String, WireValue> cache = new HashMap<>();
+            @Override public List<PortSpec> getPorts() {
+                return com.exotria.createbrasswire.core.fx.FxEmitterSpec.portsForMode(
+                        com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode.PARTICLES);
+            }
+            @Override public WireValue getOutputValue(String id) { return WireValue.ZERO; }
+            @Override public Map<String, WireConnection> getInputConnections() { return conns; }
+            @Override public WireValue getCachedInputValue(String id) { return cache.get(id); }
+            @Override public void setCachedInputValue(String id, WireValue v) { cache.put(id, v); }
+            @Override public WireValue getConstantOverride(String id) { return null; }
+            @Override public boolean evaluate(WireEvaluationContext ctx) {
+                fxRate[0] = com.exotria.createbrasswire.core.fx.FxEmitterSpec.clampRateHz(ctx.getInput("Rate").asNumber());
+                fxColor[0] = com.exotria.createbrasswire.core.fx.FxEmitterSpec.decodeColor(ctx.getInput("Color"), 0);
+                return false;
+            }
+        };
+
+        nodes.put(lightAddr, lightSrc);
+        nodes.put(colorAddr, colorSrc);
+        nodes.put(lampAddr, lampSink);
+        nodes.put(fxAddr, fxSink);
+        engine.registerNode(lightAddr, lightSrc);
+        engine.registerNode(colorAddr, colorSrc);
+        engine.registerNode(lampAddr, lampSink);
+        engine.registerNode(fxAddr, fxSink);
+        engine.scheduleDirty(lampAddr);
+        engine.scheduleDirty(fxAddr);
+
+        tick[0] = 1L;
+        engine.tick();
+        assertEquals(12, lampResult[0]);
+        assertEquals(0x38BDF8, lampResult[1]);
+        assertEquals(12.0, fxRate[0], 1e-6);
+        assertEquals(0x38BDF8, fxColor[0]);
+    }
+
     private static final class SimpleOutputNode implements WireNode {
         final String portId;
         WireValue value;

@@ -96,6 +96,7 @@ public final class ContraptionWireGraphHost implements WireGraphHost {
                 : BlockPos.ZERO;
 
         for (ContraptionWireNode node : parsed) {
+            node.setHostLevel(ctx.world);
             rec.slots.put(node.addr().slot(), node);
             nodeLookup.put(node.addr(), node);
             engine.registerNode(node.addr(), node);
@@ -130,6 +131,7 @@ public final class ContraptionWireGraphHost implements WireGraphHost {
 
         // Per-actor live updates
         for (ContraptionWireNode node : rec.slots.values()) {
+            node.setHostLevel(ctx.world);
             switch (node.kind()) {
                 case BUTTON -> {
                     if (node.tickButtonTimer()) {

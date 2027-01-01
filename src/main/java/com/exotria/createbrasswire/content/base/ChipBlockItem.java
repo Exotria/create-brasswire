@@ -60,6 +60,8 @@ public class ChipBlockItem extends BlockItem {
                 case INDICATOR -> "block.create_brasswire.wire_indicator";
                 case LABEL_PLATE -> "item.create_brasswire.chip_label_plate";
                 case REDSTONE_BRIDGE -> "block.create_brasswire.redstone_bridge";
+                case FX_EMITTER -> "block.create_brasswire.fx_emitter";
+                case SABLE_VEHICLE_SENSOR -> "block.create_brasswire.sable_vehicle_sensor";
             };
         }
         return super.getDescriptionId();

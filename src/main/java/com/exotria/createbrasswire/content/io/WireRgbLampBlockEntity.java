@@ -36,7 +36,7 @@ public class WireRgbLampBlockEntity extends AbstractWireBlockEntity {
     public static final int UNLIT_GLASS_RGB = 0x2A3038;
     public static final int LIGHT_UPDATE_MIN_INTERVAL_TICKS = 10; // <= 2 Hz light updates
 
-    private static final List<PortSpec> PORTS = List.of(
+    public static final List<PortSpec> PORTS = List.of(
             PortSpec.anyInput("Active"),
             PortSpec.input("Color", PortType.ANY, WireValue.ofNumber(DEFAULT_LAMP_RGB)),
             PortSpec.numberInput("Light", 15.0)

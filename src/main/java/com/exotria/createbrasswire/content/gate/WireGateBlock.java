@@ -100,6 +100,18 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case FX_EMITTER -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openFxEmitter(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            case SABLE_VEHICLE_SENSOR -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openVehicleSensor(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
         return InteractionResult.PASS;
     }

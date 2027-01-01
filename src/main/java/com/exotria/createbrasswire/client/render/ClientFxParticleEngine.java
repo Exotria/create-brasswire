@@ -3,7 +3,7 @@ package com.exotria.createbrasswire.client.render;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.ChipGridGeometry;
-import com.exotria.createbrasswire.content.fx.FxEmitterBlockEntity;
+import com.exotria.createbrasswire.content.fx.IFxEmitterHost;
 import com.exotria.createbrasswire.core.fx.FxEmitterSpec;
 import com.exotria.createbrasswire.core.fx.FxEmitterSpec.FxMode;
 import com.exotria.createbrasswire.core.value.TargetRef;
@@ -191,7 +191,7 @@ public final class ClientFxParticleEngine {
             if (spawnedThisTick >= budget) {
                 break;
             }
-            if (!(level.getBlockEntity(pos) instanceof FxEmitterBlockEntity fxBe)) {
+            if (!(level.getBlockEntity(pos) instanceof IFxEmitterHost fxHost) || !fxHost.hasAnyFxEmitter()) {
                 continue;
             }
             Vec3 blockGlobal = SableHelper.projectToGlobal(level, Vec3.atCenterOf(pos));
@@ -199,14 +199,14 @@ public final class ClientFxParticleEngine {
                 continue;
             }
 
-            BlockState state = fxBe.getBlockState();
+            BlockState state = fxHost.getBlockState();
             for (int s = 0; s < ChipGridGeometry.MAX_SLOTS; s++) {
                 if (spawnedThisTick >= budget) {
                     break;
                 }
-                FxEmitterBlockEntity.FxSlot slot = fxBe.getSlot(s);
+                IFxEmitterHost.SlotView slot = fxHost.getFxSlotView(s);
                 long key = (pos.asLong() * 31L) ^ s;
-                if (!slot.isActive() || slot.getMode() != FxMode.PARTICLES) {
+                if (slot == null || !slot.isActive() || slot.getMode() != FxMode.PARTICLES) {
                     SLOT_ACCUMULATORS.remove(key);
                     continue;
                 }
@@ -244,7 +244,7 @@ public final class ClientFxParticleEngine {
             BlockPos pos,
             BlockState state,
             int slotIndex,
-            FxEmitterBlockEntity.FxSlot slot,
+            IFxEmitterHost.SlotView slot,
             double maxRadius
     ) {
         Vec3 chipGlobal = SableHelper.projectToGlobal(

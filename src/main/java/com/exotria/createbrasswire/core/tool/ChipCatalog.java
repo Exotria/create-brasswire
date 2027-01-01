@@ -98,7 +98,7 @@ public final class ChipCatalog {
                 "block:fx_emitter", "FX Emitter Chip",
                 "Configurable Particles, Trail Ribbon, and Tesla Arc FX chip",
                 ChipCategory.IO_CONTROLS, ChipTier.TIER_2,
-                "fx_emitter", "", "", "fx_particles"
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "fx_emitter", "", "fx_particles"
         ));
         register(new ChipCatalogEntry(
                 "block:wire_display_target", "Wire Display Target",
@@ -128,7 +128,7 @@ public final class ChipCatalog {
                 "block:sable_vehicle_sensor", "Sable Vehicle Sensor",
                 "3D attitude, velocity, angular rate & GPS telemetry for airships/contraptions",
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
-                "sable_vehicle_sensor", "", "", "vs_active"
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "sable_vehicle_sensor", "", "vs_active"
         ));
 
         // 3. All registered GateRegistry micro-gates
@@ -232,6 +232,9 @@ public final class ChipCatalog {
     public static ChipTier tierForWireGateSlot(String slotKindName, String gateId) {
         if ("gate".equalsIgnoreCase(slotKindName)) {
             return tierForGate(gateId);
+        }
+        if ("fx_emitter".equalsIgnoreCase(slotKindName) || "sable_vehicle_sensor".equalsIgnoreCase(slotKindName)) {
+            return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;
     }
