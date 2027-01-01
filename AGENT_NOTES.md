@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 5 complete (**3D/Spatial & Routing Gate Pack — Batch 2** DONE!): added pure-Java `OrientationMath.Quat` (`fromEuler`, `rotate`/`inverseRotate`, `shortestArcDelta`, `slerp`), 7 new gates (`quat_angle_delta`, `vec_rotate_angles`, `quat_slerp`, `world_to_local`, `local_to_world`, `mux8`, `hold_value`) in `GateRegistry`, 7 original 16×16 `gate_*.png` sprites, and `SpatialAndRoutingGatesTest` (20/20 JUnit suites green).
-- **Next Up (Priority 1 — Slice 6):** Pick next Priority 1 slice — **Inline Port Constants** in `GatePickerScreen` (unwired default value inputs on every gate), **Formula ("E2-Lite") & Rich `StringFormat` (`{0:0.1f}`) Gates** (safe parser + `?` help popover & live preview), **PID Superset (`[Simple | Adv]` + Auto-Tune + `Debug` port)**, **Consolidated FX Emitter Chip**, or **Higher-Res 32×32 Gate & Chip Textures**.
+- **Last Checkpoint:** Priority 1 — Slice 6 complete (**Native `32×32` Gate & Chip Textures** DONE!): rebuilt all 124 original `textures/block/chip/*.png` sprites (`82` gates, `8` tintable label plates, `34` module/dome/side sprites) at native `32×32`, upgraded `GateTextureCoverageTest` to enforce `>= 32×32` dimensions (20/20 JUnit suites green), and verified crisp in-world rendering + `LabelPlateScreen` via headless Blockpilot (`p1_slice6_32x32_textures.md`).
+- **Next Up (Priority 1 — Slice 7):** Pick next Priority 1 slice — **Formula ("E2-Lite") & Rich `StringFormat` (`{0:0.1f}`) Gates** (safe expression evaluator + format specifiers + JUnit tests), **Inline Port Constants in `GatePickerScreen`**, **PID Superset (`[Simple | Adv]` + Auto-Tune + `Debug` port)**, or **Consolidated FX Emitter Chip**.
 
 ## Verified Commands
 - **Unit tests (20 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

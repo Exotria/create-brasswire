@@ -4,24 +4,35 @@ import com.exotria.createbrasswire.core.gate.GateRegistry;
 import com.exotria.createbrasswire.core.gate.WireGateOp;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GateTextureCoverageTest {
 
+    private static void assertHiResPng(Path png, String label) throws IOException {
+        assertTrue(Files.isRegularFile(png), "Missing texture for " + label + ": " + png);
+        BufferedImage img = ImageIO.read(png.toFile());
+        assertNotNull(img, "Unreadable PNG for " + label + ": " + png);
+        assertTrue(img.getWidth() >= 32 && img.getHeight() >= 32,
+                "Expected >= 32x32 high-res texture for " + label + ", found " + img.getWidth() + "x" + img.getHeight());
+    }
+
     @Test
-    void everyRegisteredGateAndChipStateHasATexturePng() {
+    void everyRegisteredGateAndChipStateHasAHiResTexturePng() throws IOException {
         Path chipDir = Path.of("src/main/resources/assets/create_brasswire/textures/block/chip");
         assertTrue(Files.isDirectory(chipDir), "chip texture directory must exist");
 
-        assertTrue(Files.isRegularFile(chipDir.resolve("chip_side.png")), "chip_side.png must exist");
+        assertHiResPng(chipDir.resolve("chip_side.png"), "chip_side");
 
         for (WireGateOp op : GateRegistry.all()) {
-            Path png = chipDir.resolve("gate_" + op.id() + ".png");
-            assertTrue(Files.isRegularFile(png), "Missing gate texture for " + op.id() + ": " + png);
+            assertHiResPng(chipDir.resolve("gate_" + op.id() + ".png"), "gate_" + op.id());
         }
 
         List<String> chipSprites = List.of(
@@ -36,12 +47,10 @@ class GateTextureCoverageTest {
                 "vs_idle", "vs_active"
         );
         for (String sprite : chipSprites) {
-            Path png = chipDir.resolve(sprite + ".png");
-            assertTrue(Files.isRegularFile(png), "Missing chip state texture: " + png);
+            assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);
         }
         for (com.exotria.createbrasswire.core.port.LabelPlateIcon icon : com.exotria.createbrasswire.core.port.LabelPlateIcon.values()) {
-            Path png = chipDir.resolve(icon.spriteKey() + ".png");
-            assertTrue(Files.isRegularFile(png), "Missing label plate texture: " + png);
+            assertHiResPng(chipDir.resolve(icon.spriteKey() + ".png"), icon.spriteKey());
         }
     }
 }

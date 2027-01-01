@@ -165,7 +165,7 @@
   * [x] Guarded `AbstractWireBlockEntity.onChunkUnloaded()` vs `setRemoved()` (with `WireGraphEngine#unloadNode` deferring downstream evals so unloading chunks never falsely prune cross-border wires) and notify downstream subscribers on `onLoad()`.
   * [x] Froze time-integrating stateful gates (`pid_controller`, `smoother`, `timer_oscillator`, `delay_ticks`) while any wired input is in an unloaded chunk (no windup/drift or reload `dt` spike) and exposed `LinkValid` output on `pid_controller` for fail-safe reactor SCRAM logic *(future `Drift Blocker` / `Rate/ETA` gates will reuse `ctx.hasAnyUnloadedInput()`)*.
 
-* [ ] **Higher-Resolution Gate & Chip Textures**: Upgrade `gate_*.png` and high-density 3×3 micro-module faceplate sprites to `32×32` (or `64×64` where needed) while preserving `GateTextureCoverageTest`.
+* [x] **Higher-Resolution Gate & Chip Textures**: Upgraded all 124 `textures/block/chip/*.png` sprites (`82` `gate_*.png`, `8` tintable `label_*.png`, and `34` module/dome/side faceplates) to original native `32×32` riveted-brass pixel art, updated `GateTextureCoverageTest` to enforce `>= 32×32` dimensions across every sprite, and visually verified in-world via headless Blockpilot.
 
 * [x] **Non-Wireable 3×3 Chip Label Plates & Custom Port/Chip Labels**:
   * [x] Decorative label/icon plates (`create_brasswire:chip_label_plate` / `ChipSlotKind.LABEL_PLATE`) for empty 3×3 chip slots (zero wire ports / zero graph overhead; 8 original icon sprites via `LabelPlateIcon`, custom tint + hex/preset `LabelPlateScreen` & `LabelPlateConfigPayload`, aimed-slot Create Clipboard copy/paste, contraption rendering with zero tick cost, survival recipe, Jade/item docs, and texture/docs coverage tests).
