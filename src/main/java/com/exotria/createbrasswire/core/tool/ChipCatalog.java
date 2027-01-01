@@ -1,0 +1,254 @@
+package com.exotria.createbrasswire.core.tool;
+
+import com.exotria.createbrasswire.core.gate.GateCategory;
+import com.exotria.createbrasswire.core.gate.GateRegistry;
+import com.exotria.createbrasswire.core.gate.WireGateOp;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Canonical catalog of all 3x3 micro-modules flashable by the Toolgun's {@code Chip Placer} mode,
+ * mapping every gate, control chip, and bridge/sensor chip to its {@link ChipTier} substrate,
+ * {@link ChipCategory} tab, and 32x32 faceplate sprite.
+ */
+public final class ChipCatalog {
+
+    public static final String DEFAULT_ENTRY_ID = "gate:add";
+
+    /** Default pinned Favorites row for a freshly crafted Brass Toolgun. */
+    public static final List<String> DEFAULT_FAVORITES = List.of(
+            "gate:add",
+            "gate:conditional_rule",
+            "chip:constant",
+            "chip:button",
+            "chip:indicator",
+            "gate:pid_controller",
+            "block:redstone_bridge",
+            "gate:formula"
+    );
+
+    private static final Set<String> TIER_3_GATES = Set.of(
+            "formula"
+    );
+
+    private static final Set<String> TIER_2_GATES = Set.of(
+            "pid_controller",
+            "smoother",
+            "drift_blocker",
+            "low_pass",
+            "timer_oscillator",
+            "delay_ticks",
+            "pulse_extender",
+            "counter",
+            "d_latch",
+            "sr_latch",
+            "toggle_ff",
+            "hold_value",
+            "quat_angle_delta",
+            "quat_slerp",
+            "world_to_local",
+            "local_to_world",
+            "vec_rotate_angles",
+            "format"
+    );
+
+    private static final Map<String, ChipCatalogEntry> ENTRIES = new LinkedHashMap<>();
+    private static final List<ChipCatalogEntry> ORDERED;
+
+    static {
+        // 1. Core I/O & decorative 3x3 surface chips on WireGateBlock
+        register(new ChipCatalogEntry(
+                "chip:constant", "Constant Value",
+                "4-channel typed constant emitter (Number, String, or Vector3)",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "constant", "", "const_num"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:button", "Wire Button",
+                "Pushable momentary or toggle 3D control button",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "button", "", "btn_mom_off"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:indicator", "Wire Indicator",
+                "Compact RGB status lamp chip lit by any truthy signal",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "indicator", "", "ind_on"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:label_plate", "Chip Label Plate",
+                "Non-wireable decorative icon plaque & custom text nameplate",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "label_plate", "", "label_text"
+        ));
+
+        // 2. Dedicated 3x3 I/O, FX, Create bridge & Sable sensor blocks
+        register(new ChipCatalogEntry(
+                "block:redstone_bridge", "Analog Redstone Bridge",
+                "0-15 analog & digital bridge between Redstone and Brasswire",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                "redstone_bridge", "", "", "rs_split_off"
+        ));
+        register(new ChipCatalogEntry(
+                "block:fx_emitter", "FX Emitter Chip",
+                "Configurable Particles, Trail Ribbon, and Tesla Arc FX chip",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_2,
+                "fx_emitter", "", "", "fx_particles"
+        ));
+        register(new ChipCatalogEntry(
+                "block:wire_display_target", "Wire Display Target",
+                "Reads Create Display Link lines into typed String & Number ports",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                "wire_display_target", "", "", "dt_valid"
+        ));
+        register(new ChipCatalogEntry(
+                "block:wire_display_source", "Wire Display Source",
+                "Formats any Brasswire signal for Create Display Boards & Nixie Tubes",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                "wire_display_source", "", "", "ds_active"
+        ));
+        register(new ChipCatalogEntry(
+                "block:wire_redstone_link", "Wire Redstone Link",
+                "Wireless Create Redstone Link transceiver with 2-item frequency",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                "wire_redstone_link", "", "", "rl_rx_on"
+        ));
+        register(new ChipCatalogEntry(
+                "block:wire_logistics_bridge", "Stock Logistics Bridge",
+                "Create 6.0 Stock Network monitor & automated package requester",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                "wire_logistics_bridge", "", "", "lb_ready"
+        ));
+        register(new ChipCatalogEntry(
+                "block:sable_vehicle_sensor", "Sable Vehicle Sensor",
+                "3D attitude, velocity, angular rate & GPS telemetry for airships/contraptions",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                "sable_vehicle_sensor", "", "", "vs_active"
+        ));
+
+        // 3. All registered GateRegistry micro-gates
+        for (WireGateOp op : GateRegistry.all()) {
+            register(new ChipCatalogEntry(
+                    "gate:" + op.id(),
+                    op.displayName(),
+                    op.description(),
+                    mapGateCategory(op.category()),
+                    tierForGate(op.id()),
+                    ChipCatalogEntry.BLOCK_WIRE_GATE,
+                    "gate",
+                    op.id(),
+                    "gate_" + op.id()
+            ));
+        }
+
+        ORDERED = List.copyOf(ENTRIES.values());
+    }
+
+    private ChipCatalog() {}
+
+    private static void register(ChipCatalogEntry entry) {
+        ENTRIES.put(entry.id(), entry);
+    }
+
+    private static ChipCategory mapGateCategory(GateCategory cat) {
+        return switch (cat) {
+            case ARITHMETIC, COMPARISON, LOGIC -> ChipCategory.LOGIC_MATH;
+            case MEMORY_TIME -> ChipCategory.TIMING_CONTROL;
+            case STRING, VECTOR -> ChipCategory.SIGNAL_DATA;
+        };
+    }
+
+    public static List<ChipCatalogEntry> all() {
+        return ORDERED;
+    }
+
+    public static Map<String, ChipCatalogEntry> byIdMap() {
+        return Collections.unmodifiableMap(ENTRIES);
+    }
+
+    public static boolean contains(String id) {
+        return id != null && ENTRIES.containsKey(id);
+    }
+
+    public static ChipCatalogEntry getOrDefault(String id) {
+        if (id != null && ENTRIES.containsKey(id)) {
+            return ENTRIES.get(id);
+        }
+        return ENTRIES.get(DEFAULT_ENTRY_ID);
+    }
+
+    public static ChipCatalogEntry byIdOrNull(String id) {
+        return id == null ? null : ENTRIES.get(id);
+    }
+
+    /** Filters catalog entries by category tab and free-text search query. */
+    public static List<ChipCatalogEntry> filter(ChipCategory category, String query) {
+        List<ChipCatalogEntry> result = new ArrayList<>();
+        ChipCategory effectiveCat = category == null ? ChipCategory.ALL : category;
+        for (ChipCatalogEntry entry : ORDERED) {
+            if (effectiveCat != ChipCategory.ALL && entry.category() != effectiveCat) {
+                continue;
+            }
+            if (entry.matchesQuery(query)) {
+                result.add(entry);
+            }
+        }
+        return result;
+    }
+
+    /** Resolves the Blank Chip substrate tier required for any {@link GateRegistry} gate ID. */
+    public static ChipTier tierForGate(String gateId) {
+        if (gateId == null || gateId.isEmpty()) {
+            return ChipTier.TIER_1;
+        }
+        if (TIER_3_GATES.contains(gateId)) {
+            return ChipTier.TIER_3;
+        }
+        if (TIER_2_GATES.contains(gateId)) {
+            return ChipTier.TIER_2;
+        }
+        return ChipTier.TIER_1;
+    }
+
+    /** Resolves the Blank Chip tier for a slot on {@code wire_gate} by serialized {@code ChipSlotKind}. */
+    public static ChipTier tierForWireGateSlot(String slotKindName, String gateId) {
+        if ("gate".equalsIgnoreCase(slotKindName)) {
+            return tierForGate(gateId);
+        }
+        return ChipTier.TIER_1;
+    }
+
+    /** Resolves the Blank Chip tier for a dedicated 3x3 block registry path (e.g. {@code "fx_emitter"}). */
+    public static ChipTier tierForDedicatedBlock(String blockPath) {
+        if (blockPath == null || blockPath.isEmpty()) {
+            return ChipTier.TIER_1;
+        }
+        ChipCatalogEntry entry = ENTRIES.get("block:" + blockPath);
+        return entry != null ? entry.tier() : ChipTier.TIER_1;
+    }
+
+    /** Resolves the Blank Chip tier for a standalone chip item registry path when wiping to blank. */
+    public static ChipTier tierForChipItemPath(String itemPath, String savedEntryId) {
+        if (savedEntryId != null && !savedEntryId.isEmpty()) {
+            ChipCatalogEntry saved = ENTRIES.get(savedEntryId);
+            if (saved != null) {
+                return saved.tier();
+            }
+        }
+        if (itemPath == null || itemPath.isEmpty()) {
+            return null;
+        }
+        return switch (itemPath) {
+            case "wire_gate", "constant_value", "wire_button", "wire_indicator",
+                    "chip_label_plate", "redstone_bridge" -> ChipTier.TIER_1;
+            case "fx_emitter", "wire_display_target", "wire_display_source",
+                    "wire_redstone_link", "wire_logistics_bridge", "sable_vehicle_sensor" -> ChipTier.TIER_2;
+            default -> null;
+        };
+    }
+}

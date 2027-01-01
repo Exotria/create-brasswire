@@ -19,6 +19,9 @@ class ItemDocsCoverageTest {
 
     private static final List<String> ALL_ITEMS = List.of(
             "wiring_tool",
+            "blank_brass_chip",
+            "blank_electron_chip",
+            "blank_precision_chip",
             "wire_gate",
             "constant_value",
             "wire_button",

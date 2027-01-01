@@ -26,17 +26,23 @@ public final class BrasswireItemDocs {
 
     public static final List<String> DOCUMENTED_ITEM_IDS = List.of(
             "wiring_tool",
+            "blank_brass_chip",
+            "blank_electron_chip",
+            "blank_precision_chip",
             "wire_gate",
             "constant_value",
             "wire_button",
             "wire_indicator",
+            "chip_label_plate",
+            "wire_rgb_lamp",
             "redstone_bridge",
             "wire_display_target",
             "wire_display_source",
             "wire_redstone_link",
             "wire_logistics_bridge",
             "sable_vehicle_sensor",
-            "wire_screen"
+            "wire_screen",
+            "fx_emitter"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " B ",
+    "CEC",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "create_brasswire:blank_brass_chip"
+    },
+    "C": {
+      "item": "create:brass_sheet"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:blank_electron_chip",
+    "count": 4
+  }
+}

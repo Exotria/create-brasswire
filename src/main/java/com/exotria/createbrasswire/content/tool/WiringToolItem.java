@@ -604,7 +604,7 @@ public class WiringToolItem extends Item {
         return outputSpec.type().colorRgb();
     }
 
-    private static ItemStack findHeldTool(Player player) {
+    public static ItemStack findHeldTool(Player player) {
         if (player.getMainHandItem().getItem() instanceof WiringToolItem) {
             return player.getMainHandItem();
         }
@@ -627,6 +627,12 @@ public class WiringToolItem extends Item {
                 "tooltip.create_brasswire.wiring_tool.active_mode",
                 Component.translatable(mode.nameTranslationKey())
         ).withStyle(ChatFormatting.GOLD));
+        int t1 = ToolgunMagazine.getTierCount(stack, com.exotria.createbrasswire.core.tool.ChipTier.TIER_1);
+        int t2 = ToolgunMagazine.getTierCount(stack, com.exotria.createbrasswire.core.tool.ChipTier.TIER_2);
+        int t3 = ToolgunMagazine.getTierCount(stack, com.exotria.createbrasswire.core.tool.ChipTier.TIER_3);
+        tooltipComponents.add(Component.translatable(
+                "tooltip.create_brasswire.wiring_tool.magazine_line", t1, t2, t3
+        ).withStyle(ChatFormatting.YELLOW));
         String vis = settings.invisible() ? "Invisible" : "Visible";
         String size = WiringToolSettings.thicknessLabel(settings.thickness());
         String sag = WiringToolSettings.sagLabel(settings.sag());

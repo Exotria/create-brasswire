@@ -4,7 +4,9 @@ import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.content.base.ChipBlockItem;
 import com.exotria.createbrasswire.content.base.ChipSlotKind;
 import com.exotria.createbrasswire.content.create.WireLogisticsBridgeItem;
+import com.exotria.createbrasswire.content.tool.BlankChipItem;
 import com.exotria.createbrasswire.content.tool.WiringToolItem;
+import com.exotria.createbrasswire.core.tool.ChipTier;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -17,6 +19,16 @@ public final class ModItems {
 
     public static final DeferredItem<WiringToolItem> WIRING_TOOL =
             ITEMS.register("wiring_tool", () -> new WiringToolItem(new Item.Properties().stacksTo(1)));
+
+    // Priority 2: Tiered stackable Blank Chip substrates flashed by the Brass Toolgun
+    public static final DeferredItem<BlankChipItem> BLANK_BRASS_CHIP =
+            ITEMS.register("blank_brass_chip", () -> new BlankChipItem(ChipTier.TIER_1, new Item.Properties()));
+
+    public static final DeferredItem<BlankChipItem> BLANK_ELECTRON_CHIP =
+            ITEMS.register("blank_electron_chip", () -> new BlankChipItem(ChipTier.TIER_2, new Item.Properties()));
+
+    public static final DeferredItem<BlankChipItem> BLANK_PRECISION_CHIP =
+            ITEMS.register("blank_precision_chip", () -> new BlankChipItem(ChipTier.TIER_3, new Item.Properties()));
 
     // Unified 3x3 mixable circuit surface chips (Gate, Constant, Button, Indicator can share the same block face!)
     public static final DeferredItem<ChipBlockItem> WIRE_GATE =

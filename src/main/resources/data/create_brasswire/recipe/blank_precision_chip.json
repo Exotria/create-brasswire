@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " E ",
+    "SPS",
+    " E "
+  ],
+  "key": {
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "S": {
+      "item": "create:sturdy_sheet"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:blank_precision_chip",
+    "count": 4
+  }
+}

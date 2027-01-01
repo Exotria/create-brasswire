@@ -72,6 +72,15 @@ public class ChipBlockItem extends BlockItem {
             TooltipFlag tooltipFlag
     ) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        com.exotria.createbrasswire.content.tool.SavedChipData saved =
+                stack.get(com.exotria.createbrasswire.registry.ModDataComponents.SAVED_CHIP_CONFIG.get());
+        if (saved != null && !saved.isEmpty()) {
+            String summary = !saved.label().isEmpty()
+                    ? saved.label()
+                    : com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(saved.entryId()).displayName();
+            tooltipComponents.add(Component.translatable("tooltip.create_brasswire.chip_saved_config", summary)
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
         BrasswireItemDocs.appendItemTooltip(this, tooltipComponents);
     }
 
@@ -119,6 +128,11 @@ public class ChipBlockItem extends BlockItem {
                 } else {
                     be.initInitialSlot(slot, context.getItemInHand());
                 }
+                com.exotria.createbrasswire.content.tool.SavedChipData saved =
+                        context.getItemInHand().get(com.exotria.createbrasswire.registry.ModDataComponents.SAVED_CHIP_CONFIG.get());
+                if (saved != null && !saved.isEmpty()) {
+                    be.applySavedChipData(slot, saved);
+                }
             }
         }
         return placed;
@@ -164,6 +178,11 @@ public class ChipBlockItem extends BlockItem {
             }
             if (!added) {
                 return false;
+            }
+            com.exotria.createbrasswire.content.tool.SavedChipData saved =
+                    stack.get(com.exotria.createbrasswire.registry.ModDataComponents.SAVED_CHIP_CONFIG.get());
+            if (saved != null && !saved.isEmpty()) {
+                be.applySavedChipData(emptySlot, saved);
             }
             if (player == null || !player.getAbilities().instabuild) {
                 stack.shrink(1);

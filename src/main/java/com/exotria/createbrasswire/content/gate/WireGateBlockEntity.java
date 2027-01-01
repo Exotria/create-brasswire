@@ -282,17 +282,77 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             };
         }
 
+        public com.exotria.createbrasswire.core.tool.ChipTier getChipTier() {
+            return com.exotria.createbrasswire.core.tool.ChipCatalog.tierForWireGateSlot(kind.serializedName(), gateId);
+        }
+
+        public String getCatalogEntryId() {
+            return switch (kind) {
+                case GATE -> "gate:" + gateId;
+                case CONSTANT -> "chip:constant";
+                case BUTTON -> "chip:button";
+                case INDICATOR -> "chip:indicator";
+                case LABEL_PLATE -> "chip:label_plate";
+            };
+        }
+
+        public boolean isStateful() {
+            if (!occupied) {
+                return false;
+            }
+            return switch (kind) {
+                case GATE -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isGateStateful(gateId, label, slotConstants);
+                case CONSTANT -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isConstantStateful(label, java.util.Arrays.asList(constSlots));
+                case BUTTON -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isButtonStateful(
+                        label, buttonToggle, buttonPulseDuration, buttonOnValue, buttonOffValue, buttonColorRgb);
+                case INDICATOR -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isIndicatorStateful(label);
+                case LABEL_PLATE -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isLabelPlateStateful(
+                        label, labelPlateIcon.id(), labelPlateColorRgb);
+            };
+        }
+
+        public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData() {
+            if (!occupied || !isStateful()) {
+                return null;
+            }
+            CompoundTag cfg = saveToTag();
+            // Strip world-specific wire links & live transient caches so preserved chips re-place cleanly
+            cfg.remove("Slot");
+            cfg.remove("Connections");
+            cfg.remove("CachedInputs");
+            cfg.remove("Outputs");
+            cfg.remove("GateState");
+            return com.exotria.createbrasswire.content.tool.SavedChipData.of(getCatalogEntryId(), label, cfg);
+        }
+
+        void applySavedChipData(com.exotria.createbrasswire.content.tool.SavedChipData data, int maxDelay) {
+            if (data == null || data.isEmpty()) {
+                return;
+            }
+            CompoundTag cfg = data.configTagCopy();
+            if (!cfg.isEmpty()) {
+                loadFromTag(cfg, maxDelay);
+            } else if (!data.label().isEmpty()) {
+                this.label = WireValue.truncateString(data.label().trim(), 48);
+            }
+        }
+
         public ItemStack createDropItem() {
             if (!occupied) {
                 return ItemStack.EMPTY;
             }
-            return switch (kind) {
+            ItemStack stack = switch (kind) {
                 case GATE -> new ItemStack(ModItems.WIRE_GATE.get());
                 case CONSTANT -> new ItemStack(ModItems.CONSTANT_VALUE.get());
                 case BUTTON -> new ItemStack(ModItems.WIRE_BUTTON.get());
                 case INDICATOR -> new ItemStack(ModItems.WIRE_INDICATOR.get());
                 case LABEL_PLATE -> new ItemStack(ModItems.CHIP_LABEL_PLATE.get());
             };
+            com.exotria.createbrasswire.content.tool.SavedChipData saved = createSavedChipData();
+            if (saved != null && !saved.isEmpty()) {
+                stack.set(com.exotria.createbrasswire.registry.ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+            }
+            return stack;
         }
 
         @Override
@@ -810,6 +870,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         syncToClientsImmediate();
     }
 
+    public void initSingleSlotWithGate(int slot, String gateId) {
+        int clamped = ChipGridGeometry.clampSlot(slot);
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            slots[i].clear();
+        }
+        slots[clamped].resetAs(ChipSlotKind.GATE);
+        slots[clamped].gateId = GateRegistry.contains(gateId) ? gateId : GateRegistry.DEFAULT_GATE_ID;
+        syncSlotsToGraph();
+        syncToClientsImmediate();
+    }
+
     public boolean addChipSlot(int slot, ChipSlotKind kind) {
         int clamped = ChipGridGeometry.clampSlot(slot);
         if (slots[clamped].isOccupied()) {
@@ -819,6 +890,44 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         syncSlotsToGraph();
         syncToClientsImmediate();
         return true;
+    }
+
+    public boolean addGateSlot(int slot, String gateId) {
+        int clamped = ChipGridGeometry.clampSlot(slot);
+        if (slots[clamped].isOccupied()) {
+            return false;
+        }
+        slots[clamped].resetAs(ChipSlotKind.GATE);
+        slots[clamped].gateId = GateRegistry.contains(gateId) ? gateId : GateRegistry.DEFAULT_GATE_ID;
+        syncSlotsToGraph();
+        syncToClientsImmediate();
+        return true;
+    }
+
+    @Override
+    public com.exotria.createbrasswire.core.tool.ChipTier getSlotChipTier(int slot) {
+        return getSlot(slot).getChipTier();
+    }
+
+    @Override
+    public boolean isSlotStateful(int slot) {
+        return getSlot(slot).isStateful();
+    }
+
+    @Override
+    public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData(int slot) {
+        return getSlot(slot).createSavedChipData();
+    }
+
+    @Override
+    public void applySavedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+        if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
+            return;
+        }
+        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
+        getSlot(slot).applySavedChipData(data, maxDelay);
+        syncSlotsToGraph();
+        syncToClientsImmediate();
     }
 
     @Override

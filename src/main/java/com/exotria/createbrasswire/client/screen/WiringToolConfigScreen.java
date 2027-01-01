@@ -40,6 +40,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     private int sagIdx;
     private int anchorMode;
     private ToolgunMode mode;
+    private final String selectedChipId;
+    private final java.util.List<String> favoriteChipIds;
 
     private EditBox hexBox;
     private Button colorModeBtn;
@@ -54,6 +56,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         this.sagIdx = nearestIndex(SAG_PRESETS, s.sag());
         this.anchorMode = s.anchorMode();
         this.mode = s.mode();
+        this.selectedChipId = s.selectedChipId();
+        this.favoriteChipIds = s.favoriteChipIds();
     }
 
     private static int nearestIndex(float[] arr, float val) {
@@ -183,7 +187,9 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 THICKNESS_PRESETS[thicknessIdx],
                 SAG_PRESETS[sagIdx],
                 anchorMode,
-                mode
+                mode,
+                selectedChipId,
+                favoriteChipIds
         );
         if (minecraft != null && minecraft.player != null) {
             net.minecraft.world.item.ItemStack main = minecraft.player.getMainHandItem();

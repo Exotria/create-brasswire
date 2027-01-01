@@ -2,9 +2,11 @@ package com.exotria.createbrasswire.registry;
 
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
+import com.exotria.createbrasswire.content.tool.SavedChipData;
 import com.exotria.createbrasswire.content.tool.WiringToolSettings;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -24,6 +26,16 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("tool_settings", builder -> builder
                     .persistent(WiringToolSettings.CODEC)
                     .networkSynchronized(WiringToolSettings.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> TOOL_MAGAZINE =
+            DATA_COMPONENTS.registerComponentType("tool_magazine", builder -> builder
+                    .persistent(ItemContainerContents.CODEC)
+                    .networkSynchronized(ItemContainerContents.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SavedChipData>> SAVED_CHIP_CONFIG =
+            DATA_COMPONENTS.registerComponentType("saved_chip_config", builder -> builder
+                    .persistent(SavedChipData.CODEC)
+                    .networkSynchronized(SavedChipData.STREAM_CODEC));
 
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);

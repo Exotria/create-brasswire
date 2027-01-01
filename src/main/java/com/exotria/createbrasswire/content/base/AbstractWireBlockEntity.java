@@ -121,7 +121,71 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
      * Returns the item drop corresponding to a single occupied slot.
      */
     public ItemStack getDropForSlot(int slot) {
-        return isSlotOccupied(slot) ? new ItemStack(getBlockState().getBlock().asItem()) : ItemStack.EMPTY;
+        return isSlotOccupied(slot) ? createPreservedDropForSlot(slot) : ItemStack.EMPTY;
+    }
+
+    /**
+     * Returns the Blank Chip substrate tier required for this occupied 3x3 slot.
+     * Dedicated 3x3 blocks resolve automatically via {@link com.exotria.createbrasswire.core.tool.ChipCatalog};
+     * multi-kind boards ({@code WireGateBlockEntity}) override per slot.
+     */
+    public com.exotria.createbrasswire.core.tool.ChipTier getSlotChipTier(int slot) {
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(getBlockState().getBlock())
+                .getPath();
+        return com.exotria.createbrasswire.core.tool.ChipCatalog.tierForDedicatedBlock(path);
+    }
+
+    /**
+     * True when the chip in {@code slot} carries user configuration or custom state and should be
+     * preserved as a configured item rather than auto-reclaimed into a Blank Chip.
+     */
+    public boolean isSlotStateful(int slot) {
+        return com.exotria.createbrasswire.core.tool.ChipStatePolicy.hasCustomLabel(customLabel);
+    }
+
+    /**
+     * Captures portable configuration for {@code slot} (excluding world wire links) so it can be
+     * preserved on a dropped item stack and restored on placement. Returns {@code null} if stateless.
+     */
+    @javax.annotation.Nullable
+    public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData(int slot) {
+        if (!isSlotOccupied(slot) || !isSlotStateful(slot)) {
+            return null;
+        }
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(getBlockState().getBlock())
+                .getPath();
+        return com.exotria.createbrasswire.content.tool.SavedChipData.of("block:" + path, customLabel, new CompoundTag());
+    }
+
+    /**
+     * Restores portable configuration saved via {@link #createSavedChipData(int)} onto {@code slot}.
+     */
+    public void applySavedChipData(int slot, @javax.annotation.Nullable com.exotria.createbrasswire.content.tool.SavedChipData data) {
+        if (data == null || data.isEmpty()) {
+            return;
+        }
+        if (!data.label().isEmpty()) {
+            this.customLabel = data.label();
+            setChanged();
+            syncToClientsImmediate();
+        }
+    }
+
+    /**
+     * Builds the item drop for {@code slot}, attaching {@code SAVED_CHIP_CONFIG} when stateful.
+     */
+    public ItemStack createPreservedDropForSlot(int slot) {
+        if (!isSlotOccupied(slot)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = new ItemStack(getBlockState().getBlock().asItem());
+        com.exotria.createbrasswire.content.tool.SavedChipData saved = createSavedChipData(slot);
+        if (saved != null && !saved.isEmpty()) {
+            stack.set(com.exotria.createbrasswire.registry.ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+        }
+        return stack;
     }
 
     /**

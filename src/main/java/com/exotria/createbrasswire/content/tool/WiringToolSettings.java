@@ -1,15 +1,20 @@
 package com.exotria.createbrasswire.content.tool;
 
+import com.exotria.createbrasswire.core.tool.ChipCatalog;
+import com.exotria.createbrasswire.core.tool.ChipMagazineMath;
 import com.exotria.createbrasswire.core.tool.ToolgunMode;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Per-tool configuration stored on a {@link WiringToolItem} stack controlling the active
- * {@link ToolgunMode} as well as newly created wire style: visibility (invisible mode), custom
- * color vs auto-by-type, cable thickness, catenary sag/tautness, and endpoint anchor snapping.
+ * {@link ToolgunMode}, newly created wire style (visibility, color, thickness, sag, anchor),
+ * and {@code Chip Placer} selection + pinned Favorites row.
  */
 public record WiringToolSettings(
         boolean invisible,
@@ -18,7 +23,9 @@ public record WiringToolSettings(
         float thickness,
         float sag,
         int anchorMode,
-        ToolgunMode mode
+        ToolgunMode mode,
+        String selectedChipId,
+        List<String> favoriteChipIds
 ) {
     public static final int ANCHOR_SMART = 0;       // Closest unoccupied edge/bezel on chips & screens
     public static final int ANCHOR_EXACT_CLICK = 1; // Always pin to exact clicked surface spot
@@ -32,8 +39,23 @@ public record WiringToolSettings(
                     1.5f,
                     com.exotria.createbrasswire.core.port.WireCurveMath.DEFAULT_SAG,
                     ANCHOR_SMART,
-                    ToolgunMode.WIRE
+                    ToolgunMode.WIRE,
+                    ChipCatalog.DEFAULT_ENTRY_ID,
+                    ChipCatalog.DEFAULT_FAVORITES
             );
+
+    public WiringToolSettings(
+            boolean invisible,
+            boolean customColor,
+            int colorRgb,
+            float thickness,
+            float sag,
+            int anchorMode,
+            ToolgunMode mode
+    ) {
+        this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
+                ChipCatalog.DEFAULT_ENTRY_ID, ChipCatalog.DEFAULT_FAVORITES);
+    }
 
     public WiringToolSettings {
         colorRgb = colorRgb & 0xFFFFFF;
@@ -41,10 +63,23 @@ public record WiringToolSettings(
         sag = Float.isFinite(sag) ? Math.max(0.0f, Math.min(1.5f, sag)) : com.exotria.createbrasswire.core.port.WireCurveMath.DEFAULT_SAG;
         anchorMode = Math.max(0, Math.min(2, anchorMode));
         mode = mode == null ? ToolgunMode.WIRE : mode;
+        selectedChipId = ChipCatalog.contains(selectedChipId) ? selectedChipId : ChipCatalog.DEFAULT_ENTRY_ID;
+        favoriteChipIds = ChipMagazineMath.sanitizeFavorites(favoriteChipIds);
     }
 
     public WiringToolSettings withMode(ToolgunMode nextMode) {
-        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode, nextMode);
+        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
+                nextMode, selectedChipId, favoriteChipIds);
+    }
+
+    public WiringToolSettings withSelectedChip(String chipId) {
+        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
+                mode, chipId, favoriteChipIds);
+    }
+
+    public WiringToolSettings withFavorites(List<String> favorites) {
+        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
+                mode, selectedChipId, favorites);
     }
 
     public String anchorModeLabel() {
@@ -77,21 +112,30 @@ public record WiringToolSettings(
             Codec.INT.optionalFieldOf("anchor_mode", ANCHOR_SMART).forGetter(WiringToolSettings::anchorMode),
             Codec.STRING.optionalFieldOf("mode", ToolgunMode.WIRE.serializedName())
                     .xmap(ToolgunMode::byNameOrDefault, ToolgunMode::serializedName)
-                    .forGetter(WiringToolSettings::mode)
+                    .forGetter(WiringToolSettings::mode),
+            Codec.STRING.optionalFieldOf("selected_chip", ChipCatalog.DEFAULT_ENTRY_ID)
+                    .forGetter(WiringToolSettings::selectedChipId),
+            Codec.STRING.listOf().optionalFieldOf("favorite_chips", ChipCatalog.DEFAULT_FAVORITES)
+                    .forGetter(WiringToolSettings::favoriteChipIds)
     ).apply(instance, WiringToolSettings::new));
 
     public static final StreamCodec<FriendlyByteBuf, WiringToolSettings> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public WiringToolSettings decode(FriendlyByteBuf buf) {
-            return new WiringToolSettings(
-                    buf.readBoolean(),
-                    buf.readBoolean(),
-                    buf.readInt(),
-                    buf.readFloat(),
-                    buf.readFloat(),
-                    buf.readVarInt(),
-                    ToolgunMode.byNameOrDefault(buf.readUtf(32))
-            );
+            boolean inv = buf.readBoolean();
+            boolean custom = buf.readBoolean();
+            int rgb = buf.readInt();
+            float thick = buf.readFloat();
+            float sagVal = buf.readFloat();
+            int anchor = buf.readVarInt();
+            ToolgunMode m = ToolgunMode.byNameOrDefault(buf.readUtf(32));
+            String selChip = buf.readUtf(64);
+            int favCount = Math.max(0, Math.min(ChipMagazineMath.MAX_FAVORITES, buf.readVarInt()));
+            List<String> favs = new ArrayList<>(favCount);
+            for (int i = 0; i < favCount; i++) {
+                favs.add(buf.readUtf(64));
+            }
+            return new WiringToolSettings(inv, custom, rgb, thick, sagVal, anchor, m, selChip, favs);
         }
 
         @Override
@@ -103,6 +147,13 @@ public record WiringToolSettings(
             buf.writeFloat(s.sag());
             buf.writeVarInt(s.anchorMode());
             buf.writeUtf(s.mode().serializedName(), 32);
+            buf.writeUtf(s.selectedChipId(), 64);
+            List<String> favs = s.favoriteChipIds();
+            int count = Math.min(ChipMagazineMath.MAX_FAVORITES, favs.size());
+            buf.writeVarInt(count);
+            for (int i = 0; i < count; i++) {
+                buf.writeUtf(favs.get(i), 64);
+            }
         }
     };
 }
