@@ -5,6 +5,7 @@
   "block.create_brasswire.constant_value": "Constant Value Emitter",
   "block.create_brasswire.wire_button": "Wire Button",
   "block.create_brasswire.wire_indicator": "Wire Indicator",
+  "item.create_brasswire.chip_label_plate": "Chip Label Plate",
   "block.create_brasswire.wire_rgb_lamp": "Wire RGB Lamp",
   "block.create_brasswire.redstone_bridge": "Analog Redstone Bridge",
   "block.create_brasswire.wire_display_target": "Wire Display Target",
@@ -23,6 +24,7 @@
   "screen.create_brasswire.vehicle_sensor": "Configure Sable Vehicle Sensor",
   "screen.create_brasswire.wire_screen": "Configure Wire Telemetry Screen",
   "screen.create_brasswire.wire_button": "Configure Wire Button",
+  "screen.create_brasswire.label_plate": "Configure Chip Label Plate",
   "screen.create_brasswire.wiring_tool": "Brasswire Toolgun Settings",
   "tooltip.create_brasswire.wiring_tool.hint": "Right-click Input, then Output. Scroll to select port. Right-click air for Tool Settings.",
   "tooltip.create_brasswire.wiring_tool.pending": "Linking input '%s' at %s...",
@@ -60,6 +62,11 @@
   "tooltip.create_brasswire.wire_indicator.usage": "Wire any signal into Value to light the chip when truthy/non-zero. Optionally wire a Vector3 (0-255 RGB), 24-bit hex Number (0xRRGGBB), or hex/named String (#FF4500, crimson, amber) into Color.",
   "tooltip.create_brasswire.wire_indicator.ports": "In: Value (Any), Color (Any: Vector3 0-255, 24-bit hex Number, or #RRGGBB/named String; default green).",
   "tooltip.create_brasswire.wire_indicator.tip": "Wear Engineer's Goggles or use Jade to inspect the exact live value displayed on each indicator slot.",
+
+  "tooltip.create_brasswire.chip_label_plate.summary": "Non-wireable decorative 3x3 nameplate & icon plaque with zero graph overhead.",
+  "tooltip.create_brasswire.chip_label_plate.usage": "Place into any empty 3x3 cell alongside Gates, Buttons, Constants, or Indicators. Right-click empty-handed to set custom label text, pick from 8 warning/control icons, and choose a custom RGB tint.",
+  "tooltip.create_brasswire.chip_label_plate.ports": "None (decorative only — zero wire ports and zero server tick cost).",
+  "tooltip.create_brasswire.chip_label_plate.tip": "Supports Create Clipboard copy/paste and renders cleanly on moving Create contraptions for tidy cockpit dashboards!",
 
   "tooltip.create_brasswire.wire_rgb_lamp.summary": "Full-block riveted brass RGB Lamp & Navigation Beacon with live 24-bit color and rate-limited lighting.",
   "tooltip.create_brasswire.wire_rgb_lamp.usage": "Wire Active (or Light > 0) to illuminate the lamp, and feed Color with a Vector3 (0-255 RGB), 24-bit hex Number, or #RRGGBB/named String. Light level (0-15) updates are rate-limited to <= 2 Hz to protect chunk lighting TPS.",

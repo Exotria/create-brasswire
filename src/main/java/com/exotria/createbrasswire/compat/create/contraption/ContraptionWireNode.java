@@ -253,6 +253,9 @@ public final class ContraptionWireNode implements WireNode {
                     CompoundTag st = list.getCompound(i);
                     int slot = ChipGridGeometry.clampSlot(st.getInt("Slot"));
                     ChipSlotKind ck = ChipSlotKind.byName(st.getString("Kind"));
+                    if (ck == ChipSlotKind.LABEL_PLATE) {
+                        continue;
+                    }
                     NodeKind nk = switch (ck) {
                         case CONSTANT -> NodeKind.CONSTANT;
                         case BUTTON -> NodeKind.BUTTON;

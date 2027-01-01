@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 2 complete (RGB Upgrade + Wireable RGB Lamp DONE!): added full-block `create_brasswire:wire_rgb_lamp` (`WireRgbLampBlock` + `WireRgbLampBlockEntity` with live `WireColor` RGB & `<= 2 Hz` rate-limited `Light` 0–15, original riveted brass-cage textures/models, recipe, loot table, docs, `BlockColor`/`ItemColor`), verified by 18/18 JUnit suites AND headless Blockpilot (multi-chip 3×3 placement & Toolgun wiring + live amber & `Vector3(0,220,255)` cyan RGB Lamp/Indicator renders + `props.level==15`).
-- **Next Up (Priority 1 — Slice 3):** Non-Wireable 3×3 **Chip Label Plates** (decorative icon/text plate in empty 3×3 slots with 0 graph overhead, custom tint, recipe) & **Custom Chip/Slot Labels** surfaced in Goggles/Debugger.
+- **Last Checkpoint:** Priority 1 — Slice 3 complete (Non-Wireable 3×3 **Chip Label Plates** & Custom Chip/Slot Labels DONE!): added `ChipSlotKind.LABEL_PLATE`, `create_brasswire:chip_label_plate` item + survival recipe + 8 original 16×16 icon sprites (`LabelPlateIcon`), `LabelPlateScreen` + `LabelPlateConfigPayload` (protocol `"8"`), zero wire ports / zero graph & contraption tick overhead, aimed-slot Create Clipboard copy/paste, Jade & item docs, and verified all 18/18 JUnit suites green (`GateTextureCoverageTest` & `ItemDocsCoverageTest` updated).
+- **Next Up (Priority 1 — Slice 4):** Pick next Priority 1 slice — either **Core Gate Additions (Batch 1)** (audit `GateRegistry.java` vs roadmap aviation/signal-conditioning gates like `Wave Generator`, `Drift Blocker`, `Conditional / Rule Chip`, `Master Caution / Fault Latch`, `Rate / ETA`, `Remap`, `Hysteresis`, `Slew`, `Deadzone/Expo`, `Quat`/`World↔Local`), **Higher-Resolution 32×32 Gate & Chip Textures**, or **Consolidated FX Emitter Chip**.
 
 ## Verified Commands
 - **Unit tests (18 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
@@ -24,7 +24,7 @@
 - **Mod entry, API & config:** `src/main/java/com/exotria/createbrasswire/CreateBrasswire.java`, `api/BrasswireAPI.java`, `config/BrasswireConfig.java`, `command/BrasswireCommand.java`
 - **Registries:** `registry/ModBlocks.java`, `ModBlockEntities.java`, `ModItems.java`, `ModDataComponents.java`, `ModCreativeTabs.java`, `network/ModNetworking.java`
 - **Pure-Java core (no MC imports):**
-  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `WireColor.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`, `PinRailLayout.java`
+  - Values & ports: `core/value/WireValue.java`, `PortType.java`, `WireColor.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`, `PinRailLayout.java`, `LabelPlateIcon.java`
   - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`, `core/logistics/NetworkSnapshotCache.java`
   - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`, `SpaceTransform.java`

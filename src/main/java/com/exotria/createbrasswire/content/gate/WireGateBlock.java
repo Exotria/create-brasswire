@@ -83,6 +83,12 @@ public class WireGateBlock extends AbstractWireBlock {
             case INDICATOR -> {
                 return InteractionResult.PASS;
             }
+            case LABEL_PLATE -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openLabelPlateConfig(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
         return InteractionResult.PASS;
     }

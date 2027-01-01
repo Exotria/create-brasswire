@@ -167,9 +167,9 @@
 
 * [ ] **Higher-Resolution Gate & Chip Textures**: Upgrade `gate_*.png` and high-density 3×3 micro-module faceplate sprites to `32×32` (or `64×64` where needed) while preserving `GateTextureCoverageTest`.
 
-* [ ] **Non-Wireable 3×3 Chip Label Plates & Custom Port/Chip Labels**:
-  * Decorative label/icon plates for empty 3×3 chip slots (zero wire ports / zero graph overhead; readable text, warning/control icons, custom tint, Create Clipboard copy/paste, contraption rendering, survival recipe).
-  * **Custom Chip/Slot Labels**: Allow setting an optional `Label` string on any chip or 3×3 slot that displays in Engineer's Goggles, the Toolgun Debugger, and the Trace Flowchart for easy circuit troubleshooting.
+* [x] **Non-Wireable 3×3 Chip Label Plates & Custom Port/Chip Labels**:
+  * [x] Decorative label/icon plates (`create_brasswire:chip_label_plate` / `ChipSlotKind.LABEL_PLATE`) for empty 3×3 chip slots (zero wire ports / zero graph overhead; 8 original icon sprites via `LabelPlateIcon`, custom tint + hex/preset `LabelPlateScreen` & `LabelPlateConfigPayload`, aimed-slot Create Clipboard copy/paste, contraption rendering with zero tick cost, survival recipe, Jade/item docs, and texture/docs coverage tests).
+  * [x] **Custom Chip/Slot Labels**: Every chip config screen (`GatePickerScreen`, `ButtonConfigScreen`, `ConstantValueScreen`, `RedstoneLinkScreen`, `VehicleSensorScreen`, `DisplayTargetScreen`, `WireScreenConfigScreen`, and `LabelPlateScreen`) supports an optional `Label` string surfaced via `getInspectTitle(slot)` in Engineer's Goggles / Jade and the Toolgun Inspector *(Trace Flowchart will consume the same `getInspectTitle(slot)` contract in Priority 2)*.
 
 * [x] **RGB Upgrade on `WireIndicator` + Wireable RGB Lamp**:
   * [x] Native RGB (`Vector3 (0–255)`, 24-bit hex `Number`, and `#RRGGBB`/named `String`) via shared pure-Java `core/value/WireColor` on standalone `WireIndicatorBlockEntity`, 3×3 `WireGateBlockEntity` indicator slots, and `ContraptionWireNode` indicators (`WireColorTest` green).

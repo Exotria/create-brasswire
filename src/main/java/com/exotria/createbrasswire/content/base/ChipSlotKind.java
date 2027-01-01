@@ -8,7 +8,8 @@ public enum ChipSlotKind {
     GATE("gate"),
     CONSTANT("constant"),
     BUTTON("button"),
-    INDICATOR("indicator");
+    INDICATOR("indicator"),
+    LABEL_PLATE("label_plate");
 
     private final String serializedName;
 

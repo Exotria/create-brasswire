@@ -39,5 +39,9 @@ class GateTextureCoverageTest {
             Path png = chipDir.resolve(sprite + ".png");
             assertTrue(Files.isRegularFile(png), "Missing chip state texture: " + png);
         }
+        for (com.exotria.createbrasswire.core.port.LabelPlateIcon icon : com.exotria.createbrasswire.core.port.LabelPlateIcon.values()) {
+            Path png = chipDir.resolve(icon.spriteKey() + ".png");
+            assertTrue(Files.isRegularFile(png), "Missing label plate texture: " + png);
+        }
     }
 }

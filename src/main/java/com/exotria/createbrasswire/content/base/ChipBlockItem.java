@@ -58,6 +58,7 @@ public class ChipBlockItem extends BlockItem {
                 case CONSTANT -> "block.create_brasswire.constant_value";
                 case BUTTON -> "block.create_brasswire.wire_button";
                 case INDICATOR -> "block.create_brasswire.wire_indicator";
+                case LABEL_PLATE -> "item.create_brasswire.chip_label_plate";
             };
         }
         return super.getDescriptionId();

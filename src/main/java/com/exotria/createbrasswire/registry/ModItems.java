@@ -35,6 +35,10 @@ public final class ModItems {
             ITEMS.register("wire_indicator", () ->
                     new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.INDICATOR));
 
+    public static final DeferredItem<ChipBlockItem> CHIP_LABEL_PLATE =
+            ITEMS.register("chip_label_plate", () ->
+                    new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.LABEL_PLATE));
+
     // Dedicated 3x3 bridge chip blocks
     public static final DeferredItem<ChipBlockItem> REDSTONE_BRIDGE =
             ITEMS.register("redstone_bridge", () ->

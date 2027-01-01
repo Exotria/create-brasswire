@@ -86,6 +86,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         private WireValue indicatorValue = WireValue.ZERO;
         private int indicatorTint = 0x4ADE80;
 
+        // Label Plate fields (non-wireable decorative 3x3 slot)
+        private com.exotria.createbrasswire.core.port.LabelPlateIcon labelPlateIcon =
+                com.exotria.createbrasswire.core.port.LabelPlateIcon.TEXT;
+        private int labelPlateColorRgb = com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
+
         // Shared wire maps
         private final Map<String, WireConnection> slotConnections = new LinkedHashMap<>();
         private final Map<String, WireValue> slotCachedInputs = new LinkedHashMap<>();
@@ -156,6 +161,14 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             return indicatorTint;
         }
 
+        public com.exotria.createbrasswire.core.port.LabelPlateIcon getLabelPlateIcon() {
+            return labelPlateIcon;
+        }
+
+        public int getLabelPlateColorRgb() {
+            return labelPlateColorRgb;
+        }
+
         public Map<String, WireValue> getConstantOverrides() {
             return Collections.unmodifiableMap(slotConstants);
         }
@@ -189,6 +202,8 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             buttonColorRgb = 0xE11D48;
             indicatorValue = WireValue.ZERO;
             indicatorTint = 0x4ADE80;
+            labelPlateIcon = com.exotria.createbrasswire.core.port.LabelPlateIcon.TEXT;
+            labelPlateColorRgb = com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
             slotConnections.clear();
             slotCachedInputs.clear();
             slotConstants.clear();
@@ -204,6 +219,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 case CONSTANT -> SlotVisual.of(resolveConstantSprite());
                 case BUTTON -> SlotVisual.button(buttonActive, buttonColorRgb);
                 case INDICATOR -> SlotVisual.indicator(indicatorValue.asBoolean(), indicatorTint);
+                case LABEL_PLATE -> SlotVisual.tinted(labelPlateIcon.spriteKey(), labelPlateColorRgb);
             };
         }
 
@@ -235,6 +251,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 case CONSTANT -> new ItemStack(ModItems.CONSTANT_VALUE.get());
                 case BUTTON -> new ItemStack(ModItems.WIRE_BUTTON.get());
                 case INDICATOR -> new ItemStack(ModItems.WIRE_INDICATOR.get());
+                case LABEL_PLATE -> new ItemStack(ModItems.CHIP_LABEL_PLATE.get());
             };
         }
 
@@ -251,6 +268,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 }
                 case BUTTON -> BUTTON_PORTS;
                 case INDICATOR -> INDICATOR_PORTS;
+                case LABEL_PLATE -> List.of();
             };
         }
 
@@ -334,7 +352,18 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                     }
                     yield false;
                 }
+                case LABEL_PLATE -> false;
             };
+        }
+
+        public void configureLabelPlate(String iconId, int colorRgb, String newLabel) {
+            if (!occupied || kind != ChipSlotKind.LABEL_PLATE) {
+                return;
+            }
+            this.labelPlateIcon = com.exotria.createbrasswire.core.port.LabelPlateIcon.byId(iconId);
+            this.labelPlateColorRgb = colorRgb & 0xFFFFFF;
+            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+            syncToClientsImmediate();
         }
 
         private boolean evaluateGate(WireEvaluationContext context) {
@@ -505,11 +534,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
         public String getInspectTitle() {
             String slotPrefix = getOccupiedCount() > 1 ? "[#" + (slotIndex + 1) + "] " : "";
+            if (kind == ChipSlotKind.LABEL_PLATE) {
+                return label.isEmpty()
+                        ? slotPrefix + "Label Plate (" + labelPlateIcon.displayName() + ")"
+                        : slotPrefix + label;
+            }
             String base = switch (kind) {
                 case GATE -> "Gate: " + getGateOp().displayName();
                 case CONSTANT -> "Constant Value";
                 case BUTTON -> "Button (" + (buttonToggle ? "Toggle" : "Momentary") + ")";
                 case INDICATOR -> "Indicator [" + indicatorValue.formatCompact() + "]";
+                case LABEL_PLATE -> "Label Plate";
             };
             return label.isEmpty() ? slotPrefix + base : slotPrefix + label + " (" + base + ")";
         }
@@ -538,8 +573,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 case INDICATOR -> lines.add(Component.literal(
                         "Wire Indicator" + slotTag + ": " + indicatorValue.formatCompact())
                         .withStyle(indicatorValue.asBoolean() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+                case LABEL_PLATE -> lines.add(Component.literal(
+                        (label.isEmpty() ? "Label Plate" : label) + slotTag + " [" + labelPlateIcon.displayName() + "]")
+                        .withStyle(ChatFormatting.GOLD));
             }
-            if (!label.isEmpty()) {
+            if (!label.isEmpty() && kind != ChipSlotKind.LABEL_PLATE) {
                 lines.add(Component.literal("Label: " + label).withStyle(ChatFormatting.GRAY));
             }
             if (kind == ChipSlotKind.GATE || kind == ChipSlotKind.CONSTANT) {
@@ -592,6 +630,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 case INDICATOR -> {
                     t.put("Displayed", WireValueCodecs.toTag(indicatorValue));
                     t.putInt("TintRgb", indicatorTint);
+                }
+                case LABEL_PLATE -> {
+                    t.putString("PlateIcon", labelPlateIcon.id());
+                    t.putInt("PlateRgb", labelPlateColorRgb);
                 }
             }
             if (!slotConnections.isEmpty()) {
@@ -649,6 +691,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                         indicatorValue = WireValueCodecs.fromTag(t.getCompound("Displayed"));
                     }
                     indicatorTint = t.contains("TintRgb") ? (t.getInt("TintRgb") & 0xFFFFFF) : 0x4ADE80;
+                }
+                case LABEL_PLATE -> {
+                    labelPlateIcon = com.exotria.createbrasswire.core.port.LabelPlateIcon.byId(t.getString("PlateIcon"));
+                    labelPlateColorRgb = t.contains("PlateRgb")
+                            ? (t.getInt("PlateRgb") & 0xFFFFFF)
+                            : com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
                 }
             }
             readConnectionsTag(t, "Connections", slotConnections);
@@ -791,6 +839,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         getSlot(slot).configureButton(toggle, pulseTicks, onVal, offVal, colorRgb, newLabel);
     }
 
+    public void configureLabelPlateSlot(int slot, String iconId, int colorRgb, String newLabel) {
+        getSlot(slot).configureLabelPlate(iconId, colorRgb, newLabel);
+    }
+
     // ---- Multi-slot container overrides ----
 
     @Override
@@ -919,6 +971,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             }
             return true;
         }
+        if (cs.getKind() == ChipSlotKind.LABEL_PLATE) {
+            tag.putString("PlateIcon", cs.labelPlateIcon.id());
+            tag.putInt("PlateRgb", cs.labelPlateColorRgb);
+            tag.putString("Label", cs.label);
+            return true;
+        }
         return false;
     }
 
@@ -930,6 +988,20 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             Direction side,
             boolean simulate
     ) {
+        int targetSlot = resolveAimedSlot(player);
+        if (tag.contains("PlateIcon")) {
+            if (slots[targetSlot].getKind() != ChipSlotKind.LABEL_PLATE) {
+                return false;
+            }
+            if (simulate) {
+                return true;
+            }
+            int rgb = tag.contains("PlateRgb")
+                    ? tag.getInt("PlateRgb")
+                    : com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
+            configureLabelPlateSlot(targetSlot, tag.getString("PlateIcon"), rgb, tag.getString("Label"));
+            return true;
+        }
         if (!tag.contains("GateId")) {
             return false;
         }
@@ -937,7 +1009,6 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
         if (!GateRegistry.contains(id)) {
             return false;
         }
-        int targetSlot = resolveAimedSlot(player);
         if (slots[targetSlot].getKind() != ChipSlotKind.GATE) {
             return false;
         }
