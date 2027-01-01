@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 10B complete (**Consolidated FX Emitter Trail Ribbon & Tesla Arc rendering** DONE — all Priority 1 features implemented!): added pure-Java `FxGeometry` (`TrailBuffer` + deterministic 3D `generateTeslaArc`), world-stage `ClientFxRenderer` (`RenderType.lightning()` camera-facing tapered glowing ribbons & crackling multi-strand Tesla arcs with Sable projection, FPS caps, and level-unload cleanup), and `FxGeometryTest` — 24/24 JUnit suites green.
-- **Next Up:** Batched headless Blockpilot E2E visual check covering PID `[Simple | Adv]` UI, Live Physical Error Needle, and FX Emitter (Particles + Searchable Browser + Tesla Arc), then start **Priority 2 — Multi-Mode Brass Toolgun**!
+- **Last Checkpoint:** **Priority 1 — Polish Pack COMPLETE!** Finished Slices 9A–10B (**PID Controller Superset** with `[Simple | Adv]` UI, Responsiveness presets, Step-Test Auto-Tune, `Debug` `Vec3` port, and Flywheel 1.0 Live Physical Error Needle; **Consolidated FX Emitter 3×3 Chip** with Particles + Searchable Particle Browser + local `Preview` burst, Trail Ribbon, and Tesla Arc) — verified by 24/24 JUnit suites + batched headless Blockpilot visual & functional check (4 screenshots + `dust x8` preview verified).
+- **Next Up (Priority 2 — Multi-Mode Brass Toolgun):** Start Slice 1 of Priority 2 — Tunnel-proof **Hold/Tap `Shift+Right-click` Radial Mode Wheel** + dedicated **`Configure`** mode (plain Right-click opens Brasswire block/3×3 chip config GUIs directly while suppressing foreign block GUIs via `Item#onItemUseFirst`).
 
 ## Verified Commands
 - **Unit tests (24 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
