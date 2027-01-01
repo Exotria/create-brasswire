@@ -79,6 +79,10 @@ public final class ModBlocks {
                             .lightLevel(state -> state.getValue(com.exotria.createbrasswire.content.io.WireRgbLampBlock.LIGHT_LEVEL))
             ));
 
+    // Priority 1: Consolidated FX Emitter 3x3 chip (Particles, Trail, Tesla Arc)
+    public static final DeferredBlock<com.exotria.createbrasswire.content.fx.FxEmitterBlock> FX_EMITTER =
+            BLOCKS.register("fx_emitter", () -> new com.exotria.createbrasswire.content.fx.FxEmitterBlock(wireProps()));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

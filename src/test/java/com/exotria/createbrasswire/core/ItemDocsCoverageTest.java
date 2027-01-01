@@ -31,7 +31,8 @@ class ItemDocsCoverageTest {
             "wire_redstone_link",
             "wire_logistics_bridge",
             "sable_vehicle_sensor",
-            "wire_screen"
+            "wire_screen",
+            "fx_emitter"
     );
 
     @Test

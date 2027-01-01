@@ -111,6 +111,14 @@ public final class ClientScreenOpener {
         }
     }
 
+    public static void openFxEmitter(BlockPos pos, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.fx.FxEmitterBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.FxEmitterScreen(be, slot));
+        }
+    }
+
     public static void openToolConfig(com.exotria.createbrasswire.content.tool.WiringToolSettings current) {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.WiringToolConfigScreen(current));
     }

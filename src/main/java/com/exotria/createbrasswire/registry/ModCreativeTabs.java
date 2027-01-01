@@ -27,6 +27,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRE_INDICATOR.get());
                         output.accept(ModItems.CHIP_LABEL_PLATE.get());
                         output.accept(ModItems.WIRE_RGB_LAMP.get());
+                        output.accept(ModItems.FX_EMITTER.get());
                         output.accept(ModItems.REDSTONE_BRIDGE.get());
                         output.accept(ModItems.WIRE_DISPLAY_TARGET.get());
                         output.accept(ModItems.WIRE_DISPLAY_SOURCE.get());

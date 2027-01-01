@@ -137,5 +137,12 @@
   "ui.create_brasswire.pid.responsiveness": "Resp: %s",
   "ui.create_brasswire.pid.responsiveness_custom": "Resp: Custom",
   "ui.create_brasswire.pid.auto_tune": "Auto-Tune",
-  "ui.create_brasswire.pid.use_gains": "Use Gains"
+  "ui.create_brasswire.pid.use_gains": "Use Gains",
+  "block.create_brasswire.fx_emitter": "FX Emitter Chip",
+  "screen.create_brasswire.fx_emitter": "Configure FX Emitter",
+  "ui.create_brasswire.fx.preview": "Preview",
+  "tooltip.create_brasswire.fx_emitter.summary": "Consolidated 3x3 visual effects chip with Particles (Searchable Browser), Trail Ribbon, and Tesla Arc modes. [High FPS]",
+  "tooltip.create_brasswire.fx_emitter.usage": "Place up to 9 FX Emitter chips on any block face. Right-click empty-handed to pick Particles, Trail, or Tesla Arc mode, browse curated survival-safe particles (or full modded registry in Creative/OP), pick RGB colors, and click Preview for a local-only test burst.",
+  "tooltip.create_brasswire.fx_emitter.ports": "Particles: Active, Rate, Target, Pos, Velocity, Color, Size, Spread, ParticleId | Trail: Active, Target, Color, Width, Lifetime | Tesla Arc: Active, StartPos, EndPos, Target, Color, Intensity.",
+  "tooltip.create_brasswire.fx_emitter.tip": "Spawns effects locally on clients with zero server packet spam and respects per-player fxRenderDistance and maxFxParticlesPerTick client budgets."
 }

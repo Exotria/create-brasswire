@@ -175,12 +175,12 @@
   * [x] Native RGB (`Vector3 (0–255)`, 24-bit hex `Number`, and `#RRGGBB`/named `String`) via shared pure-Java `core/value/WireColor` on standalone `WireIndicatorBlockEntity`, 3×3 `WireGateBlockEntity` indicator slots, and `ContraptionWireNode` indicators (`WireColorTest` green).
   * [x] Full-block wireable **RGB Lamp / Navigation Beacon** (`create_brasswire:wire_rgb_lamp`) with original riveted brass-cage model/textures, live `Color` via `WireColor`, and `<= 2 Hz` rate-limited `Light` level (`0–15`), verified in headless Blockpilot alongside multi-chip 3×3 placement & wiring.
 
-* [ ] **Consolidated FX Emitter Chip (Particles, Trails & Tesla Arc) + Particle Browser** `[High FPS]`:
-  * Single 3×3 configurable chip with 3 modes:
-    * **Particles**: Wireable `Active`, `Rate`, `Target`, `Pos (Vec3)`, `Velocity/Dir (Vec3)`, `Color (RGB/Hex)`, `Size/Spread`, and `ParticleId (String)`.
-    * **Searchable Particle Browser GUI**: Populated from `BuiltInRegistries.PARTICLE_TYPE` (curated survival-safe presets pinned at top; full modded list gated by Creative/OP config), with a **local-only Preview burst** button and safe handling of `SimpleParticleType` + colored `dust` particles.
-    * **Trail**: Smooth glowing ribbon behind moving Sable airships, contraptions, or tracked targets (`Active`, `Target`, `Color`, `Width`, `Lifetime`), rendered in `WireLevelRenderer`.
-    * **Tesla Arc**: Jagged electric bolt between two `Vec3` points or a `Target`.
+* [ ] **Consolidated FX Emitter Chip (Particles, Trails & Tesla Arc) + Particle Browser** `[High FPS]` *(Particles + Searchable Browser done in Slice 10A; Trail & Tesla Arc rendering next in Slice 10B)*:
+  * Single 3×3 configurable chip (`create_brasswire:fx_emitter`) with 3 modes:
+    * [x] **Particles**: Wireable `Active`, `Rate`, `Target`, `Pos (Vec3)`, `Velocity (Vec3)`, `Color (RGB/Hex)`, `Size`, `Spread`, and `ParticleId (String)` via FPS-budgeted `ClientFxParticleEngine` (`fxRenderDistance`, `maxFxParticlesPerTick`).
+    * [x] **Searchable Particle Browser GUI (`FxEmitterScreen`)**: Populated from `BuiltInRegistries.PARTICLE_TYPE` (18 curated survival-safe presets pinned at top; full modded list gated by Creative/OP or `fxAllowAllParticlesInSurvival`), with a **local-only `Preview` burst** button and safe handling of `SimpleParticleType` + RGB colored `dust` particles.
+    * [ ] **Trail**: Smooth glowing ribbon behind moving Sable airships, contraptions, or tracked targets (`Active`, `Target`, `Color`, `Width`, `Lifetime`), rendered in `WireLevelRenderer`. *(Ports & config done in Slice 10A; ribbon renderer next in Slice 10B.)*
+    * [ ] **Tesla Arc**: Jagged electric bolt between two `Vec3` points or a `Target`. *(Ports & config done in Slice 10A; arc renderer next in Slice 10B.)*
 
 * [x] **Core Gate Additions (Pure-Java `WireGate` Ops)**:
   * [x] **Inline Port Constants**: Scrollable manually typed default constant overrides on every unwired input port inside `GatePickerScreen` (with v17 PortType color pips, mouse-wheel + `<`/`>` pagination unlocking >5-port gates, persistent `draftConstants` across scrolling, and 256-char string inputs).

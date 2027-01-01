@@ -75,6 +75,11 @@ public final class ModItems {
             ITEMS.register("wire_rgb_lamp", () ->
                     new net.minecraft.world.item.BlockItem(ModBlocks.WIRE_RGB_LAMP.get(), new Item.Properties()));
 
+    // Priority 1: Consolidated FX Emitter 3x3 chip (Particles, Trail, Tesla Arc)
+    public static final DeferredItem<ChipBlockItem> FX_EMITTER =
+            ITEMS.register("fx_emitter", () ->
+                    new ChipBlockItem(ModBlocks.FX_EMITTER.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

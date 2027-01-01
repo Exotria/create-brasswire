@@ -64,6 +64,8 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue screenMinSyncIntervalTicks;
         public final ModConfigSpec.IntValue maxStringLength;
         public final ModConfigSpec.IntValue maxDelayTicks;
+        public final ModConfigSpec.BooleanValue fxAllowAllParticlesInSurvival;
+        public final ModConfigSpec.DoubleValue fxMaxEffectRadius;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -116,6 +118,15 @@ public final class BrasswireConfig {
                     .comment("Maximum delay buffer length (in ticks) for Delay and Pulse Extender gates.")
                     .defineInRange("maxDelayTicks", 200, 1, 1200);
             b.pop();
+
+            b.push("fx");
+            fxAllowAllParticlesInSurvival = b
+                    .comment("If true, Survival players may pick any registered simple particle in the FX Emitter Browser; otherwise full modded particles require Creative or OP.")
+                    .define("fxAllowAllParticlesInSurvival", false);
+            fxMaxEffectRadius = b
+                    .comment("Maximum distance (in blocks) from an FX Emitter chip where its particles, trails, or Tesla arcs may project.")
+                    .defineInRange("fxMaxEffectRadius", 32.0, 4.0, 96.0);
+            b.pop();
         }
     }
 
@@ -126,6 +137,8 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxRenderedWiresPerFrame;
         public final ModConfigSpec.DoubleValue screenRenderDistance;
         public final ModConfigSpec.IntValue maxRenderedScreensPerFrame;
+        public final ModConfigSpec.DoubleValue fxRenderDistance;
+        public final ModConfigSpec.IntValue maxFxParticlesPerTick;
         public final ModConfigSpec.BooleanValue defaultAdvancedMode;
 
         Client(ModConfigSpec.Builder b) {
@@ -148,6 +161,12 @@ public final class BrasswireConfig {
             maxRenderedScreensPerFrame = b
                     .comment("Hard cap on Wire Screen dynamic text/gauge overlays drawn per client frame to protect FPS in screen-heavy rooms.")
                     .defineInRange("maxRenderedScreensPerFrame", 64, 8, 512);
+            fxRenderDistance = b
+                    .comment("Maximum distance (in blocks) at which FX Emitter particles, trails, and Tesla arcs render.")
+                    .defineInRange("fxRenderDistance", 48.0, 8.0, 128.0);
+            maxFxParticlesPerTick = b
+                    .comment("Per-player client cap on FX Emitter particles spawned per tick (0 mutes Brasswire FX particles).")
+                    .defineInRange("maxFxParticlesPerTick", 64, 0, 512);
             b.pop();
 
             b.push("ui");

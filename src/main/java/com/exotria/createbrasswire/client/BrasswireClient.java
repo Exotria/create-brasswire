@@ -81,7 +81,8 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_GATE.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_INDICATOR.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_BUTTON.get(),
-                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_RGB_LAMP.get()
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_RGB_LAMP.get(),
+                    com.exotria.createbrasswire.registry.ModBlocks.FX_EMITTER.get()
             );
         }
 
@@ -129,6 +130,7 @@ public final class BrasswireClient {
         @SubscribeEvent
         public static void onClientTickPost(ClientTickEvent.Post event) {
             BrasswireHudOverlay.onClientTick();
+            com.exotria.createbrasswire.client.render.ClientFxParticleEngine.onClientTick();
         }
 
         @SubscribeEvent
@@ -140,6 +142,7 @@ public final class BrasswireClient {
         public static void onLevelUnload(LevelEvent.Unload event) {
             if (event.getLevel() instanceof net.minecraft.world.level.Level lvl && lvl.isClientSide) {
                 ClientWireRegistry.clear(lvl);
+                com.exotria.createbrasswire.client.render.ClientFxParticleEngine.clear();
                 LiveInspectState.clear();
             }
         }

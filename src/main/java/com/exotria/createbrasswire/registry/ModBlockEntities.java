@@ -81,6 +81,14 @@ public final class ModBlockEntities {
                             ModBlocks.WIRE_RGB_LAMP.get()
                     ).build(null));
 
+    // Priority 1: Consolidated FX Emitter 3x3 chip
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.fx.FxEmitterBlockEntity>> FX_EMITTER =
+            BLOCK_ENTITIES.register("fx_emitter", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.fx.FxEmitterBlockEntity::new,
+                            ModBlocks.FX_EMITTER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
