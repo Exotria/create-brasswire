@@ -544,7 +544,6 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
                         syncToClientsImmediate();
                     } else if (valueChanged) {
                         setChanged();
-                        syncVisualThrottled();
                     }
                     yield false;
                 }
@@ -1027,6 +1026,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
 
         CompoundTag saveToTag() {
+            return saveToTag(false);
+        }
+
+        CompoundTag saveToTag(boolean clientSync) {
             CompoundTag t = new CompoundTag();
             t.putInt("Slot", slotIndex);
             t.putString("Kind", kind.serializedName());
@@ -1036,7 +1039,9 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             switch (kind) {
                 case GATE -> {
                     t.putString("GateId", gateId);
-                    CompoundTag stateTag = GateStateCodec.toTag(gateState);
+                    CompoundTag stateTag = clientSync
+                            ? GateStateCodec.toClientSyncTag(gateId, gateState)
+                            : GateStateCodec.toTag(gateState);
                     if (!stateTag.isEmpty()) {
                         t.put("GateState", stateTag);
                     }
@@ -1058,7 +1063,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
                     t.putInt("BtnRgb", buttonColorRgb);
                 }
                 case INDICATOR -> {
-                    t.put("Displayed", WireValueCodecs.toTag(indicatorValue));
+                    WireValue displayedToWrite = (clientSync && indicatorValue instanceof WireValue.LogBufferValue)
+                            ? WireValue.ofBoolean(indicatorValue.asBoolean())
+                            : indicatorValue;
+                    t.put("Displayed", WireValueCodecs.toTag(displayedToWrite));
                     t.putInt("TintRgb", indicatorTint);
                 }
                 case LABEL_PLATE -> {
@@ -1080,14 +1088,16 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             if (!slotConnections.isEmpty()) {
                 t.put("Connections", writeConnectionsTag(slotConnections));
             }
-            if (!slotCachedInputs.isEmpty()) {
-                t.put("CachedInputs", writeValueMapTag(slotCachedInputs));
-            }
             if (!slotConstants.isEmpty()) {
                 t.put("Constants", writeValueMapTag(slotConstants));
             }
-            if (!slotOutputs.isEmpty()) {
-                t.put("Outputs", writeValueMapTag(slotOutputs));
+            if (!clientSync) {
+                if (!slotCachedInputs.isEmpty()) {
+                    t.put("CachedInputs", writeValueMapTag(slotCachedInputs));
+                }
+                if (!slotOutputs.isEmpty()) {
+                    t.put("Outputs", writeValueMapTag(slotOutputs));
+                }
             }
             return t;
         }
@@ -1916,10 +1926,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        boolean clientSync = isWritingClientUpdateTag();
         ListTag slotList = new ListTag();
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
             if (slots[i].isOccupied()) {
-                slotList.add(slots[i].saveToTag());
+                slotList.add(slots[i].saveToTag(clientSync));
             }
         }
         tag.put("Slots", slotList);

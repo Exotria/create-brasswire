@@ -54,6 +54,16 @@ public final class GateStateCodec {
         return root;
     }
 
+    /**
+     * Serializes only the client-visible subset of {@code state} for {@code getUpdateTag()}.
+     */
+    public static CompoundTag toClientSyncTag(String gateId, GateState state) {
+        if (state == null || state.isEmpty()) {
+            return new CompoundTag();
+        }
+        return toTag(state.copyClientVisibleState(gateId));
+    }
+
     public static void fromTag(GateState state, CompoundTag root, int maxDelayTicks) {
         state.clear();
         if (root == null || root.isEmpty()) {

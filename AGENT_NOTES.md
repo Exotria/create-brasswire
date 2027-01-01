@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Priority 2.5 `Slice 2.5-A` COMPLETE (34/34 JUnit 5 suites + `jar` green on NeoForge `21.1.248`)!** Replaced `WireGraphEngine`'s cross-tick open `HashMap` `sweepCursor` iterator with a mutation-safe key-snapshot cursor (fixing >64-source `ConcurrentModificationException` crash), timestamped Schematicannon `GraceWindow` vs. `explicitlyRemovedAtTick` (auto-clearing when no grace windows remain so historical breaks never defeat future prints), updated `NodeAddr` Javadoc to 3×3 (`0..8`), pinned exact compile/test versions with `# last-known-good:` comments (`sable-companion` JarJar bounded to `[1.6.0, 2.0.0)`), and unified `neo_version=21.1.248` across Gradle and Blockpilot.
-- **Next Up:** **`Slice 2.5-B`** (`docs/ROADMAP.md` line 297 — decouple `setChanged()` disk persistence from 5 Hz full-NBT broadcasts & subchunk remeshes, strip server-only state from `getUpdateTag()`, and diff `SlotVisual[9]` on client before remeshing).
+- **Last Checkpoint:** **Priority 2.5 `Slice 2.5-B` COMPLETE (35/35 JUnit 5 suites + `compileJava` green on NeoForge `21.1.248`)!** Decoupled `onGraphOutputsUpdated()` to disk-only (`setChanged()`), stopped indicator float-drift BE syncs, trimmed `getUpdateTag()` to omit `CachedInputs`/`Outputs` and non-client `GateState` (keeping only PID needle/saturation/Auto-Tune keys + replacing `LogBuffer` display values), and diffed `SlotVisual[9]` on client before calling `requestModelDataUpdate()`.
+- **Next Up:** **`Slice 2.5-C`** (`docs/ROADMAP.md` line 302 — chunk-bucketed `ClientWireRegistry` spatial culling with Sable 16×16×16 plot-section projection).
 
 ## Verified Commands
-- **Unit tests (34 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (35 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Client UI/render smoke tests (VERIFIED!):** Drop `blockpilot-1.13.1+1.21.1-neoforge.jar` (`Apache-2.0`) into gitignored `run/mods/` (never add to `build.gradle`), set `renderDistance:4` in `run/options.txt`, launch headless with `ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --daemon --console=plain`, and drive via `run/blockpilot/blockpilot "..."` (note: `server` commands run as console, so use `@p`/`@a`, not `@s`). `gradle.properties` is now unified on `neo_version=21.1.248`, matching Blockpilot `1.13.1`.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*

@@ -74,6 +74,50 @@ public final class GateState {
         return Collections.unmodifiableMap(values);
     }
 
+    public boolean isEmpty() {
+        return doubles.isEmpty() && longs.isEmpty() && booleans.isEmpty() && values.isEmpty() && delayBuffer.isEmpty();
+    }
+
+    /**
+     * Returns a copy containing only keys rendered or inspected on the client (currently PID needle,
+     * saturation, and Auto-Tune suggestion fields). All server-only integrators, delay ring buffers,
+     * and held {@code LogBuffer} values are omitted to keep {@code getUpdateTag()} packets lean.
+     */
+    public GateState copyClientVisibleState(String gateId) {
+        GateState out = new GateState();
+        if (!PidControllerMath.GATE_ID.equals(gateId)) {
+            return out;
+        }
+        copyDoubleIfPresent(out, PidControllerMath.KEY_NEEDLE);
+        copyBooleanIfPresent(out, PidControllerMath.KEY_SATURATED);
+        copyLongIfPresent(out, PidControllerMath.KEY_TUNE_STATUS);
+        copyDoubleIfPresent(out, PidControllerMath.KEY_TUNE_KP);
+        copyDoubleIfPresent(out, PidControllerMath.KEY_TUNE_KI);
+        copyDoubleIfPresent(out, PidControllerMath.KEY_TUNE_KD);
+        return out;
+    }
+
+    private void copyDoubleIfPresent(GateState out, String key) {
+        Double v = doubles.get(key);
+        if (v != null) {
+            out.putDouble(key, v);
+        }
+    }
+
+    private void copyLongIfPresent(GateState out, String key) {
+        Long v = longs.get(key);
+        if (v != null) {
+            out.putLong(key, v);
+        }
+    }
+
+    private void copyBooleanIfPresent(GateState out, String key) {
+        Boolean v = booleans.get(key);
+        if (v != null) {
+            out.putBoolean(key, v);
+        }
+    }
+
     public void clear() {
         doubles.clear();
         longs.clear();

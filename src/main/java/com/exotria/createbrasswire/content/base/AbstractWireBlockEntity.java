@@ -62,6 +62,12 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     protected String customLabel = "";
     private long lastVisualSyncTick = Long.MIN_VALUE;
     private boolean pendingDeferredVisualSync = false;
+    private boolean writingClientUpdateTag = false;
+    private SlotVisual[] lastClientVisuals = null;
+
+    protected final boolean isWritingClientUpdateTag() {
+        return writingClientUpdateTag;
+    }
 
     protected AbstractWireBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
@@ -228,11 +234,19 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         return SlotVisual.of("gate_add");
     }
 
-    @Override
-    public ModelData getModelData() {
+    private SlotVisual[] snapshotSlotVisuals() {
         SlotVisual[] visuals = new SlotVisual[ChipGridGeometry.MAX_SLOTS];
         for (int s = 0; s < ChipGridGeometry.MAX_SLOTS; s++) {
             visuals[s] = isSlotOccupied(s) ? getSlotVisual(s) : SlotVisual.EMPTY;
+        }
+        return visuals;
+    }
+
+    @Override
+    public ModelData getModelData() {
+        SlotVisual[] visuals = snapshotSlotVisuals();
+        if (level != null && level.isClientSide) {
+            lastClientVisuals = visuals;
         }
         return ModelData.builder().with(SlotVisual.MODEL_DATA_PROPERTY, visuals).build();
     }
@@ -742,8 +756,8 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     }
 
     public void onGraphOutputsUpdated() {
+        // Disk persistence only; subclasses explicitly invoke syncVisualThrottled() when client-visible state changes.
         setChanged();
-        syncVisualThrottled();
     }
 
     public void markDirtyAndSchedule() {
@@ -875,6 +889,11 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     protected void refreshClientModel() {
         if (level != null && level.isClientSide) {
+            SlotVisual[] current = snapshotSlotVisuals();
+            if (lastClientVisuals != null && java.util.Arrays.equals(lastClientVisuals, current)) {
+                return;
+            }
+            lastClientVisuals = current;
             requestModelDataUpdate();
             // Schedule async chunk remesh rather than UPDATE_ALL_IMMEDIATE to avoid main-thread stalls on blinking chips
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -1113,14 +1132,16 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
         if (!inputConnections.isEmpty()) {
             tag.put("Connections", writeConnectionsTag(inputConnections));
         }
-        if (!cachedInputs.isEmpty()) {
-            tag.put("CachedInputs", writeValueMapTag(cachedInputs));
-        }
         if (!constantOverrides.isEmpty()) {
             tag.put("Constants", writeValueMapTag(constantOverrides));
         }
-        if (!outputs.isEmpty()) {
-            tag.put("Outputs", writeValueMapTag(outputs));
+        if (!isWritingClientUpdateTag()) {
+            if (!cachedInputs.isEmpty()) {
+                tag.put("CachedInputs", writeValueMapTag(cachedInputs));
+            }
+            if (!outputs.isEmpty()) {
+                tag.put("Outputs", writeValueMapTag(outputs));
+            }
         }
     }
 
@@ -1136,7 +1157,12 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        writingClientUpdateTag = true;
+        try {
+            return saveWithoutMetadata(registries);
+        } finally {
+            writingClientUpdateTag = false;
+        }
     }
 
     @Override
