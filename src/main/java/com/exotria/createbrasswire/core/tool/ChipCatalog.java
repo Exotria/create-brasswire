@@ -92,7 +92,7 @@ public final class ChipCatalog {
                 "block:redstone_bridge", "Analog Redstone Bridge",
                 "0-15 analog & digital bridge between Redstone and Brasswire",
                 ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
-                "redstone_bridge", "", "", "rs_split_off"
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "redstone_bridge", "", "rs_split_off"
         ));
         register(new ChipCatalogEntry(
                 "block:fx_emitter", "FX Emitter Chip",

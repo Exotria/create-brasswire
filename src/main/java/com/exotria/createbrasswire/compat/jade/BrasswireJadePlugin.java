@@ -116,6 +116,7 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case BUTTON -> "wire_button";
                         case INDICATOR -> "wire_indicator";
                         case LABEL_PLATE -> "chip_label_plate";
+                        case REDSTONE_BRIDGE -> "redstone_bridge";
                     };
                 }
             }

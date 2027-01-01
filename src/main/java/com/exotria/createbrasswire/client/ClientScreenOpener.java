@@ -49,8 +49,12 @@ public final class ClientScreenOpener {
 
     public static void openRedstoneBridge(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof RedstoneBridgeBlockEntity be) {
-            mc.setScreen(new RedstoneBridgeScreen(be, slot));
+        if (mc.level == null) return;
+        var be = mc.level.getBlockEntity(pos);
+        if (be instanceof WireGateBlockEntity gateBe) {
+            mc.setScreen(new RedstoneBridgeScreen(gateBe, slot));
+        } else if (be instanceof RedstoneBridgeBlockEntity legacyBe) {
+            mc.setScreen(new RedstoneBridgeScreen(legacyBe, slot));
         }
     }
 

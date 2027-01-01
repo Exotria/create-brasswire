@@ -4,21 +4,26 @@ import com.exotria.createbrasswire.client.ClientScreenOpener;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.base.ChipSlotKind;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 3x3 compact surface circuit block hosting up to 9 independent chips of any mix of
  * {@link ChipSlotKind#GATE}, {@link ChipSlotKind#CONSTANT}, {@link ChipSlotKind#BUTTON},
- * and {@link ChipSlotKind#INDICATOR} on a single block face.
+ * {@link ChipSlotKind#INDICATOR}, {@link ChipSlotKind#LABEL_PLATE}, and
+ * {@link ChipSlotKind#REDSTONE_BRIDGE} on a single block face.
  *
  * <p>Only 12 BlockStates exist (FACE x FACING); per-slot occupancy and per-function/per-state
  * textures are rendered via NeoForge {@code ModelData} + {@code ChipGridBakedModel}.
@@ -89,6 +94,12 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case REDSTONE_BRIDGE -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openRedstoneBridge(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
         return InteractionResult.PASS;
     }
@@ -116,5 +127,80 @@ public class WireGateBlock extends AbstractWireBlock {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return onNodeActivated(state, level, pos, player, hitResult);
+    }
+
+    // ---- Redstone hooks (active only when the 3x3 board contains at least one REDSTONE_BRIDGE slot) ----
+
+    @Override
+    protected void neighborChanged(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Block neighborBlock,
+            BlockPos neighborPos,
+            boolean movedByPiston
+    ) {
+        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        if (!level.isClientSide
+                && level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe
+                && boardBe.hasAnyRedstoneBridge()) {
+            boardBe.pollRedstoneInput();
+        }
+    }
+
+    @Override
+    protected void onRemove(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            BlockState newState,
+            boolean movedByPiston
+    ) {
+        boolean hadBridge = !state.is(newState.getBlock())
+                && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe
+                && boardBe.hasAnyRedstoneBridge();
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (hadBridge) {
+            level.updateNeighborsAt(pos, this);
+            for (Direction dir : Direction.values()) {
+                level.updateNeighborsAt(pos.relative(dir), this);
+            }
+        }
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+        if (level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe) {
+            if (!boardBe.hasAnyRedstoneBridge()) {
+                return false;
+            }
+            if (direction == null) {
+                return true;
+            }
+            return boardBe.canConnectRedstoneOnSide(state, direction);
+        }
+        return false;
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        if (level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe && boardBe.hasAnyRedstoneBridge()) {
+            return boardBe.getEmittedSignal(state, direction);
+        }
+        return 0;
+    }
+
+    @Override
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        if (level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe && boardBe.hasAnyRedstoneBridge()) {
+            return boardBe.getEmittedDirectSignal(state, direction);
+        }
+        return 0;
     }
 }

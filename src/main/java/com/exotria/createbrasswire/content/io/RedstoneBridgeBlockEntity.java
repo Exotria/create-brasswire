@@ -7,6 +7,7 @@ import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.base.SlotVisual;
 import com.exotria.createbrasswire.core.analog.AnalogScaleMode;
 import com.exotria.createbrasswire.core.analog.AnalogScaler;
+import com.exotria.createbrasswire.core.analog.RedstoneSideConfig;
 import com.exotria.createbrasswire.core.analog.TransitionRateLimiter;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -32,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -77,11 +79,81 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         }
     }
 
-    private static final List<PortSpec> PORTS = List.of(
+    public static final List<PortSpec> PORTS = List.of(
             PortSpec.numberInput("OutStrength", 0.0),
             PortSpec.numberOutput("InStrength"),
             PortSpec.numberOutput("InActive")
     );
+
+    public static int defaultInputMask(DirectionMode mode) {
+        if (mode == DirectionMode.READ) {
+            return RedstoneSideConfig.MASK_ALL;
+        }
+        if (mode == DirectionMode.WRITE) {
+            return RedstoneSideConfig.MASK_NONE;
+        }
+        return RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK;
+    }
+
+    public static int defaultOutputMask(DirectionMode mode) {
+        if (mode == DirectionMode.WRITE) {
+            return RedstoneSideConfig.MASK_ALL;
+        }
+        if (mode == DirectionMode.READ) {
+            return RedstoneSideConfig.MASK_NONE;
+        }
+        return RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK;
+    }
+
+    public static RedstoneSideConfig.SurfaceMount toSurfaceMount(AttachFace face) {
+        return switch (face) {
+            case FLOOR -> RedstoneSideConfig.SurfaceMount.FLOOR;
+            case CEILING -> RedstoneSideConfig.SurfaceMount.CEILING;
+            case WALL -> RedstoneSideConfig.SurfaceMount.WALL;
+        };
+    }
+
+    public static RedstoneSideConfig.WorldSide toWorldSide(Direction dir) {
+        return switch (dir) {
+            case DOWN -> RedstoneSideConfig.WorldSide.DOWN;
+            case UP -> RedstoneSideConfig.WorldSide.UP;
+            case NORTH -> RedstoneSideConfig.WorldSide.NORTH;
+            case SOUTH -> RedstoneSideConfig.WorldSide.SOUTH;
+            case WEST -> RedstoneSideConfig.WorldSide.WEST;
+            case EAST -> RedstoneSideConfig.WorldSide.EAST;
+        };
+    }
+
+    public static Direction toDirection(RedstoneSideConfig.WorldSide side) {
+        return switch (side) {
+            case DOWN -> Direction.DOWN;
+            case UP -> Direction.UP;
+            case NORTH -> Direction.NORTH;
+            case SOUTH -> Direction.SOUTH;
+            case WEST -> Direction.WEST;
+            case EAST -> Direction.EAST;
+        };
+    }
+
+    public static Direction resolveWorldDirection(BlockState state, RedstoneSideConfig.RelativeSide rel) {
+        AttachFace face = state.hasProperty(AbstractWireBlock.FACE)
+                ? state.getValue(AbstractWireBlock.FACE)
+                : AttachFace.WALL;
+        Direction facing = state.hasProperty(AbstractWireBlock.FACING)
+                ? state.getValue(AbstractWireBlock.FACING)
+                : Direction.NORTH;
+        return toDirection(RedstoneSideConfig.resolveWorldSide(toSurfaceMount(face), toWorldSide(facing), rel));
+    }
+
+    public static RedstoneSideConfig.RelativeSide resolveRelativeSide(BlockState state, Direction worldDir) {
+        AttachFace face = state.hasProperty(AbstractWireBlock.FACE)
+                ? state.getValue(AbstractWireBlock.FACE)
+                : AttachFace.WALL;
+        Direction facing = state.hasProperty(AbstractWireBlock.FACING)
+                ? state.getValue(AbstractWireBlock.FACING)
+                : Direction.NORTH;
+        return RedstoneSideConfig.resolveRelativeSide(toSurfaceMount(face), toWorldSide(facing), toWorldSide(worldDir));
+    }
 
     public final class BridgeSlot implements WireNode {
         private final int slotIndex;
@@ -90,6 +162,8 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         private DirectionMode directionMode = DirectionMode.DIRECTIONAL_SPLIT;
         private boolean comparatorMode = false;
         private boolean strongPower = true;
+        private int inputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK;
+        private int outputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK;
         private AnalogScaler inputScaler = AnalogScaler.DEFAULT_RAW_EXACT;
         private AnalogScaler outputScaler = AnalogScaler.DEFAULT_RAW;
 
@@ -113,6 +187,8 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         public DirectionMode getDirectionMode() { return directionMode; }
         public boolean isComparatorMode() { return comparatorMode; }
         public boolean isStrongPower() { return strongPower; }
+        public int getInputSidesMask() { return inputSidesMask; }
+        public int getOutputSidesMask() { return outputSidesMask; }
         public AnalogScaler getInputScaler() { return inputScaler; }
         public AnalogScaler getOutputScaler() { return outputScaler; }
         public int getLastInputStrength() { return lastInputStrength; }
@@ -129,6 +205,8 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             directionMode = DirectionMode.DIRECTIONAL_SPLIT;
             comparatorMode = false;
             strongPower = true;
+            inputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK;
+            outputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK;
             inputScaler = AnalogScaler.DEFAULT_RAW_EXACT;
             outputScaler = AnalogScaler.DEFAULT_RAW;
             lastInputStrength = 0;
@@ -158,38 +236,44 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
 
         boolean canConnectOnSide(BlockState state, Direction querySide) {
             if (!occupied) return false;
-            if (directionMode == DirectionMode.WRITE || directionMode == DirectionMode.READ) {
-                return true;
-            }
-            Direction outputFace = state.getValue(AbstractWireBlock.FACING);
             Direction faceBeingQueried = querySide.getOpposite();
-            return faceBeingQueried == outputFace || faceBeingQueried == outputFace.getOpposite();
+            RedstoneSideConfig.RelativeSide rel = resolveRelativeSide(state, faceBeingQueried);
+            return RedstoneSideConfig.canConnectOn(
+                    directionMode == DirectionMode.READ,
+                    directionMode == DirectionMode.WRITE,
+                    inputSidesMask,
+                    outputSidesMask,
+                    rel
+            );
         }
 
         int getEmittedSignal(BlockState state, Direction querySide) {
             if (!occupied || directionMode == DirectionMode.READ || emittedStrength <= 0) {
                 return 0;
             }
-            if (directionMode == DirectionMode.WRITE) {
-                return emittedStrength;
-            }
-            Direction outputFace = state.getValue(AbstractWireBlock.FACING);
-            return querySide.getOpposite() == outputFace ? emittedStrength : 0;
+            Direction targetFace = querySide.getOpposite();
+            RedstoneSideConfig.RelativeSide rel = resolveRelativeSide(state, targetFace);
+            return RedstoneSideConfig.allowsOutputOn(false, outputSidesMask, rel) ? emittedStrength : 0;
         }
 
         void configure(
                 DirectionMode mode,
                 boolean comparator,
                 boolean strong,
+                int newInputMask,
+                int newOutputMask,
                 AnalogScaler inScaler,
                 AnalogScaler outScaler,
                 String newLabel
         ) {
             DirectionMode prevMode = this.directionMode;
             boolean prevStrong = this.strongPower;
+            int prevOutMask = this.outputSidesMask;
             this.directionMode = mode == null ? DirectionMode.DIRECTIONAL_SPLIT : mode;
             this.comparatorMode = comparator;
             this.strongPower = strong;
+            this.inputSidesMask = RedstoneSideConfig.sanitizeMask(newInputMask);
+            this.outputSidesMask = RedstoneSideConfig.sanitizeMask(newOutputMask);
             this.inputScaler = inScaler == null ? AnalogScaler.DEFAULT_RAW_EXACT : inScaler;
             this.outputScaler = outScaler == null ? AnalogScaler.DEFAULT_RAW : outScaler;
             this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
@@ -199,7 +283,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
                 pendingStrength = 0;
                 hasPendingTransition = false;
                 notifyRedstoneNeighbors(true);
-            } else if (prevMode != this.directionMode || prevStrong != this.strongPower) {
+            } else if (prevMode != this.directionMode || prevStrong != this.strongPower || prevOutMask != this.outputSidesMask) {
                 notifyRedstoneNeighbors(true);
             }
             pollInput();
@@ -210,35 +294,38 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
 
         void pollInput() {
             if (!occupied || level == null || level.isClientSide) return;
-            if (directionMode == DirectionMode.WRITE) {
+            if (directionMode == DirectionMode.WRITE || inputSidesMask == RedstoneSideConfig.MASK_NONE) {
                 updateInputOutputs(0);
                 return;
             }
             BlockState state = getBlockState();
-            Direction frontFace = state.getValue(AbstractWireBlock.FACING);
-            Direction backFace = frontFace.getOpposite();
-            int rawStrength;
-            if (comparatorMode) {
-                BlockPos behindPos = worldPosition.relative(backFace);
-                if (!level.isLoaded(behindPos)) return;
-                BlockState behindState = level.getBlockState(behindPos);
-                rawStrength = behindState.hasAnalogOutputSignal()
-                        ? behindState.getAnalogOutputSignal(level, behindPos)
-                        : level.getSignal(behindPos, backFace);
-            } else if (directionMode == DirectionMode.DIRECTIONAL_SPLIT) {
-                BlockPos backPos = worldPosition.relative(backFace);
-                rawStrength = level.isLoaded(backPos) ? level.getSignal(backPos, backFace) : lastInputStrength;
-            } else {
-                int best = 0;
-                for (Direction dir : Direction.values()) {
-                    BlockPos neighbor = worldPosition.relative(dir);
-                    if (level.isLoaded(neighbor)) {
-                        best = Math.max(best, level.getSignal(neighbor, dir));
-                    }
+            int best = 0;
+            boolean sawAnyLoaded = false;
+            for (RedstoneSideConfig.RelativeSide rel : RedstoneSideConfig.RelativeSide.values()) {
+                if (!RedstoneSideConfig.hasSide(inputSidesMask, rel)) {
+                    continue;
                 }
-                rawStrength = best;
+                Direction dir = resolveWorldDirection(state, rel);
+                BlockPos neighbor = worldPosition.relative(dir);
+                if (!level.isLoaded(neighbor)) {
+                    continue;
+                }
+                sawAnyLoaded = true;
+                int signal;
+                if (comparatorMode) {
+                    BlockState neighborState = level.getBlockState(neighbor);
+                    signal = neighborState.hasAnalogOutputSignal()
+                            ? neighborState.getAnalogOutputSignal(level, neighbor)
+                            : level.getSignal(neighbor, dir);
+                } else {
+                    signal = level.getSignal(neighbor, dir);
+                }
+                best = RedstoneSideConfig.combineStrongestSignal(best, signal);
             }
-            updateInputOutputs(Math.max(0, Math.min(15, rawStrength)));
+            if (!sawAnyLoaded) {
+                return;
+            }
+            updateInputOutputs(best);
         }
 
         private void updateInputOutputs(int rawStrength) {
@@ -371,8 +458,9 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             String flags = (strongPower ? " | Strong" : " | Weak") + (comparatorMode ? " | Comparator" : "");
             lines.add(Component.literal("Mode: " + directionMode.serializedName() + flags + slotTag)
                     .withStyle(ChatFormatting.GOLD));
-            lines.add(Component.literal("Redstone In: " + lastInputStrength + " | Out: " + emittedStrength)
-                    .withStyle(ChatFormatting.RED));
+            lines.add(Component.literal("In [" + RedstoneSideConfig.formatMaskSummary(inputSidesMask) + "]: "
+                    + lastInputStrength + " | Out [" + RedstoneSideConfig.formatMaskSummary(outputSidesMask) + "]: "
+                    + emittedStrength).withStyle(ChatFormatting.RED));
         }
 
         CompoundTag save() {
@@ -382,6 +470,8 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             t.putString("DirMode", directionMode.serializedName());
             t.putBoolean("Comparator", comparatorMode);
             t.putBoolean("StrongPower", strongPower);
+            t.putInt("InSides", inputSidesMask);
+            t.putInt("OutSides", outputSidesMask);
             t.put("InScaler", writeScaler(inputScaler));
             t.put("OutScaler", writeScaler(outputScaler));
             t.putInt("LastIn", lastInputStrength);
@@ -400,6 +490,12 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             directionMode = DirectionMode.byName(t.getString("DirMode"));
             comparatorMode = t.getBoolean("Comparator");
             strongPower = !t.contains("StrongPower") || t.getBoolean("StrongPower");
+            inputSidesMask = t.contains("InSides")
+                    ? RedstoneSideConfig.sanitizeMask(t.getInt("InSides"))
+                    : defaultInputMask(directionMode);
+            outputSidesMask = t.contains("OutSides")
+                    ? RedstoneSideConfig.sanitizeMask(t.getInt("OutSides"))
+                    : defaultOutputMask(directionMode);
             inputScaler = readScaler(t.getCompound("InScaler"), AnalogScaler.DEFAULT_RAW_EXACT);
             outputScaler = readScaler(t.getCompound("OutScaler"), AnalogScaler.DEFAULT_RAW);
             lastInputStrength = Math.max(0, Math.min(15, t.getInt("LastIn")));
@@ -470,13 +566,15 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
             DirectionMode mode,
             boolean comparator,
             boolean strong,
+            int inputSidesMask,
+            int outputSidesMask,
             AnalogScaler inScaler,
             AnalogScaler outScaler,
             String label
     ) {
         BridgeSlot bs = getSlot(slot);
         if (bs.isOccupied()) {
-            bs.configure(mode, comparator, strong, inScaler, outScaler, label);
+            bs.configure(mode, comparator, strong, inputSidesMask, outputSidesMask, inScaler, outScaler, label);
         }
     }
 
@@ -490,7 +588,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
     public int getEmittedSignal(BlockState state, Direction querySide) {
         int max = 0;
         for (BridgeSlot bs : slots) {
-            max = Math.max(max, bs.getEmittedSignal(state, querySide));
+            max = RedstoneSideConfig.combineStrongestSignal(max, bs.getEmittedSignal(state, querySide));
         }
         return max;
     }
@@ -499,7 +597,7 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         int max = 0;
         for (BridgeSlot bs : slots) {
             if (bs.isStrongPower()) {
-                max = Math.max(max, bs.getEmittedSignal(state, querySide));
+                max = RedstoneSideConfig.combineStrongestSignal(max, bs.getEmittedSignal(state, querySide));
             }
         }
         return max;
@@ -547,27 +645,24 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         BlockState state = getBlockState();
         level.updateNeighborsAt(worldPosition, state.getBlock());
         boolean anyStrong = false;
-        boolean anyWrite = allSides;
+        int combinedOutMask = allSides ? RedstoneSideConfig.MASK_ALL : RedstoneSideConfig.MASK_NONE;
         for (BridgeSlot bs : slots) {
             if (bs.isOccupied()) {
                 if (bs.isStrongPower()) anyStrong = true;
-                if (bs.getDirectionMode() == DirectionMode.WRITE) anyWrite = true;
-            }
-        }
-        if (anyWrite) {
-            for (Direction dir : Direction.values()) {
-                BlockPos adj = worldPosition.relative(dir);
-                if (level.isLoaded(adj)) {
-                    level.neighborChanged(adj, state.getBlock(), worldPosition);
-                    if (anyStrong || allSides) level.updateNeighborsAt(adj, state.getBlock());
+                if (bs.getDirectionMode() != DirectionMode.READ) {
+                    combinedOutMask |= bs.getOutputSidesMask();
                 }
             }
-        } else {
-            Direction outputFace = state.getValue(AbstractWireBlock.FACING);
-            BlockPos frontPos = worldPosition.relative(outputFace);
-            if (level.isLoaded(frontPos)) {
-                level.neighborChanged(frontPos, state.getBlock(), worldPosition);
-                if (anyStrong) level.updateNeighborsAt(frontPos, state.getBlock());
+        }
+        for (RedstoneSideConfig.RelativeSide rel : RedstoneSideConfig.RelativeSide.values()) {
+            if (!RedstoneSideConfig.hasSide(combinedOutMask, rel)) {
+                continue;
+            }
+            Direction dir = resolveWorldDirection(state, rel);
+            BlockPos adj = worldPosition.relative(dir);
+            if (level.isLoaded(adj)) {
+                level.neighborChanged(adj, state.getBlock(), worldPosition);
+                if (anyStrong || allSides) level.updateNeighborsAt(adj, state.getBlock());
             }
         }
     }
@@ -603,6 +698,8 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
                 || bs.directionMode != DirectionMode.DIRECTIONAL_SPLIT
                 || bs.comparatorMode
                 || !bs.strongPower
+                || bs.inputSidesMask != RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK
+                || bs.outputSidesMask != RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK
                 || !Objects.equals(bs.inputScaler, AnalogScaler.DEFAULT_RAW_EXACT)
                 || !Objects.equals(bs.outputScaler, AnalogScaler.DEFAULT_RAW);
     }
@@ -614,9 +711,12 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         }
         BridgeSlot bs = getSlot(slot);
         CompoundTag tag = new CompoundTag();
+        tag.putString("Kind", com.exotria.createbrasswire.content.base.ChipSlotKind.REDSTONE_BRIDGE.serializedName());
         tag.putString("DirMode", bs.directionMode.serializedName());
         tag.putBoolean("Comparator", bs.comparatorMode);
         tag.putBoolean("StrongPower", bs.strongPower);
+        tag.putInt("InSides", bs.inputSidesMask);
+        tag.putInt("OutSides", bs.outputSidesMask);
         tag.put("InScaler", writeScaler(bs.inputScaler));
         tag.put("OutScaler", writeScaler(bs.outputScaler));
         tag.putString("Label", bs.label);
@@ -632,11 +732,14 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         if (!tag.contains("DirMode")) {
             return;
         }
+        DirectionMode mode = DirectionMode.byName(tag.getString("DirMode"));
         configureSlot(
                 slot,
-                DirectionMode.byName(tag.getString("DirMode")),
+                mode,
                 tag.getBoolean("Comparator"),
-                tag.contains("StrongPower") ? tag.getBoolean("StrongPower") : true,
+                !tag.contains("StrongPower") || tag.getBoolean("StrongPower"),
+                tag.contains("InSides") ? tag.getInt("InSides") : defaultInputMask(mode),
+                tag.contains("OutSides") ? tag.getInt("OutSides") : defaultOutputMask(mode),
                 tag.contains("InScaler", Tag.TAG_COMPOUND)
                         ? readScaler(tag.getCompound("InScaler"), AnalogScaler.DEFAULT_RAW_EXACT)
                         : AnalogScaler.DEFAULT_RAW_EXACT,
@@ -670,6 +773,8 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         tag.putString("DirMode", bs.directionMode.serializedName());
         tag.putBoolean("Comparator", bs.comparatorMode);
         tag.putBoolean("StrongPower", bs.strongPower);
+        tag.putInt("InSides", bs.inputSidesMask);
+        tag.putInt("OutSides", bs.outputSidesMask);
         tag.put("InScaler", writeScaler(bs.inputScaler));
         tag.put("OutScaler", writeScaler(bs.outputScaler));
         tag.putString("Label", bs.label);
@@ -681,11 +786,14 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         if (!tag.contains("DirMode")) return false;
         if (!simulate) {
             int s = ChipGridGeometry.firstOccupiedSlot(getOccupiedMask());
+            DirectionMode mode = DirectionMode.byName(tag.getString("DirMode"));
             configureSlot(
                     s,
-                    DirectionMode.byName(tag.getString("DirMode")),
+                    mode,
                     tag.getBoolean("Comparator"),
                     !tag.contains("StrongPower") || tag.getBoolean("StrongPower"),
+                    tag.contains("InSides") ? tag.getInt("InSides") : defaultInputMask(mode),
+                    tag.contains("OutSides") ? tag.getInt("OutSides") : defaultOutputMask(mode),
                     readScaler(tag.getCompound("InScaler"), AnalogScaler.DEFAULT_RAW_EXACT),
                     readScaler(tag.getCompound("OutScaler"), AnalogScaler.DEFAULT_RAW),
                     tag.getString("Label")

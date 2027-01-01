@@ -58,7 +58,7 @@ public final class ModItems {
     // Dedicated 3x3 bridge chip blocks
     public static final DeferredItem<ChipBlockItem> REDSTONE_BRIDGE =
             ITEMS.register("redstone_bridge", () ->
-                    new ChipBlockItem(ModBlocks.REDSTONE_BRIDGE.get(), new Item.Properties()));
+                    new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.REDSTONE_BRIDGE));
 
     public static final DeferredItem<ChipBlockItem> WIRE_DISPLAY_TARGET =
             ITEMS.register("wire_display_target", () ->

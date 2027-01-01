@@ -260,6 +260,7 @@ public final class ContraptionWireNode implements WireNode {
                         case CONSTANT -> NodeKind.CONSTANT;
                         case BUTTON -> NodeKind.BUTTON;
                         case INDICATOR -> NodeKind.INDICATOR;
+                        case REDSTONE_BRIDGE -> NodeKind.REDSTONE_BRIDGE;
                         default -> NodeKind.GATE;
                     };
                     ContraptionWireNode node = new ContraptionWireNode(
@@ -268,7 +269,11 @@ public final class ContraptionWireNode implements WireNode {
                             true
                     );
                     node.loadCommonSlotTag(st);
-                    node.loadGateBoardTag(st, maxDelay);
+                    if (nk == NodeKind.REDSTONE_BRIDGE) {
+                        node.loadMultiSlotSpecific(st, registries);
+                    } else {
+                        node.loadGateBoardTag(st, maxDelay);
+                    }
                     result.add(node);
                 }
             }
