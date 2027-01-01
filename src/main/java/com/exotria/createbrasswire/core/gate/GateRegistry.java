@@ -262,6 +262,30 @@ public final class GateRegistry {
         add("atan2", "Atan2 (deg)", "atan2(Y, X) in degrees", GateCategory.ARITHMETIC,
                 List.of(numberInput("Y"), numberInput("X"), numberOutput("Out")),
                 ctx -> ctx.outNumber("Out", Math.toDegrees(Math.atan2(ctx.num("Y"), ctx.num("X")))));
+
+        add("formula", "Formula", "E2-Lite math/vec expression using A, B, C, D -> Out", GateCategory.ARITHMETIC,
+                List.of(
+                        PortSpec.input("Expr", PortType.STRING, WireValue.ofString("A + B")),
+                        anyInput("A"),
+                        anyInput("B"),
+                        anyInput("C"),
+                        anyInput("D"),
+                        anyOutput("Out"),
+                        numberOutput("Valid"),
+                        stringOutput("Error")
+                ),
+                ctx -> {
+                    FormulaEvaluator.EvalResult res = FormulaEvaluator.evaluate(
+                            ctx.str("Expr"),
+                            ctx.input("A"),
+                            ctx.input("B"),
+                            ctx.input("C"),
+                            ctx.input("D")
+                    );
+                    ctx.out("Out", res.value());
+                    ctx.outBool("Valid", res.valid());
+                    ctx.outString("Error", res.error());
+                });
     }
 
     private static void registerComparison() {
@@ -1081,14 +1105,23 @@ public final class GateRegistry {
                 List.of(stringInput("A"), stringInput("B"), stringInput("C"), stringInput("D"), stringOutput("Out")),
                 ctx -> ctx.outString("Out", ctx.str("A") + ctx.str("B") + ctx.str("C") + ctx.str("D")));
 
-        add("format", "Format", "Replaces {0}, {1}, {2} in Template", GateCategory.STRING,
-                List.of(stringInput("Template"), anyInput("A"), anyInput("B"), anyInput("C"), stringOutput("Out")),
+        add("format", "Format", "Formats {0}..{3} with specifiers like {0:0.1f}, {1:03d}, {2:0.0%}", GateCategory.STRING,
+                List.of(
+                        PortSpec.input("Template", PortType.STRING, WireValue.ofString("{0}")),
+                        anyInput("A"),
+                        anyInput("B"),
+                        anyInput("C"),
+                        anyInput("D"),
+                        stringOutput("Out")
+                ),
                 ctx -> {
-                    String tpl = ctx.str("Template");
-                    String res = tpl
-                            .replace("{0}", ctx.input("A").asString())
-                            .replace("{1}", ctx.input("B").asString())
-                            .replace("{2}", ctx.input("C").asString());
+                    String res = RichStringFormatter.format(
+                            ctx.str("Template"),
+                            ctx.input("A"),
+                            ctx.input("B"),
+                            ctx.input("C"),
+                            ctx.input("D")
+                    );
                     ctx.outString("Out", res);
                 });
 

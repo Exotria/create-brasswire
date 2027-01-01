@@ -203,8 +203,12 @@
     * [x] **Low-Pass Filter (`low_pass`)**: Single-parameter exponential moving average (`In`, `Alpha`, `Reset` → `Out`) with convergence sleep and chunk-unload freeze.
     * [x] **Deadzone & Expo Curve (`deadzone_expo`)**: Center `Deadzone` + `Expo` curve preserving `-1..+1` endpoints cleanly.
     * [x] **Edge Detector (`edge_detector`)** & **Toggle / SR Latch (`toggle_ff`, `sr_latch`)**: Already registered with `Rising`/`Falling`/`Changed` pulses and dedicated `Reset` ports.
-  * **Formula / Expression Gate ("E2-Lite")**: Higher-tier survival craft evaluating a safe 1-line math/vector expression (`A, B, C, D` → 1 output) with `NaN`/`Infinity` sanitization, plus an inline **`?` Cheat-Sheet & Live Preview** in its config GUI.
-  * **String Formatter Gate (`StringFormat`)**: Formats 2–4 inputs into clean strings (e.g., `"ALT: {0:0.1f}m | SPD: {1:0.0f}"`) for Create Flap Display Boards and custom string logs. Includes an inline **`?` Help Popover** (showing placeholder syntax), **1-click clickable example templates**, and a **Live Preview** box right inside the gate's config GUI.
+  * **Formula / Expression Gate ("E2-Lite")**:
+    * [x] Pure-Java safe 1-line expression engine (`FormulaEvaluator`) & `formula` gate (`Expr`, `A, B, C, D` → `Out`, `Valid`, `Error`) supporting math, degree trig, vector math/components (`.x/.y/.z/.len`), ternary/logic, `NaN`/`Infinity`/div-by-0 sanitization, AST caching, and `FormulaAndFormatTest` + `32×32` `gate_formula.png`.
+    * [ ] Inline **`?` Cheat-Sheet, 1-click presets & Live Preview** in `GatePickerScreen` (and port-list scroll for >5 inputs).
+  * **String Formatter Gate (`StringFormat`)**:
+    * [x] Pure-Java `RichStringFormatter` powering the upgraded `format` gate (`Template`, `A, B, C, D` → `Out`) with `{0:0.1f}`, `{1:03d}`, `{2:+0.1f}`, `{3:0.1%}`, `{0:06X}`, `{0:vec1}`, `{0:upper/lower}`, brace escapes, malformed-spec safety, and `FormulaAndFormatTest`.
+    * [ ] Inline **`?` Help Popover, 1-click example templates & Live Preview** in `GatePickerScreen`.
   * [x] **Multiplexer (`Mux`) & Sample-and-Hold (`HoldValue`) Gates**: `mux2`, `mux4`, `mux8`, and `demux` route any `WireValue` type (including `TARGET_REF` camera feeds), and `hold_value` snapshots any value on a rising `Hold` edge with live `Track` pass-through, `Held` indicator, and `Reset`.
 
 * [ ] **Pure-Java Unit Tests (`./gradlew test`)**:
