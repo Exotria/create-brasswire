@@ -17,6 +17,9 @@ import com.exotria.createbrasswire.content.gate.module.RedstoneBridgeSlotModule;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
 import com.exotria.createbrasswire.content.tool.CircuitBlueprintData;
 import com.exotria.createbrasswire.content.tool.SavedChipData;
+import com.exotria.createbrasswire.content.analog.IAnalogControlHost;
+import com.exotria.createbrasswire.content.analog.IAnalogControlSlot;
+import com.exotria.createbrasswire.core.analog.AnalogControlSpec;
 import com.exotria.createbrasswire.core.analog.AnalogScaler;
 import com.exotria.createbrasswire.core.analog.RedstoneSideConfig;
 import com.exotria.createbrasswire.core.gate.PidControllerMath;
@@ -74,7 +77,7 @@ import java.util.function.UnaryOperator;
  * Jade, and evaluation cleanly to its active {@link ChipSlotModule}.
  */
 public class WireGateBlockEntity extends AbstractWireBlockEntity
-        implements ClipboardCloneable, IToolgunLinkable, com.exotria.createbrasswire.content.fx.IFxEmitterHost {
+        implements ClipboardCloneable, IToolgunLinkable, com.exotria.createbrasswire.content.fx.IFxEmitterHost, IAnalogControlHost {
 
     private final class BoardModuleHost implements ChipModuleHost {
         @Override
@@ -629,6 +632,78 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             return false;
         }
         return cs.module.applyClientConfig(moduleHost, slot, config, sender);
+    }
+
+    // ---- IAnalogControlHost (delegates to polymorphic IAnalogControlSlot modules) ----
+
+    @Nullable
+    private IAnalogControlSlot getAnalogSlot(int slot) {
+        if (!ModuleConfigPolicy.isValidSlotIndex(slot, ChipGridGeometry.MAX_SLOTS)) {
+            return null;
+        }
+        ChipSlot cs = slots[slot];
+        if (!cs.isOccupied() || !(cs.module instanceof IAnalogControlSlot analogSlot)) {
+            return null;
+        }
+        return analogSlot;
+    }
+
+    @Override
+    public boolean isAnalogControlSlot(int slot) {
+        return getAnalogSlot(slot) != null;
+    }
+
+    @Override
+    @Nullable
+    public AnalogControlSpec getAnalogControlSpec(int slot) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        return analog != null ? analog.getAnalogSpec(moduleHost, slot) : null;
+    }
+
+    @Override
+    public double getAnalogControlValue(int slot) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        return analog != null ? analog.getAnalogValue() : 0.0;
+    }
+
+    @Override
+    public boolean isAnalogControlLocked(int slot) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        return analog != null && analog.isAnalogLocked();
+    }
+
+    @Override
+    public void setAnalogControlValue(int slot, double value, boolean isDragRelease, @Nullable ServerPlayer sender) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        if (analog != null && !analog.isAnalogLocked()) {
+            analog.setAnalogValue(moduleHost, slot, value, isDragRelease, sender);
+        }
+    }
+
+    @Override
+    public void setClientDragPreview(int slot, double value) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        if (analog != null && !analog.isAnalogLocked()) {
+            analog.setClientDragPreview(moduleHost, slot, value);
+        }
+    }
+
+    @Override
+    public boolean applyAnalogControlConfig(
+            int slot,
+            double min,
+            double max,
+            double step,
+            double defaultValue,
+            boolean centerDetent,
+            String label,
+            @Nullable ServerPlayer sender
+    ) {
+        IAnalogControlSlot analog = getAnalogSlot(slot);
+        if (analog == null) {
+            return false;
+        }
+        return analog.applyAnalogConfig(moduleHost, slot, min, max, step, defaultValue, centerDetent, label, sender);
     }
 
     public void initSingleSlot(int slot, ChipSlotKind kind) {
