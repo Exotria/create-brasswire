@@ -353,6 +353,12 @@
   "ui.create_brasswire.toolgun.lens_install_btn": "Install Precision Lens (Requires Lens in Inv)",
   "ui.create_brasswire.toolgun.lens_installed_btn": "Precision Lens: INSTALLED (Click to Remove)",
 
+  "ui.create_brasswire.toolgun.anchor_smart": "Anchor: Smart Edge",
+  "ui.create_brasswire.toolgun.anchor_exact": "Anchor: Exact Click",
+  "ui.create_brasswire.toolgun.anchor_center": "Anchor: Center",
+  "ui.create_brasswire.toolgun.hover_flow_on": "Hover Flow: ON",
+  "ui.create_brasswire.toolgun.hover_flow_off": "Hover Flow: OFF",
+
   "message.create_brasswire.lens_installed": "Precision Lens installed! (2x Reach, X-Ray Trace & Oscilloscope unlocked)",
   "message.create_brasswire.lens_removed": "Precision Lens removed and returned to inventory.",
   "message.create_brasswire.lens_missing": "Craft a Toolgun Precision Lens first to install this upgrade."

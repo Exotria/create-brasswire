@@ -49,6 +49,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     private boolean magazineBarGraph;
     private boolean xrayConcealedWires;
     private int telemetryDisplayStyle;
+    private boolean hoverFlowAnimation;
 
     private EditBox hexBox;
     private Button colorModeBtn;
@@ -75,6 +76,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         this.magazineBarGraph = s.magazineBarGraph();
         this.xrayConcealedWires = s.xrayConcealedWires();
         this.telemetryDisplayStyle = s.telemetryDisplayStyle();
+        this.hoverFlowAnimation = s.hoverFlowAnimation();
     }
 
     private boolean hasLensInstalled() {
@@ -102,7 +104,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     protected void init() {
         clearWidgets();
         int left = (width - 324) / 2;
-        int top = (height - 236) / 2;
+        int top = Math.max(2, (height - 236) / 2);
 
         // Top-right quick mode cycle button (alongside Hold Shift+Right-click Radial Wheel)
         addRenderableWidget(Button.builder(modeLabel(), btn -> {
@@ -133,7 +135,12 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         addRenderableWidget(Button.builder(anchorLabel(), btn -> {
             anchorMode = (anchorMode + 1) % 3;
             btn.setMessage(anchorLabel());
-        }).bounds(left + 10, top + 66, 304, 18).build());
+        }).bounds(left + 10, top + 66, 148, 18).build());
+
+        addRenderableWidget(Button.builder(hoverFlowLabel(), btn -> {
+            hoverFlowAnimation = !hoverFlowAnimation;
+            btn.setMessage(hoverFlowLabel());
+        }).bounds(left + 164, top + 66, 150, 18).build());
 
         // 8 color preset swatches
         for (int i = 0; i < COLOR_PRESETS.length; i++) {
@@ -228,12 +235,17 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     }
 
     private Component anchorLabel() {
-        String name = switch (anchorMode) {
-            case WiringToolSettings.ANCHOR_EXACT_CLICK -> "Exact Click Point (Any Block)";
-            case WiringToolSettings.ANCHOR_CENTER -> "Block / Chip Center";
-            default -> "Smart (Auto Edge, No Crowding)";
-        };
-        return Component.literal("Pin Anchor: " + name);
+        return Component.translatable(switch (anchorMode) {
+            case WiringToolSettings.ANCHOR_EXACT_CLICK -> "ui.create_brasswire.toolgun.anchor_exact";
+            case WiringToolSettings.ANCHOR_CENTER -> "ui.create_brasswire.toolgun.anchor_center";
+            default -> "ui.create_brasswire.toolgun.anchor_smart";
+        });
+    }
+
+    private Component hoverFlowLabel() {
+        return Component.translatable(hoverFlowAnimation
+                ? "ui.create_brasswire.toolgun.hover_flow_on"
+                : "ui.create_brasswire.toolgun.hover_flow_off");
     }
 
     private Component screenViewLabel() {
@@ -281,7 +293,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 screenView.resolveAvailable(hasLensInstalled()),
                 magazineBarGraph,
                 xrayConcealedWires,
-                telemetryDisplayStyle
+                telemetryDisplayStyle,
+                hoverFlowAnimation
         );
     }
 
@@ -313,7 +326,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     @Override
     protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int left = (width - 324) / 2;
-        int top = (height - 236) / 2;
+        int top = Math.max(2, (height - 236) / 2);
         drawBrassPanel(graphics, left, top, 324, 236);
     }
 
@@ -321,7 +334,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - 324) / 2;
-        int top = (height - 236) / 2;
+        int top = Math.max(2, (height - 236) / 2);
 
         graphics.drawString(font, title, left + 10, top + 5, 0xFBBF24, false);
         graphics.drawString(font, "Custom Wire Color:", left + 10, top + 87, 0xCBD5E1, false);
@@ -335,9 +348,36 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         // Cable style preview bar
         graphics.fill(left + 10, top + 128, left + 314, top + 144, 0xFF0F172A);
         int barThickness = Math.max(1, Math.round(THICKNESS_PRESETS[thicknessIdx] * 1.8f));
-        int previewColor = invisible ? 0x5538BDF8 : (0xFF000000 | (customColor ? colorRgb : 0x38BDF8));
+        int basePreviewRgb = customColor ? colorRgb : 0x38BDF8;
+        int previewColor = invisible ? 0x5538BDF8 : (0xFF000000 | basePreviewRgb);
         int midY = top + 136;
-        graphics.fill(left + 18, midY - barThickness / 2, left + 140, midY - barThickness / 2 + barThickness, previewColor);
+        int barLeft = left + 18;
+        int barRight = left + 140;
+        int barTop = midY - barThickness / 2;
+        graphics.fill(barLeft, barTop, barRight, barTop + barThickness, previewColor);
+        if (hoverFlowAnimation) {
+            int span = barRight - barLeft;
+            int halfSpan = span / 2;
+            long period = com.exotria.createbrasswire.core.port.WireFlowBeadMath.CYCLE_PERIOD_MS;
+            double frac = Math.floorMod(net.minecraft.Util.getMillis(), period) / (double) period;
+            int casingArgb = 0xFF000000 | com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeadCasingRgb(basePreviewRgb);
+            int coreArgb = 0xFF000000 | com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeadHighlightRgb(basePreviewRgb);
+            int casingY0 = barTop - 1;
+            int casingY1 = barTop + barThickness + 1;
+            for (int b = 0; b < 2; b++) {
+                int cx = barLeft + (int) Math.round(frac * halfSpan) + b * halfSpan;
+                int x0 = Math.max(barLeft, cx - 5);
+                int x1 = Math.min(barRight, cx + 5);
+                if (x1 > x0) {
+                    graphics.fill(x0, casingY0, x1, casingY1, casingArgb);
+                }
+                int kx0 = Math.max(barLeft, cx - 3);
+                int kx1 = Math.min(barRight, cx + 3);
+                if (kx1 > kx0) {
+                    graphics.fill(kx0, casingY0, kx1, casingY1, coreArgb);
+                }
+            }
+        }
         String previewText = invisible ? "Hidden (shows with tool)" : (customColor ? String.format(Locale.ROOT, "#%06X", colorRgb) : "Auto Port Color");
         graphics.drawString(font, previewText, left + 148, top + 132, 0xE2E8F0, false);
 

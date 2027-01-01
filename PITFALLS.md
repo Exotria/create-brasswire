@@ -28,6 +28,7 @@
 
 * `2026-12-31` — **MC 1.21 Item DataComponents (no legacy item NBT):** Item state fails to serialize or throws codec errors → Minecraft 1.21 replaced `ItemStack` raw `CompoundTag` with typed `DataComponentType`s → **Rule:** Register all item state (Toolgun settings, pending wires, Punchcards, preserved stateful chips) in `ModDataComponents` with explicit `Codec` + `StreamCodec` and schema versioning where needed.
 * `2026-12-31` — **3×3 slot coordinates on structure rotation/mirror:** Rotated or mirrored schematics keep old `(row, col)` chip slot indices even when wire offsets rotate → `AbstractWireBlockEntity#transform()` transforms `sourceOffset`s, while slot index `0..8` stays static unless explicitly remapped → **Rule:** Remap both internal `(row, col)` slot indices and any `sourceSlot` references pointing into rotated 3×3 blocks during `StructureTransform`.
+* `2027-01-01` — **Mojang DFU `RecordCodecBuilder` 16-field `Products.P16` cap:** Adding a 17th field to `instance.group(...)` fails to compile (`no suitable method found for group(...)`) → DataFixerUpper's `RecordCodecBuilder` overloads stop at 16 arguments → **Rule:** Compose flat sub-groups via `RecordCodecBuilder.mapCodec(...)` (`WiringToolSettings.STYLE_MAP_CODEC` + `STATE_MAP_CODEC`) so all fields stay at the flat root NBT/JSON level without breaking existing saves.
 
 ## Dependencies & Third-Party APIs
 

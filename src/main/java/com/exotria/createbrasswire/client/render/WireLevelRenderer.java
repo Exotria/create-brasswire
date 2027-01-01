@@ -55,6 +55,7 @@ public final class WireLevelRenderer {
             boolean stubOnly,
             boolean sameBlockJumper,
             boolean invisibleGuide,
+            boolean animateFlow,
             int packedLight
     ) {}
 
@@ -81,6 +82,7 @@ public final class WireLevelRenderer {
         boolean canSeeInvisible = holdingTool || wearingGoggles;
 
         PendingWireSelection pending = holdingTool ? heldTool.get(ModDataComponents.PENDING_WIRE.get()) : null;
+        long animTimeMs = net.minecraft.Util.getMillis();
 
         boolean skipStaticWires = mode == BrasswireConfig.WireVisibilityMode.HIDDEN
                 || (mode == BrasswireConfig.WireVisibilityMode.TOOL_ONLY && !holdingTool);
@@ -92,6 +94,23 @@ public final class WireLevelRenderer {
         Vec3 camPos = event.getCamera().getPosition();
         List<RenderEdge> edges = new ArrayList<>();
 
+        // Resolve hovered chip for subtle Signal Beads flow animation (defaults ON in Toolgun settings)
+        com.exotria.createbrasswire.core.port.NodeAddr hoverFocusAddr = null;
+        if (holdingTool
+                && WiringToolItem.getSettings(heldTool).hoverFlowAnimation()
+                && mc.hitResult instanceof BlockHitResult hoverBhr
+                && hoverBhr.getType() == HitResult.Type.BLOCK) {
+            IWireNode hoverCap = BrasswireCapabilities.resolveAnySide(level, hoverBhr.getBlockPos(), hoverBhr.getDirection());
+            if (hoverCap != null) {
+                int hoverSlot = hoverCap.resolveHitSlot(
+                        level.getBlockState(hoverBhr.getBlockPos()), level, hoverBhr.getBlockPos(), hoverBhr.getLocation());
+                if (hoverCap.isSlotOccupied(hoverSlot) && hoverCap.getNodeForSlot(hoverSlot) != null) {
+                    hoverFocusAddr = com.exotria.createbrasswire.core.port.NodeAddr.of(
+                            PosUtil.toGrid(hoverBhr.getBlockPos()), hoverSlot);
+                }
+            }
+        }
+
         // Client-side Upstream (Cyan) / Downstream (Emerald) Chain Highlight when sneaking in Trace mode
         boolean chainActive = false;
         java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> upstreamChain = null;
@@ -101,7 +120,8 @@ public final class WireLevelRenderer {
                 && WiringToolItem.getSettings(heldTool).utilitySubMode()
                         == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.TRACE
                 && (player.isShiftKeyDown() || mc.options.keyShift.isDown())
-                && mc.hitResult instanceof BlockHitResult aimBhr) {
+                && mc.hitResult instanceof BlockHitResult aimBhr
+                && aimBhr.getType() == HitResult.Type.BLOCK) {
             IWireNode aimCap = BrasswireCapabilities.resolveAnySide(level, aimBhr.getBlockPos(), aimBhr.getDirection());
             if (aimCap != null) {
                 int aimSlot = aimCap.resolveHitSlot(
@@ -146,7 +166,9 @@ public final class WireLevelRenderer {
                     }
                     Vec3 defaultRecvWorld = cap.getWireAnchorWorld(receiverPos, recvSlot);
                     com.exotria.createbrasswire.core.port.NodeAddr recvAddr =
-                            chainActive ? com.exotria.createbrasswire.core.port.NodeAddr.of(recvGrid, recvSlot) : null;
+                            (chainActive || hoverFocusAddr != null)
+                                    ? com.exotria.createbrasswire.core.port.NodeAddr.of(recvGrid, recvSlot)
+                                    : null;
 
                     for (WireConnection conn : recvNode.getInputConnections().values()) {
                         if (conn.invisible() && !canSeeInvisible) {
@@ -179,9 +201,14 @@ public final class WireLevelRenderer {
                         int wireColor = overstretched ? 0xEF4444 : conn.colorRgb();
                         float wireThickness = conn.thickness();
                         float wireSag = overstretched ? 0.0f : conn.sag();
+                        com.exotria.createbrasswire.core.port.NodeAddr srcAddr =
+                                ((chainActive || hoverFocusAddr != null) && !overstretched)
+                                        ? conn.resolveSourceAddr(recvGrid)
+                                        : null;
+                        boolean animateFlow = hoverFocusAddr != null && !overstretched
+                                && (hoverFocusAddr.equals(recvAddr) || hoverFocusAddr.equals(srcAddr));
 
                         if (chainActive && !overstretched) {
-                            com.exotria.createbrasswire.core.port.NodeAddr srcAddr = conn.resolveSourceAddr(recvGrid);
                             boolean isUp = upstreamChain.contains(recvAddr) && upstreamChain.contains(srcAddr);
                             boolean isDown = downstreamChain.contains(recvAddr) && downstreamChain.contains(srcAddr);
                             if (isUp) {
@@ -212,6 +239,7 @@ public final class WireLevelRenderer {
                                         true,
                                         false,
                                         conn.invisible(),
+                                        false,
                                         packedLight
                                 ));
                             }
@@ -234,6 +262,7 @@ public final class WireLevelRenderer {
                                 stubOnly,
                                 floorJumper,
                                 conn.invisible(),
+                                animateFlow,
                                 packedLight
                         ));
                     }
@@ -283,6 +312,10 @@ public final class WireLevelRenderer {
                 }
                 drawPolylineTube(quadConsumer, pose, edge.points, edge.colorRgb, alpha,
                         edge.thickness, edge.sag, edge.camDistSqr, edge.sameBlockJumper, edge.packedLight);
+                if (edge.animateFlow) {
+                    drawFlowBeadsTube(quadConsumer, pose, edge.points, edge.colorRgb, alpha,
+                            edge.thickness, edge.sag, edge.camDistSqr, edge.sameBlockJumper, edge.packedLight, animTimeMs);
+                }
             }
         }
         List<Vec3> previewPts = null;
@@ -334,6 +367,10 @@ public final class WireLevelRenderer {
                 }
                 drawPolylineLines(lineConsumer, pose, edge.points, edge.colorRgb, alpha * 0.48f,
                         edge.sag, edge.camDistSqr, edge.sameBlockJumper);
+                if (edge.animateFlow) {
+                    drawFlowBeadsLines(lineConsumer, pose, edge.points, edge.colorRgb,
+                            Math.min(1.0f, alpha * 0.95f), edge.sag, edge.camDistSqr, edge.sameBlockJumper, animTimeMs);
+                }
             }
         }
         if (previewPts != null && previewSettings != null && previewSettings.invisible()) {
@@ -929,6 +966,77 @@ public final class WireLevelRenderer {
         for (int i = 1; i < n - 1; i++) {
             if (fittings[i] != null) {
                 drawBrassElbowFitting(consumer, pose, fittings[i], radius, alpha, packedLight);
+            }
+        }
+    }
+
+    private static void drawFlowBeadsTube(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            List<Vec3> recvToSrcPoints,
+            int rgb,
+            float alpha,
+            float thickness,
+            float sag,
+            double camDistSqr,
+            boolean sameBlockJumper,
+            int packedLight,
+            long animTimeMs
+    ) {
+        double wireRadius = Math.max(0.5f, Math.min(4.0f, thickness)) * 0.0085;
+        List<Vec3d> pts = new ArrayList<>(recvToSrcPoints.size());
+        for (Vec3 p : recvToSrcPoints) {
+            pts.add(toVec3d(p));
+        }
+        List<Vec3d> flowPath = com.exotria.createbrasswire.core.port.WireFlowBeadMath.sampleFlowPath(
+                pts, sag, camDistSqr, sameBlockJumper, wireRadius);
+        List<com.exotria.createbrasswire.core.port.WireFlowBeadMath.FlowBead> beads =
+                com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeads(flowPath, animTimeMs);
+        if (beads.isEmpty()) {
+            return;
+        }
+        int casingRgb = com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeadCasingRgb(rgb);
+        int highlightRgb = com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeadHighlightRgb(rgb);
+        float coreAlpha = Math.min(1.0f, alpha * 1.05f);
+        float casingAlpha = alpha * 0.92f;
+        for (var bead : beads) {
+            for (var seg : bead.casing()) {
+                emitTubeSegment(consumer, pose, toVec3(seg.start()), toVec3(seg.end()),
+                        wireRadius * 1.15, casingRgb, casingAlpha, packedLight);
+            }
+            for (var seg : bead.core()) {
+                emitTubeSegment(consumer, pose, toVec3(seg.start()), toVec3(seg.end()),
+                        wireRadius * 1.28, highlightRgb, coreAlpha, LightTexture.FULL_BRIGHT);
+            }
+        }
+    }
+
+    private static void drawFlowBeadsLines(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            List<Vec3> recvToSrcPoints,
+            int rgb,
+            float alpha,
+            float sag,
+            double camDistSqr,
+            boolean sameBlockJumper,
+            long animTimeMs
+    ) {
+        List<Vec3d> pts = new ArrayList<>(recvToSrcPoints.size());
+        for (Vec3 p : recvToSrcPoints) {
+            pts.add(toVec3d(p));
+        }
+        List<Vec3d> flowPath = com.exotria.createbrasswire.core.port.WireFlowBeadMath.sampleFlowPath(
+                pts, sag, camDistSqr, sameBlockJumper, 0.012);
+        List<com.exotria.createbrasswire.core.port.WireFlowBeadMath.FlowBead> beads =
+                com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeads(flowPath, animTimeMs);
+        if (beads.isEmpty()) {
+            return;
+        }
+        int highlightRgb = com.exotria.createbrasswire.core.port.WireFlowBeadMath.computeBeadHighlightRgb(rgb);
+        for (var bead : beads) {
+            for (var seg : bead.core()) {
+                emitLine(consumer, pose, toVec3(seg.start()), toVec3(seg.end()), highlightRgb, alpha);
             }
         }
     }
