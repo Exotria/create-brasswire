@@ -62,6 +62,8 @@ public class TraceFlowchartScreen extends AbstractBrasswireScreen {
     private int canvasH;
 
     private final Map<Integer, int[]> nodeRects = new HashMap<>();
+    private net.minecraft.client.gui.components.EditBox forceValueBox;
+    private String draftForceValue = "100";
 
     public TraceFlowchartScreen(BlockPos centerPos, int centerSlot) {
         super(Component.translatable("screen.create_brasswire.trace_flowchart"));
@@ -77,10 +79,11 @@ public class TraceFlowchartScreen extends AbstractBrasswireScreen {
         panelLeft = (width - panelW) / 2;
         panelTop = (height - panelH) / 2;
 
+        boolean adv = isAdvancedMode(ADV_MEMORY_KEY);
         canvasLeft = panelLeft + 8;
         canvasTop = panelTop + 22;
         canvasW = panelW - 16;
-        canvasH = panelH - 46;
+        canvasH = panelH - (adv ? 50 : 46);
 
         // Unified [Simple | Adv] toggle
         addSimpleAdvToggle(
@@ -102,6 +105,31 @@ public class TraceFlowchartScreen extends AbstractBrasswireScreen {
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
                 .bounds(panelLeft + panelW - 48, panelTop + 2, 42, 14).build());
+
+        if (adv) {
+            int barY = panelTop + panelH - 22;
+            forceValueBox = new net.minecraft.client.gui.components.EditBox(
+                    font, panelLeft + panelW - 186, barY, 74, 16,
+                    Component.translatable("ui.create_brasswire.trace.force_hint"));
+            forceValueBox.setMaxLength(48);
+            forceValueBox.setValue(draftForceValue);
+            forceValueBox.setResponder(v -> draftForceValue = v == null ? "" : v);
+            addRenderableWidget(forceValueBox);
+
+            addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.trace.force_btn"), b -> {
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunUtilityPayload(
+                        com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.FORCE_VALUE,
+                        centerPos, centerSlot, "", false, draftForceValue));
+            }).bounds(panelLeft + panelW - 108, barY, 48, 16).build());
+
+            addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.trace.clear_force_btn"), b -> {
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunUtilityPayload(
+                        com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CLEAR_FORCE_VALUE,
+                        centerPos, centerSlot, "", false, ""));
+            }).bounds(panelLeft + panelW - 56, barY, 48, 16).build());
+        } else {
+            forceValueBox = null;
+        }
 
         if (!subscribed) {
             requestTrace(centerPos, centerSlot);
@@ -352,17 +380,19 @@ public class TraceFlowchartScreen extends AbstractBrasswireScreen {
             graphics.drawString(font, "Selected Node", x + 4, y + 26, 0xFFD97706, false);
         }
 
-        // Advanced row: Hz + Fault Flags + Coords
+        // Advanced row: Hz + Fault/Override Flags + Coords
         if (adv) {
             StringBuilder advLine = new StringBuilder();
             advLine.append(n.updatesPerSec).append("Hz");
+            if ((n.statusMask & TraceTopologyPayload.FLAG_OVERRIDDEN) != 0) advLine.append(" OVR");
             if ((n.statusMask & TraceTopologyPayload.FLAG_CYCLE) != 0) advLine.append(" CYC");
             if ((n.statusMask & TraceTopologyPayload.FLAG_THROTTLED) != 0) advLine.append(" THR");
             if (unloaded) advLine.append(" OFF");
             if ((n.statusMask & TraceTopologyPayload.FLAG_SUBLEVEL) != 0) advLine.append(" SUB");
             advLine.append(" ").append(n.pos.getX()).append(",").append(n.pos.getY()).append(",").append(n.pos.getZ());
+            boolean overridden = (n.statusMask & TraceTopologyPayload.FLAG_OVERRIDDEN) != 0;
             graphics.drawString(font, trimWidth(advLine.toString(), w - 8), x + 4, y + 38,
-                    fault ? 0xFFF87171 : 0xFFCBD5E1, false);
+                    fault ? 0xFFF87171 : (overridden ? 0xFFFBBF24 : 0xFFCBD5E1), false);
         }
 
         // [+N more] truncation badges on boundary nodes
@@ -383,9 +413,11 @@ public class TraceFlowchartScreen extends AbstractBrasswireScreen {
     }
 
     private void renderFooter(GuiGraphics graphics) {
-        graphics.drawString(font,
-                Component.translatable("ui.create_brasswire.trace.footer"),
-                panelLeft + 8, panelTop + panelH - 16, 0xFF94A3B8, false);
+        boolean adv = isAdvancedMode(ADV_MEMORY_KEY);
+        int maxFooterW = adv ? Math.max(80, panelW - 204) : (panelW - 16);
+        String text = Component.translatable("ui.create_brasswire.trace.footer").getString();
+        graphics.drawString(font, trimWidth(text, maxFooterW),
+                panelLeft + 8, panelTop + panelH - 17, 0xFF94A3B8, false);
     }
 
     private static void drawCubicCurve(

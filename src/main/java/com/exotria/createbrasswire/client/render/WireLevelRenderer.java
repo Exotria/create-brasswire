@@ -91,6 +91,28 @@ public final class WireLevelRenderer {
         Vec3 camPos = event.getCamera().getPosition();
         List<RenderEdge> edges = new ArrayList<>();
 
+        // Client-side Upstream (Cyan) / Downstream (Emerald) Chain Highlight when sneaking in Trace mode
+        boolean chainActive = false;
+        java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> upstreamChain = null;
+        java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> downstreamChain = null;
+        if (holdingTool
+                && WiringToolItem.getMode(heldTool) == com.exotria.createbrasswire.core.tool.ToolgunMode.TRACE
+                && (player.isShiftKeyDown() || mc.options.keyShift.isDown())
+                && mc.hitResult instanceof BlockHitResult aimBhr
+                && level.getBlockEntity(aimBhr.getBlockPos()) instanceof AbstractWireBlockEntity aimBe) {
+            int aimSlot = AbstractWireBlock.resolveHitSlot(
+                    level.getBlockState(aimBhr.getBlockPos()), level, aimBhr.getBlockPos(), aimBhr.getLocation());
+            if (aimBe.isSlotOccupied(aimSlot)) {
+                com.exotria.createbrasswire.core.port.NodeAddr focus =
+                        com.exotria.createbrasswire.core.port.NodeAddr.of(PosUtil.toGrid(aimBhr.getBlockPos()), aimSlot);
+                java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr>[] chains =
+                        computeClientSignalChains(level, focus);
+                upstreamChain = chains[0];
+                downstreamChain = chains[1];
+                chainActive = true;
+            }
+        }
+
         if (!skipStaticWires) {
             Set<BlockPos> nodes = ClientWireRegistry.getNodes(level);
             for (BlockPos receiverPos : nodes) {
@@ -113,6 +135,8 @@ public final class WireLevelRenderer {
                         continue;
                     }
                     Vec3 defaultRecvWorld = be.getWireAnchorWorld(recvSlot);
+                    com.exotria.createbrasswire.core.port.NodeAddr recvAddr =
+                            chainActive ? com.exotria.createbrasswire.core.port.NodeAddr.of(recvGrid, recvSlot) : null;
 
                     for (WireConnection conn : recvNode.getInputConnections().values()) {
                         if (conn.invisible() && !canSeeInvisible) {
@@ -145,7 +169,23 @@ public final class WireLevelRenderer {
                         boolean overstretched = conn.linkMode() == com.exotria.createbrasswire.core.port.WireLinkMode.LOCAL_RELATIVE
                                 && conn.isOverstretched(recvGrid, maxLocalLen);
                         int wireColor = overstretched ? 0xEF4444 : conn.colorRgb();
+                        float wireThickness = conn.thickness();
                         float wireSag = overstretched ? 0.0f : conn.sag();
+
+                        if (chainActive && !overstretched) {
+                            com.exotria.createbrasswire.core.port.NodeAddr srcAddr = conn.resolveSourceAddr(recvGrid);
+                            boolean isUp = upstreamChain.contains(recvAddr) && upstreamChain.contains(srcAddr);
+                            boolean isDown = downstreamChain.contains(recvAddr) && downstreamChain.contains(srcAddr);
+                            if (isUp) {
+                                wireColor = 0x38BDF8; // Bright Cyan: upstream feeding signal
+                                wireThickness = Math.max(2.4f, wireThickness);
+                            } else if (isDown) {
+                                wireColor = 0x22C55E; // Bright Emerald: downstream consumers
+                                wireThickness = Math.max(2.4f, wireThickness);
+                            } else {
+                                wireColor = 0x334155; // Dim unrelated cables
+                            }
+                        }
 
                         Vec3 mid = startGlobal.add(endGlobal).scale(0.5);
                         double camDistSqr = Math.min(camPos.distanceToSqr(mid),
@@ -159,7 +199,7 @@ public final class WireLevelRenderer {
                                         camPos.distanceToSqr(endGlobal),
                                         span,
                                         wireColor,
-                                        conn.thickness(),
+                                        wireThickness,
                                         wireSag,
                                         true,
                                         false,
@@ -181,7 +221,7 @@ public final class WireLevelRenderer {
                                 camDistSqr,
                                 span,
                                 wireColor,
-                                conn.thickness(),
+                                wireThickness,
                                 wireSag,
                                 stubOnly,
                                 floorJumper,
@@ -323,6 +363,76 @@ public final class WireLevelRenderer {
         );
         buffers.endBatch(RenderType.lines());
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr>[] computeClientSignalChains(
+            ClientLevel level,
+            com.exotria.createbrasswire.core.port.NodeAddr focus
+    ) {
+        java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> up = new java.util.HashSet<>();
+        java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> down = new java.util.HashSet<>();
+        up.add(focus);
+        down.add(focus);
+
+        // Build lightweight reverse adjacency from loaded client nodes (bounded)
+        java.util.Map<com.exotria.createbrasswire.core.port.NodeAddr,
+                java.util.List<com.exotria.createbrasswire.core.port.NodeAddr>> upAdj = new java.util.HashMap<>();
+        java.util.Map<com.exotria.createbrasswire.core.port.NodeAddr,
+                java.util.List<com.exotria.createbrasswire.core.port.NodeAddr>> downAdj = new java.util.HashMap<>();
+
+        for (BlockPos pos : ClientWireRegistry.getNodes(level)) {
+            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
+                continue;
+            }
+            GridPos g = PosUtil.toGrid(pos);
+            int slots = be.getSlotCount();
+            for (int s = 0; s < slots; s++) {
+                if (!be.isSlotOccupied(s)) continue;
+                WireNode node = be.getNodeForSlot(s);
+                if (node == null || node.getInputConnections().isEmpty()) continue;
+                com.exotria.createbrasswire.core.port.NodeAddr recv =
+                        com.exotria.createbrasswire.core.port.NodeAddr.of(g, s);
+                for (WireConnection conn : node.getInputConnections().values()) {
+                    com.exotria.createbrasswire.core.port.NodeAddr src = conn.resolveSourceAddr(g);
+                    upAdj.computeIfAbsent(recv, k -> new ArrayList<>()).add(src);
+                    downAdj.computeIfAbsent(src, k -> new ArrayList<>()).add(recv);
+                }
+            }
+        }
+
+        // Bounded 6-hop BFS upstream & downstream
+        bfsWalk(focus, upAdj, up, 6, 48);
+        bfsWalk(focus, downAdj, down, 6, 48);
+        return new java.util.Set[]{up, down};
+    }
+
+    private static void bfsWalk(
+            com.exotria.createbrasswire.core.port.NodeAddr start,
+            java.util.Map<com.exotria.createbrasswire.core.port.NodeAddr,
+                    java.util.List<com.exotria.createbrasswire.core.port.NodeAddr>> adj,
+            java.util.Set<com.exotria.createbrasswire.core.port.NodeAddr> visited,
+            int maxHops,
+            int maxNodes
+    ) {
+        java.util.ArrayDeque<com.exotria.createbrasswire.core.port.NodeAddr> q = new java.util.ArrayDeque<>();
+        java.util.Map<com.exotria.createbrasswire.core.port.NodeAddr, Integer> depth = new java.util.HashMap<>();
+        q.add(start);
+        depth.put(start, 0);
+        while (!q.isEmpty() && visited.size() < maxNodes) {
+            var cur = q.poll();
+            int d = depth.getOrDefault(cur, 0);
+            if (d >= maxHops) continue;
+            var neighbors = adj.get(cur);
+            if (neighbors == null) continue;
+            for (var nb : neighbors) {
+                if (visited.add(nb)) {
+                    depth.put(nb, d + 1);
+                    q.add(nb);
+                    if (visited.size() >= maxNodes) break;
+                }
+            }
+        }
     }
 
     private static List<Vec3> computePendingPreviewPoints(

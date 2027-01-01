@@ -72,6 +72,10 @@ public final class WireGraphEngine {
     private final Map<NodeAddr, Long> pendingGraceUntilTick = new HashMap<>();
     private final Set<NodeAddr> explicitlyRemovedSources = new HashSet<>();
 
+    /** Transient Signal Overrides ("Force Value") for safe bench-testing without unplugging sensors. */
+    private record PortOverrideKey(NodeAddr addr, String portId) {}
+    private final Map<PortOverrideKey, WireValue> forcedOutputs = new HashMap<>();
+
     private Iterator<Map.Entry<NodeAddr, Set<SubscriberRef>>> sweepCursor = null;
 
     public WireGraphEngine(WireGraphHost host, Supplier<WireGraphConfig> configSupplier) {
@@ -158,6 +162,7 @@ public final class WireGraphEngine {
      */
     public void unregisterNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
+        clearAllOverridesForNode(addr);
         pendingGraceUntilTick.remove(addr);
         explicitlyRemovedSources.add(addr);
         topologyDirty = true;
@@ -481,6 +486,82 @@ public final class WireGraphEngine {
     }
 
     /**
+     * Temporarily spoofs/overrides an output port's value for bench-testing without unplugging
+     * physical sensors. Immediately schedules downstream subscribers dirty; cleared on world reload.
+     */
+    public void setPortOverride(NodeAddr sourceAddr, String outputPortId, WireValue value) {
+        if (sourceAddr == null || outputPortId == null || outputPortId.isEmpty()) {
+            return;
+        }
+        if (value == null) {
+            clearPortOverride(sourceAddr, outputPortId);
+            return;
+        }
+        forcedOutputs.put(new PortOverrideKey(sourceAddr, outputPortId), value);
+        notifyOutputsChanged(sourceAddr);
+    }
+
+    /** Removes a single port's Signal Override and restores live sensor propagation immediately. */
+    public boolean clearPortOverride(NodeAddr sourceAddr, String outputPortId) {
+        if (sourceAddr == null || outputPortId == null || forcedOutputs.isEmpty()) {
+            return false;
+        }
+        boolean removed = forcedOutputs.remove(new PortOverrideKey(sourceAddr, outputPortId)) != null;
+        if (removed) {
+            notifyOutputsChanged(sourceAddr);
+        }
+        return removed;
+    }
+
+    /** Clears all transient Signal Overrides attached to {@code sourceAddr}. */
+    public int clearAllOverridesForNode(NodeAddr sourceAddr) {
+        if (sourceAddr == null || forcedOutputs.isEmpty()) {
+            return 0;
+        }
+        int removed = 0;
+        Iterator<PortOverrideKey> it = forcedOutputs.keySet().iterator();
+        while (it.hasNext()) {
+            if (sourceAddr.equals(it.next().addr())) {
+                it.remove();
+                removed++;
+            }
+        }
+        if (removed > 0) {
+            notifyOutputsChanged(sourceAddr);
+        }
+        return removed;
+    }
+
+    public WireValue getPortOverride(NodeAddr sourceAddr, String outputPortId) {
+        if (forcedOutputs.isEmpty() || sourceAddr == null || outputPortId == null) {
+            return null;
+        }
+        return forcedOutputs.get(new PortOverrideKey(sourceAddr, outputPortId));
+    }
+
+    public boolean hasAnyOverrideForNode(NodeAddr sourceAddr) {
+        if (forcedOutputs.isEmpty() || sourceAddr == null) {
+            return false;
+        }
+        for (PortOverrideKey key : forcedOutputs.keySet()) {
+            if (sourceAddr.equals(key.addr())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public WireValue getEffectiveOutputValue(NodeAddr sourceAddr, WireNode sourceNode, String outputPortId) {
+        if (!forcedOutputs.isEmpty() && sourceAddr != null && outputPortId != null) {
+            WireValue forced = forcedOutputs.get(new PortOverrideKey(sourceAddr, outputPortId));
+            if (forced != null) {
+                return forced;
+            }
+        }
+        return sourceNode != null ? sourceNode.getOutputValue(outputPortId) : null;
+    }
+
+    /**
      * Executes one server tick of deterministic topological dirty-queue propagation,
      * enforcing 1-tick cycle deferral and global/scoped budgets.
      */
@@ -789,7 +870,7 @@ public final class WireGraphEngine {
                             resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
                         }
                     } else {
-                        WireValue liveVal = sourceNode.getOutputValue(conn.sourcePort());
+                        WireValue liveVal = getEffectiveOutputValue(sourceAddr, sourceNode, conn.sourcePort());
                         if (liveVal == null) {
                             liveVal = spec.defaultValue();
                         }

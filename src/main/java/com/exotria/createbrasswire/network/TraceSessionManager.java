@@ -390,10 +390,13 @@ public final class TraceSessionManager {
         if (node == null) {
             return "—";
         }
-        // Prefer first output port value; fall back to first cached input value
+        WireGraphEngine engine = LevelWireGraphHost.get(level).engine();
+        NodeAddr addr = NodeAddr.of(PosUtil.toGrid(pos), slot);
+        // Prefer first output port value (respecting active Signal Override); fall back to first cached input
         for (PortSpec spec : node.getPorts()) {
             if (spec.direction() == PortDirection.OUTPUT) {
-                return node.getOutputValue(spec.id()).formatCompact();
+                WireValue eff = engine.getEffectiveOutputValue(addr, node, spec.id());
+                return (eff != null ? eff : WireValue.ZERO).formatCompact();
             }
         }
         for (PortSpec spec : node.getPorts()) {
@@ -421,7 +424,9 @@ public final class TraceSessionManager {
         BlockPos srcPos = PosUtil.toBlock(srcNode.addr().pos());
         WireNode src = getLoadedNode(level, srcPos, srcNode.addr().slot());
         if (src != null) {
-            return src.getOutputValue(edge.sourcePort()).formatCompact();
+            WireValue eff = LevelWireGraphHost.get(level).engine()
+                    .getEffectiveOutputValue(srcNode.addr(), src, edge.sourcePort());
+            return (eff != null ? eff : WireValue.ZERO).formatCompact();
         }
         return edge.unloadedSource() ? "UNLOADED" : "0";
     }
@@ -449,6 +454,9 @@ public final class TraceSessionManager {
         }
         if (SableHelper.isInSubLevel(level, pos)) {
             mask |= TraceTopologyPayload.FLAG_SUBLEVEL;
+        }
+        if (host.engine().hasAnyOverrideForNode(addr)) {
+            mask |= TraceTopologyPayload.FLAG_OVERRIDDEN;
         }
         return mask;
     }

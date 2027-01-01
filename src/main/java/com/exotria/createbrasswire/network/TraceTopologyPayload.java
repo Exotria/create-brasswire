@@ -29,6 +29,7 @@ public record TraceTopologyPayload(
     public static final int FLAG_CYCLE = 1 << 1;
     public static final int FLAG_THROTTLED = 1 << 2;
     public static final int FLAG_SUBLEVEL = 1 << 3;
+    public static final int FLAG_OVERRIDDEN = 1 << 4;
 
     public record TraceNodeInfo(
             int index,

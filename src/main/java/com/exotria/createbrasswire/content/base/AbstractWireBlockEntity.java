@@ -271,6 +271,201 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     }
 
     /**
+     * Captures copyable configuration for Toolgun Copy/Paste mode (even for default/unmodified slots)
+     * without copying world-specific wire links. Subclasses with richer slot state override this.
+     */
+    @javax.annotation.Nullable
+    public com.exotria.createbrasswire.content.tool.SavedChipData createCopyableChipData(int slot) {
+        if (!isSlotOccupied(slot)) {
+            return null;
+        }
+        com.exotria.createbrasswire.content.tool.SavedChipData saved = createSavedChipData(slot);
+        if (saved != null && !saved.isEmpty()) {
+            return saved;
+        }
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(getBlockState().getBlock())
+                .getPath();
+        return com.exotria.createbrasswire.content.tool.SavedChipData.of("block:" + path, customLabel, new CompoundTag());
+    }
+
+    /**
+     * Applies a copied Toolgun config onto {@code slot} only if the target matches the copied chip type,
+     * preserving existing wire connections where ports remain valid.
+     */
+    public boolean applyCopiedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+        if (data == null || !isSlotOccupied(slot)) {
+            return false;
+        }
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(getBlockState().getBlock())
+                .getPath();
+        if (!("block:" + path).equals(data.entryId())) {
+            return false;
+        }
+        applySavedChipData(slot, data);
+        return true;
+    }
+
+    /**
+     * Toggles concealed/invisible visibility on a single named incoming wire, a single slot's wires,
+     * or every incoming wire across all slots of this block. Returns signed count (+N hidden, -N revealed, 0 none).
+     */
+    public int toggleConcealConnections(int slot, String inputPortId, boolean wholeBlock) {
+        List<int[]> targets = collectTargetSlots(slot, wholeBlock);
+        boolean anyVisible = false;
+        for (int[] t : targets) {
+            WireNode node = getNodeForSlot(t[0]);
+            if (node == null) continue;
+            if (!wholeBlock && inputPortId != null && !inputPortId.isEmpty()) {
+                WireConnection c = node.getInputConnections().get(inputPortId);
+                if (c != null && !c.invisible()) anyVisible = true;
+            } else {
+                for (WireConnection c : node.getInputConnections().values()) {
+                    if (c != null && !c.invisible()) {
+                        anyVisible = true;
+                        break;
+                    }
+                }
+            }
+        }
+        boolean targetHidden = anyVisible;
+        int changed = 0;
+        for (int[] t : targets) {
+            int s = t[0];
+            WireNode node = getNodeForSlot(s);
+            if (node == null) continue;
+            if (!wholeBlock && inputPortId != null && !inputPortId.isEmpty()) {
+                WireConnection c = node.getInputConnections().get(inputPortId);
+                if (c != null && c.invisible() != targetHidden) {
+                    setConnection(s, inputPortId, c.withInvisible(targetHidden));
+                    changed++;
+                }
+            } else {
+                for (Map.Entry<String, WireConnection> e : new ArrayList<>(node.getInputConnections().entrySet())) {
+                    WireConnection c = e.getValue();
+                    if (c != null && c.invisible() != targetHidden) {
+                        setConnection(s, e.getKey(), c.withInvisible(targetHidden));
+                        changed++;
+                    }
+                }
+            }
+        }
+        return targetHidden ? changed : -changed;
+    }
+
+    /** Restyles aimed wire(s) using the Toolgun's active thickness, sag, and custom color settings. */
+    public int restyleConnections(
+            int slot,
+            String inputPortId,
+            boolean wholeBlock,
+            com.exotria.createbrasswire.content.tool.WiringToolSettings settings
+    ) {
+        int changed = 0;
+        for (int[] t : collectTargetSlots(slot, wholeBlock)) {
+            int s = t[0];
+            WireNode node = getNodeForSlot(s);
+            if (node == null) continue;
+            if (!wholeBlock && inputPortId != null && !inputPortId.isEmpty()) {
+                WireConnection c = node.getInputConnections().get(inputPortId);
+                if (c != null) {
+                    int rgb = settings.customColor() ? settings.colorRgb() : c.colorRgb();
+                    setConnection(s, inputPortId, c.withStyle(rgb, settings.thickness(), settings.sag()));
+                    changed++;
+                }
+            } else {
+                for (Map.Entry<String, WireConnection> e : new ArrayList<>(node.getInputConnections().entrySet())) {
+                    WireConnection c = e.getValue();
+                    if (c != null) {
+                        int rgb = settings.customColor() ? settings.colorRgb() : c.colorRgb();
+                        setConnection(s, e.getKey(), c.withStyle(rgb, settings.thickness(), settings.sag()));
+                        changed++;
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** Bulk-clears all incoming wires on the aimed slot or whole block. */
+    public int clearIncomingConnections(int slot, boolean wholeBlock) {
+        int removed = 0;
+        for (int[] t : collectTargetSlots(slot, wholeBlock)) {
+            int s = t[0];
+            WireNode node = getNodeForSlot(s);
+            if (node == null) continue;
+            for (String portId : new ArrayList<>(node.getInputConnections().keySet())) {
+                if (removeConnection(s, portId)) {
+                    removed++;
+                }
+            }
+        }
+        return removed;
+    }
+
+    /**
+     * One-time bounded 3D Manhattan/A* conduit routing ({@link com.exotria.createbrasswire.core.port.WireTidyRouter})
+     * baking 90-degree surface-hugging waypoints with deterministic parallel braiding onto target wire(s).
+     * Returns {@code int[]{routedCount, fallbackCount}}.
+     */
+    public int[] tidyConnections(int slot, String inputPortId, boolean wholeBlock) {
+        if (level == null) {
+            return new int[]{0, 0};
+        }
+        GridPos recvGrid = PosUtil.toGrid(worldPosition);
+        java.util.function.Predicate<GridPos> isSolid = gp -> {
+            BlockPos bp = PosUtil.toBlock(gp);
+            return level.isLoaded(bp) && level.getBlockState(bp).isCollisionShapeFullBlock(level, bp);
+        };
+        int routed = 0;
+        int fallbacks = 0;
+        int braidIdx = 0;
+
+        for (int[] t : collectTargetSlots(slot, wholeBlock)) {
+            int s = t[0];
+            WireNode node = getNodeForSlot(s);
+            if (node == null) continue;
+            List<Map.Entry<String, WireConnection>> entries = new ArrayList<>();
+            if (!wholeBlock && inputPortId != null && !inputPortId.isEmpty()) {
+                WireConnection c = node.getInputConnections().get(inputPortId);
+                if (c != null) {
+                    entries.add(Map.entry(inputPortId, c));
+                }
+            } else {
+                entries.addAll(node.getInputConnections().entrySet());
+            }
+            for (Map.Entry<String, WireConnection> e : entries) {
+                WireConnection c = e.getValue();
+                if (c == null) continue;
+                GridPos srcGrid = c.resolveSourcePos(recvGrid);
+                com.exotria.createbrasswire.core.port.WireTidyRouter.RouteResult res =
+                        com.exotria.createbrasswire.core.port.WireTidyRouter.route(recvGrid, srcGrid, isSolid, braidIdx++);
+                setConnection(s, e.getKey(), c.withWaypointsAndSag(res.waypoints(), 0.0f));
+                routed++;
+                if (res.usedFallback()) {
+                    fallbacks++;
+                }
+            }
+        }
+        return new int[]{routed, fallbacks};
+    }
+
+    private List<int[]> collectTargetSlots(int slot, boolean wholeBlock) {
+        List<int[]> out = new ArrayList<>();
+        if (wholeBlock) {
+            int max = Math.min(ChipGridGeometry.MAX_SLOTS, getSlotCount());
+            for (int i = 0; i < max; i++) {
+                if (isSlotOccupied(i)) {
+                    out.add(new int[]{i});
+                }
+            }
+        } else if (isSlotOccupied(slot)) {
+            out.add(new int[]{slot});
+        }
+        return out;
+    }
+
+    /**
      * Transforms all {@link WireLinkMode#LOCAL_RELATIVE} connection offsets, custom anchors, and
      * routing waypoints across every occupied slot.
      * Multi-slot block entities override this to transform each slot's connection map.

@@ -90,8 +90,22 @@ public final class ClientToolgunInput {
             return;
         }
 
-        // Shift + Left-click in Wire mode -> Unwire selected input / Pop waypoint / Cancel pending
+        // Plain Right-click in Conceal / Tidy mode -> pick aimed hanging wire span first, then fallback to block/slot
         ToolgunMode activeMode = WiringToolItem.getMode(tool);
+        if (event.isUseItem() && !shiftDown && (activeMode == ToolgunMode.CONCEAL || activeMode == ToolgunMode.TIDY)) {
+            boolean wholeBlock = WiringToolItem.getSettings(tool).wholeBlockScope();
+            com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action act =
+                    activeMode == ToolgunMode.CONCEAL
+                            ? com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CONCEAL
+                            : com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.TIDY;
+            if (trySendWireUtility(mc, player, act, wholeBlock)) {
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
+        }
+
+        // Shift + Left-click in Wire mode -> Unwire selected input / Pop waypoint / Cancel pending
         if (event.isAttack() && shiftDown && activeMode == ToolgunMode.WIRE) {
             event.setCanceled(true);
             event.setSwingHand(false);
@@ -104,7 +118,65 @@ public final class ClientToolgunInput {
             event.setCanceled(true);
             event.setSwingHand(false);
             handleShiftLeftClickReclaim(mc);
+            return;
         }
+
+        // Shift + Left-click in Tidy mode -> Restyle aimed wire/block with Toolgun style
+        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.TIDY) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            trySendWireUtility(mc, player,
+                    com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.RESTYLE,
+                    WiringToolItem.getSettings(tool).wholeBlockScope());
+            return;
+        }
+
+        // Shift + Left-click in Conceal mode -> Bulk clear incoming wires on slot / whole block
+        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.CONCEAL) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            trySendWireUtility(mc, player,
+                    com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CLEAR_WIRES,
+                    WiringToolItem.getSettings(tool).wholeBlockScope());
+        }
+    }
+
+    private static boolean trySendWireUtility(
+            Minecraft mc,
+            Player player,
+            com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action action,
+            boolean wholeBlock
+    ) {
+        if (mc.level == null) {
+            return false;
+        }
+        double reach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        double maxPick = Math.min(reach, Math.max(5.5, player.blockInteractionRange() + 1.0));
+        double blockDist = (mc.hitResult instanceof BlockHitResult bhr)
+                ? player.getEyePosition().distanceTo(bhr.getLocation())
+                : maxPick + 1.0;
+
+        if (!wholeBlock && action != com.exotria.createbrasswire.network.ToolgunUtilityPayload.Action.CLEAR_WIRES) {
+            WireLevelRenderer.PickedWire picked = WireLevelRenderer.pickAimedWire(mc.level, player, maxPick);
+            if (picked != null && picked.rayDistance() <= blockDist + 0.15) {
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunUtilityPayload(
+                        action, picked.receiverPos(), picked.receiverSlot(), picked.inputPortId(), false, ""));
+                return true;
+            }
+        }
+        if (mc.hitResult instanceof BlockHitResult bhr) {
+            BlockPos pos = bhr.getBlockPos();
+            if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+                BlockState state = mc.level.getBlockState(pos);
+                int slot = AbstractWireBlock.resolveHitSlot(state, mc.level, pos, bhr.getLocation());
+                if (be.isSlotOccupied(slot)) {
+                    PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunUtilityPayload(
+                            action, pos, slot, "", wholeBlock, ""));
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void handleShiftLeftClickReclaim(Minecraft mc) {

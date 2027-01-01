@@ -37,6 +37,11 @@ public final class ModDataComponents {
                     .persistent(SavedChipData.CODEC)
                     .networkSynchronized(SavedChipData.STREAM_CODEC));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SavedChipData>> COPIED_CHIP_CONFIG =
+            DATA_COMPONENTS.registerComponentType("copied_chip_config", builder -> builder
+                    .persistent(SavedChipData.CODEC)
+                    .networkSynchronized(SavedChipData.STREAM_CODEC));
+
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);
     }

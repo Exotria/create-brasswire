@@ -91,6 +91,34 @@ public final class BrasswireHudOverlay {
             event.setCanceled(true);
             return;
         }
+        if (mode == ToolgunMode.CONCEAL || mode == ToolgunMode.TIDY) {
+            com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
+            com.exotria.createbrasswire.content.tool.WiringToolSettings next = cur.withWholeBlockScope(!cur.wholeBlockScope());
+            tool.set(ModDataComponents.TOOL_SETTINGS.get(), next);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new com.exotria.createbrasswire.network.ToolSettingsPayload(next));
+            player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.3f);
+            player.displayClientMessage(Component.translatable(
+                    next.wholeBlockScope()
+                            ? "message.create_brasswire.scope_whole_block"
+                            : "message.create_brasswire.scope_single_wire"), true);
+            event.setCanceled(true);
+            return;
+        }
+        if (mode == ToolgunMode.COPY_PASTE) {
+            com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
+            com.exotria.createbrasswire.content.tool.WiringToolSettings next = cur.withPasteMode(!cur.pasteMode());
+            tool.set(ModDataComponents.TOOL_SETTINGS.get(), next);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new com.exotria.createbrasswire.network.ToolSettingsPayload(next));
+            player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.3f);
+            player.displayClientMessage(Component.translatable(
+                    next.pasteMode()
+                            ? "message.create_brasswire.submode_paste"
+                            : "message.create_brasswire.submode_copy"), true);
+            event.setCanceled(true);
+            return;
+        }
         if (mode != ToolgunMode.WIRE) {
             return;
         }
@@ -273,6 +301,31 @@ public final class BrasswireHudOverlay {
                     ? 0xFFF87171
                     : (0xFF000000 | entry.tier().accentRgb());
             hintLine = Component.translatable("hud.create_brasswire.placer_hint").getString();
+        } else if (mode == ToolgunMode.CONCEAL) {
+            boolean whole = WiringToolItem.getSettings(tool).wholeBlockScope();
+            subLine = Component.translatable(whole
+                    ? "hud.create_brasswire.scope_whole_block"
+                    : "hud.create_brasswire.scope_single_wire").getString();
+            subColor = 0xFFCBD5E1;
+            hintLine = Component.translatable("hud.create_brasswire.conceal_hint").getString();
+        } else if (mode == ToolgunMode.TIDY) {
+            boolean whole = WiringToolItem.getSettings(tool).wholeBlockScope();
+            subLine = Component.translatable(whole
+                    ? "hud.create_brasswire.scope_whole_block"
+                    : "hud.create_brasswire.scope_single_wire").getString();
+            subColor = 0xFFFBBF24;
+            hintLine = Component.translatable("hud.create_brasswire.tidy_hint").getString();
+        } else if (mode == ToolgunMode.COPY_PASTE) {
+            boolean paste = WiringToolItem.getSettings(tool).pasteMode();
+            com.exotria.createbrasswire.content.tool.SavedChipData copied =
+                    tool.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
+            String copiedTag = (copied != null && !copied.isEmpty())
+                    ? (!copied.label().isEmpty() ? copied.label()
+                    : com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(copied.entryId()).displayName())
+                    : "Empty";
+            subLine = (paste ? "Paste" : "Copy") + " [" + copiedTag + "]";
+            subColor = paste ? 0xFF2DD4BF : 0xFF38BDF8;
+            hintLine = Component.translatable("hud.create_brasswire.copypaste_hint").getString();
         }
 
         int maxW = Math.max(font.width(modeLine), font.width(hintLine));

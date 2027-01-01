@@ -95,7 +95,55 @@ public class WiringToolItem extends Item {
             case CHIP_PLACER -> ChipPlacerHandler.handlePlace(stack, context);
             case CONFIGURE -> handleConfigureUseOn(context);
             case TRACE -> handleTraceUseOn(context);
+            case CONCEAL, TIDY -> InteractionResult.sidedSuccess(level.isClientSide);
+            case COPY_PASTE -> handleCopyPasteUseOn(stack, context);
         };
+    }
+
+    private InteractionResult handleCopyPasteUseOn(ItemStack stack, UseOnContext context) {
+        Level level = context.getLevel();
+        Player player = context.getPlayer();
+        BlockPos pos = context.getClickedPos();
+        if (!(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!level.isClientSide && player != null) {
+            BlockState state = level.getBlockState(pos);
+            int slot = AbstractWireBlock.resolveHitSlot(state, level, pos, context.getClickLocation());
+            if (!be.isSlotOccupied(slot)) {
+                return InteractionResult.CONSUME;
+            }
+            WiringToolSettings settings = getSettings(stack);
+            if (!settings.pasteMode()) {
+                SavedChipData copied = be.createCopyableChipData(slot);
+                if (copied != null) {
+                    stack.set(ModDataComponents.COPIED_CHIP_CONFIG.get(), copied);
+                    level.playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
+                            SoundSource.PLAYERS, 0.55f, 1.3f);
+                    player.displayClientMessage(Component.translatable(
+                            "message.create_brasswire.config_copied", be.getInspectTitle(slot)), true);
+                    if (player instanceof ServerPlayer sp) {
+                        sp.inventoryMenu.broadcastChanges();
+                    }
+                }
+            } else {
+                SavedChipData copied = stack.get(ModDataComponents.COPIED_CHIP_CONFIG.get());
+                if (copied == null || copied.isEmpty()) {
+                    player.displayClientMessage(
+                            Component.translatable("message.create_brasswire.config_none_copied"), true);
+                } else if (be.applyCopiedChipData(slot, copied)) {
+                    level.playSound(null, pos, SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 0.65f, 1.35f);
+                    player.displayClientMessage(Component.translatable(
+                            "message.create_brasswire.config_pasted", be.getInspectTitle(slot)), true);
+                } else {
+                    level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(),
+                            SoundSource.PLAYERS, 0.4f, 0.7f);
+                    player.displayClientMessage(
+                            Component.translatable("message.create_brasswire.config_incompatible"), true);
+                }
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private InteractionResult handleTraceUseOn(UseOnContext context) {

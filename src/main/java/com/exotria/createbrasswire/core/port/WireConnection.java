@@ -147,6 +147,60 @@ public record WireConnection(
         );
     }
 
+    public WireConnection withInvisible(boolean newInvisible) {
+        return new WireConnection(
+                sourceOffset,
+                sourceSlot,
+                sourcePort,
+                colorRgb,
+                linkMode,
+                dimensionId,
+                absoluteSourcePos,
+                newInvisible,
+                thickness,
+                sag,
+                receiverAnchor,
+                sourceAnchor,
+                waypoints
+        );
+    }
+
+    public WireConnection withStyle(int newColorRgb, float newThickness, float newSag) {
+        return new WireConnection(
+                sourceOffset,
+                sourceSlot,
+                sourcePort,
+                newColorRgb & 0xFFFFFF,
+                linkMode,
+                dimensionId,
+                absoluteSourcePos,
+                invisible,
+                newThickness,
+                newSag,
+                receiverAnchor,
+                sourceAnchor,
+                waypoints
+        );
+    }
+
+    public WireConnection withWaypointsAndSag(List<Vec3d> newWaypoints, float newSag) {
+        return new WireConnection(
+                sourceOffset,
+                sourceSlot,
+                sourcePort,
+                colorRgb,
+                linkMode,
+                dimensionId,
+                absoluteSourcePos,
+                invisible,
+                thickness,
+                newSag,
+                receiverAnchor,
+                sourceAnchor,
+                newWaypoints
+        );
+    }
+
     public WireConnection withSourceOffset(GridPos newSourceOffset) {
         return new WireConnection(
                 newSourceOffset,

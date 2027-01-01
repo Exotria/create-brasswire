@@ -920,6 +920,49 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     }
 
     @Override
+    public com.exotria.createbrasswire.content.tool.SavedChipData createCopyableChipData(int slot) {
+        if (!isSlotOccupied(slot)) {
+            return null;
+        }
+        ChipSlot cs = getSlot(slot);
+        CompoundTag cfg = cs.saveToTag();
+        cfg.remove("Slot");
+        cfg.remove("Connections");
+        cfg.remove("CachedInputs");
+        cfg.remove("Outputs");
+        cfg.remove("GateState");
+        return com.exotria.createbrasswire.content.tool.SavedChipData.of(cs.getCatalogEntryId(), cs.label, cfg);
+    }
+
+    @Override
+    public boolean applyCopiedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+        if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
+            return false;
+        }
+        CompoundTag cfg = data.configTagCopy();
+        if (cfg.isEmpty() || !cfg.contains("Kind")) {
+            return false;
+        }
+        ChipSlot cs = getSlot(slot);
+        ChipSlotKind copiedKind = ChipSlotKind.byName(cfg.getString("Kind"));
+        if (cs.getKind() != copiedKind) {
+            return false;
+        }
+        // Preserve existing wire connections while pasting gate/constants/label/button/plate settings
+        Map<String, WireConnection> existingConns = new LinkedHashMap<>(cs.slotConnections);
+        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
+        cs.loadFromTag(cfg, maxDelay);
+        for (Map.Entry<String, WireConnection> entry : existingConns.entrySet()) {
+            if (cs.hasInputPort(entry.getKey())) {
+                cs.slotConnections.put(entry.getKey(), entry.getValue());
+            }
+        }
+        syncSlotsToGraph();
+        syncToClientsImmediate();
+        return true;
+    }
+
+    @Override
     public void applySavedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
         if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
             return;
