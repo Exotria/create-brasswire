@@ -126,6 +126,7 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxRenderedWiresPerFrame;
         public final ModConfigSpec.DoubleValue screenRenderDistance;
         public final ModConfigSpec.IntValue maxRenderedScreensPerFrame;
+        public final ModConfigSpec.BooleanValue defaultAdvancedMode;
 
         Client(ModConfigSpec.Builder b) {
             b.push("rendering");
@@ -147,6 +148,12 @@ public final class BrasswireConfig {
             maxRenderedScreensPerFrame = b
                     .comment("Hard cap on Wire Screen dynamic text/gauge overlays drawn per client frame to protect FPS in screen-heavy rooms.")
                     .defineInRange("maxRenderedScreensPerFrame", 64, 8, 512);
+            b.pop();
+
+            b.push("ui");
+            defaultAdvancedMode = b
+                    .comment("Default state of the [Simple | Adv] progressive disclosure toggle in complex Brasswire config screens.")
+                    .define("defaultAdvancedMode", false);
             b.pop();
         }
     }

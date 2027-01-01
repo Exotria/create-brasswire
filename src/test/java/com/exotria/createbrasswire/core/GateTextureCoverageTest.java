@@ -44,7 +44,8 @@ class GateTextureCoverageTest {
                 "dt_idle", "dt_valid", "ds_idle", "ds_active",
                 "rl_rx_off", "rl_rx_on", "rl_tx_off", "rl_tx_on",
                 "lb_unbound", "lb_offline", "lb_ready",
-                "vs_idle", "vs_active"
+                "vs_idle", "vs_active",
+                "pid_needle"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

@@ -129,5 +129,13 @@
   "message.create_brasswire.button_mode_toggle": "Wire Button mode: Toggle",
   "message.create_brasswire.button_mode_momentary": "Wire Button mode: Momentary",
   "create_brasswire.display_source.wire_display_source": "Brasswire Signal",
-  "config.jade.plugin_create_brasswire.wire_node_info": "Brasswire Node & Gate Slot Info"
+  "config.jade.plugin_create_brasswire.wire_node_info": "Brasswire Node & Gate Slot Info",
+  "ui.create_brasswire.mode.simple": "Simple",
+  "ui.create_brasswire.mode.advanced": "Adv",
+  "ui.create_brasswire.mode.toggle_tooltip": "Switch between Simple and Advanced configuration modes (non-destructive).",
+  "ui.create_brasswire.mode.adv_active_tooltip": "Non-default Advanced settings are active. Click to inspect or edit in Advanced mode.",
+  "ui.create_brasswire.pid.responsiveness": "Resp: %s",
+  "ui.create_brasswire.pid.responsiveness_custom": "Resp: Custom",
+  "ui.create_brasswire.pid.auto_tune": "Auto-Tune",
+  "ui.create_brasswire.pid.use_gains": "Use Gains"
 }

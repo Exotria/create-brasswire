@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 9A complete (**PID Controller Superset Engine** DONE!): added pure-Java `PidControllerMath` (`Deadband`, explicit `IntegralMax`, single-wire `Debug` `Vec3(Setpoint, Process, Output)`, `Gentle`/`Balanced`/`Snappy` Responsiveness presets, normalized error needle deflection + saturation flag, non-destructive open-loop Step-Test Auto-Tune, world-load volatile state reset, Jade/Goggles diagnostics) + `PidControllerTest` — 22/22 JUnit suites green.
-- **Next Up (Priority 1 — Slice 9B):** PID Controller UI & Visuals (**`[Simple | Adv]`** unified toggle in `AbstractBrasswireScreen` + PID mode panel & Auto-Tune trigger in `GatePickerScreen` + **Live Physical Error Needle** on `pid_controller` 3×3 slots), followed by **Consolidated FX Emitter Chip** (Particles + Searchable Particle Browser GUI, Trail ribbon, Tesla Arc).
+- **Last Checkpoint:** Priority 1 — Slice 9B complete (**PID Controller Superset UI & Live Physical Error Needle** DONE!): added unified `[Simple | Adv]` toggle foundation in `AbstractBrasswireScreen` + `defaultAdvancedMode` client config, PID Simple/Adv panel (`Setpoint`, `Gentle/Balanced/Snappy` Responsiveness presets, live needle gauge, server-validated `PidAutoTunePayload`, 1-click `Use Gains`) in `GatePickerScreen`, and GPU-instanced Flywheel 1.0 `PidNeedleVisual` + `WireGateNeedleRenderer` BER fallback + original `32×32` `pid_needle.png` / `pid_error_needle.json` — 22/22 JUnit suites green (batched Blockpilot visual check pending with FX Emitter).
+- **Next Up (Priority 1 — Slice 10):** Final Priority 1 feature — **Consolidated FX Emitter Chip** (Particles + Searchable Particle Browser GUI, Trail ribbon in `WireLevelRenderer`, Tesla Arc), then a single batched headless Blockpilot visual verification of PID Needle + `[Simple | Adv]` UI + FX Emitter to close Priority 1!
 
 ## Verified Commands
 - **Unit tests (22 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

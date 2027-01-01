@@ -4,6 +4,7 @@ import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import com.exotria.createbrasswire.core.gate.FormulaEvaluator;
 import com.exotria.createbrasswire.core.gate.GateCategory;
 import com.exotria.createbrasswire.core.gate.GateRegistry;
+import com.exotria.createbrasswire.core.gate.PidControllerMath;
 import com.exotria.createbrasswire.core.gate.RichStringFormatter;
 import com.exotria.createbrasswire.core.gate.WireGateOp;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -13,6 +14,7 @@ import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.network.GateConfigPayload;
+import com.exotria.createbrasswire.network.PidAutoTunePayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -30,7 +32,9 @@ import java.util.Map;
  * chip slot on a {@link WireGateBlockEntity}.
  *
  * <p>Includes inline {@code ?} Cheat-Sheet / Help Popover, 1-click example presets, and Live Preview
- * for {@code formula} ("E2-Lite") and {@code format} ({@link RichStringFormatter}) gates.
+ * for {@code formula} ("E2-Lite") and {@code format} ({@link RichStringFormatter}) gates, plus a
+ * unified {@code [Simple | Adv]} Regulator panel with Responsiveness presets, live error gauge, and
+ * Step-Test Auto-Tune for {@code pid_controller}.
  * Uses {@link AbstractBrasswireScreen} for crisp, non-blurred rendering.
  */
 public class GatePickerScreen extends AbstractBrasswireScreen {
@@ -41,6 +45,7 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
 
     private final WireGateBlockEntity gateBe;
     private final int slot;
+    private final String pidAdvMemoryKey;
 
     private String selectedGateId;
     private GateCategory filterCategory = null; // null = All
@@ -48,13 +53,15 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
     private int scrollOffset = 0;
     private int portScrollOffset = 0;
     private boolean helpOpen = false;
+    private PidControllerMath.TuneStatus lastObservedTuneStatus = PidControllerMath.TuneStatus.IDLE;
 
     private String draftLabel;
-    /** Preserves typed constant strings across port scrolling and ? help toggles. */
+    /** Preserves typed constant strings across port scrolling, [Simple | Adv] switches, and ? help toggles. */
     private final Map<String, String> draftConstants = new LinkedHashMap<>();
 
     private EditBox searchBox;
     private EditBox labelBox;
+    private Button pidUseSuggestedBtn;
     private final Map<String, EditBox> visibleConstantBoxes = new LinkedHashMap<>();
     private final List<PortSpec> visibleInputSpecs = new ArrayList<>();
     private final List<Button> gateRowButtons = new ArrayList<>();
@@ -64,9 +71,11 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         super(Component.translatable("screen.create_brasswire.gate_picker"));
         this.gateBe = gateBe;
         this.slot = slot;
+        this.pidAdvMemoryKey = blockMemoryKey("pid_gate", gateBe.getBlockPos(), slot);
         WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
         this.selectedGateId = gs.getGateId();
         this.draftLabel = gs.getLabel();
+        this.lastObservedTuneStatus = gs.getPidTuneStatus();
         loadDraftConstantsFromBlock(this.selectedGateId);
     }
 
@@ -93,12 +102,62 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         return "format".equals(selectedGateId);
     }
 
+    private boolean isPidGate() {
+        return PidControllerMath.GATE_ID.equals(selectedGateId);
+    }
+
+    private boolean isPidAdvanced() {
+        return isPidGate() && isAdvancedMode(pidAdvMemoryKey);
+    }
+
     private boolean hasHelpAndPreview() {
         return isFormulaGate() || isFormatGate();
     }
 
     private int visibleInputRows() {
-        return hasHelpAndPreview() ? 4 : 5;
+        return (hasHelpAndPreview() || isPidAdvanced()) ? 4 : 5;
+    }
+
+    private double draftNumericOrDefault(String portId, double fallback) {
+        String raw = draftConstants.get(portId);
+        if (raw == null || raw.trim().isEmpty()) {
+            return fallback;
+        }
+        try {
+            double v = Double.parseDouble(raw.trim());
+            return Double.isFinite(v) ? v : fallback;
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    private PidControllerMath.Responsiveness currentPidPreset() {
+        double kp = draftNumericOrDefault("Kp", 1.0);
+        double ki = draftNumericOrDefault("Ki", 0.0);
+        double kd = draftNumericOrDefault("Kd", 0.0);
+        return PidControllerMath.Responsiveness.match(kp, ki, kd);
+    }
+
+    /**
+     * Returns {@code true} if any Advanced PID setting differs from Simple-mode defaults
+     * (custom gains, non-zero Deadband or IntegralMax, or non-default OutMin/OutMax).
+     */
+    private boolean hasNonDefaultPidAdvanced() {
+        if (!isPidGate()) {
+            return false;
+        }
+        double kp = draftNumericOrDefault("Kp", 1.0);
+        double ki = draftNumericOrDefault("Ki", 0.0);
+        double kd = draftNumericOrDefault("Kd", 0.0);
+        boolean defaultVanillaGains = Math.abs(kp - 1.0) < 1e-4 && Math.abs(ki) < 1e-4 && Math.abs(kd) < 1e-4;
+        boolean matchesPreset = PidControllerMath.Responsiveness.match(kp, ki, kd) != null;
+        if (!defaultVanillaGains && !matchesPreset) {
+            return true;
+        }
+        if (Math.abs(draftNumericOrDefault("Deadband", 0.0)) > 1e-6) return true;
+        if (Math.abs(draftNumericOrDefault("IntegralMax", 0.0)) > 1e-6) return true;
+        if (Math.abs(draftNumericOrDefault("OutMin", -15.0) - (-15.0)) > 1e-4) return true;
+        return Math.abs(draftNumericOrDefault("OutMax", 15.0) - 15.0) > 1e-4;
     }
 
     private List<PortSpec> allInputPorts(WireGateOp op) {
@@ -165,9 +224,10 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
             addRenderableWidget(rowBtn);
         }
 
-        // --- Right column header: Category filter + optional [?] Help toggle ---
+        // --- Right column header: Category filter + optional [?] Help or [Simple | Adv] toggle ---
         String catLabel = filterCategory == null ? "Cat: All" : filterCategory.displayName();
-        int catW = hasHelpAndPreview() ? 118 : 186;
+        boolean hasRightHeaderBtn = hasHelpAndPreview() || isPidGate();
+        int catW = hasRightHeaderBtn ? 118 : 186;
         addRenderableWidget(Button.builder(Component.literal(catLabel), btn -> {
             GateCategory[] cats = GateCategory.values();
             if (filterCategory == null) {
@@ -187,14 +247,25 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
                 helpOpen = !helpOpen;
                 init();
             }).bounds(left + 312, top + 18, 64, 18).build());
+        } else if (isPidGate()) {
+            addSimpleAdvToggle(left + 312, top + 18, 64, 18, pidAdvMemoryKey, hasNonDefaultPidAdvanced(), () -> {
+                portScrollOffset = 0;
+                init();
+            });
         }
 
         WireGateOp selectedOp = GateRegistry.get(selectedGateId);
+        pidUseSuggestedBtn = null;
 
         if (helpOpen && hasHelpAndPreview()) {
             initHelpPresets(left, top);
+        } else if (isPidGate() && !isPidAdvanced()) {
+            initPidSimpleWidgets(left, top, selectedOp);
         } else {
             initConfigWidgets(left, top, selectedOp);
+            if (isPidAdvanced()) {
+                initPidAdvancedFooter(left, top);
+            }
         }
 
         // --- Bottom Apply / Cancel ---
@@ -206,13 +277,125 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         refreshGateList();
     }
 
-    private void initConfigWidgets(int left, int top, WireGateOp selectedOp) {
+    @Override
+    public void tick() {
+        super.tick();
+        if (isPidGate()) {
+            PidControllerMath.TuneStatus current = gateBe.getSlot(slot).getPidTuneStatus();
+            if (current != lastObservedTuneStatus) {
+                lastObservedTuneStatus = current;
+                if (pidUseSuggestedBtn != null) {
+                    pidUseSuggestedBtn.active = (current == PidControllerMath.TuneStatus.READY);
+                }
+            }
+        }
+    }
+
+    private void initLabelBox(int left, int top) {
         labelBox = new EditBox(font, left + 228, top + 44, 148, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);
         labelBox.setValue(draftLabel);
         labelBox.setHint(Component.literal("Optional slot label"));
         labelBox.setResponder(s -> draftLabel = s);
         addRenderableWidget(labelBox);
+    }
+
+    private void initPidSimpleWidgets(int left, int top, WireGateOp selectedOp) {
+        initLabelBox(left, top);
+
+        // Single clean Setpoint box
+        PortSpec setpointSpec = findInput(selectedOp, "Setpoint");
+        if (setpointSpec != null) {
+            visibleInputSpecs.add(setpointSpec);
+            EditBox spBox = new EditBox(font, left + 260, top + 68, 116, 16, Component.literal("Setpoint"));
+            spBox.setMaxLength(32);
+            String draft = draftConstants.get("Setpoint");
+            if (draft != null) {
+                spBox.setValue(draft);
+            } else {
+                spBox.setHint(Component.literal(setpointSpec.defaultValue().formatCompact()));
+            }
+            spBox.setResponder(val -> {
+                if (val == null || val.isEmpty()) {
+                    draftConstants.remove("Setpoint");
+                } else {
+                    draftConstants.put("Setpoint", val);
+                }
+            });
+            visibleConstantBoxes.put("Setpoint", spBox);
+            addRenderableWidget(spBox);
+        }
+
+        // Responsiveness preset button (Gentle / Balanced / Snappy / Custom)
+        PidControllerMath.Responsiveness activePreset = currentPidPreset();
+        Component respLabel = activePreset != null
+                ? Component.translatable("ui.create_brasswire.pid.responsiveness", activePreset.displayName())
+                : Component.translatable("ui.create_brasswire.pid.responsiveness_custom");
+        addRenderableWidget(Button.builder(respLabel, btn -> {
+            PidControllerMath.Responsiveness next = activePreset == null
+                    ? PidControllerMath.Responsiveness.BALANCED
+                    : activePreset.next();
+            draftConstants.put("Kp", formatTrimDouble(next.kp()));
+            draftConstants.put("Ki", formatTrimDouble(next.ki()));
+            draftConstants.put("Kd", formatTrimDouble(next.kd()));
+            init();
+        }).bounds(left + 190, top + 90, 186, 18).build());
+
+        // Auto-Tune Step-Test trigger & 1-click Apply Suggested Gains
+        addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.pid.auto_tune"), btn -> triggerAutoTuneLive())
+                .bounds(left + 194, top + 158, 86, 18).build());
+
+        pidUseSuggestedBtn = Button.builder(Component.translatable("ui.create_brasswire.pid.use_gains"), btn -> applySuggestedPidGains())
+                .bounds(left + 284, top + 158, 88, 18).build();
+        pidUseSuggestedBtn.active = (gateBe.getSlot(slot).getPidTuneStatus() == PidControllerMath.TuneStatus.READY);
+        addRenderableWidget(pidUseSuggestedBtn);
+    }
+
+    private void initPidAdvancedFooter(int left, int top) {
+        addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.pid.auto_tune"), btn -> triggerAutoTuneLive())
+                .bounds(left + 194, top + 186, 86, 16).build());
+
+        pidUseSuggestedBtn = Button.builder(Component.translatable("ui.create_brasswire.pid.use_gains"), btn -> applySuggestedPidGains())
+                .bounds(left + 284, top + 186, 88, 16).build();
+        pidUseSuggestedBtn.active = (gateBe.getSlot(slot).getPidTuneStatus() == PidControllerMath.TuneStatus.READY);
+        addRenderableWidget(pidUseSuggestedBtn);
+    }
+
+    private void triggerAutoTuneLive() {
+        // If the slot isn't saved as pid_controller yet, push current config first without closing so Auto-Tune runs immediately.
+        if (!gateBe.getSlot(slot).isPidGate()) {
+            sendGateConfigPacket();
+        }
+        PacketDistributor.sendToServer(new PidAutoTunePayload(gateBe.getBlockPos(), slot));
+    }
+
+    private void applySuggestedPidGains() {
+        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
+        if (gs.getPidTuneStatus() != PidControllerMath.TuneStatus.READY) {
+            return;
+        }
+        draftConstants.put("Kp", formatTrimDouble(gs.getPidSuggestedKp()));
+        draftConstants.put("Ki", formatTrimDouble(gs.getPidSuggestedKi()));
+        draftConstants.put("Kd", formatTrimDouble(gs.getPidSuggestedKd()));
+        init();
+    }
+
+    private static String formatTrimDouble(double v) {
+        if (!Double.isFinite(v)) {
+            return "0";
+        }
+        if (Math.abs(v - Math.rint(v)) < 1e-6) {
+            return Long.toString(Math.round(v));
+        }
+        String s = String.format(Locale.ROOT, "%.3f", v);
+        while (s.contains(".") && (s.endsWith("0") || s.endsWith("."))) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s;
+    }
+
+    private void initConfigWidgets(int left, int top, WireGateOp selectedOp) {
+        initLabelBox(left, top);
 
         List<PortSpec> inputs = allInputPorts(selectedOp);
         int maxVisible = visibleInputRows();
@@ -306,7 +489,7 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
                     refreshGateList();
                     return true;
                 }
-            } else if (!helpOpen) {
+            } else if (!helpOpen && !(isPidGate() && !isPidAdvanced())) {
                 WireGateOp op = GateRegistry.get(selectedGateId);
                 int max = Math.max(0, allInputPorts(op).size() - visibleInputRows());
                 int next = Math.max(0, Math.min(max, portScrollOffset + delta));
@@ -351,10 +534,10 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         }
     }
 
-    private void applyAndClose() {
+    private void sendGateConfigPacket() {
         WireGateOp op = GateRegistry.get(selectedGateId);
         Map<String, WireValue> constants = new LinkedHashMap<>();
-        // Read from draftConstants so scrolled-off ports are always preserved cleanly!
+        // Read from draftConstants so scrolled-off ports and [Simple | Adv] hidden ports are always preserved!
         for (Map.Entry<String, String> e : draftConstants.entrySet()) {
             String raw = e.getValue() == null ? "" : e.getValue().trim();
             if (raw.isEmpty()) {
@@ -373,6 +556,10 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
                 constants,
                 draftLabel == null ? "" : draftLabel
         ));
+    }
+
+    private void applyAndClose() {
+        sendGateConfigPacket();
         onClose();
     }
 
@@ -449,7 +636,12 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
             int hy = top + 40;
             graphics.fill(hx, hy, hx + 186, hy + 166, 0xFF0F172A);
             graphics.renderOutline(hx, hy, 186, 166, 0xFFD9A441);
-        } else if (hasHelpAndPreview()) {
+        } else if (isPidGate() && !isPidAdvanced()) {
+            int px = left + 190;
+            int py = top + 112;
+            graphics.fill(px, py, px + 186, py + 70, 0xFF0F172A);
+            graphics.renderOutline(px, py, 186, 70, 0xFFD9A441);
+        } else if (hasHelpAndPreview() || isPidAdvanced()) {
             int px = left + 190;
             int py = top + 166;
             graphics.fill(px, py, px + 186, py + 40, 0xFF0F172A);
@@ -468,11 +660,64 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
 
         if (helpOpen && hasHelpAndPreview()) {
             renderHelpText(graphics, left, top);
+        } else if (isPidGate() && !isPidAdvanced()) {
+            renderPidSimpleLabels(graphics, left, top);
         } else {
             renderConfigLabelsAndPreview(graphics, left, top, op);
         }
 
         graphics.drawWordWrap(font, Component.literal(op.description()), left + 8, top + 188, 174, 0x94A3B8);
+    }
+
+    private void renderPidSimpleLabels(GuiGraphics graphics, int left, int top) {
+        graphics.drawString(font, "Label:", left + 190, top + 48, 0xCBD5E1, false);
+
+        // Setpoint port label with Brass Number pip
+        int numPip = 0xFF000000 | (PortType.NUMBER.colorRgb() & 0xFFFFFF);
+        graphics.fill(left + 190, top + 74, left + 194, top + 79, numPip);
+        graphics.drawString(font, "Setpoint", left + 198, top + 72, 0xCBD5E1, false);
+
+        // Live regulator needle gauge + Auto-Tune status inside recessed panel (top + 112..182)
+        int px = left + 190;
+        int py = top + 112;
+        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
+        double needle = gs.getPidNeedleNormalized();
+        boolean saturated = gs.isPidSaturated();
+
+        String stateTxt = saturated
+                ? (needle >= 0 ? "SAT +" : "SAT -")
+                : (Math.abs(needle) < 0.05 ? "LOCKED" : String.format(Locale.ROOT, "ERR %+.0f%%", needle * 100.0));
+        int stateColor = saturated ? 0xEF4444 : (Math.abs(needle) < 0.05 ? 0x34D399 : 0xFBBF24);
+        graphics.drawString(font, "Needle:", px + 5, py + 5, 0x94A3B8, false);
+        graphics.drawString(font, stateTxt, px + 132, py + 5, stateColor, false);
+
+        // Horizontal diegetic needle bar (x: px+6..px+180, y: py+17..py+25)
+        int barL = px + 6;
+        int barR = px + 180;
+        int barMid = (barL + barR) / 2;
+        graphics.fill(barL, py + 17, barR, py + 24, 0xFF1E293B);
+        graphics.fill(barMid, py + 15, barMid + 1, py + 26, 0xFF94A3B8); // center target mark
+        int pipX = barMid + (int) Math.round(needle * ((barR - barL) * 0.5 - 3));
+        graphics.fill(pipX - 2, py + 16, pipX + 3, py + 25, 0xFF000000 | stateColor);
+
+        // Auto-Tune live status line
+        PidControllerMath.TuneStatus tune = gs.getPidTuneStatus();
+        String tuneLine = switch (tune) {
+            case IDLE -> "Auto-Tune: Ready to step-test";
+            case TESTING -> "Auto-Tune: Measuring plant...";
+            case READY -> String.format(Locale.ROOT, "Sug: P=%.2g I=%.2g D=%.2g",
+                    gs.getPidSuggestedKp(), gs.getPidSuggestedKi(), gs.getPidSuggestedKd());
+            case NO_RESPONSE -> "Auto-Tune: No plant response";
+        };
+        int tuneColor = switch (tune) {
+            case IDLE -> 0x94A3B8;
+            case TESTING -> 0xFBBF24;
+            case READY -> 0x34D399;
+            case NO_RESPONSE -> 0xEF4444;
+        };
+        graphics.drawString(font, trimEllipsis(tuneLine, 29), px + 5, py + 32, tuneColor, false);
+
+        graphics.drawString(font, "Use [Adv] for Kp/Ki/Kd & Debug", left + 192, top + 191, 0x64748B, false);
     }
 
     private void renderConfigLabelsAndPreview(GuiGraphics graphics, int left, int top, WireGateOp op) {
@@ -495,7 +740,30 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
 
         if (hasHelpAndPreview()) {
             renderLivePreviewText(graphics, left, top);
+        } else if (isPidAdvanced()) {
+            renderPidAdvancedFooterText(graphics, left, top);
         }
+    }
+
+    private void renderPidAdvancedFooterText(GuiGraphics graphics, int left, int top) {
+        int px = left + 190;
+        int py = top + 166;
+        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
+        PidControllerMath.TuneStatus tune = gs.getPidTuneStatus();
+        String topLine = switch (tune) {
+            case TESTING -> "Step-Test running...";
+            case READY -> String.format(Locale.ROOT, "Sug P=%.2g I=%.2g D=%.2g",
+                    gs.getPidSuggestedKp(), gs.getPidSuggestedKi(), gs.getPidSuggestedKd());
+            case NO_RESPONSE -> "Step-Test: No plant response";
+            case IDLE -> "Debug: Vec3(SP, PV, Out)";
+        };
+        int topColor = switch (tune) {
+            case TESTING -> 0xFBBF24;
+            case READY -> 0x34D399;
+            case NO_RESPONSE -> 0xEF4444;
+            case IDLE -> 0x34D399;
+        };
+        graphics.drawString(font, trimEllipsis(topLine, 29), px + 5, py + 5, topColor, false);
     }
 
     private void renderLivePreviewText(GuiGraphics graphics, int left, int top) {

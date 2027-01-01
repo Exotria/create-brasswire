@@ -3,17 +3,23 @@ package com.exotria.createbrasswire.client;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.client.hud.BrasswireHudOverlay;
 import com.exotria.createbrasswire.client.hud.LiveInspectState;
+import com.exotria.createbrasswire.client.render.BrasswirePartialModels;
 import com.exotria.createbrasswire.client.render.ChipGridBakedModel;
 import com.exotria.createbrasswire.client.render.ClientWireRegistry;
+import com.exotria.createbrasswire.client.render.PidNeedleVisual;
+import com.exotria.createbrasswire.client.render.WireGateNeedleRenderer;
 import com.exotria.createbrasswire.client.render.WireLevelRenderer;
 import com.exotria.createbrasswire.client.render.WireScreenRenderer;
 import com.exotria.createbrasswire.registry.ModBlockEntities;
+import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -26,14 +32,27 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import java.util.Map;
 
 /**
- * Client-side event registration for dynamic 3x3 chip baked models, Wire Screen BER, HUD overlays,
- * mouse-wheel port cycling, and catenary wire rendering.
+ * Client-side event registration for dynamic 3x3 chip baked models, Flywheel PID error needles,
+ * Wire Screen BER, HUD overlays, mouse-wheel port cycling, and catenary wire rendering.
  */
 public final class BrasswireClient {
     private BrasswireClient() {}
 
     @EventBusSubscriber(modid = CreateBrasswire.MOD_ID, value = Dist.CLIENT)
     public static final class ModEvents {
+        @SubscribeEvent
+        public static void onConstructMod(FMLConstructModEvent event) {
+            BrasswirePartialModels.init();
+        }
+
+        @SubscribeEvent
+        public static void onClientSetup(FMLClientSetupEvent event) {
+            event.enqueueWork(() -> SimpleBlockEntityVisualizer.builder(ModBlockEntities.WIRE_GATE.get())
+                    .factory(PidNeedleVisual::new)
+                    .skipVanillaRender(be -> true)
+                    .apply());
+        }
+
         @SubscribeEvent
         public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
             event.registerAbove(
@@ -46,6 +65,7 @@ public final class BrasswireClient {
         @SubscribeEvent
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_SCREEN.get(), WireScreenRenderer::new);
+            event.registerBlockEntityRenderer(ModBlockEntities.WIRE_GATE.get(), WireGateNeedleRenderer::new);
         }
 
         @SubscribeEvent
