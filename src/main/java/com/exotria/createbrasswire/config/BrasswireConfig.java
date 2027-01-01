@@ -141,6 +141,7 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxFxParticlesPerTick;
         public final ModConfigSpec.BooleanValue defaultAdvancedMode;
         public final ModConfigSpec.BooleanValue toolgunHudMirror;
+        public final ModConfigSpec.BooleanValue useSplitPortPicker;
 
         Client(ModConfigSpec.Builder b) {
             b.push("rendering");
@@ -177,6 +178,9 @@ public final class BrasswireConfig {
             toolgunHudMirror = b
                     .comment("Accessibility option: mirror the 3D Toolgun's built-in CRT display as a 2D HUD panel in the lower-right corner (false by default).")
                     .define("toolgunHudMirror", false);
+            useSplitPortPicker = b
+                    .comment("When true, right-clicking 4+ port blocks in Wire mode opens the two-column Split Port Picker popup instead of cycling all ports inline with the scroll wheel (false by default).")
+                    .define("useSplitPortPicker", false);
             b.pop();
         }
     }

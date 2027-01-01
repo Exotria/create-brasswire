@@ -231,7 +231,10 @@ public class WiringToolItem extends Item {
             double localX = clampUnit(click.x - pos.getX());
             double localY = clampUnit(click.y - pos.getY());
             double localZ = clampUnit(click.z - pos.getZ());
-            if (com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(node)) {
+            boolean useSplitPicker = BrasswireConfig.CLIENT_SPEC.isLoaded()
+                    && BrasswireConfig.CLIENT.useSplitPortPicker.get()
+                    && com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(node);
+            if (useSplitPicker) {
                 com.exotria.createbrasswire.client.ClientScreenOpener.openSplitPortPicker(pos, slot, localX, localY, localZ);
                 return InteractionResult.sidedSuccess(true);
             }

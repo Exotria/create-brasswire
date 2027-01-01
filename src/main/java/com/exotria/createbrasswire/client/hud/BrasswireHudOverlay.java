@@ -160,10 +160,16 @@ public final class BrasswireHudOverlay {
         }
     }
 
+    public static boolean shouldUseSplitPicker(WireNode node) {
+        return com.exotria.createbrasswire.config.BrasswireConfig.CLIENT_SPEC.isLoaded()
+                && com.exotria.createbrasswire.config.BrasswireConfig.CLIENT.useSplitPortPicker.get()
+                && com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(node);
+    }
+
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (player == null || mc.level == null || mc.screen != null || !player.isShiftKeyDown()) {
+        if (player == null || mc.level == null || mc.screen != null) {
             return;
         }
         ItemStack tool = getHeldWiringTool(player);
@@ -171,6 +177,30 @@ public final class BrasswireHudOverlay {
             return;
         }
         ToolgunMode mode = WiringToolItem.getMode(tool);
+
+        // Wire mode is privileged to capture plain scrollwheel whenever hovering over any wireable block/chip
+        // so players can select ports instantly without holding Shift or accidentally swapping hotbar items.
+        if (mode == ToolgunMode.WIRE) {
+            AimedTarget aimed = getAimedTarget(mc);
+            if (aimed == null || shouldUseSplitPicker(aimed.node())) {
+                return;
+            }
+            PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
+            PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
+            PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
+            List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
+            if (ports.size() > 1) {
+                int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
+                PortSelectorState.scroll(delta, ports.size());
+            }
+            event.setCanceled(true);
+            return;
+        }
+
+        // Other Toolgun modes keep Shift+Scroll so plain scrollwheel still switches hotbar slots normally.
+        if (!(player.isShiftKeyDown() || mc.options.keyShift.isDown())) {
+            return;
+        }
         if (mode == ToolgunMode.CHIP_PLACER) {
             int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
             com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
@@ -233,23 +263,6 @@ public final class BrasswireHudOverlay {
                     "message.create_brasswire.utility_submode_switched",
                     Component.translatable(nextSub.nameTranslationKey())), true);
             event.setCanceled(true);
-            return;
-        }
-        if (mode != ToolgunMode.WIRE) {
-            return;
-        }
-        AimedTarget aimed = getAimedTarget(mc);
-        if (aimed == null || com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(aimed.node())) {
-            return;
-        }
-        PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-        PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
-        PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
-        List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
-        if (ports.size() > 1) {
-            int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
-            PortSelectorState.scroll(delta, ports.size());
-            event.setCanceled(true);
         }
     }
 
@@ -297,7 +310,7 @@ public final class BrasswireHudOverlay {
         if (holdingTool) {
             if (mode == ToolgunMode.WIRE) {
                 PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-                if (com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(aimed.node())) {
+                if (shouldUseSplitPicker(aimed.node())) {
                     int px = centerX + 14;
                     int py = centerY - 14;
                     String title = Component.translatable("hud.create_brasswire.split_picker_title",
@@ -316,14 +329,18 @@ public final class BrasswireHudOverlay {
                     List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
                     int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
 
-                    int px = centerX + 14;
-                    int py = centerY - 24;
                     String header = Component.translatable(dir == PortDirection.INPUT
                             ? "hud.create_brasswire.select_input"
                             : "hud.create_brasswire.select_output").getString();
                     int boxW = Math.max(152, font.width(header) + 10);
-                    graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xCC121418);
-                    graphics.renderOutline(px - 4, py - 4, boxW, 12 + Math.max(1, ports.size()) * 11 + 8, 0x99D97706);
+                    for (PortSpec spec : ports) {
+                        boxW = Math.max(boxW, font.width("> " + spec.displayName()) + 12);
+                    }
+                    int boxH = 12 + Math.max(1, ports.size()) * 11 + 8;
+                    int px = centerX + 14;
+                    int py = Math.max(8, Math.min(graphics.guiHeight() - boxH - 8, centerY - boxH / 2 + 4));
+                    graphics.fill(px - 4, py - 4, px - 4 + boxW, py - 4 + boxH, 0xCC121418);
+                    graphics.renderOutline(px - 4, py - 4, boxW, boxH, 0x99D97706);
                     graphics.drawString(font, header, px, py, 0xF59E0B, false);
                     py += 12;
                     if (ports.isEmpty()) {

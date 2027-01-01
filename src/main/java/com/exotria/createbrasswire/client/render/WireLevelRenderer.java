@@ -292,7 +292,7 @@ public final class WireLevelRenderer {
                     drawPolylineTube(quadConsumer, pose, previewPts, previewRgb, 0.78f,
                             previewSettings.thickness(), previewSettings.sag(), 16.0, false, LightTexture.FULL_BRIGHT);
                 }
-                if (!pending.waypoints().isEmpty()) {
+                if (!pending.waypoints().isEmpty() && previewSettings.invisible()) {
                     if (quadConsumer == null) {
                         quadConsumer = buffers.getBuffer(RenderType.textBackground());
                     }
@@ -850,13 +850,149 @@ public final class WireLevelRenderer {
             int packedLight
     ) {
         double radius = Math.max(0.5f, Math.min(4.0f, thickness)) * 0.0085;
-        boolean multi = points.size() > 2;
-        for (int s = 0; s < points.size() - 1; s++) {
-            Vec3 a = points.get(s);
-            Vec3 b = points.get(s + 1);
-            int segs = chooseSegmentSubdivisions(a, b, sag, camDistSqr, sameBlockJumper && !multi, multi);
-            drawWireCurveTube(consumer, pose, a, b, rgb, alpha, radius, segs, sag, sameBlockJumper && !multi, packedLight);
+        if (points.size() < 2) {
+            return;
         }
+        // Filter accidental consecutive duplicate waypoints so brass elbows always form cleanly
+        List<Vec3> cleanPoints = points;
+        if (points.size() > 2) {
+            List<Vec3> dedup = new ArrayList<>(points.size());
+            dedup.add(points.get(0));
+            for (int i = 1; i < points.size(); i++) {
+                Vec3 p = points.get(i);
+                if (p.distanceToSqr(dedup.get(dedup.size() - 1)) > 1e-6) {
+                    dedup.add(p);
+                }
+            }
+            cleanPoints = dedup;
+        }
+        int n = cleanPoints.size();
+        if (n < 2) {
+            return;
+        }
+        if (n == 2) {
+            Vec3 a = cleanPoints.get(0);
+            Vec3 b = cleanPoints.get(1);
+            int segs = chooseSegmentSubdivisions(a, b, sag, camDistSqr, sameBlockJumper, false);
+            drawWireCurveTube(consumer, pose, a, b, rgb, alpha, radius, segs, sag, sameBlockJumper, packedLight);
+            return;
+        }
+
+        // Precompute brass conduit elbow fittings for every interior waypoint (1 .. n-2)
+        com.exotria.createbrasswire.core.port.WireElbowMath.ElbowFitting[] fittings =
+                new com.exotria.createbrasswire.core.port.WireElbowMath.ElbowFitting[n];
+        for (int i = 1; i < n - 1; i++) {
+            fittings[i] = com.exotria.createbrasswire.core.port.WireElbowMath.computeFitting(
+                    toVec3d(cleanPoints.get(i - 1)),
+                    toVec3d(cleanPoints.get(i)),
+                    toVec3d(cleanPoints.get(i + 1)),
+                    radius
+            );
+        }
+
+        // Draw insulated cable spans trimmed cleanly into each brass compression collar mouth
+        double seatOverlap = radius * 0.55;
+        for (int s = 0; s < n - 1; s++) {
+            Vec3 a = cleanPoints.get(s);
+            if (s > 0 && fittings[s] != null) {
+                var f = fittings[s];
+                a = toVec3(f.exit().subtract(f.dirOut().scale(Math.min(seatOverlap, f.trimDistance() * 0.4))));
+            }
+            Vec3 b = cleanPoints.get(s + 1);
+            if (s + 1 < n - 1 && fittings[s + 1] != null) {
+                var f = fittings[s + 1];
+                b = toVec3(f.entry().add(f.dirIn().scale(Math.min(seatOverlap, f.trimDistance() * 0.4))));
+            }
+            int segs = chooseSegmentSubdivisions(a, b, sag, camDistSqr, false, true);
+            drawWireCurveTube(consumer, pose, a, b, rgb, alpha, radius, segs, sag, false, packedLight);
+        }
+
+        // Draw brass conduit elbows & compression collars at every interior waypoint
+        for (int i = 1; i < n - 1; i++) {
+            if (fittings[i] != null) {
+                drawBrassElbowFitting(consumer, pose, fittings[i], radius, alpha, packedLight);
+            }
+        }
+    }
+
+    private static void drawBrassElbowFitting(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            com.exotria.createbrasswire.core.port.WireElbowMath.ElbowFitting fitting,
+            double wireRadius,
+            float alpha,
+            int packedLight
+    ) {
+        double bodyRadius = com.exotria.createbrasswire.core.port.WireElbowMath.elbowBodyRadius(wireRadius);
+        double collarRadius = com.exotria.createbrasswire.core.port.WireElbowMath.collarRadius(wireRadius);
+        double collarLen = com.exotria.createbrasswire.core.port.WireElbowMath.collarLength(wireRadius, fitting.trimDistance());
+        int brassRgb = com.exotria.createbrasswire.core.port.WireElbowMath.ELBOW_BRASS_RGB;
+        int collarRgb = com.exotria.createbrasswire.core.port.WireElbowMath.COLLAR_BRASS_RGB;
+
+        // 1. Curved brass elbow body (or straight brass conduit sleeve for collinear wall anchors)
+        List<Vec3d> samples = fitting.elbowSamples();
+        for (int k = 0; k < samples.size() - 1; k++) {
+            emitTubeSegment(
+                    consumer,
+                    pose,
+                    toVec3(samples.get(k)),
+                    toVec3(samples.get(k + 1)),
+                    bodyRadius,
+                    brassRgb,
+                    alpha,
+                    packedLight
+            );
+        }
+
+        // 2. Threaded dark-brass compression collars at entry and exit mouths
+        Vec3d entry = fitting.entry();
+        Vec3d dirIn = fitting.dirIn();
+        emitTubeSegment(
+                consumer,
+                pose,
+                toVec3(entry.subtract(dirIn.scale(collarLen * 0.35))),
+                toVec3(entry.add(dirIn.scale(collarLen * 0.65))),
+                collarRadius,
+                collarRgb,
+                alpha,
+                packedLight
+        );
+
+        Vec3d exit = fitting.exit();
+        Vec3d dirOut = fitting.dirOut();
+        emitTubeSegment(
+                consumer,
+                pose,
+                toVec3(exit.subtract(dirOut.scale(collarLen * 0.65))),
+                toVec3(exit.add(dirOut.scale(collarLen * 0.35))),
+                collarRadius,
+                collarRgb,
+                alpha,
+                packedLight
+        );
+
+        // 3. Subtle center mounting strap on straight inline clamps
+        if (fitting.inlineClamp()) {
+            Vec3d mid = fitting.corner();
+            emitTubeSegment(
+                    consumer,
+                    pose,
+                    toVec3(mid.subtract(dirIn.scale(collarLen * 0.5))),
+                    toVec3(mid.add(dirIn.scale(collarLen * 0.5))),
+                    collarRadius * 1.06,
+                    brassRgb,
+                    alpha,
+                    packedLight
+            );
+        }
+    }
+
+    private static Vec3d toVec3d(Vec3 v) {
+        return new Vec3d(v.x, v.y, v.z);
+    }
+
+    private static Vec3 toVec3(Vec3d v) {
+        return new Vec3(v.x(), v.y(), v.z());
     }
 
     public static double computeVerticalBend(double dist, float sag, boolean floorJumper) {

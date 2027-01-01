@@ -72,6 +72,51 @@ public final class ToolgunItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /**
+     * Cancels vanilla walking view-bobbing ({@code GameRenderer#bobView}) exclusively for the
+     * held Brass Toolgun so its 3D CRT screen stays rock-steady while walking, without affecting
+     * the world camera, offhand items, or other held tools.
+     *
+     * <p>Called from {@code IClientItemExtensions#applyForgeHandTransform} inside
+     * {@code ItemInHandRenderer#renderArmWithItem}'s isolated {@code pushPose/popPose} block.
+     */
+    public static void cancelViewBob(
+            PoseStack poseStack,
+            net.minecraft.client.player.LocalPlayer player,
+            float partialTick
+    ) {
+        Minecraft mc = Minecraft.getInstance();
+        if (player == null || !mc.options.bobView().get() || mc.getCameraEntity() != player) {
+            return;
+        }
+        // Mirror GameRenderer#bobView exact formula
+        float walkDelta = player.walkDist - player.walkDistO;
+        float walkPhase = -(player.walkDist + walkDelta * partialTick);
+        float bobAmp = net.minecraft.util.Mth.lerp(partialTick, player.oBob, player.bob);
+        if (Math.abs(bobAmp) < 1e-6f) {
+            return;
+        }
+        float bobTx = net.minecraft.util.Mth.sin(walkPhase * (float) Math.PI) * bobAmp * 0.5f;
+        float bobTy = -Math.abs(net.minecraft.util.Mth.cos(walkPhase * (float) Math.PI) * bobAmp);
+        float bobRz = net.minecraft.util.Mth.sin(walkPhase * (float) Math.PI) * bobAmp * 3.0f;
+        float bobRx = Math.abs(net.minecraft.util.Mth.cos(walkPhase * (float) Math.PI - 0.2f) * bobAmp) * 5.0f;
+
+        // Mirror ItemInHandRenderer#renderHandsWithItems pre-applied camera-lag sway
+        float xBob = net.minecraft.util.Mth.lerp(partialTick, player.xBobO, player.xBob);
+        float yBob = net.minecraft.util.Mth.lerp(partialTick, player.yBobO, player.yBob);
+        float swayX = (player.getViewXRot(partialTick) - xBob) * 0.1f;
+        float swayY = (player.getViewYRot(partialTick) - yBob) * 0.1f;
+
+        // 1. Unwind look-lag sway, 2. Undo bobView in exact reverse matrix order, 3. Re-apply look-lag sway
+        poseStack.mulPose(Axis.YP.rotationDegrees(-swayY));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-swayX));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-bobRx));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(-bobRz));
+        poseStack.translate(-bobTx, -bobTy, 0.0f);
+        poseStack.mulPose(Axis.XP.rotationDegrees(swayX));
+        poseStack.mulPose(Axis.YP.rotationDegrees(swayY));
+    }
+
+    /**
      * Wraps the baked {@code wiring_tool#inventory} model so {@link ItemRenderer} delegates to
      * {@link ToolgunItemRenderer} while preserving all JSON display transforms and lighting flags.
      */
