@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Slice 3-1B — Vanilla 1.21.1 Dedicated Read-Only Block Adapters COMPLETE (local commit, 40/40 JUnit 5 suites / 204 tests + `jar` green on NeoForge `21.1.248`):** Added `VanillaBlockAdapters` (12 dedicated adapter families: Redstone controls, Crafter, Sculk/Calibrated Sculk, Chiseled Bookshelf, Jukebox, Lectern, Furnaces, Brewing Stand, Beacon, Beehive, Trial Spawner/Vault, Respawn Anchor) wired at `EventPriority.LOW` plus pure-Java helpers & tests in `ForeignAdapterMath`.
-- **Next Up:** **Priority 3 — Direct Foreign Block Adapters (Slice 3-1C: Create 6.0 Dedicated Read-Only Block Adapters)** `[Orchestrator: Neon → Helium]` (`docs/ROADMAP.md` lines 352–364).
+- **Last Checkpoint:** **Priority 3 — Direct Foreign Block Adapters COMPLETE (Slices 3-1A/B/C, local commit, 40/40 JUnit 5 suites / 208 tests + `jar` green on NeoForge `21.1.248`):** Added universal NeoForge capability/analog fallbacks (`LOWEST`), 12 Vanilla 1.21.1 dedicated read-only adapter families (`LOW`), and 14 Create 6.0 dedicated read-only block entity families (`CreateBlockAdapters`, isolated behind `ModList.get().isLoaded("create")`).
+- **Next Up:** **Priority 3 — Smart Mode — Neat Wire Placement on Vanilla & Modded Blocks** `[Orchestrator: Carbon]` (`docs/ROADMAP.md` line 368).
 
 ## Verified Commands
 - **Unit tests (40 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
@@ -31,7 +31,7 @@
 - **World & Contraption hosts:** `world/LevelWireGraphHost.java`, `compat/create/contraption/ContraptionWireGraphHost.java`
 - **3×3 Chip Host Base & Blocks:** `content/base/AbstractWireBlock.java`, `AbstractWireBlockEntity.java`, `ChipGridGeometry.java`, `ChipSlotKind.java`, `content/gate/WireGateBlock.java`, `WireGateBlockEntity.java`, `content/gate/module/ChipSlotModule.java`, `content/fx/IFxEmitterHost.java`
 - **I/O, Foreign, Create & Sable Content:** `content/io/*`, `content/foreign/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`, `PrecisionLensItem.java`, `BlankChipItem.java`, `ToolgunMagazine.java`, `ChipPlacerHandler.java`, `ToolgunUtilityHandler.java`, `SavedChipData.java`, `CircuitBlueprintData.java`, `RulerMeasureData.java`, `LinkedTargetData.java`
-- **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
+- **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/create/CreateBlockAdapters.java`, `compat/jade/*`, `compat/jei/*`
 - **Client Rendering & UI:** `client/ClientToolgunInput.java`, `ClientTraceState.java`, `client/render/ChipGridBakedModel.java`, `ChipLabelRenderer.java`, `ToolgunItemRenderer.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`, `ToolgunRadialScreen.java`, `SplitPortPickerScreen.java`, `ChipBrowserScreen.java`, `RedstoneBridgeScreen.java`, `TraceFlowchartScreen.java`, `QuickLabelScreen.java`
 - **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (40 JUnit 5 suites incl. `ForeignAdapterMathTest`, `WireFlowBeadMathTest`, `ForeignSubscriptionPollingTest`, `ModuleConfigPolicyTest`, `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `ToolgunCoreTest`, `PortPickerAndWireHitTest`, `ChipCatalogAndMagazineTest`, `ChipLabelLayoutTest`, `RedstoneSideConfigTest`, `TraceFlowchartTest`, `WireTidyAndOverrideTest`, `ToolgunUtilitiesTest`, `ToolgunScreenAndLensTest`, `WireElbowMathTest`, `ClientSyncHygieneTest`, `ChunkSpatialIndexTest`)
 

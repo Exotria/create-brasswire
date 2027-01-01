@@ -9,6 +9,7 @@ import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.FluidMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.FurnaceMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.ItemMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.SlotSample;
+import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.StressMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.TankSample;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
@@ -273,5 +274,66 @@ class ForeignAdapterMathTest {
         assertEquals(5, ForeignAdapterMath.computeLecternPage(true, 9, 5));
         assertEquals(1, ForeignAdapterMath.computeLecternPage(true, -3, 5));
         assertEquals(3, ForeignAdapterMath.computeLecternPage(true, 2, 0));
+    }
+
+    @Test
+    void stressMetricsComputeHeadroomOverstressAndSanitizeInputs() {
+        StressMetrics idle = ForeignAdapterMath.computeStressMetrics(0, 0, false);
+        assertEquals(0.0, idle.currentStress(), 1e-9);
+        assertEquals(0.0, idle.maxStress(), 1e-9);
+        assertEquals(0.0, idle.stressRatio(), 1e-9);
+        assertFalse(idle.overstressed());
+        assertEquals(0.0, idle.remainingStress(), 1e-9);
+
+        StressMetrics headroom = ForeignAdapterMath.computeStressMetrics(256, 1024, false);
+        assertEquals(0.25, headroom.stressRatio(), 1e-9);
+        assertFalse(headroom.overstressed());
+        assertEquals(768.0, headroom.remainingStress(), 1e-9);
+
+        StressMetrics flagged = ForeignAdapterMath.computeStressMetrics(512, 1024, true);
+        assertEquals(0.5, flagged.stressRatio(), 1e-9);
+        assertTrue(flagged.overstressed());
+        assertEquals(512.0, flagged.remainingStress(), 1e-9);
+
+        StressMetrics overloaded = ForeignAdapterMath.computeStressMetrics(1500, 1024, false);
+        assertEquals(1.0, overloaded.stressRatio(), 1e-9);
+        assertTrue(overloaded.overstressed());
+        assertEquals(-476.0, overloaded.remainingStress(), 1e-9);
+
+        StressMetrics invalid = ForeignAdapterMath.computeStressMetrics(Double.NaN, -50, false);
+        assertEquals(0.0, invalid.currentStress(), 1e-9);
+        assertEquals(0.0, invalid.maxStress(), 1e-9);
+        assertEquals(0.0, invalid.stressRatio(), 1e-9);
+        assertFalse(invalid.overstressed());
+        assertEquals(0.0, invalid.remainingStress(), 1e-9);
+    }
+
+    @Test
+    void boilerLevelRespectsActiveStateBottlenecksAndMaxCap() {
+        assertEquals(0, ForeignAdapterMath.computeBoilerLevel(false, 10, 18, 18));
+        assertEquals(0, ForeignAdapterMath.computeBoilerLevel(true, 0, 18, 18));
+        assertEquals(4, ForeignAdapterMath.computeBoilerLevel(true, 4, 18, 18));
+        assertEquals(6, ForeignAdapterMath.computeBoilerLevel(true, 12, 6, 18));
+        assertEquals(9, ForeignAdapterMath.computeBoilerLevel(true, 12, 18, 9));
+        assertEquals(18, ForeignAdapterMath.computeBoilerLevel(true, 24, 24, 24));
+    }
+
+    @Test
+    void normalizeDegreesWrapsIntoHalfOpenUnitCircleAndSanitizesNaN() {
+        assertEquals(0.0, ForeignAdapterMath.normalizeDegrees(0.0), 1e-9);
+        assertEquals(90.0, ForeignAdapterMath.normalizeDegrees(90.0), 1e-9);
+        assertEquals(0.0, ForeignAdapterMath.normalizeDegrees(360.0), 1e-9);
+        assertEquals(90.0, ForeignAdapterMath.normalizeDegrees(450.0), 1e-9);
+        assertEquals(270.0, ForeignAdapterMath.normalizeDegrees(-90.0), 1e-9);
+        assertEquals(0.0, ForeignAdapterMath.normalizeDegrees(-360.0), 1e-9);
+        assertEquals(0.0, ForeignAdapterMath.normalizeDegrees(Double.NaN), 1e-9);
+        assertEquals(0.0, ForeignAdapterMath.normalizeDegrees(Double.POSITIVE_INFINITY), 1e-9);
+    }
+
+    @Test
+    void ticksToSecondsClampsNegativesAndScalesAtTwentyTps() {
+        assertEquals(0.0, ForeignAdapterMath.ticksToSeconds(-10), 1e-9);
+        assertEquals(0.0, ForeignAdapterMath.ticksToSeconds(0), 1e-9);
+        assertEquals(10.0, ForeignAdapterMath.ticksToSeconds(200), 1e-9);
     }
 }

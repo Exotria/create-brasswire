@@ -329,7 +329,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ## Priority 3 — Cockpit, Seats, Screens, Controls, Dynamo, Punchcards, Black-Box Logger, Articulated Arm, Tier 3 Crafting & Create Bridges Pack
 
-* [ ] **Direct Foreign Block Adapters (Capability-Based — No Mixins)** `[Orchestrator: Neon → Helium]` *(`Orchestrator: Neon` for Slice 1 base adapter & Create 6.0 `javap` signatures; `Helium` to batch remaining Vanilla/Create read-only adapters)*:
+* [x] **Direct Foreign Block Adapters (Capability-Based — No Mixins)** `[Orchestrator: Neon → Helium]` *(`Orchestrator: Neon` for Slice 1 base adapter & Create 6.0 `javap` signatures; `Helium` to batch remaining Vanilla/Create read-only adapters)*:
   * Register read-only `IWireNode` capabilities via NeoForge `RegisterCapabilitiesEvent` so players can wire common Vanilla, generic modded, and Create blocks directly with the Brass Toolgun without needing a `WireBlockReader`:
     * **Universal NeoForge Capabilities (Generic Mod Support)**:
       * `Capabilities.EnergyStorage.BLOCK` (FE): `Energy`, `MaxEnergy`, `FillRatio (0.0–1.0)`.

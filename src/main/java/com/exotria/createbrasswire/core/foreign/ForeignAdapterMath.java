@@ -42,6 +42,14 @@ public final class ForeignAdapterMath {
 
     public record BrewingMetrics(double brewProgress, int fuel, boolean active) {}
 
+    public record StressMetrics(
+            double currentStress,
+            double maxStress,
+            double stressRatio,
+            boolean overstressed,
+            double remainingStress
+    ) {}
+
     private ForeignAdapterMath() {}
 
     /**
@@ -252,5 +260,40 @@ public final class ForeignAdapterMath {
         }
         int page = Math.max(1, zeroBasedPage + 1);
         return totalPages > 0 ? Math.min(totalPages, page) : page;
+    }
+
+    /** Computes Create Stressometer metrics including signed headroom ({@code maxStress - currentStress}). */
+    public static StressMetrics computeStressMetrics(double currentStress, double maxStress, boolean networkOverstressed) {
+        double safeCurrent = Double.isFinite(currentStress) ? Math.max(0.0, currentStress) : 0.0;
+        double safeMax = Double.isFinite(maxStress) ? Math.max(0.0, maxStress) : 0.0;
+        double ratio = clampRatio(safeCurrent, safeMax);
+        boolean overstressed = networkOverstressed || (safeCurrent > 0.0 && safeCurrent > safeMax);
+        double remaining = safeMax - safeCurrent;
+        return new StressMetrics(safeCurrent, safeMax, ratio, overstressed, remaining);
+    }
+
+    /** Computes effective Create Steam Boiler level clamped to {@code [0, 18]}. */
+    public static int computeBoilerLevel(boolean active, int activeHeat, int maxHeatForSize, int maxHeatForWater) {
+        if (!active || activeHeat <= 0) {
+            return 0;
+        }
+        return Math.max(0, Math.min(18, Math.min(activeHeat, Math.min(maxHeatForSize, maxHeatForWater))));
+    }
+
+    /** Wraps an angle in degrees into {@code [0.0, 360.0)}, returning {@code 0.0} for non-finite inputs. */
+    public static double normalizeDegrees(double degrees) {
+        if (!Double.isFinite(degrees)) {
+            return 0.0;
+        }
+        double wrapped = degrees % 360.0;
+        if (wrapped < 0.0) {
+            wrapped += 360.0;
+        }
+        return wrapped == 0.0 ? 0.0 : wrapped;
+    }
+
+    /** Converts a non-negative tick count to seconds at 20 TPS. */
+    public static double ticksToSeconds(int ticks) {
+        return Math.max(0, ticks) / 20.0;
     }
 }

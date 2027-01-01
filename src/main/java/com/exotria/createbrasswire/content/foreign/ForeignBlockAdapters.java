@@ -33,7 +33,9 @@ public final class ForeignBlockAdapters {
      */
     public static void registerDedicatedAdapters(RegisterCapabilitiesEvent event) {
         VanillaBlockAdapters.register(event);
-        // Slice 3-1C (Create 6.0 soft-dep adapters) hooks in here next
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            com.exotria.createbrasswire.compat.create.CreateBlockAdapters.register(event);
+        }
     }
 
     /**
