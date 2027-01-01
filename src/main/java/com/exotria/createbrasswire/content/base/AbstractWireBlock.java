@@ -35,13 +35,18 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Base wall/floor/ceiling 3x3 compact chip-grid block for all Create: Brasswire logic and I/O nodes.
  */
-public abstract class AbstractWireBlock extends Block implements EntityBlock {
+public abstract class AbstractWireBlock extends Block implements EntityBlock, SpecialBlockItemRequirement {
 
     public static final EnumProperty<AttachFace> FACE = BlockStateProperties.ATTACH_FACE;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -51,6 +56,37 @@ public abstract class AbstractWireBlock extends Block implements EntityBlock {
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACE, AttachFace.FLOOR)
                 .setValue(FACING, Direction.NORTH));
+    }
+
+    /**
+     * Create Schematicannon synergy: aggregates all occupied 3x3 slots into stackable
+     * Tier 1 / Tier 2 / Tier 3 Blank Chip substrate requirements so circuits print cleanly
+     * without forcing players to pre-craft dozens of niche gate items.
+     */
+    @Override
+    public ItemRequirement getRequiredItems(BlockState state, BlockEntity blockEntity) {
+        if (blockEntity instanceof AbstractWireBlockEntity wireBe) {
+            EnumMap<com.exotria.createbrasswire.core.tool.ChipTier, Integer> counts =
+                    new EnumMap<>(com.exotria.createbrasswire.core.tool.ChipTier.class);
+            int maxSlots = Math.min(ChipGridGeometry.MAX_SLOTS, wireBe.getSlotCount());
+            for (int s = 0; s < maxSlots; s++) {
+                if (wireBe.isSlotOccupied(s)) {
+                    com.exotria.createbrasswire.core.tool.ChipTier tier = wireBe.getSlotChipTier(s);
+                    counts.merge(tier, 1, Integer::sum);
+                }
+            }
+            if (!counts.isEmpty()) {
+                List<ItemStack> stacks = new ArrayList<>(counts.size());
+                for (Map.Entry<com.exotria.createbrasswire.core.tool.ChipTier, Integer> entry : counts.entrySet()) {
+                    stacks.add(new ItemStack(
+                            com.exotria.createbrasswire.content.tool.ToolgunMagazine.blankChipItem(entry.getKey()),
+                            entry.getValue()
+                    ));
+                }
+                return new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, stacks);
+            }
+        }
+        return new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, this.asItem());
     }
 
     @Override

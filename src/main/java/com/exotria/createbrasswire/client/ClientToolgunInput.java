@@ -91,10 +91,33 @@ public final class ClientToolgunInput {
         }
 
         // Shift + Left-click in Wire mode -> Unwire selected input / Pop waypoint / Cancel pending
-        if (event.isAttack() && shiftDown && WiringToolItem.getMode(tool) == ToolgunMode.WIRE) {
+        ToolgunMode activeMode = WiringToolItem.getMode(tool);
+        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.WIRE) {
             event.setCanceled(true);
             event.setSwingHand(false);
             handleShiftLeftClickWire(mc, tool);
+            return;
+        }
+
+        // Shift + Left-click in Chip Placer mode -> Smart Reclaim (stateless) or Preserve (stateful)
+        if (event.isAttack() && shiftDown && activeMode == ToolgunMode.CHIP_PLACER) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            handleShiftLeftClickReclaim(mc);
+        }
+    }
+
+    private static void handleShiftLeftClickReclaim(Minecraft mc) {
+        if (mc.level == null || !(mc.hitResult instanceof BlockHitResult bhr)) {
+            return;
+        }
+        BlockPos pos = bhr.getBlockPos();
+        if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            BlockState state = mc.level.getBlockState(pos);
+            int slot = AbstractWireBlock.resolveHitSlot(state, mc.level, pos, bhr.getLocation());
+            if (be.isSlotOccupied(slot)) {
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunReclaimPayload(pos, slot));
+            }
         }
     }
 

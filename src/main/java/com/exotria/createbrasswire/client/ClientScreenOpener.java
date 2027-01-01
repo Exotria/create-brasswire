@@ -127,8 +127,15 @@ public final class ClientScreenOpener {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.ToolgunRadialScreen(current));
     }
 
+    public static void openChipBrowser(com.exotria.createbrasswire.content.tool.WiringToolSettings current) {
+        Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.ChipBrowserScreen(current));
+    }
+
     public static void openToolActiveModeUi(com.exotria.createbrasswire.content.tool.WiringToolSettings current) {
-        // Future slices route CHIP_PLACER to the Chip Browser here; WIRE / CONFIGURE open Toolgun Settings
+        if (current != null && current.mode() == com.exotria.createbrasswire.core.tool.ToolgunMode.CHIP_PLACER) {
+            openChipBrowser(current);
+            return;
+        }
         openToolConfig(current);
     }
 

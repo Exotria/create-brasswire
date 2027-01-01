@@ -92,6 +92,7 @@ public class WiringToolItem extends Item {
         ToolgunMode mode = getMode(stack);
         return switch (mode) {
             case WIRE -> handleWireUseOn(stack, context);
+            case CHIP_PLACER -> ChipPlacerHandler.handlePlace(stack, context);
             case CONFIGURE -> handleConfigureUseOn(context);
         };
     }

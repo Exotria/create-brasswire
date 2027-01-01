@@ -702,6 +702,65 @@ public class FxEmitterBlockEntity extends AbstractWireBlockEntity implements Cli
     }
 
     @Override
+    public boolean isSlotStateful(int slot) {
+        if (!isSlotOccupied(slot)) {
+            return false;
+        }
+        FxSlot s = getSlot(slot);
+        return com.exotria.createbrasswire.core.tool.ChipStatePolicy.hasCustomLabel(s.label)
+                || s.mode != FxMode.PARTICLES
+                || !FxEmitterSpec.DEFAULT_PARTICLE_ID.equals(s.particleId)
+                || (s.defaultColorRgb & 0xFFFFFF) != FxEmitterSpec.DEFAULT_PARTICLE_RGB
+                || Math.abs(s.defaultRateHz - FxEmitterSpec.DEFAULT_RATE_HZ) > 1e-6;
+    }
+
+    @Override
+    public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData(int slot) {
+        if (!isSlotOccupied(slot) || !isSlotStateful(slot)) {
+            return null;
+        }
+        FxSlot s = getSlot(slot);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Mode", s.mode.serializedName());
+        tag.putString("ParticleId", s.particleId);
+        tag.putBoolean("AllowUnrestricted", s.allowUnrestrictedParticle);
+        tag.putInt("DefColor", s.defaultColorRgb);
+        tag.putDouble("DefRate", s.defaultRateHz);
+        tag.putDouble("DefSize", s.defaultSize);
+        tag.putDouble("DefSpread", s.defaultSpread);
+        tag.putDouble("DefWidth", s.defaultWidth);
+        tag.putDouble("DefLife", s.defaultLifetimeSec);
+        tag.putDouble("DefIntensity", s.defaultIntensity);
+        tag.putString("Label", s.label);
+        return com.exotria.createbrasswire.content.tool.SavedChipData.of("block:fx_emitter", s.label, tag);
+    }
+
+    @Override
+    public void applySavedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+        if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
+            return;
+        }
+        CompoundTag tag = data.configTagCopy();
+        if (!tag.contains("Mode")) {
+            return;
+        }
+        configureSlot(
+                slot,
+                FxMode.byName(tag.getString("Mode")),
+                tag.getString("ParticleId"),
+                tag.getBoolean("AllowUnrestricted"),
+                tag.contains("DefColor") ? tag.getInt("DefColor") : FxEmitterSpec.DEFAULT_PARTICLE_RGB,
+                tag.contains("DefRate") ? tag.getDouble("DefRate") : FxEmitterSpec.DEFAULT_RATE_HZ,
+                tag.contains("DefSize") ? tag.getDouble("DefSize") : FxEmitterSpec.DEFAULT_SIZE,
+                tag.contains("DefSpread") ? tag.getDouble("DefSpread") : FxEmitterSpec.DEFAULT_SPREAD,
+                tag.contains("DefWidth") ? tag.getDouble("DefWidth") : FxEmitterSpec.DEFAULT_WIDTH,
+                tag.contains("DefLife") ? tag.getDouble("DefLife") : FxEmitterSpec.DEFAULT_LIFETIME_SEC,
+                tag.contains("DefIntensity") ? tag.getDouble("DefIntensity") : FxEmitterSpec.DEFAULT_ARC_INTENSITY,
+                tag.getString("Label")
+        );
+    }
+
+    @Override
     public String getInspectTitle() {
         return slots[ChipGridGeometry.firstOccupiedSlot(getOccupiedMask())].getInspectTitle();
     }

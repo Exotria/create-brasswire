@@ -56,6 +56,17 @@ public class WireScreenBlock extends AbstractWireBlock {
     }
 
     @Override
+    public com.simibubi.create.content.schematics.requirement.ItemRequirement getRequiredItems(
+            BlockState state,
+            BlockEntity blockEntity
+    ) {
+        return new com.simibubi.create.content.schematics.requirement.ItemRequirement(
+                com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType.CONSUME,
+                this.asItem()
+        );
+    }
+
+    @Override
     protected InteractionResult onNodeActivated(
             BlockState state,
             Level level,

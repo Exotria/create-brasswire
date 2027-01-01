@@ -593,6 +593,60 @@ public class RedstoneBridgeBlockEntity extends AbstractWireBlockEntity implement
         }
         return changed;
     }
+    @Override
+    public boolean isSlotStateful(int slot) {
+        if (!isSlotOccupied(slot)) {
+            return false;
+        }
+        BridgeSlot bs = getSlot(slot);
+        return com.exotria.createbrasswire.core.tool.ChipStatePolicy.hasCustomLabel(bs.label)
+                || bs.directionMode != DirectionMode.DIRECTIONAL_SPLIT
+                || bs.comparatorMode
+                || !bs.strongPower
+                || !Objects.equals(bs.inputScaler, AnalogScaler.DEFAULT_RAW_EXACT)
+                || !Objects.equals(bs.outputScaler, AnalogScaler.DEFAULT_RAW);
+    }
+
+    @Override
+    public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData(int slot) {
+        if (!isSlotOccupied(slot) || !isSlotStateful(slot)) {
+            return null;
+        }
+        BridgeSlot bs = getSlot(slot);
+        CompoundTag tag = new CompoundTag();
+        tag.putString("DirMode", bs.directionMode.serializedName());
+        tag.putBoolean("Comparator", bs.comparatorMode);
+        tag.putBoolean("StrongPower", bs.strongPower);
+        tag.put("InScaler", writeScaler(bs.inputScaler));
+        tag.put("OutScaler", writeScaler(bs.outputScaler));
+        tag.putString("Label", bs.label);
+        return com.exotria.createbrasswire.content.tool.SavedChipData.of("block:redstone_bridge", bs.label, tag);
+    }
+
+    @Override
+    public void applySavedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+        if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
+            return;
+        }
+        CompoundTag tag = data.configTagCopy();
+        if (!tag.contains("DirMode")) {
+            return;
+        }
+        configureSlot(
+                slot,
+                DirectionMode.byName(tag.getString("DirMode")),
+                tag.getBoolean("Comparator"),
+                tag.contains("StrongPower") ? tag.getBoolean("StrongPower") : true,
+                tag.contains("InScaler", Tag.TAG_COMPOUND)
+                        ? readScaler(tag.getCompound("InScaler"), AnalogScaler.DEFAULT_RAW_EXACT)
+                        : AnalogScaler.DEFAULT_RAW_EXACT,
+                tag.contains("OutScaler", Tag.TAG_COMPOUND)
+                        ? readScaler(tag.getCompound("OutScaler"), AnalogScaler.DEFAULT_RAW)
+                        : AnalogScaler.DEFAULT_RAW,
+                tag.getString("Label")
+        );
+    }
+
     @Override public String getInspectTitle(int slot) { return getSlot(slot).getInspectTitle(); }
     @Override public String getExtraStatusBadge(int slot) { return getSlot(slot).getBadge(); }
     @Override public void appendJadeSummary(List<Component> lines, int slot) { if (isSlotOccupied(slot)) slots[slot].appendJade(lines); }

@@ -66,7 +66,32 @@ public final class BrasswireHudOverlay {
             return;
         }
         ItemStack tool = getHeldWiringTool(player);
-        if (tool.isEmpty() || WiringToolItem.getMode(tool) != ToolgunMode.WIRE) {
+        if (tool.isEmpty()) {
+            return;
+        }
+        ToolgunMode mode = WiringToolItem.getMode(tool);
+        if (mode == ToolgunMode.CHIP_PLACER) {
+            int delta = event.getScrollDeltaY() > 0 ? -1 : 1;
+            com.exotria.createbrasswire.content.tool.WiringToolSettings cur = WiringToolItem.getSettings(tool);
+            String nextId = com.exotria.createbrasswire.core.tool.ChipMagazineMath.cycleFavorite(
+                    cur.favoriteChipIds(), cur.selectedChipId(), delta);
+            if (!nextId.equals(cur.selectedChipId())) {
+                com.exotria.createbrasswire.content.tool.WiringToolSettings next = cur.withSelectedChip(nextId);
+                tool.set(ModDataComponents.TOOL_SETTINGS.get(), next);
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.exotria.createbrasswire.network.ToolSettingsPayload(next));
+                com.exotria.createbrasswire.core.tool.ChipCatalogEntry entry =
+                        com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(nextId);
+                player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.35f);
+                player.displayClientMessage(Component.translatable(
+                        "message.create_brasswire.favorite_selected",
+                        entry.displayName(),
+                        entry.tier().shortBadge()), true);
+            }
+            event.setCanceled(true);
+            return;
+        }
+        if (mode != ToolgunMode.WIRE) {
             return;
         }
         AimedTarget aimed = getAimedTarget(mc);
@@ -104,7 +129,7 @@ public final class BrasswireHudOverlay {
 
         // 0. Always-visible Toolgun mode badge + radial-hold progress indicator when holding Toolgun
         if (holdingTool && mc.screen == null) {
-            renderToolgunModeBadge(graphics, font, mode);
+            renderToolgunModeBadge(graphics, font, mode, tool, player);
             float holdProgress = ClientToolgunInput.getHoldProgress();
             if (holdProgress > 0.0f) {
                 int barW = 32;
@@ -211,19 +236,53 @@ public final class BrasswireHudOverlay {
         }
     }
 
-    private static void renderToolgunModeBadge(GuiGraphics graphics, Font font, ToolgunMode mode) {
+    private static void renderToolgunModeBadge(
+            GuiGraphics graphics,
+            Font font,
+            ToolgunMode mode,
+            ItemStack tool,
+            Player player
+    ) {
         String modeLine = "[" + mode.shortGlyph() + "] "
                 + Component.translatable(mode.nameTranslationKey()).getString();
+        String subLine = null;
+        int subColor = 0xFFE2E8F0;
         String hintLine = Component.translatable("hud.create_brasswire.toolgun_hint").getString();
-        int boxW = Math.max(font.width(modeLine), font.width(hintLine)) + 12;
-        int boxH = 26;
+
+        if (mode == ToolgunMode.CHIP_PLACER) {
+            com.exotria.createbrasswire.content.tool.WiringToolSettings s = WiringToolItem.getSettings(tool);
+            com.exotria.createbrasswire.core.tool.ChipCatalogEntry entry =
+                    com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(s.selectedChipId());
+            int avail = com.exotria.createbrasswire.content.tool.ToolgunMagazine
+                    .getTotalAvailableCount(player, tool, entry.tier());
+            String stockStr = player.getAbilities().instabuild
+                    ? Component.translatable("ui.create_brasswire.chip_browser.creative_free").getString()
+                    : String.valueOf(avail);
+            subLine = entry.displayName() + " [" + entry.tier().shortBadge() + ": " + stockStr + "]";
+            subColor = (!player.getAbilities().instabuild && avail <= 0)
+                    ? 0xFFF87171
+                    : (0xFF000000 | entry.tier().accentRgb());
+            hintLine = Component.translatable("hud.create_brasswire.placer_hint").getString();
+        }
+
+        int maxW = Math.max(font.width(modeLine), font.width(hintLine));
+        if (subLine != null) {
+            maxW = Math.max(maxW, font.width(subLine));
+        }
+        int boxW = maxW + 12;
+        int boxH = subLine != null ? 37 : 26;
         int x = Math.max(6, graphics.guiWidth() - boxW - 8);
         int y = Math.max(6, graphics.guiHeight() - boxH - 8);
         int accent = mode.accentRgb();
         graphics.fill(x, y, x + boxW, y + boxH, 0xCC121418);
         graphics.renderOutline(x, y, boxW, boxH, 0xCC000000 | accent);
         graphics.drawString(font, modeLine, x + 6, y + 4, 0xFF000000 | accent, false);
-        graphics.drawString(font, hintLine, x + 6, y + 15, 0xFF94A3B8, false);
+        if (subLine != null) {
+            graphics.drawString(font, subLine, x + 6, y + 15, subColor, false);
+            graphics.drawString(font, hintLine, x + 6, y + 26, 0xFF94A3B8, false);
+        } else {
+            graphics.drawString(font, hintLine, x + 6, y + 15, 0xFF94A3B8, false);
+        }
     }
 
     private static String trimWidth(Font font, String text, int maxWidth) {

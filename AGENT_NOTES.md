@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Priority 2 — Slice 3A COMPLETE (27/27 JUnit 5 suites green)!** Added Tier 1/2/3 Blank Chip substrates (`blank_brass_chip`, `blank_electron_chip`, `blank_precision_chip` with original 32×32 riveted-brass/electron/precision textures, item models, survival recipes, Creative tab, JEI/tooltip docs), pure-Java `ChipTier` / `ChipCategory` / `ChipCatalog` / `ChipStatePolicy` / `ChipMagazineMath` (`ChipCatalogAndMagazineTest`), Toolgun Internal Magazine (`ModDataComponents.TOOL_MAGAZINE` via `ItemContainerContents`, `ToolgunMagazine`, `ToolgunMagazinePayload` protocol v13), and `SavedChipData` (`ModDataComponents.SAVED_CHIP_CONFIG`) stateful chip preservation on `WireGateBlockEntity` & `ChipBlockItem`.
-- **Next Up (Priority 2 — Slice 3B):** **`Chip Placer` Mode, Wiremod-Style Searchable Chip Browser GUI, Favorites Cycling (`Shift+Scroll`), Smart Reclaim vs Preserve (`Shift+Left-click`), & Create Schematicannon `SpecialBlockItemRequirement` Synergy**.
+- **Last Checkpoint:** **Priority 2 — Slices 3A & 3B COMPLETE (27/27 JUnit 5 suites green)!** Implemented **Tier 1/2/3 Blank Chip Substrates** (`blank_brass_chip`, `blank_electron_chip`, `blank_precision_chip` + 32×32 textures/recipes/JEI/tooltips), **Toolgun Internal Magazine** (`ModDataComponents.TOOL_MAGAZINE` via `ItemContainerContents`, `ToolgunMagazine`, `ToolgunMagazinePayload` v13), **Wiremod-Style `Chip Placer` Mode & Searchable Browser** (`ToolgunMode.CHIP_PLACER`, `ChipCatalog`, `ChipPlacerHandler`, `ChipBrowserScreen` with live search/categories/32×32 icons/Survival tier dimming/Favorites/`Shift+Scroll` cycling/overflow Take & Wipe), **Smart Reclaim vs Preserve** (`ChipStatePolicy`, `ToolgunReclaimPayload`, `SavedChipData` on `WireGateBlockEntity`/`FxEmitterBlockEntity`/`RedstoneBridgeBlockEntity`/`ChipBlockItem`), and **Create 6.0 Schematicannon Synergy** (`AbstractWireBlock implements SpecialBlockItemRequirement`). *(Ready for batched Blockpilot visual verification after Slice 4 or on demand.)*
+- **Next Up (Priority 2 — Slice 4):** **Live Network Flowchart (`Trace / Inspect` Mode)** OR **Wire Restyler / Conceal / Tidy / Settings Copy-Paste** (see `docs/ROADMAP.md` lines 253–278).
 
 ## Verified Commands
 - **Unit tests (27 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
@@ -26,14 +26,14 @@
 - **Pure-Java core (no MC imports):**
   - Values & ports: `core/value/WireValue.java`, `PortType.java`, `WireColor.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`, `PinRailLayout.java`, `LabelPlateIcon.java`, `WireRayHitTest.java`
   - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`, `core/logistics/NetworkSnapshotCache.java`
-  - Gates & toolgun: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`, `FormulaEvaluator.java`, `RichStringFormatter.java`, `core/tool/ToolgunMode.java`, `RadialWheelMath.java`, `ToolgunGestureState.java`, `PortPickerModel.java`
+  - Gates & toolgun: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`, `FormulaEvaluator.java`, `RichStringFormatter.java`, `core/tool/ToolgunMode.java`, `RadialWheelMath.java`, `ToolgunGestureState.java`, `PortPickerModel.java`, `ChipTier.java`, `ChipCatalog.java`, `ChipStatePolicy.java`, `ChipMagazineMath.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`, `SpaceTransform.java`
 - **World & Contraption hosts:** `world/LevelWireGraphHost.java`, `compat/create/contraption/ContraptionWireGraphHost.java`
 - **3×3 Chip Host Base & Blocks:** `content/base/AbstractWireBlock.java`, `AbstractWireBlockEntity.java`, `ChipGridGeometry.java`, `content/gate/WireGateBlockEntity.java`
-- **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`
+- **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`, `BlankChipItem.java`, `ToolgunMagazine.java`, `ChipPlacerHandler.java`, `SavedChipData.java`
 - **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
-- **Client Rendering & UI:** `client/ClientToolgunInput.java`, `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`, `ToolgunRadialScreen.java`, `SplitPortPickerScreen.java`
-- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (26 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `ToolgunCoreTest`, `PortPickerAndWireHitTest`)
+- **Client Rendering & UI:** `client/ClientToolgunInput.java`, `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`, `ToolgunRadialScreen.java`, `SplitPortPickerScreen.java`, `ChipBrowserScreen.java`
+- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (27 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `ToolgunCoreTest`, `PortPickerAndWireHitTest`, `ChipCatalogAndMagazineTest`)
 
 ## Project Conventions & Locked-In Decisions
 - **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).

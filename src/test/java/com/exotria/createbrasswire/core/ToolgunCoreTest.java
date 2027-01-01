@@ -12,6 +12,7 @@ class ToolgunCoreTest {
     @Test
     void toolgunModeDeserializesSafelyAndCycles() {
         assertEquals(ToolgunMode.WIRE, ToolgunMode.byNameOrDefault("wire"));
+        assertEquals(ToolgunMode.CHIP_PLACER, ToolgunMode.byNameOrDefault("chip_placer"));
         assertEquals(ToolgunMode.CONFIGURE, ToolgunMode.byNameOrDefault("CONFIGURE"));
         assertEquals(ToolgunMode.CONFIGURE, ToolgunMode.byNameOrDefault("  configure "));
         // Backwards-compatible fallback for missing or unknown modes
@@ -19,7 +20,8 @@ class ToolgunCoreTest {
         assertEquals(ToolgunMode.WIRE, ToolgunMode.byNameOrDefault(""));
         assertEquals(ToolgunMode.WIRE, ToolgunMode.byNameOrDefault("future_mode_v99"));
 
-        assertEquals(ToolgunMode.CONFIGURE, ToolgunMode.WIRE.step(1));
+        assertEquals(ToolgunMode.CHIP_PLACER, ToolgunMode.WIRE.step(1));
+        assertEquals(ToolgunMode.CONFIGURE, ToolgunMode.CHIP_PLACER.step(1));
         assertEquals(ToolgunMode.WIRE, ToolgunMode.CONFIGURE.step(1));
         assertEquals(ToolgunMode.CONFIGURE, ToolgunMode.WIRE.step(-1));
     }

@@ -141,10 +141,17 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         });
         addRenderableWidget(hexBox);
 
+        addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.open_browser"), btn -> {
+            WiringToolSettings current = new WiringToolSettings(
+                    invisible, customColor, colorRgb, THICKNESS_PRESETS[thicknessIdx],
+                    SAG_PRESETS[sagIdx], anchorMode, mode, selectedChipId, favoriteChipIds);
+            com.exotria.createbrasswire.client.ClientScreenOpener.openChipBrowser(current);
+        }).bounds(left + 10, top + 202, 92, 20).build());
+
         addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.save"), btn -> applyAndClose())
-                .bounds(left + 52, top + 202, 114, 20).build());
+                .bounds(left + 108, top + 202, 114, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), btn -> onClose())
-                .bounds(left + 174, top + 202, 94, 20).build());
+                .bounds(left + 228, top + 202, 86, 20).build());
     }
 
     private Component modeLabel() {
