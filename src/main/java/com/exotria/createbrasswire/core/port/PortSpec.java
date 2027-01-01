@@ -13,7 +13,8 @@ public record PortSpec(
         String displayName,
         PortDirection direction,
         PortType type,
-        WireValue defaultValue
+        WireValue defaultValue,
+        boolean advanced
 ) {
     public PortSpec {
         Objects.requireNonNull(id, "id");
@@ -21,6 +22,22 @@ public record PortSpec(
         Objects.requireNonNull(type, "type");
         displayName = displayName == null || displayName.isEmpty() ? id : displayName;
         defaultValue = defaultValue == null ? type.defaultValue() : defaultValue;
+    }
+
+    /** Backwards-compatible 5-arg constructor for core (Simple-mode) ports. */
+    public PortSpec(
+            String id,
+            String displayName,
+            PortDirection direction,
+            PortType type,
+            WireValue defaultValue
+    ) {
+        this(id, displayName, direction, type, defaultValue, false);
+    }
+
+    /** Returns a copy of this port marked as an Advanced-mode secondary port. */
+    public PortSpec asAdvanced() {
+        return advanced ? this : new PortSpec(id, displayName, direction, type, defaultValue, true);
     }
 
     public static PortSpec input(String id, PortType type) {

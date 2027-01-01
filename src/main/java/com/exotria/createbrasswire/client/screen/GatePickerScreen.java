@@ -71,7 +71,7 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         super(Component.translatable("screen.create_brasswire.gate_picker"));
         this.gateBe = gateBe;
         this.slot = slot;
-        this.pidAdvMemoryKey = blockMemoryKey("pid_gate", gateBe.getBlockPos(), slot);
+        this.pidAdvMemoryKey = nodeAdvMemoryKey(gateBe.getBlockPos(), slot);
         WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
         this.selectedGateId = gs.getGateId();
         this.draftLabel = gs.getLabel();

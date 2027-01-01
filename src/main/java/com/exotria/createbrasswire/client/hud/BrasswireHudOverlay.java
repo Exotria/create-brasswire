@@ -70,7 +70,7 @@ public final class BrasswireHudOverlay {
             return;
         }
         AimedTarget aimed = getAimedTarget(mc);
-        if (aimed == null) {
+        if (aimed == null || com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(aimed.node())) {
             return;
         }
         PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
@@ -125,33 +125,48 @@ public final class BrasswireHudOverlay {
         if (holdingTool) {
             if (mode == ToolgunMode.WIRE) {
                 PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-                PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
-                PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
-                List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
-                int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
-
-                int px = centerX + 14;
-                int py = centerY - 24;
-                String header = Component.translatable(dir == PortDirection.INPUT
-                        ? "hud.create_brasswire.select_input"
-                        : "hud.create_brasswire.select_output").getString();
-                int boxW = Math.max(152, font.width(header) + 10);
-                graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xCC121418);
-                graphics.renderOutline(px - 4, py - 4, boxW, 12 + Math.max(1, ports.size()) * 11 + 8, 0x99D97706);
-                graphics.drawString(font, header, px, py, 0xF59E0B, false);
-                py += 12;
-                if (ports.isEmpty()) {
-                    graphics.drawString(font, Component.translatable("hud.create_brasswire.no_compatible_ports"), px, py, 0x94A3B8, false);
+                if (com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(aimed.node())) {
+                    int px = centerX + 14;
+                    int py = centerY - 14;
+                    String title = Component.translatable("hud.create_brasswire.split_picker_title",
+                            aimed.node().getPorts().size()).getString();
+                    String action = Component.translatable(pending == null
+                            ? "hud.create_brasswire.split_picker_action_in"
+                            : "hud.create_brasswire.split_picker_action_out").getString();
+                    int boxW = Math.max(font.width(title), font.width(action)) + 12;
+                    graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 22, 0xCC121418);
+                    graphics.renderOutline(px - 4, py - 4, boxW, 26, 0xCCD97706);
+                    graphics.drawString(font, title, px, py, 0xFFF59E0B, false);
+                    graphics.drawString(font, action, px, py + 11, 0xFFE2E8F0, false);
                 } else {
-                    for (int i = 0; i < ports.size(); i++) {
-                        PortSpec spec = ports.get(i);
-                        boolean sel = (i == selectedIdx);
-                        if (sel) {
-                            graphics.fill(px - 2, py - 1, px - 4 + boxW - 2, py + 9, 0x55FBBF24);
+                    PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
+                    PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
+                    List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
+                    int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
+
+                    int px = centerX + 14;
+                    int py = centerY - 24;
+                    String header = Component.translatable(dir == PortDirection.INPUT
+                            ? "hud.create_brasswire.select_input"
+                            : "hud.create_brasswire.select_output").getString();
+                    int boxW = Math.max(152, font.width(header) + 10);
+                    graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xCC121418);
+                    graphics.renderOutline(px - 4, py - 4, boxW, 12 + Math.max(1, ports.size()) * 11 + 8, 0x99D97706);
+                    graphics.drawString(font, header, px, py, 0xF59E0B, false);
+                    py += 12;
+                    if (ports.isEmpty()) {
+                        graphics.drawString(font, Component.translatable("hud.create_brasswire.no_compatible_ports"), px, py, 0x94A3B8, false);
+                    } else {
+                        for (int i = 0; i < ports.size(); i++) {
+                            PortSpec spec = ports.get(i);
+                            boolean sel = (i == selectedIdx);
+                            if (sel) {
+                                graphics.fill(px - 2, py - 1, px - 4 + boxW - 2, py + 9, 0x55FBBF24);
+                            }
+                            String prefix = sel ? "> " : "  ";
+                            graphics.drawString(font, prefix + spec.displayName(), px, py, spec.type().colorRgb(), false);
+                            py += 11;
                         }
-                        String prefix = sel ? "> " : "  ";
-                        graphics.drawString(font, prefix + spec.displayName(), px, py, spec.type().colorRgb(), false);
-                        py += 11;
                     }
                 }
             } else if (mode == ToolgunMode.CONFIGURE) {

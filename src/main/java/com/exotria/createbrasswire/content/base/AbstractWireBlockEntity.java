@@ -178,6 +178,35 @@ public abstract class AbstractWireBlockEntity extends BlockEntity implements Wir
     }
 
     /**
+     * Recolors either a single named incoming wire ({@code inputPortId} non-empty) or all incoming
+     * wires on {@code slot} to {@code colorRgb}. Returns how many connections changed color.
+     */
+    public int recolorConnections(int slot, String inputPortId, int colorRgb) {
+        WireNode node = getNodeForSlot(slot);
+        if (node == null) {
+            return 0;
+        }
+        int targetRgb = colorRgb & 0xFFFFFF;
+        if (inputPortId != null && !inputPortId.isEmpty()) {
+            WireConnection existing = node.getInputConnections().get(inputPortId);
+            if (existing == null || (existing.colorRgb() & 0xFFFFFF) == targetRgb) {
+                return 0;
+            }
+            setConnection(slot, inputPortId, existing.withColor(targetRgb));
+            return 1;
+        }
+        int changed = 0;
+        for (Map.Entry<String, WireConnection> entry : new ArrayList<>(node.getInputConnections().entrySet())) {
+            WireConnection existing = entry.getValue();
+            if (existing != null && (existing.colorRgb() & 0xFFFFFF) != targetRgb) {
+                setConnection(slot, entry.getKey(), existing.withColor(targetRgb));
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /**
      * Transforms all {@link WireLinkMode#LOCAL_RELATIVE} connection offsets, custom anchors, and
      * routing waypoints across every occupied slot.
      * Multi-slot block entities override this to transform each slot's connection map.

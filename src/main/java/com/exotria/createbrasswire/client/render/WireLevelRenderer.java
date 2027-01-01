@@ -758,4 +758,124 @@ public final class WireLevelRenderer {
                 .setColor(r, g, bl, alpha)
                 .setNormal(pose, nx, ny, nz);
     }
+
+    /** Result of a client-side raycast against rendered 3D Brasswire cables. */
+    public record PickedWire(BlockPos receiverPos, int receiverSlot, String inputPortId, double rayDistance) {}
+
+    /**
+     * Picks the closest visible rendered wire intersected by the player's crosshair ray within
+     * {@code maxReach} blocks (using exact catenary/waypoint polylines via {@link com.exotria.createbrasswire.core.port.WireRayHitTest}).
+     */
+    public static PickedWire pickAimedWire(ClientLevel level, Player player, double maxReach) {
+        if (level == null || player == null || maxReach <= 0.0) {
+            return null;
+        }
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 rayEnd = eye.add(look.scale(maxReach));
+        Vec3d rayStartD = new Vec3d(eye.x, eye.y, eye.z);
+        Vec3d rayEndD = new Vec3d(rayEnd.x, rayEnd.y, rayEnd.z);
+
+        ItemStack heldTool = findHeldTool(player);
+        boolean canSeeInvisible = !heldTool.isEmpty() || GogglesItem.isWearingGoggles(player);
+        double nodeSearchSq = (maxReach + 12.0) * (maxReach + 12.0);
+        double hitRadius = 0.20;
+
+        PickedWire best = null;
+        double bestRayT = Double.MAX_VALUE;
+        double bestDistSq = Double.MAX_VALUE;
+
+        for (BlockPos receiverPos : ClientWireRegistry.getNodes(level)) {
+            if (!level.isLoaded(receiverPos)) {
+                continue;
+            }
+            if (!(level.getBlockEntity(receiverPos) instanceof AbstractWireBlockEntity be)) {
+                continue;
+            }
+            Vec3 recvGlobalCenter = SableHelper.projectToGlobal(level, Vec3.atCenterOf(receiverPos));
+            if (eye.distanceToSqr(recvGlobalCenter) > nodeSearchSq * 4.0) {
+                continue;
+            }
+
+            GridPos recvGrid = PosUtil.toGrid(receiverPos);
+            int slotCount = be.getSlotCount();
+            for (int recvSlot = 0; recvSlot < slotCount; recvSlot++) {
+                if (!be.isSlotOccupied(recvSlot)) {
+                    continue;
+                }
+                WireNode recvNode = be.getNodeForSlot(recvSlot);
+                if (recvNode == null || recvNode.getInputConnections().isEmpty()) {
+                    continue;
+                }
+                Vec3 defaultRecvWorld = be.getWireAnchorWorld(recvSlot);
+
+                for (Map.Entry<String, WireConnection> entry : recvNode.getInputConnections().entrySet()) {
+                    WireConnection conn = entry.getValue();
+                    if (conn == null || (conn.invisible() && !canSeeInvisible)) {
+                        continue;
+                    }
+                    BlockPos srcPos = PosUtil.toBlock(conn.resolveSourcePos(recvGrid));
+                    if (!level.isLoaded(srcPos)) {
+                        continue;
+                    }
+                    Vec3 recvLocal = conn.receiverAnchor() != null
+                            ? anchorToWorld(receiverPos, conn.receiverAnchor())
+                            : defaultRecvWorld;
+                    Vec3 endGlobal = SableHelper.projectToGlobal(level, recvLocal);
+
+                    Vec3 srcLocal;
+                    if (conn.sourceAnchor() != null) {
+                        srcLocal = anchorToWorld(srcPos, conn.sourceAnchor());
+                    } else if (level.getBlockEntity(srcPos) instanceof AbstractWireBlockEntity srcBe) {
+                        srcLocal = srcBe.getWireAnchorWorld(conn.sourceSlot());
+                    } else {
+                        srcLocal = Vec3.atCenterOf(srcPos);
+                    }
+                    Vec3 startGlobal = SableHelper.projectToGlobal(level, srcLocal);
+
+                    List<Vec3> controlPts = buildPolylineGlobal(level, receiverPos, endGlobal, startGlobal, conn.waypoints());
+                    boolean floorJumper = srcPos.equals(receiverPos)
+                            && conn.waypoints().isEmpty()
+                            && be.getBlockState().hasProperty(AbstractWireBlock.FACE)
+                            && be.getBlockState().getValue(AbstractWireBlock.FACE)
+                            == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
+                    List<Vec3d> sampled = sampleWireForHitTest(controlPts, conn.sag(), floorJumper);
+                    com.exotria.createbrasswire.core.port.WireRayHitTest.SegmentHit hit =
+                            com.exotria.createbrasswire.core.port.WireRayHitTest.hitPolyline(rayStartD, rayEndD, sampled, hitRadius);
+                    if (hit != null) {
+                        if (hit.rayT() < bestRayT - 1e-3
+                                || (Math.abs(hit.rayT() - bestRayT) <= 1e-3 && hit.distSq() < bestDistSq)) {
+                            bestRayT = hit.rayT();
+                            bestDistSq = hit.distSq();
+                            best = new PickedWire(receiverPos.immutable(), recvSlot, entry.getKey(), hit.rayT() * maxReach);
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static List<Vec3d> sampleWireForHitTest(List<Vec3> controlPts, float sag, boolean floorJumper) {
+        List<Vec3d> out = new ArrayList<>();
+        if (controlPts.size() < 2) {
+            return out;
+        }
+        out.add(new Vec3d(controlPts.get(0).x, controlPts.get(0).y, controlPts.get(0).z));
+        for (int i = 0; i < controlPts.size() - 1; i++) {
+            Vec3 a = controlPts.get(i);
+            Vec3 b = controlPts.get(i + 1);
+            double dist = a.distanceTo(b);
+            double bend = com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(dist, sag, floorJumper);
+            int sub = Math.abs(bend) > 1e-4 ? 6 : 1;
+            for (int s = 1; s <= sub; s++) {
+                double t = (double) s / (double) sub;
+                double x = a.x + (b.x - a.x) * t;
+                double y = a.y + (b.y - a.y) * t - 4.0 * t * (1.0 - t) * bend;
+                double z = a.z + (b.z - a.z) * t;
+                out.add(new Vec3d(x, y, z));
+            }
+        }
+        return out;
+    }
 }

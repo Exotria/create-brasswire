@@ -244,11 +244,11 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * *Stateful / Configured Chips* (e.g., `Black-Box Logger` with logs, compiled `Manifest Chip`, custom `Formula Gate`): Wrenching or breaking drops the preserved chip item with its `DataComponents` intact; a dedicated wipe action (or crafting grid reset) turns it back into a Blank Chip.
   * **Duplicator & Schematicannon Synergy**: Both the **Circuit Duplicator** mode and Create's **Schematicannon** pull the total required Tier 1 / Tier 2 / Tier 3 Blank Chips and stamp the exact gates during placement.
 
-* [ ] **Wire Mode & Split-Column Port Picker**:
-  * Keep `Shift + Scroll` exclusively for quick port cycling on simple 1–3 port blocks.
-  * On any block with **4+ ports** (Annunciator Grid, Ledger, Pod Controller), right-clicking opens a compact floating overlay split into **Inputs (left)** and **Outputs (right)** with live current values and type-colored badges.
-  * **Progressive Port Filtering**: Respects each block's `[Simple | Adv]` state, showing only core ports in *Simple* mode and revealing secondary ports (`Debug`, `PlaceFacing`, `ActualPos`, `LoadStrain`, `SignalStrength`, `RemainingStress`, etc.) in *Advanced* mode.
-  * **Type-Safe Highlighting**: While dragging an active wire, automatically dim incompatible ports on the target block and highlight valid ones so players never accidentally wire mismatched types.
+* [x] **Wire Mode & Split-Column Port Picker**:
+  * Kept `Shift + Scroll` exclusively for quick port cycling on simple 1–3 port blocks (`BrasswireHudOverlay` + `PortPickerModel.SPLIT_PICKER_THRESHOLD = 4`).
+  * On any block or 3×3 chip with **4+ ports** (e.g., PID Controller, Wave Generator, Rate & ETA, FX Emitter, Vehicle Sensor), right-clicking opens `SplitPortPickerScreen` split into **Inputs (left)** and **Outputs (right)** with live current values from `LiveInspectState` and v17 type-colored badges (`[NUM]`, `[STR]`, `[VEC]`, `[FLT]`, `[LOG]`, `[TGT]`, `[ANY]`), plus direct right-click unwiring on wired inputs.
+  * **Progressive Port Filtering**: Shares per-node `[Simple | Adv]` state (`AbstractBrasswireScreen.nodeAdvMemoryKey`) between config screens and the picker, hiding `.asAdvanced()` secondary ports in *Simple* mode unless already wired and revealing all ports in *Advanced* mode.
+  * **Type-Safe Highlighting**: While dragging an active wire, automatically dims incompatible outputs and highlights compatible ones (`PortPickerModel` + `PortPickerAndWireHitTest`).
 
 * [ ] **Live Network Flowchart (`Trace / Inspect` Mode — Toolgun Screen UI)**:
   * **Interactive Schematic View**: Clicking any wired block or 3×3 micro-module expands the Toolgun's brass screen into an organized flowchart centered on that node. Clicking any other node in the diagram re-centers the hop window so players can walk across large factories or airships without ever rendering a cluttered whole-base graph.
@@ -257,7 +257,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Live Dynamic Values (Zero Idle Cost)**: Opens a temporary server-side **Trace Session** for just those `<= 32` nodes—sending 1 initial **Topology Packet** followed by throttled/quantized delta packets (`5–10 Hz`) for changed values only. Closing the UI or walking out of range tears down the session immediately.
   * **Debugging Perks**: Type-colored edges with live value pills, **In-World Ping** (hovering/clicking a node highlights the physical block through walls with a brief pulsing brass outline), and `[Simple | Adv]` toggle (*Advanced* reveals exact port names, `Hz`, fault flags, and lets you click a `Brass Terminal Post` to remotely toggle its **Isolation Breaker**).
 
-* [ ] **Wire Color-Coding (Toolgun & Dye)**: Pick wire insulation colors (brass, crimson, cobalt, slate, etc.) directly in the Toolgun or by right-clicking an existing wire with Vanilla dye so dense panels are effortless to trace (zero simulation cost).
+* [x] **Wire Color-Coding (Toolgun & Dye)**: Pick wire insulation colors (presets + custom hex) directly in Toolgun Settings or hold offhand dye when wiring, OR right-click any existing hanging wire span (via shared 3D ray-to-polyline `WireRayHitTest` / `WireLevelRenderer.pickAimedWire`) or wired chip slot with any Vanilla dye (`DyeWirePayload` + `AbstractWireBlockEntity#recolorConnections`) to recolor cables in-place.
 
 * [ ] **Settings Copy-Paste (Toolgun — Non-Create Fallback for `ClipboardCloneable`)**: Toggle `Copy ↔ Paste` via `Shift + Scroll` in `Copy/Paste` mode to copy a chip, slider, or annunciator's config (`Min`/`Max`, inline port constants, `Label`, `Formula`, `Color`) and paste it onto an identical component.
 

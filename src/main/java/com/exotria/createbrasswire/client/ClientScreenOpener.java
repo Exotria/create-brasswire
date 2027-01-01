@@ -131,4 +131,9 @@ public final class ClientScreenOpener {
         // Future slices route CHIP_PLACER to the Chip Browser here; WIRE / CONFIGURE open Toolgun Settings
         openToolConfig(current);
     }
+
+    public static void openSplitPortPicker(BlockPos pos, int slot, double localX, double localY, double localZ) {
+        Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.SplitPortPickerScreen(
+                pos, slot, localX, localY, localZ));
+    }
 }

@@ -121,14 +121,18 @@ public class WiringToolItem extends Item {
             if (node == null) {
                 return InteractionResult.sidedSuccess(true);
             }
+            double localX = clampUnit(click.x - pos.getX());
+            double localY = clampUnit(click.y - pos.getY());
+            double localZ = clampUnit(click.z - pos.getZ());
+            if (com.exotria.createbrasswire.core.tool.PortPickerModel.shouldUseSplitPicker(node)) {
+                com.exotria.createbrasswire.client.ClientScreenOpener.openSplitPortPicker(pos, slot, localX, localY, localZ);
+                return InteractionResult.sidedSuccess(true);
+            }
             PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
             String selectedPort = PortSelectorState.getSelectedPort(pos, slot, node, dir, pending, level);
             ToolPortSelectPayload.Action action = (pending == null)
                     ? ToolPortSelectPayload.Action.SELECT_INPUT
                     : ToolPortSelectPayload.Action.LINK_OUTPUT;
-            double localX = clampUnit(click.x - pos.getX());
-            double localY = clampUnit(click.y - pos.getY());
-            double localZ = clampUnit(click.z - pos.getZ());
             PacketDistributor.sendToServer(new ToolPortSelectPayload(pos, slot, selectedPort, action, localX, localY, localZ));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

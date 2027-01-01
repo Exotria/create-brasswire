@@ -129,6 +129,24 @@ public record WireConnection(
         );
     }
 
+    public WireConnection withColor(int newColorRgb) {
+        return new WireConnection(
+                sourceOffset,
+                sourceSlot,
+                sourcePort,
+                newColorRgb & 0xFFFFFF,
+                linkMode,
+                dimensionId,
+                absoluteSourcePos,
+                invisible,
+                thickness,
+                sag,
+                receiverAnchor,
+                sourceAnchor,
+                waypoints
+        );
+    }
+
     public WireConnection withSourceOffset(GridPos newSourceOffset) {
         return new WireConnection(
                 newSourceOffset,

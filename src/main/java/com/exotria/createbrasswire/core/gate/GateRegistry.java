@@ -356,8 +356,8 @@ public final class GateRegistry {
                         anyInput("In"),
                         numberInput("Op", 0.0),
                         anyInput("Target"),
-                        numberInput("Hysteresis", 0.0),
-                        numberInput("Reset", 0.0),
+                        numberInput("Hysteresis", 0.0).asAdvanced(),
+                        numberInput("Reset", 0.0).asAdvanced(),
                         numberOutput("Out")
                 ),
                 ctx -> {
@@ -744,20 +744,20 @@ public final class GateRegistry {
                 List.of(
                         numberInput("Setpoint"),
                         numberInput("Process"),
-                        numberInput("Kp", 1.0),
-                        numberInput("Ki", 0.0),
-                        numberInput("Kd", 0.0),
+                        numberInput("Kp", 1.0).asAdvanced(),
+                        numberInput("Ki", 0.0).asAdvanced(),
+                        numberInput("Kd", 0.0).asAdvanced(),
                         numberInput("Reset", 0.0),
-                        numberInput("OutMin", -15.0),
-                        numberInput("OutMax", 15.0),
-                        numberInput("Deadband", 0.0),
-                        numberInput("IntegralMax", 0.0),
-                        numberInput("AutoTune", 0.0),
+                        numberInput("OutMin", -15.0).asAdvanced(),
+                        numberInput("OutMax", 15.0).asAdvanced(),
+                        numberInput("Deadband", 0.0).asAdvanced(),
+                        numberInput("IntegralMax", 0.0).asAdvanced(),
+                        numberInput("AutoTune", 0.0).asAdvanced(),
                         numberOutput("Out"),
                         numberOutput("Error"),
-                        numberOutput("Integral"),
-                        numberOutput("LinkValid"),
-                        vectorOutput("Debug")
+                        numberOutput("Integral").asAdvanced(),
+                        numberOutput("LinkValid").asAdvanced(),
+                        vectorOutput("Debug").asAdvanced()
                 ),
                 PidControllerMath::evaluate);
 
@@ -766,12 +766,12 @@ public final class GateRegistry {
                         numberInput("Mode", 0.0),
                         numberInput("Frequency", 1.0),
                         numberInput("Amplitude", 1.0),
-                        numberInput("Phase", 0.0),
-                        numberInput("Offset", 0.0),
+                        numberInput("Phase", 0.0).asAdvanced(),
+                        numberInput("Offset", 0.0).asAdvanced(),
                         numberInput("Run", 1.0),
-                        numberInput("Reset", 0.0),
+                        numberInput("Reset", 0.0).asAdvanced(),
                         numberOutput("Out"),
-                        numberOutput("PhaseDeg")
+                        numberOutput("PhaseDeg").asAdvanced()
                 ),
                 ctx -> {
                     GateState s = ctx.state();
@@ -948,13 +948,13 @@ public final class GateRegistry {
                 List.of(
                         numberInput("Value"),
                         numberInput("Max", 100.0),
-                        numberInput("Alpha", 0.15),
-                        numberInput("Reset", 0.0),
+                        numberInput("Alpha", 0.15).asAdvanced(),
+                        numberInput("Reset", 0.0).asAdvanced(),
                         numberOutput("RatePerSec"),
                         numberOutput("RatePerMin"),
                         numberOutput("TimeToEmpty"),
                         numberOutput("TimeToFull"),
-                        numberOutput("DutyCycle")
+                        numberOutput("DutyCycle").asAdvanced()
                 ),
                 ctx -> {
                     GateState s = ctx.state();

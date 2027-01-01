@@ -1,7 +1,9 @@
 package com.exotria.createbrasswire.client;
 
 import com.exotria.createbrasswire.client.hud.PortSelectorState;
+import com.exotria.createbrasswire.client.render.WireLevelRenderer;
 import com.exotria.createbrasswire.client.screen.ToolgunRadialScreen;
+import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
@@ -11,6 +13,7 @@ import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.WireNode;
 import com.exotria.createbrasswire.core.tool.ToolgunGestureState;
 import com.exotria.createbrasswire.core.tool.ToolgunMode;
+import com.exotria.createbrasswire.network.DyeWirePayload;
 import com.exotria.createbrasswire.network.ToolPortSelectPayload;
 import com.exotria.createbrasswire.network.ToolSettingsPayload;
 import com.exotria.createbrasswire.registry.ModDataComponents;
@@ -20,7 +23,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -30,7 +35,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Client-side controller for the Multi-Mode Brass Toolgun's zero-keybind controls:
+ * Client-side controller for the Multi-Mode Brass Toolgun's zero-keybind controls and direct
+ * Vanilla Dye wire recoloring:
  * <ul>
  *     <li><b>Hold {@code Shift + Right-click} (anywhere):</b> Opens {@link ToolgunRadialScreen};
  *         releasing Right-click commits the hovered mode.</li>
@@ -38,6 +44,8 @@ import org.lwjgl.glfw.GLFW;
  *         (Toolgun Settings / future Chip Browser).</li>
  *     <li><b>{@code Shift + Left-click} (in {@code Wire} mode):</b> Unwires the aimed input port,
  *         pops the last routing waypoint, or cancels a pending wire without breaking blocks.</li>
+ *     <li><b>Vanilla Dye Right-click:</b> Recolors a targeted wire span (or wired chip slot)
+ *         in-place with zero simulation overhead.</li>
  * </ul>
  */
 public final class ClientToolgunInput {
@@ -52,6 +60,17 @@ public final class ClientToolgunInput {
         if (player == null || mc.level == null || mc.screen != null) {
             return;
         }
+
+        // Vanilla Dye right-click on an existing wire span (or wired chip slot) recolors it in-place
+        if (event.isUseItem() && !(player.getMainHandItem().getItem() instanceof WiringToolItem)) {
+            InteractionHand dyeHand = findHeldDyeHand(player);
+            if (dyeHand != null && tryDyeAimedWire(mc, player, dyeHand)) {
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
+        }
+
         ItemStack tool = findHeldTool(player);
         if (tool.isEmpty()) {
             return;
@@ -73,6 +92,48 @@ public final class ClientToolgunInput {
             event.setSwingHand(false);
             handleShiftLeftClickWire(mc, tool);
         }
+    }
+
+    private static InteractionHand findHeldDyeHand(Player player) {
+        if (player.getMainHandItem().getItem() instanceof DyeItem) {
+            return InteractionHand.MAIN_HAND;
+        }
+        if (player.getOffhandItem().getItem() instanceof DyeItem) {
+            return InteractionHand.OFF_HAND;
+        }
+        return null;
+    }
+
+    private static boolean tryDyeAimedWire(Minecraft mc, Player player, InteractionHand dyeHand) {
+        if (mc.level == null) {
+            return false;
+        }
+        double reach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
+        double maxPick = Math.min(reach, Math.max(5.5, player.blockInteractionRange() + 1.0));
+        double blockDist = (mc.hitResult instanceof BlockHitResult bhr)
+                ? player.getEyePosition().distanceTo(bhr.getLocation())
+                : maxPick + 1.0;
+
+        WireLevelRenderer.PickedWire picked = WireLevelRenderer.pickAimedWire(mc.level, player, maxPick);
+        if (picked != null && picked.rayDistance() <= blockDist + 0.15) {
+            PacketDistributor.sendToServer(new DyeWirePayload(
+                    picked.receiverPos(), picked.receiverSlot(), picked.inputPortId(), dyeHand));
+            return true;
+        }
+
+        if (mc.hitResult instanceof BlockHitResult bhr) {
+            BlockPos pos = bhr.getBlockPos();
+            if (mc.level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+                BlockState state = mc.level.getBlockState(pos);
+                int slot = AbstractWireBlock.resolveHitSlot(state, mc.level, pos, bhr.getLocation());
+                WireNode node = be.getNodeForSlot(slot);
+                if (node != null && !node.getInputConnections().isEmpty()) {
+                    PacketDistributor.sendToServer(new DyeWirePayload(pos, slot, "", dyeHand));
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static void onClientTick() {

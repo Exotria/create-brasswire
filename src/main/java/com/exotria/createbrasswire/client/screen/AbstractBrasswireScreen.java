@@ -38,6 +38,15 @@ public abstract class AbstractBrasswireScreen extends Screen {
         return screenTag + ":" + pos.asLong() + ":" + slot;
     }
 
+    /** Shared per-block/slot {@code [Simple | Adv]} key used across config screens and the Split-Column Port Picker. */
+    public static String nodeAdvMemoryKey(BlockPos pos, int slot) {
+        return blockMemoryKey("node", pos, slot);
+    }
+
+    public static boolean isNodeAdvancedMode(BlockPos pos, int slot) {
+        return isAdvancedMode(nodeAdvMemoryKey(pos, slot));
+    }
+
     protected static boolean isAdvancedMode(String memoryKey) {
         Boolean remembered = ADVANCED_MODE_MEMORY.get(memoryKey);
         if (remembered != null) {
