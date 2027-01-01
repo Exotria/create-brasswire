@@ -36,7 +36,7 @@
 - **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (31 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `ToolgunCoreTest`, `PortPickerAndWireHitTest`, `ChipCatalogAndMagazineTest`, `TraceFlowchartTest`, `WireTidyAndOverrideTest`, `ToolgunUtilitiesTest`, `ToolgunScreenAndLensTest`)
 
 ## Project Conventions & Locked-In Decisions
-- **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).
+- **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.5.0-alpha.1` (`create_brasswire`).
 - **Wiring:** Pure relative offsets (`LOCAL_RELATIVE`) + Schematicannon pending-connection buffer + public `notifyNodeMoved(level, oldPos, newPos)` hook for Cutaway/block-movers (no global UUID registry).
 - **Pin Geometry:** 3D brass terminal lugs & corner keep-out on full 16×16 blocks only; sleek 4×4px 3×3 micro-chips use `NodeEdgeAnchor` + angular pin re-sorting.
 - **Chips & Migration:** Transitioning 3×3 micro-modules to Tier 1/2/3 Blank Chips flashed by Toolgun; pre-1.0 outdated blocks/items should show a clear "outdated/replace" notice or break safely instead of crashing.
