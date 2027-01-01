@@ -45,6 +45,10 @@ public class CreateBrasswire {
 
         modEventBus.addListener(ModNetworking::register);
         modEventBus.addListener(com.exotria.createbrasswire.registry.ModCapabilities::register);
+        modEventBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
+                com.exotria.createbrasswire.content.foreign.ForeignBlockAdapters::registerDedicatedAdapters);
+        modEventBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.exotria.createbrasswire.content.foreign.ForeignBlockAdapters::registerUniversalFallbacks);
 
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
