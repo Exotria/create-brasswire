@@ -778,4 +778,81 @@ class WireGraphEngineTest {
         engine.tick();
         assertFalse(recv.conns.containsKey("A"), "Orphaned pending wire should prune after grace window expires");
     }
+
+    @Test
+    void slicedSweepAcrossMoreThan64SourcesSurvivesMidSweepGraphMutations() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        for (int i = 0; i < 80; i++) {
+            GridPos srcPos = new GridPos(i * 2, 64, 0);
+            GridPos recvPos = new GridPos(i * 2 + 1, 64, 0);
+            TestNode src = new TestNode("add");
+            TestNode recv = new TestNode("add");
+            recv.conns.put("A", WireConnection.local(recvPos, srcPos, "Out", 0xFFFFFF));
+            host.put(srcPos, src, engine);
+            host.put(recvPos, recv, engine);
+        }
+        assertEquals(80, engine.getReverseIndexSourceCount());
+
+        for (int i = 0; i < 10; i++) {
+            host.unloaded.add(new GridPos(i * 2 + 1, 64, 0));
+        }
+        for (int i = 70; i < 80; i++) {
+            host.unloaded.add(new GridPos(i * 2 + 1, 64, 0));
+        }
+
+        // First slice leaves the sweep cursor mid-iteration across the 80 sources
+        int removedFirst = engine.sweepStaleEntries(64);
+
+        // Mutate the graph mid-sweep: add a brand-new pair and unregister a middle source
+        GridPos src99 = new GridPos(300, 64, 0);
+        GridPos recv99 = new GridPos(301, 64, 0);
+        TestNode nSrc99 = new TestNode("add");
+        nSrc99.constants.put("A", WireValue.ofNumber(42));
+        TestNode nRecv99 = new TestNode("add");
+        nRecv99.conns.put("A", WireConnection.local(recv99, src99, "Out", 0xFFFFFF));
+        host.put(src99, nSrc99, engine);
+        host.put(recv99, nRecv99, engine);
+        engine.unregisterNode(new GridPos(40, 64, 0));
+
+        int removedSecond = assertDoesNotThrow(() -> engine.sweepStaleEntries(64));
+        int removedThird = assertDoesNotThrow(() -> engine.sweepStaleEntries(64));
+        assertEquals(20, removedFirst + removedSecond + removedThird);
+
+        engine.scheduleDirty(src99);
+        engine.tick();
+        assertEquals(42.0, nRecv99.getOutputValue("Out").asNumber(), 1e-9);
+    }
+
+    @Test
+    void previouslyBrokenCoordinateDoesNotDefeatFutureSchematicannonGraceWindow() {
+        MockHost host = new MockHost();
+        WireGraphEngine engine = new WireGraphEngine(host, WireGraphConfig.DEFAULT);
+
+        GridPos pSrc = new GridPos(0, 66, 0);
+        GridPos pRecv = new GridPos(0, 64, 0);
+
+        host.tick = 10;
+        TestNode oldSrc = new TestNode("add");
+        TestNode oldRecv = new TestNode("add");
+        oldRecv.conns.put("A", WireConnection.local(pRecv, pSrc, "Out", 0xD9A441));
+        host.put(pSrc, oldSrc, engine);
+        host.put(pRecv, oldRecv, engine);
+
+        host.nodes.clear();
+        engine.unregisterNode(pSrc);
+        engine.unregisterNode(pRecv);
+
+        host.tick = 100;
+        TestNode newRecv = new TestNode("add");
+        newRecv.conns.put("A", WireConnection.local(pRecv, pSrc, "Out", 0xD9A441));
+        host.nodes.put(NodeAddr.of(pRecv), newRecv);
+        engine.registerNodeWithGrace(NodeAddr.of(pRecv), newRecv, 200L);
+        engine.scheduleDirty(pRecv);
+        engine.tick();
+
+        assertTrue(newRecv.conns.containsKey("A"),
+                "Historical removal at the same coordinate must not defeat a later Schematicannon grace window");
+    }
 }

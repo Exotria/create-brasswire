@@ -68,15 +68,18 @@ public final class WireGraphEngine {
     /** Default grace window (30s) during which newly loaded Schematicannon layers hold wires waiting for unprinted partners. */
     public static final long PENDING_PRUNE_GRACE_TICKS = 600L;
 
+    private record GraceWindow(long startTick, long untilTick) {}
+
     private final Map<Long, ScopeThrottleState> scopeThrottles = new HashMap<>();
-    private final Map<NodeAddr, Long> pendingGraceUntilTick = new HashMap<>();
-    private final Set<NodeAddr> explicitlyRemovedSources = new HashSet<>();
+    private final Map<NodeAddr, GraceWindow> pendingGraceWindows = new HashMap<>();
+    private final Map<NodeAddr, Long> explicitlyRemovedAtTick = new HashMap<>();
 
     /** Transient Signal Overrides ("Force Value") for safe bench-testing without unplugging sensors. */
     private record PortOverrideKey(NodeAddr addr, String portId) {}
     private final Map<PortOverrideKey, WireValue> forcedOutputs = new HashMap<>();
 
-    private Iterator<Map.Entry<NodeAddr, Set<SubscriberRef>>> sweepCursor = null;
+    private List<NodeAddr> sweepSnapshot = null;
+    private int sweepIndex = 0;
 
     public WireGraphEngine(WireGraphHost host, Supplier<WireGraphConfig> configSupplier) {
         this.host = host;
@@ -110,7 +113,7 @@ public final class WireGraphEngine {
      */
     public void registerNode(NodeAddr receiverAddr, WireNode node) {
         unregisterReceiverSubscriptions(receiverAddr);
-        explicitlyRemovedSources.remove(receiverAddr);
+        explicitlyRemovedAtTick.remove(receiverAddr);
         topologyDirty = true;
         if (node == null) {
             return;
@@ -148,7 +151,8 @@ public final class WireGraphEngine {
     public void registerNodeWithGrace(NodeAddr receiverAddr, WireNode node, long graceTicks) {
         registerNode(receiverAddr, node);
         if (node != null && !node.getInputConnections().isEmpty() && graceTicks > 0L) {
-            pendingGraceUntilTick.put(receiverAddr, host.getCurrentTick() + graceTicks);
+            long now = host.getCurrentTick();
+            pendingGraceWindows.put(receiverAddr, new GraceWindow(now, now + graceTicks));
         }
     }
 
@@ -163,8 +167,12 @@ public final class WireGraphEngine {
     public void unregisterNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
         clearAllOverridesForNode(addr);
-        pendingGraceUntilTick.remove(addr);
-        explicitlyRemovedSources.add(addr);
+        pendingGraceWindows.remove(addr);
+        if (pendingGraceWindows.isEmpty()) {
+            explicitlyRemovedAtTick.clear();
+        } else {
+            explicitlyRemovedAtTick.put(addr, host.getCurrentTick());
+        }
         topologyDirty = true;
         Set<SubscriberRef> subs = reverseIndex.get(addr);
         if (subs != null) {
@@ -190,7 +198,10 @@ public final class WireGraphEngine {
      */
     public void unloadNode(NodeAddr addr) {
         unregisterReceiverSubscriptions(addr);
-        pendingGraceUntilTick.remove(addr);
+        pendingGraceWindows.remove(addr);
+        if (pendingGraceWindows.isEmpty()) {
+            explicitlyRemovedAtTick.clear();
+        }
         topologyDirty = true;
         Set<SubscriberRef> subs = reverseIndex.get(addr);
         if (subs != null) {
@@ -282,6 +293,10 @@ public final class WireGraphEngine {
         }
         for (NodeAddr oldRecv : oldReceiversToUnregister) {
             unregisterReceiverSubscriptions(oldRecv);
+            pendingGraceWindows.remove(oldRecv);
+        }
+        if (pendingGraceWindows.isEmpty()) {
+            explicitlyRemovedAtTick.clear();
         }
 
         int rewritten = 0;
@@ -828,10 +843,13 @@ public final class WireGraphEngine {
         Set<String> overstretchedPorts = new HashSet<>();
         List<String> stalePortsToPrune = null;
 
-        Long graceUntil = pendingGraceUntilTick.get(addr);
-        boolean inGraceWindow = graceUntil != null && tick < graceUntil;
-        if (graceUntil != null && !inGraceWindow) {
-            pendingGraceUntilTick.remove(addr);
+        GraceWindow grace = pendingGraceWindows.get(addr);
+        boolean inGraceWindow = grace != null && tick < grace.untilTick();
+        if (grace != null && !inGraceWindow) {
+            pendingGraceWindows.remove(addr);
+            if (pendingGraceWindows.isEmpty()) {
+                explicitlyRemovedAtTick.clear();
+            }
         }
         boolean waitingForPartner = false;
 
@@ -858,7 +876,9 @@ public final class WireGraphEngine {
                 } else {
                     WireNode sourceNode = host.getNode(sourceAddr);
                     if (sourceNode == null || !sourceNode.hasOutputPort(conn.sourcePort())) {
-                        if (inGraceWindow && sourceNode == null && !explicitlyRemovedSources.contains(sourceAddr)) {
+                        Long removedTick = grace != null ? explicitlyRemovedAtTick.get(sourceAddr) : null;
+                        boolean removedDuringGrace = removedTick != null && removedTick >= grace.startTick();
+                        if (inGraceWindow && sourceNode == null && !removedDuringGrace) {
                             // Layer-by-layer Schematicannon printing: hold wire until partner block arrives.
                             waitingForPartner = true;
                             resolvedInputs.put(inputId, resolveUnconnectedInput(node, spec));
@@ -884,7 +904,10 @@ public final class WireGraphEngine {
         }
 
         if (inGraceWindow && !waitingForPartner) {
-            pendingGraceUntilTick.remove(addr);
+            pendingGraceWindows.remove(addr);
+            if (pendingGraceWindows.isEmpty()) {
+                explicitlyRemovedAtTick.clear();
+            }
         }
 
         if (stalePortsToPrune != null) {
@@ -943,45 +966,65 @@ public final class WireGraphEngine {
      * Periodic bounded lazy sweep that removes dead/unloaded entries from the ephemeral reverse index.
      */
     public int sweepStaleEntries(int maxSourcesToInspect) {
+        if (pendingGraceWindows.isEmpty() && !explicitlyRemovedAtTick.isEmpty()) {
+            explicitlyRemovedAtTick.clear();
+        }
         if (reverseIndex.isEmpty() || maxSourcesToInspect <= 0) {
-            sweepCursor = null;
+            sweepSnapshot = null;
+            sweepIndex = 0;
             return 0;
         }
-        if (sweepCursor == null || !sweepCursor.hasNext()) {
-            sweepCursor = reverseIndex.entrySet().iterator();
+        if (sweepSnapshot == null || sweepIndex >= sweepSnapshot.size()) {
+            sweepSnapshot = new ArrayList<>(reverseIndex.keySet());
+            sweepIndex = 0;
         }
         int inspected = 0;
         int removed = 0;
-        while (sweepCursor.hasNext() && inspected < maxSourcesToInspect) {
-            Map.Entry<NodeAddr, Set<SubscriberRef>> entry = sweepCursor.next();
+        while (sweepIndex < sweepSnapshot.size() && inspected < maxSourcesToInspect) {
+            NodeAddr sourceAddr = sweepSnapshot.get(sweepIndex++);
+            Set<SubscriberRef> subs = reverseIndex.get(sourceAddr);
+            if (subs == null) {
+                continue;
+            }
             inspected++;
-            Set<SubscriberRef> subs = entry.getValue();
             Iterator<SubscriberRef> subIt = subs.iterator();
             while (subIt.hasNext()) {
                 SubscriberRef ref = subIt.next();
                 if (!host.isPositionLoaded(ref.receiverAddr().pos())) {
                     subIt.remove();
-                    registeredSourcesByReceiver.remove(ref.receiverAddr());
+                    removeRegisteredSourceForReceiver(ref.receiverAddr(), sourceAddr);
                     removed++;
                 } else {
                     WireNode recv = host.getNode(ref.receiverAddr());
                     if (recv == null || !recv.getInputConnections().containsKey(ref.inputPortId())) {
                         subIt.remove();
+                        removeRegisteredSourceForReceiver(ref.receiverAddr(), sourceAddr);
                         removed++;
                     }
                 }
             }
             if (subs.isEmpty()) {
-                sweepCursor.remove();
+                reverseIndex.remove(sourceAddr);
             }
         }
-        if (!sweepCursor.hasNext()) {
-            sweepCursor = null;
+        if (sweepIndex >= sweepSnapshot.size()) {
+            sweepSnapshot = null;
+            sweepIndex = 0;
         }
         if (removed > 0) {
             topologyDirty = true;
         }
         return removed;
+    }
+
+    private void removeRegisteredSourceForReceiver(NodeAddr receiverAddr, NodeAddr sourceAddr) {
+        List<NodeAddr> sources = registeredSourcesByReceiver.get(receiverAddr);
+        if (sources != null) {
+            sources.remove(sourceAddr);
+            if (sources.isEmpty()) {
+                registeredSourcesByReceiver.remove(receiverAddr);
+            }
+        }
     }
 
     public int getRegisteredReceiverCount() {

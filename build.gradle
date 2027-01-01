@@ -109,8 +109,14 @@ dependencies {
     runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
-    jarJar(api("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:[${sable_companion_version},)")) {
-        version { prefer(project.sable_companion_version) }
+    // Pin compile/test classpath to exact verified version while bounding NeoForge JarJar
+    // runtime negotiation to compatible 1.x [1.6.0, 2.0.0) so co-installed Sable mods never clash.
+    api("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}")
+    jarJar("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:${sable_companion_version}") {
+        version {
+            strictly("[${sable_companion_version}, 2.0.0)")
+            prefer(project.sable_companion_version)
+        }
     }
 
     compileOnly("maven.modrinth:jade:${jade_version}")

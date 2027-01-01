@@ -5,8 +5,8 @@ import java.util.Objects;
 /**
  * Unique address of a wire node within a host coordinate space: block position plus sub-slot index.
  *
- * <p>Single-node blocks always use {@code slot = 0}. Multi-slot blocks (such as the 2x2 surface
- * {@code WireGateBlock}) use slots {@code 0..3}, allowing multiple independent gates in the same
+ * <p>Single-node blocks always use {@code slot = 0}. Multi-slot 3x3 surface panels (such as
+ * {@code WireGateBlock}) use slots {@code 0..8}, allowing up to 9 independent modules in the same
  * blockspace to connect both to each other and to external nodes.
  */
 public record NodeAddr(GridPos pos, int slot) {
