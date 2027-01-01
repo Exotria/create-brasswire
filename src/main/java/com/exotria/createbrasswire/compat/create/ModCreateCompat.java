@@ -61,6 +61,19 @@ public final class ModCreateCompat {
             // Live button presses on moving contraptions
             MovingInteractionBehaviour.REGISTRY.register(ModBlocks.WIRE_GATE.get(), BrasswireMovingInteractionBehaviour.INSTANCE);
             MovingInteractionBehaviour.REGISTRY.register(ModBlocks.WIRE_BUTTON.get(), BrasswireMovingInteractionBehaviour.INSTANCE);
+
+            // Priority 3: Custom Stylish Seats (Create contraption parity)
+            var seatMove = new com.simibubi.create.content.contraptions.actors.seat.SeatMovementBehaviour();
+            var seatInteract = new com.simibubi.create.content.contraptions.actors.seat.SeatInteractionBehaviour();
+            for (var seatBlock : new net.minecraft.world.level.block.Block[]{
+                    ModBlocks.CLAWFOOT_BATHTUB.get(),
+                    ModBlocks.BRASS_CONTAINMENT_POD.get(),
+                    ModBlocks.AVIATOR_CAPTAIN_CHAIR.get(),
+                    ModBlocks.BUCKET_SEAT.get()
+            }) {
+                MovementBehaviour.REGISTRY.register(seatBlock, seatMove);
+                MovingInteractionBehaviour.REGISTRY.register(seatBlock, seatInteract);
+            }
         });
     }
 }

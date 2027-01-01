@@ -66,6 +66,10 @@ public final class BrasswireClient {
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_SCREEN.get(), WireScreenRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_GATE.get(), WireGateNeedleRenderer::new);
+            event.registerEntityRenderer(
+                    com.exotria.createbrasswire.registry.ModEntities.BRASSWIRE_SEAT.get(),
+                    net.minecraft.client.renderer.entity.NoopRenderer::new
+            );
         }
 
         @SubscribeEvent
@@ -149,7 +153,11 @@ public final class BrasswireClient {
                         || "wire_rgb_lamp".equals(path)
                         || "brass_throttle_lever".equals(path)
                         || "brass_panel_slider".equals(path)
-                        || "cockpit_button".equals(path)) {
+                        || "cockpit_button".equals(path)
+                        || "clawfoot_bathtub".equals(path)
+                        || "brass_containment_pod".equals(path)
+                        || "aviator_captain_chair".equals(path)
+                        || "bucket_seat".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

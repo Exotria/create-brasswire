@@ -96,6 +96,31 @@ public final class ModBlocks {
             BLOCKS.register("cockpit_button", () ->
                     new com.exotria.createbrasswire.content.cockpit.CockpitButtonBlock(wireProps()));
 
+    // Priority 3: Custom Stylish Seats (Create SeatBlock subclasses)
+    private static BlockBehaviour.Properties seatProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.GOLD)
+                .strength(2.0f, 4.0f)
+                .sound(SoundType.COPPER)
+                .noOcclusion();
+    }
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.seat.ClawfootBathtubBlock> CLAWFOOT_BATHTUB =
+            BLOCKS.register("clawfoot_bathtub", () ->
+                    new com.exotria.createbrasswire.content.seat.ClawfootBathtubBlock(seatProps()));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.seat.BrassContainmentPodBlock> BRASS_CONTAINMENT_POD =
+            BLOCKS.register("brass_containment_pod", () ->
+                    new com.exotria.createbrasswire.content.seat.BrassContainmentPodBlock(seatProps()));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.seat.AviatorCaptainChairBlock> AVIATOR_CAPTAIN_CHAIR =
+            BLOCKS.register("aviator_captain_chair", () ->
+                    new com.exotria.createbrasswire.content.seat.AviatorCaptainChairBlock(seatProps()));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.seat.BucketSeatBlock> BUCKET_SEAT =
+            BLOCKS.register("bucket_seat", () ->
+                    new com.exotria.createbrasswire.content.seat.BucketSeatBlock(seatProps()));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

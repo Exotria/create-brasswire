@@ -114,6 +114,23 @@ public final class ModItems {
             ITEMS.register("cockpit_button", () ->
                     new net.minecraft.world.item.BlockItem(ModBlocks.COCKPIT_BUTTON.get(), new Item.Properties()));
 
+    // Priority 3: Custom Stylish Seats
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CLAWFOOT_BATHTUB =
+            ITEMS.register("clawfoot_bathtub", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.CLAWFOOT_BATHTUB.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_CONTAINMENT_POD =
+            ITEMS.register("brass_containment_pod", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.BRASS_CONTAINMENT_POD.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> AVIATOR_CAPTAIN_CHAIR =
+            ITEMS.register("aviator_captain_chair", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.AVIATOR_CAPTAIN_CHAIR.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BUCKET_SEAT =
+            ITEMS.register("bucket_seat", () ->
+                    new net.minecraft.world.item.BlockItem(ModBlocks.BUCKET_SEAT.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

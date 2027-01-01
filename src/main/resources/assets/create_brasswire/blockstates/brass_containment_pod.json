@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,half=lower,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_open",
+      "y": 0
+    },
+    "facing=east,half=lower,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_open",
+      "y": 90
+    },
+    "facing=south,half=lower,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_open",
+      "y": 180
+    },
+    "facing=west,half=lower,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_open",
+      "y": 270
+    },
+    "facing=north,half=lower,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_closed",
+      "y": 0
+    },
+    "facing=east,half=lower,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_closed",
+      "y": 90
+    },
+    "facing=south,half=lower,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_closed",
+      "y": 180
+    },
+    "facing=west,half=lower,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_lower_closed",
+      "y": 270
+    },
+    "facing=north,half=upper,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_open",
+      "y": 0
+    },
+    "facing=east,half=upper,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_open",
+      "y": 90
+    },
+    "facing=south,half=upper,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_open",
+      "y": 180
+    },
+    "facing=west,half=upper,occupied=false": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_open",
+      "y": 270
+    },
+    "facing=north,half=upper,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_closed",
+      "y": 0
+    },
+    "facing=east,half=upper,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_closed",
+      "y": 90
+    },
+    "facing=south,half=upper,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_closed",
+      "y": 180
+    },
+    "facing=west,half=upper,occupied=true": {
+      "model": "create_brasswire:block/seat/brass_containment_pod_upper_closed",
+      "y": 270
+    }
+  }
+}

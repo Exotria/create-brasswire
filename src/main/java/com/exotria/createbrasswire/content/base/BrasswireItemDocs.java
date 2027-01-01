@@ -47,7 +47,11 @@ public final class BrasswireItemDocs {
             "black_box_logger",
             "brass_throttle_lever",
             "brass_panel_slider",
-            "cockpit_button"
+            "cockpit_button",
+            "clawfoot_bathtub",
+            "brass_containment_pod",
+            "aviator_captain_chair",
+            "bucket_seat"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "create_brasswire:clawfoot_bathtub",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "create_brasswire:clawfoot_bathtub",
+              "properties": {
+                "part": "back"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

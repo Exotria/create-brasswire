@@ -492,5 +492,29 @@
   "tooltip.create_brasswire.cockpit_button.summary": "Full-block illuminated pushbutton with physical travel, RGB cap, and optional safety guard.",
   "tooltip.create_brasswire.cockpit_button.usage": "Right-click to press/toggle. Shift+Right-click or Toolgun Configure opens the configuration menu for Momentary/Toggle, Pulse, On/Off values, Color, Safety Guard, Spring-Return, and Keyed Lock.",
   "tooltip.create_brasswire.cockpit_button.ports": "In: Lamp (Any, advanced backlight override) | Out: Out (Number).",
-  "tooltip.create_brasswire.cockpit_button.tip": "Flip on Safety Guard in Advanced mode for critical eject, reactor scram, or airlock controls."
+  "tooltip.create_brasswire.cockpit_button.tip": "Flip on Safety Guard in Advanced mode for critical eject, reactor scram, or airlock controls.",
+
+  "block.create_brasswire.clawfoot_bathtub": "Cast-Iron Clawfoot Bathtub",
+  "tooltip.create_brasswire.clawfoot_bathtub.summary": "1x2 cast-iron & brass Victorian clawfoot soaking tub seat.",
+  "tooltip.create_brasswire.clawfoot_bathtub.usage": "Right-click to sit low and relax. Use a Water Bucket to fill and an empty Bucket to drain. Place above a Blaze Burner, Campfire, Magma, or Fire for gentle steam wisps.",
+  "tooltip.create_brasswire.clawfoot_bathtub.ports": "Create Seat compatible (contraptions, leashed mobs & upcoming Pod Controller).",
+  "tooltip.create_brasswire.clawfoot_bathtub.tip": "Dismounts cleanly to the side so you never stand on the faucet.",
+
+  "block.create_brasswire.brass_containment_pod": "Brass Containment Pod",
+  "tooltip.create_brasswire.brass_containment_pod.summary": "1x2 vertical riveted containment pod with clamping brass ribcage bars.",
+  "tooltip.create_brasswire.brass_containment_pod.usage": "Right-click to step inside upright; the articulated brass ribs clamp shut around you automatically. Sneak to dismount out the front.",
+  "tooltip.create_brasswire.brass_containment_pod.ports": "Create Seat compatible & Phase-Locked Receiver ready for Emergency Recall Anchors.",
+  "tooltip.create_brasswire.brass_containment_pod.tip": "Pairs dramatically with cockpit bulkheads, gantry cranes, and elevator shafts.",
+
+  "block.create_brasswire.aviator_captain_chair": "Aviator's Captain Chair",
+  "tooltip.create_brasswire.aviator_captain_chair.summary": "High-backed diamond-tufted leather & brass bridge command chair.",
+  "tooltip.create_brasswire.aviator_captain_chair.usage": "Right-click to sit elevated at the helm; Sneak to dismount cleanly in front of the chair.",
+  "tooltip.create_brasswire.aviator_captain_chair.ports": "Create Seat compatible (contraptions, leashed mobs & upcoming Pod Controller).",
+  "tooltip.create_brasswire.aviator_captain_chair.tip": "Features mahogany armrests, brass wing rails, and riveted rear X-bracing.",
+
+  "block.create_brasswire.bucket_seat": "Exposed-Frame Bucket Seat",
+  "tooltip.create_brasswire.bucket_seat.summary": "Compact steel-frame cockpit bucket seat with burnished brass roll-bar hoop.",
+  "tooltip.create_brasswire.bucket_seat.usage": "Right-click to strap into the low-profile racing bucket; Sneak to dismount in front.",
+  "tooltip.create_brasswire.bucket_seat.ports": "Create Seat compatible (contraptions, leashed mobs & upcoming Pod Controller).",
+  "tooltip.create_brasswire.bucket_seat.tip": "Built for tight airship noses, rail skiffs, and nimble rovers."
 }

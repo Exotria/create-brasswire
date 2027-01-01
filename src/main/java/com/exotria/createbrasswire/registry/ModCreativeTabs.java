@@ -43,6 +43,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_THROTTLE_LEVER.get());
                         output.accept(ModItems.BRASS_PANEL_SLIDER.get());
                         output.accept(ModItems.COCKPIT_BUTTON.get());
+                        output.accept(ModItems.CLAWFOOT_BATHTUB.get());
+                        output.accept(ModItems.BRASS_CONTAINMENT_POD.get());
+                        output.accept(ModItems.AVIATOR_CAPTAIN_CHAIR.get());
+                        output.accept(ModItems.BUCKET_SEAT.get());
                     })
                     .build());
 

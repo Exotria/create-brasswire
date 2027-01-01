@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_brasswire:block/seat/aviator_captain_chair",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "create_brasswire:block/seat/aviator_captain_chair",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_brasswire:block/seat/aviator_captain_chair",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_brasswire:block/seat/aviator_captain_chair",
+      "y": 270
+    }
+  }
+}

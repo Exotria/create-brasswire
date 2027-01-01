@@ -384,7 +384,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [x] **Full-Block Cockpit Controls** `[Helium]`: **Brass Throttle Lever**, **Brass Panel Slider**, and **Configurable Wire Button**.
 
-* [ ] **Custom Stylish Seats (Pod Controller Native — Survival-Craftable + Creative Tab)** `[Orchestrator: Neon]`:
+* [x] **Custom Stylish Seats (Pod Controller Native — Survival-Craftable + Creative Tab)** `[Orchestrator: Neon]`:
   * All inherit from Create's Seat base with zero-mixin NeoForge poses (`Entity#shouldRiderSit()` + passenger attachment offsets):
     * **Cast-Iron & Brass Clawfoot Bathtub** *(1×2, low sit; optional cosmetic water fill & steam over Blaze Burners)*.
     * **Brass Containment Pod** *(HL2 Prisoner Pod — 1×2 vertical riveted shell with articulated ribcage bars; `shouldRiderSit() = false`; doubles as the lore-tied **Phase-Locked Receiver** for the `Emergency Recall Anchor`)*.

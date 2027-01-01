@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,filled=false,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_dry",
+      "y": 0
+    },
+    "facing=east,filled=false,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_dry",
+      "y": 90
+    },
+    "facing=south,filled=false,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_dry",
+      "y": 180
+    },
+    "facing=west,filled=false,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_dry",
+      "y": 270
+    },
+    "facing=north,filled=true,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_filled",
+      "y": 0
+    },
+    "facing=east,filled=true,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_filled",
+      "y": 90
+    },
+    "facing=south,filled=true,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_filled",
+      "y": 180
+    },
+    "facing=west,filled=true,part=back": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_back_filled",
+      "y": 270
+    },
+    "facing=north,filled=false,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_dry",
+      "y": 0
+    },
+    "facing=east,filled=false,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_dry",
+      "y": 90
+    },
+    "facing=south,filled=false,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_dry",
+      "y": 180
+    },
+    "facing=west,filled=false,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_dry",
+      "y": 270
+    },
+    "facing=north,filled=true,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_filled",
+      "y": 0
+    },
+    "facing=east,filled=true,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_filled",
+      "y": 90
+    },
+    "facing=south,filled=true,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_filled",
+      "y": 180
+    },
+    "facing=west,filled=true,part=front": {
+      "model": "create_brasswire:block/seat/clawfoot_bathtub_front_filled",
+      "y": 270
+    }
+  }
+}
