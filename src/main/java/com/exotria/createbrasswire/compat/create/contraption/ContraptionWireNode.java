@@ -83,7 +83,8 @@ public final class ContraptionWireNode implements WireNode {
     private static final List<PortSpec> BUTTON_PORTS = List.of(PortSpec.numberOutput("Out"));
     private static final List<PortSpec> INDICATOR_PORTS = List.of(
             PortSpec.anyInput("Value"),
-            PortSpec.numberInput("Color", 0x4ADE80)
+            PortSpec.input("Color", com.exotria.createbrasswire.core.value.PortType.ANY,
+                    WireValue.ofNumber(com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB))
     );
     private static final List<PortSpec> REDSTONE_PORTS = List.of(
             PortSpec.numberInput("OutStrength", 0.0),
@@ -799,8 +800,10 @@ public final class ContraptionWireNode implements WireNode {
             case INDICATOR -> {
                 WireValue nextVal = context.getInput("Value");
                 int nextTint = context.isConnected("Color")
-                        ? ((int) Math.round(context.getInput("Color").asNumber()) & 0xFFFFFF)
-                        : 0x4ADE80;
+                        ? com.exotria.createbrasswire.core.value.WireColor.decodeRgb(
+                                context.getInput("Color"),
+                                com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB)
+                        : com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB;
                 if (!Objects.equals(indicatorValue, nextVal) || indicatorTint != nextTint) {
                     indicatorValue = nextVal;
                     indicatorTint = nextTint;

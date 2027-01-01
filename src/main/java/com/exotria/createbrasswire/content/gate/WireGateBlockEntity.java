@@ -55,7 +55,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
     private static final List<PortSpec> BUTTON_PORTS = List.of(PortSpec.numberOutput("Out"));
     private static final List<PortSpec> INDICATOR_PORTS = List.of(
             PortSpec.anyInput("Value"),
-            PortSpec.numberInput("Color", 0x4ADE80)
+            PortSpec.input("Color", PortType.ANY, WireValue.ofNumber(com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB))
     );
 
     public final class ChipSlot implements WireNode {
@@ -317,8 +317,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 case INDICATOR -> {
                     WireValue nextVal = context.getInput("Value");
                     int nextColor = context.isConnected("Color")
-                            ? ((int) Math.round(context.getInput("Color").asNumber()) & 0xFFFFFF)
-                            : 0x4ADE80;
+                            ? com.exotria.createbrasswire.core.value.WireColor.decodeRgb(
+                                    context.getInput("Color"),
+                                    com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB)
+                            : com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB;
                     boolean litChanged = indicatorValue.asBoolean() != nextVal.asBoolean();
                     boolean tintChanged = indicatorTint != nextColor;
                     boolean valueChanged = !Objects.equals(indicatorValue, nextVal);

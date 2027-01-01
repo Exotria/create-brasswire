@@ -172,7 +172,7 @@
   * **Custom Chip/Slot Labels**: Allow setting an optional `Label` string on any chip or 3×3 slot that displays in Engineer's Goggles, the Toolgun Debugger, and the Trace Flowchart for easy circuit troubleshooting.
 
 * [ ] **RGB Upgrade on `WireIndicator` + Wireable RGB Lamp**:
-  * Native RGB (`Vector3 (0–255)` + 24-bit hex) on `WireIndicator`.
+  * [x] Native RGB (`Vector3 (0–255)`, 24-bit hex `Number`, and `#RRGGBB`/named `String`) via shared pure-Java `core/value/WireColor` on standalone `WireIndicatorBlockEntity`, 3×3 `WireGateBlockEntity` indicator slots, and `ContraptionWireNode` indicators (`WireColorTest` green).
   * Full-block wireable **RGB Lamp / Navigation Beacon** with live `Color` and rate-limited `Light` level (0–15).
 
 * [ ] **Consolidated FX Emitter Chip (Particles, Trails & Tesla Arc) + Particle Browser** `[High FPS]`:
