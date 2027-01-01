@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 3 complete (Non-Wireable 3×3 **Chip Label Plates** & Custom Chip/Slot Labels DONE!): added `ChipSlotKind.LABEL_PLATE`, `create_brasswire:chip_label_plate` item + survival recipe + 8 original 16×16 icon sprites (`LabelPlateIcon`), `LabelPlateScreen` + `LabelPlateConfigPayload` (protocol `"8"`), zero wire ports / zero graph & contraption tick overhead, aimed-slot Create Clipboard copy/paste, Jade & item docs, and verified all 18/18 JUnit suites green (`GateTextureCoverageTest` & `ItemDocsCoverageTest` updated).
-- **Next Up (Priority 1 — Slice 4):** Pick next Priority 1 slice — either **Core Gate Additions (Batch 1)** (audit `GateRegistry.java` vs roadmap aviation/signal-conditioning gates like `Wave Generator`, `Drift Blocker`, `Conditional / Rule Chip`, `Master Caution / Fault Latch`, `Rate / ETA`, `Remap`, `Hysteresis`, `Slew`, `Deadzone/Expo`, `Quat`/`World↔Local`), **Higher-Resolution 32×32 Gate & Chip Textures**, or **Consolidated FX Emitter Chip**.
+- **Last Checkpoint:** Priority 1 — Slice 4 complete (**Aviation & Signal-Conditioning Gate Pack — Batch 1** DONE!): added 8 pure-Java gates (`wave_generator`, `drift_blocker`, `low_pass`, `hysteresis`, `deadzone_expo`, `conditional_rule`, `fault_latch`, `rate_eta`) + optional `Clamp` on `remap` in `GateRegistry`, 8 original 16×16 `gate_*.png` faceplate sprites, and `SignalConditioningGatesTest` (19/19 JUnit suites green).
+- **Next Up (Priority 1 — Slice 5):** Pick next Priority 1 slice — **Core Gate Additions (Batch 2: 3D/Spatial & Routing)** (`quat_angle_delta`, `vec_rotate_angles`, `quat_slerp`, `world_to_local`, `local_to_world`, `mux8`, `hold_value`), **Formula & Rich StringFormat Gates** (safe expression parser + `{0:0.1f}` formatters + `?` help/live preview UI), **Inline Port Constants** in `GatePickerScreen`, **PID Superset (`[Simple | Adv]` + Auto-Tune + `Debug` port)**, **Consolidated FX Emitter Chip**, or **32×32 Gate & Chip Textures**.
 
 ## Verified Commands
-- **Unit tests (18 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (19 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Client UI/render smoke tests (VERIFIED!):** Drop `blockpilot-1.13.1+1.21.1-neoforge.jar` (`Apache-2.0`) into gitignored `run/mods/` (never add to `build.gradle`), set `renderDistance:4` in `run/options.txt`, launch headless with `ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pneo_version=21.1.248 --daemon --console=plain`, and drive via `run/blockpilot/blockpilot --wait-ready 180 "..."` (note: `server` commands run as console, so use `@p`/`@a`, not `@s`). **Version disparity note:** `gradle.properties` stays on `21.1.219` while Blockpilot `1.13.1` requires `-Pneo_version=21.1.248` — flag any environment-only quirks as potential NeoForge patch-version disparities and finalize target `neo_version` before public release.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
@@ -33,7 +33,7 @@
 - **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`
 - **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
 - **Client Rendering & UI:** `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`
-- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (18 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`)
+- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (19 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `SignalConditioningGatesTest`)
 
 ## Project Conventions & Locked-In Decisions
 - **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).

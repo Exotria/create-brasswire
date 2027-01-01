@@ -1,6 +1,7 @@
 package com.exotria.createbrasswire.core.gate;
 
 import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
 
@@ -197,13 +198,14 @@ public final class GateRegistry {
                     ctx.outNumber("Out", a + (b - a) * ctx.num("T"));
                 });
 
-        add("remap", "Remap", "Maps Value from [InMin, InMax] to [OutMin, OutMax]", GateCategory.ARITHMETIC,
+        add("remap", "Remap", "Maps Value from [InMin, InMax] to [OutMin, OutMax] (optional Clamp)", GateCategory.ARITHMETIC,
                 List.of(
                         numberInput("Value"),
                         numberInput("InMin", 0.0),
                         numberInput("InMax", 1.0),
                         numberInput("OutMin", 0.0),
                         numberInput("OutMax", 15.0),
+                        numberInput("Clamp", 0.0),
                         numberOutput("Out")
                 ),
                 ctx -> {
@@ -216,8 +218,32 @@ public final class GateRegistry {
                         ctx.outNumber("Out", outMin);
                     } else {
                         double t = (ctx.num("Value") - inMin) / span;
+                        if (ctx.bool("Clamp")) {
+                            t = Math.max(0.0, Math.min(1.0, t));
+                        }
                         ctx.outNumber("Out", outMin + t * (outMax - outMin));
                     }
+                });
+
+        add("deadzone_expo", "Deadzone & Expo", "Center deadzone and exponential response curve (-1..+1)", GateCategory.ARITHMETIC,
+                List.of(
+                        numberInput("In"),
+                        numberInput("Deadzone", 0.05),
+                        numberInput("Expo", 1.0),
+                        numberOutput("Out")
+                ),
+                ctx -> {
+                    double in = ctx.num("In");
+                    double dz = Math.max(0.0, Math.min(0.99, Math.abs(ctx.num("Deadzone"))));
+                    double expo = Math.max(0.1, Math.min(10.0, ctx.num("Expo")));
+                    double mag = Math.abs(in);
+                    if (mag <= dz) {
+                        ctx.outNumber("Out", 0.0);
+                        return;
+                    }
+                    double normalized = (mag - dz) / (1.0 - dz);
+                    double shaped = Math.pow(normalized, expo);
+                    ctx.outNumber("Out", Math.copySign(shaped, in));
                 });
 
         add("sin", "Sin (deg)", "sin(Angle in degrees)", GateCategory.ARITHMETIC,
@@ -269,6 +295,106 @@ public final class GateRegistry {
                     double lo = Math.min(ctx.num("Min"), ctx.num("Max"));
                     double hi = Math.max(ctx.num("Min"), ctx.num("Max"));
                     ctx.outBool("Out", v >= lo && v <= hi);
+                });
+
+        add("hysteresis", "Hysteresis", "Schmitt trigger: ON >= HighThreshold, OFF <= LowThreshold", GateCategory.COMPARISON,
+                List.of(
+                        numberInput("Value"),
+                        numberInput("HighThreshold", 0.7),
+                        numberInput("LowThreshold", 0.3),
+                        numberInput("Reset", 0.0),
+                        numberOutput("Out")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    boolean q = s.getBoolean("q", false);
+                    if (ctx.bool("Reset")) {
+                        q = false;
+                    } else {
+                        double v = ctx.num("Value");
+                        double h = ctx.num("HighThreshold");
+                        double l = ctx.num("LowThreshold");
+                        double hi = Math.max(h, l);
+                        double lo = Math.min(h, l);
+                        if (v >= hi) {
+                            q = true;
+                        } else if (v <= lo) {
+                            q = false;
+                        }
+                    }
+                    s.putBoolean("q", q);
+                    ctx.outBool("Out", q);
+                });
+
+        add("conditional_rule", "Conditional Rule", "IF In [Op 0:>, 1:>=, 2:<, 3:<=, 4:==, 5:!=] Target (Hysteresis & String ==/!=)", GateCategory.COMPARISON,
+                List.of(
+                        anyInput("In"),
+                        numberInput("Op", 0.0),
+                        anyInput("Target"),
+                        numberInput("Hysteresis", 0.0),
+                        numberInput("Reset", 0.0),
+                        numberOutput("Out")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    boolean q = s.getBoolean("q", false);
+                    if (ctx.bool("Reset")) {
+                        s.putBoolean("q", false);
+                        ctx.outBool("Out", false);
+                        return;
+                    }
+                    int op = Math.max(0, Math.min(5, (int) Math.round(ctx.num("Op"))));
+                    WireValue inVal = ctx.input("In");
+                    WireValue targetVal = ctx.input("Target");
+                    // String equality/inequality supports matching biome IDs, item IDs, or aspect strings.
+                    if ((inVal.type() == PortType.STRING || targetVal.type() == PortType.STRING) && (op == 4 || op == 5)) {
+                        boolean eq = inVal.asString().equals(targetVal.asString());
+                        q = (op == 4) ? eq : !eq;
+                    } else {
+                        double a = inVal.asNumber();
+                        double t = targetVal.asNumber();
+                        double h = Math.max(0.0, ctx.num("Hysteresis"));
+                        if (h <= 1e-12) {
+                            q = switch (op) {
+                                case 0 -> a > t;
+                                case 1 -> a >= t;
+                                case 2 -> a < t;
+                                case 3 -> a <= t;
+                                case 4 -> Math.abs(a - t) <= 1e-6;
+                                default -> Math.abs(a - t) > 1e-6;
+                            };
+                        } else {
+                            // Deadband trips cleanly at Target and only releases once the signal moves H past Target.
+                            switch (op) {
+                                case 0 -> {
+                                    if (a > t) q = true;
+                                    else if (a <= t - h) q = false;
+                                }
+                                case 1 -> {
+                                    if (a >= t) q = true;
+                                    else if (a < t - h) q = false;
+                                }
+                                case 2 -> {
+                                    if (a < t) q = true;
+                                    else if (a >= t + h) q = false;
+                                }
+                                case 3 -> {
+                                    if (a <= t) q = true;
+                                    else if (a > t + h) q = false;
+                                }
+                                case 4 -> {
+                                    if (Math.abs(a - t) <= 1e-6) q = true;
+                                    else if (Math.abs(a - t) > h) q = false;
+                                }
+                                default -> {
+                                    if (Math.abs(a - t) > h) q = true;
+                                    else if (Math.abs(a - t) <= 1e-6) q = false;
+                                }
+                            }
+                        }
+                    }
+                    s.putBoolean("q", q);
+                    ctx.outBool("Out", q);
                 });
     }
 
@@ -633,6 +759,273 @@ public final class GateRegistry {
                         ctx.requestNextTick();
                     }
                 });
+
+        add("wave_generator", "Wave Generator", "Sine (0), Square (1), or Sawtooth (2) with Freq/Amp/Phase", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Mode", 0.0),
+                        numberInput("Frequency", 1.0),
+                        numberInput("Amplitude", 1.0),
+                        numberInput("Phase", 0.0),
+                        numberInput("Offset", 0.0),
+                        numberInput("Run", 1.0),
+                        numberInput("Reset", 0.0),
+                        numberOutput("Out"),
+                        numberOutput("PhaseDeg")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    if (ctx.hasAnyUnloadedInput()) {
+                        // Freeze phase accumulator across unloaded boundaries and advance lastTick to avoid jump on reload.
+                        s.putLong("lastTick", ctx.currentTick());
+                        ctx.outNumber("Out", s.getDouble("lastOut", 0.0));
+                        ctx.outNumber("PhaseDeg", s.getDouble("lastPhaseDeg", 0.0));
+                        return;
+                    }
+                    double freq = Math.max(0.0, ctx.num("Frequency"));
+                    boolean run = ctx.bool("Run");
+                    boolean init = s.getBoolean("init", false);
+                    double phaseCycles = s.getDouble("phaseCycles", 0.0);
+                    long lastTick = s.getLong("lastTick", ctx.currentTick());
+
+                    if (ctx.bool("Reset") || !init) {
+                        phaseCycles = 0.0;
+                    } else if (run && freq > 0.0) {
+                        long dtTicks = Math.max(0L, ctx.currentTick() - lastTick);
+                        if (dtTicks > 0L) {
+                            phaseCycles = positiveMod(phaseCycles + freq * (dtTicks / 20.0), 1.0);
+                        }
+                    }
+
+                    int mode = Math.max(0, Math.min(2, (int) Math.round(ctx.num("Mode"))));
+                    double u = positiveMod(phaseCycles + ctx.num("Phase") / 360.0, 1.0);
+                    double wave = switch (mode) {
+                        case 1 -> u < 0.5 ? 1.0 : -1.0;
+                        case 2 -> 2.0 * u - 1.0;
+                        default -> Math.sin(2.0 * Math.PI * u);
+                    };
+                    double out = ctx.num("Offset") + ctx.num("Amplitude") * wave;
+                    double phaseDeg = u * 360.0;
+
+                    s.putBoolean("init", true);
+                    s.putDouble("phaseCycles", phaseCycles);
+                    s.putLong("lastTick", ctx.currentTick());
+                    s.putDouble("lastOut", out);
+                    s.putDouble("lastPhaseDeg", phaseDeg);
+
+                    ctx.outNumber("Out", out);
+                    ctx.outNumber("PhaseDeg", phaseDeg);
+                    if (run && freq > 1e-9) {
+                        ctx.requestNextTick();
+                    }
+                });
+
+        add("drift_blocker", "Drift Blocker", "High-pass filter removing slow DC baseline drift", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("In"),
+                        numberInput("Alpha", 0.05),
+                        numberInput("Reset", 0.0),
+                        numberOutput("Out"),
+                        numberOutput("Baseline")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    double in = ctx.num("In");
+                    boolean init = s.getBoolean("init", false);
+                    double baseline = init ? s.getDouble("baseline", in) : in;
+                    if (ctx.hasAnyUnloadedInput()) {
+                        ctx.outNumber("Out", s.getDouble("lastOut", 0.0));
+                        ctx.outNumber("Baseline", baseline);
+                        return;
+                    }
+                    double alpha = Math.max(0.0001, Math.min(1.0, ctx.num("Alpha")));
+                    double out;
+                    if (!init || ctx.bool("Reset")) {
+                        baseline = in;
+                        out = 0.0;
+                    } else {
+                        baseline = baseline + alpha * (in - baseline);
+                        out = in - baseline;
+                        if (Math.abs(out) <= 1e-5) {
+                            baseline = in;
+                            out = 0.0;
+                        } else if (alpha < 1.0) {
+                            ctx.requestNextTick();
+                        }
+                    }
+                    s.putBoolean("init", true);
+                    s.putDouble("baseline", baseline);
+                    s.putDouble("lastOut", out);
+                    ctx.outNumber("Out", out);
+                    ctx.outNumber("Baseline", baseline);
+                });
+
+        add("low_pass", "Low-Pass Filter", "Exponential moving average smoothing (Alpha)", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("In"),
+                        numberInput("Alpha", 0.2),
+                        numberInput("Reset", 0.0),
+                        numberOutput("Out")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    double in = ctx.num("In");
+                    boolean init = s.getBoolean("init", false);
+                    double value = init ? s.getDouble("value", in) : in;
+                    if (ctx.hasAnyUnloadedInput()) {
+                        ctx.outNumber("Out", value);
+                        return;
+                    }
+                    double alpha = Math.max(0.0, Math.min(1.0, ctx.num("Alpha")));
+                    if (!init || ctx.bool("Reset") || alpha >= 1.0) {
+                        value = in;
+                    } else if (alpha > 0.0) {
+                        value = value + alpha * (in - value);
+                        if (Math.abs(in - value) <= 1e-5) {
+                            value = in;
+                        } else {
+                            ctx.requestNextTick();
+                        }
+                    }
+                    s.putBoolean("init", true);
+                    s.putDouble("value", value);
+                    ctx.outNumber("Out", value);
+                });
+
+        add("fault_latch", "Master Caution", "Fault latch with 8 inputs + 16-bit mask and Acknowledge", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("F0"),
+                        numberInput("F1"),
+                        numberInput("F2"),
+                        numberInput("F3"),
+                        numberInput("F4"),
+                        numberInput("F5"),
+                        numberInput("F6"),
+                        numberInput("F7"),
+                        numberInput("MaskIn"),
+                        numberInput("Acknowledge"),
+                        numberInput("Reset"),
+                        numberOutput("FaultMask"),
+                        numberOutput("UnackedAlarm"),
+                        numberOutput("AnyFault")
+                ),
+                ctx -> {
+                    int liveMask = ((int) Math.round(ctx.num("MaskIn"))) & 0xFFFF;
+                    for (int i = 0; i < 8; i++) {
+                        if (ctx.bool("F" + i)) {
+                            liveMask |= (1 << i);
+                        }
+                    }
+                    GateState s = ctx.state();
+                    int faultMask = (int) s.getLong("faultMask", 0L) & 0xFFFF;
+                    int ackedMask = (int) s.getLong("ackedMask", 0L) & 0xFFFF;
+                    boolean ack = ctx.bool("Acknowledge");
+                    boolean prevAck = s.getBoolean("prevAck", false);
+
+                    if (ctx.isConnected("Reset")) {
+                        // Latched mode: hold momentary faults until Reset clears inactive bits.
+                        faultMask = ctx.bool("Reset") ? liveMask : ((faultMask | liveMask) & 0xFFFF);
+                    } else {
+                        // Live mode: self-clears faults as soon as their inputs return to 0.
+                        faultMask = liveMask;
+                    }
+                    // Drop cleared faults from ackedMask so a recurring fault triggers a fresh alarm.
+                    ackedMask &= faultMask;
+                    if (ack && !prevAck) {
+                        ackedMask |= faultMask;
+                    }
+                    int unackedMask = faultMask & ~ackedMask;
+
+                    s.putLong("faultMask", faultMask);
+                    s.putLong("ackedMask", ackedMask);
+                    s.putBoolean("prevAck", ack);
+                    ctx.outNumber("FaultMask", faultMask);
+                    ctx.outBool("UnackedAlarm", unackedMask != 0);
+                    ctx.outBool("AnyFault", faultMask != 0);
+                });
+
+        add("rate_eta", "Rate & ETA", "Smoothed rate/sec, rate/min, time to empty/full, and duty cycle", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Value"),
+                        numberInput("Max", 100.0),
+                        numberInput("Alpha", 0.15),
+                        numberInput("Reset", 0.0),
+                        numberOutput("RatePerSec"),
+                        numberOutput("RatePerMin"),
+                        numberOutput("TimeToEmpty"),
+                        numberOutput("TimeToFull"),
+                        numberOutput("DutyCycle")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    long tick = ctx.currentTick();
+                    if (ctx.hasAnyUnloadedInput()) {
+                        s.putLong("lastTick", tick);
+                        double rateSec = s.getDouble("emaRate", 0.0);
+                        ctx.outNumber("RatePerSec", rateSec);
+                        ctx.outNumber("RatePerMin", rateSec * 60.0);
+                        ctx.outNumber("TimeToEmpty", s.getDouble("lastTte", 0.0));
+                        ctx.outNumber("TimeToFull", s.getDouble("lastTtf", 0.0));
+                        ctx.outNumber("DutyCycle", s.getDouble("emaDuty", 0.0));
+                        return;
+                    }
+
+                    double val = ctx.num("Value");
+                    double max = ctx.num("Max");
+                    double alpha = Math.max(0.01, Math.min(1.0, ctx.num("Alpha")));
+                    boolean init = s.getBoolean("init", false);
+                    double prevVal = s.getDouble("prevValue", val);
+                    long lastTick = s.getLong("lastTick", tick);
+                    double emaRate = s.getDouble("emaRate", 0.0);
+                    double emaDuty = s.getDouble("emaDuty", 0.0);
+
+                    if (!init || ctx.bool("Reset")) {
+                        prevVal = val;
+                        lastTick = tick;
+                        emaRate = 0.0;
+                        emaDuty = 0.0;
+                        init = true;
+                    } else if (tick > lastTick) {
+                        double dtSec = (tick - lastTick) / 20.0;
+                        double delta = val - prevVal;
+                        double instRate = delta / dtSec;
+                        double active = Math.abs(delta) > 1e-6 ? 1.0 : 0.0;
+                        emaRate = emaRate + alpha * (instRate - emaRate);
+                        emaDuty = emaDuty + alpha * (active - emaDuty);
+                        if (active == 0.0 && Math.abs(emaRate) < 1e-4) {
+                            emaRate = 0.0;
+                        }
+                        if (active == 0.0 && emaDuty < 1e-4) {
+                            emaDuty = 0.0;
+                        }
+                        prevVal = val;
+                        lastTick = tick;
+                    }
+
+                    double tte = (emaRate < -1e-6 && val > 0.0) ? Math.min(86400.0, val / (-emaRate)) : 0.0;
+                    double ttf = (emaRate > 1e-6 && max > val) ? Math.min(86400.0, (max - val) / emaRate) : 0.0;
+
+                    s.putBoolean("init", init);
+                    s.putDouble("prevValue", prevVal);
+                    s.putLong("lastTick", lastTick);
+                    s.putDouble("emaRate", emaRate);
+                    s.putDouble("emaDuty", emaDuty);
+                    s.putDouble("lastTte", tte);
+                    s.putDouble("lastTtf", ttf);
+
+                    ctx.outNumber("RatePerSec", emaRate);
+                    ctx.outNumber("RatePerMin", emaRate * 60.0);
+                    ctx.outNumber("TimeToEmpty", tte);
+                    ctx.outNumber("TimeToFull", ttf);
+                    ctx.outNumber("DutyCycle", Math.max(0.0, Math.min(1.0, emaDuty)));
+                    if (Math.abs(emaRate) > 0.0 || emaDuty > 0.0) {
+                        ctx.requestNextTick();
+                    }
+                });
+    }
+
+    private static double positiveMod(double value, double modulus) {
+        double m = value % modulus;
+        return m < 0.0 ? m + modulus : m;
     }
 
     private static void registerString() {
