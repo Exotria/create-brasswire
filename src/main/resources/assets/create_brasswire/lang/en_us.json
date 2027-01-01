@@ -169,7 +169,7 @@
   "ui.create_brasswire.port_picker.none": "(none)",
   "ui.create_brasswire.toolgun.mode_button": "Mode: %s",
   "ui.create_brasswire.toolgun.save": "Save Tool Settings",
-  "ui.create_brasswire.toolgun.help_wheel": "Hold Shift+Right-click: Radial Mode Wheel  |  Tap Shift+Right-click: Settings",
+  "ui.create_brasswire.toolgun.help_wheel": "Hold Shift+RClick: Radial Wheel  •  Tap Shift+RClick: Settings",
   "ui.create_brasswire.toolgun.help_wire": "Wire: Shift+Scroll ports (1-3), RClick 4+ ports for Picker, Dye clicks recolor",
   "block.create_brasswire.fx_emitter": "FX Emitter Chip",
   "screen.create_brasswire.fx_emitter": "Configure FX Emitter",

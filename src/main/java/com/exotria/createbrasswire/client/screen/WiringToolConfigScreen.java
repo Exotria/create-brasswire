@@ -341,7 +341,9 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         String previewText = invisible ? "Hidden (shows with tool)" : (customColor ? String.format(Locale.ROOT, "#%06X", colorRgb) : "Auto Port Color");
         graphics.drawString(font, previewText, left + 148, top + 132, 0xE2E8F0, false);
 
-        graphics.drawString(font, Component.translatable("ui.create_brasswire.toolgun.help_wheel"), left + 10, top + 193, 0x94A3B8, false);
+        String helpWheel = font.plainSubstrByWidth(
+                Component.translatable("ui.create_brasswire.toolgun.help_wheel").getString(), 304);
+        graphics.drawString(font, helpWheel, left + 10, top + 193, 0x94A3B8, false);
     }
 
     private static Integer parseHexRgb(String s) {

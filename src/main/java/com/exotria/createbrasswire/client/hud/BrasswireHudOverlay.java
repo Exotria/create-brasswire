@@ -445,7 +445,9 @@ public final class BrasswireHudOverlay {
         int boxW = Math.max(160, Math.min(graphics.guiWidth() - 12, minW));
         int boxH = headerH + bodyH + 4;
         int x = Math.max(6, graphics.guiWidth() - boxW - 8);
-        int y = Math.max(6, graphics.guiHeight() - boxH - 8);
+        int hotbarRight = graphics.guiWidth() / 2 + 95;
+        int bottomMargin = (x < hotbarRight) ? 28 : 8;
+        int y = Math.max(6, graphics.guiHeight() - boxH - bottomMargin);
 
         int accent = mode.accentRgb();
         // Riveted brass diegetic screen housing
