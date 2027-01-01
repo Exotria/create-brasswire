@@ -40,6 +40,9 @@
   1. **Compaction Drift (`≥ 2` compactions):** The session has compacted **2+ times** and reaches a natural slice/track pause (urge strongly at **3+** compactions before summary-of-summary drift sets in),
   2. **Unrelated Subsystem Pivot:** You are about to switch to an **unrelated subsystem/milestone** with minimal file overlap after a substantial multi-slice run (avoiding dragging dead-weight context on surfaces without manual `/compact`), or
   3. **Post-Bloat Cleanup:** You just finished and committed a **screenshot/UI-harness batch** or a **long multi-attempt debugging detour** whose logs/images would otherwise tax every subsequent turn.
+* **Proactive Model-Handoff Cues (Cache-Smart In-Place vs. Fresh Chat):** When the active roadmap tags items with recommended model tiers (e.g., `[Helium]`, `[Orchestrator: Neon]`, `[Orchestrator: Carbon]`, or `[X → Y]` split tags), include the next item's model badge in `AGENT_NOTES.md`'s `Next Up` line and call out any recommended model change at checkpoint pauses *(phrased as "Next slice recommends `[Model]` — switch if you aren't already on it," since agents cannot directly read the UI model selector)*. Because prompt caches are separate per model, pair every model-switch cue with the cheapest handoff method:
+  * **Swap In-Place (Same Chat):** Recommend flipping the model dropdown in the current chat when context is still light (**1–2 slices in**, or **immediately after an auto-compaction**) to keep the warm build/test daemon with negligible uncached prefill.
+  * **Swap via Fresh Chat (`git push` First):** Recommend switching models in a **new chat**—and **`git push` right then**—whenever the current thread is already heavy (**3+ uncompacted slices**, post-debug/screenshot bloat, or **`≥ 2` compactions**), *especially* before stepping **up** into a higher-cost tier like `Carbon`, so the incoming model onboards from `AGENT_NOTES.md` (~5k–10k tokens) instead of re-reading a cold 80k–120k-token chat backlog.
 
 ## 1. Non-Interference & API-First Interop
 
@@ -124,7 +127,7 @@
 
 ## Current Progress / Next Up
 - **Last Checkpoint:** *Workspace bootstrapped.*
-- **Next Up:** *(Fill in the first small, self-contained slice from the active roadmap; update this line at every checkpoint commit.)*
+- **Next Up:** *(Fill in the first small, self-contained slice + any `[Model]` tag from the active roadmap; update this line at every checkpoint commit.)*
 
 ## Verified Commands
 <!-- Record exact commands that work in this environment (build, test, lint, run) -->

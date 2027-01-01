@@ -8,7 +8,7 @@
 
 ## Current Progress / Next Up
 - **Last Checkpoint:** **Hover Wire-Flow Signal Beads COMPLETE (local commit, 39/39 JUnit 5 suites / 194 tests + `jar` green on NeoForge `21.1.248`, protocol `"19"`):** Added per-tool `hoverFlowAnimation` (default `true`, flat dual-`MapCodec`), `WiringToolConfigScreen` toggle + live preview beads, pure-Java `WireFlowBeadMath`, and pure-brightness `WireLevelRenderer` Signal Beads (solid tubes + invisible-wire tool guides).
-- **Next Up:** **Priority 3 — Direct Foreign Block Adapters (Slice 1: Universal NeoForge & Vanilla Read-Only Capabilities)** (`docs/ROADMAP.md` line 323).
+- **Next Up:** **Priority 3 — Direct Foreign Block Adapters (Slice 1: Universal NeoForge & Vanilla Read-Only Capabilities)** `[Orchestrator: Neon → Helium]` (`docs/ROADMAP.md` line 332).
 
 ## Verified Commands
 - **Unit tests (39 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
