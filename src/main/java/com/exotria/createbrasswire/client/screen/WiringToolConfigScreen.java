@@ -1,6 +1,7 @@
 package com.exotria.createbrasswire.client.screen;
 
 import com.exotria.createbrasswire.content.tool.WiringToolSettings;
+import com.exotria.createbrasswire.core.tool.ToolgunMode;
 import com.exotria.createbrasswire.network.ToolSettingsPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -11,8 +12,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.Locale;
 
 /**
- * Crisp non-blurred Brass Toolgun configuration screen (opened via Right-click in air).
- * Lets players configure wire invisibility, custom color, thickness, sag/tautness, and anchor mode.
+ * Crisp non-blurred Brass Toolgun configuration screen (opened via Quick-Tap {@code Shift + Right-click}).
+ * Lets players switch the active {@link ToolgunMode} and configure wire invisibility, custom color,
+ * thickness, sag/tautness, and anchor mode.
  */
 public class WiringToolConfigScreen extends AbstractBrasswireScreen {
 
@@ -37,6 +39,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     private int thicknessIdx;
     private int sagIdx;
     private int anchorMode;
+    private ToolgunMode mode;
 
     private EditBox hexBox;
     private Button colorModeBtn;
@@ -50,6 +53,7 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         this.thicknessIdx = nearestIndex(THICKNESS_PRESETS, s.thickness());
         this.sagIdx = nearestIndex(SAG_PRESETS, s.sag());
         this.anchorMode = s.anchorMode();
+        this.mode = s.mode();
     }
 
     private static int nearestIndex(float[] arr, float val) {
@@ -69,7 +73,13 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     protected void init() {
         clearWidgets();
         int left = (width - 324) / 2;
-        int top = (height - 230) / 2;
+        int top = (height - 236) / 2;
+
+        // Top-right quick mode cycle button (alongside Hold Shift+Right-click Radial Wheel)
+        addRenderableWidget(Button.builder(modeLabel(), btn -> {
+            mode = mode.step(1);
+            btn.setMessage(modeLabel());
+        }).bounds(left + 214, top + 2, 104, 14).build());
 
         addRenderableWidget(Button.builder(visibilityLabel(), btn -> {
             invisible = !invisible;
@@ -127,10 +137,15 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         });
         addRenderableWidget(hexBox);
 
-        addRenderableWidget(Button.builder(Component.literal("Save Tool Settings"), btn -> applyAndClose())
-                .bounds(left + 52, top + 196, 114, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
-                .bounds(left + 174, top + 196, 94, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.save"), btn -> applyAndClose())
+                .bounds(left + 52, top + 202, 114, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), btn -> onClose())
+                .bounds(left + 174, top + 202, 94, 20).build());
+    }
+
+    private Component modeLabel() {
+        return Component.translatable("ui.create_brasswire.toolgun.mode_button",
+                Component.translatable(mode.nameTranslationKey()));
     }
 
     private Component visibilityLabel() {
@@ -167,16 +182,23 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 rgb,
                 THICKNESS_PRESETS[thicknessIdx],
                 SAG_PRESETS[sagIdx],
-                anchorMode
+                anchorMode,
+                mode
         );
         if (minecraft != null && minecraft.player != null) {
             net.minecraft.world.item.ItemStack main = minecraft.player.getMainHandItem();
             if (main.getItem() instanceof com.exotria.createbrasswire.content.tool.WiringToolItem) {
                 main.set(com.exotria.createbrasswire.registry.ModDataComponents.TOOL_SETTINGS.get(), next);
+                if (mode != ToolgunMode.WIRE) {
+                    main.remove(com.exotria.createbrasswire.registry.ModDataComponents.PENDING_WIRE.get());
+                }
             } else {
                 net.minecraft.world.item.ItemStack off = minecraft.player.getOffhandItem();
                 if (off.getItem() instanceof com.exotria.createbrasswire.content.tool.WiringToolItem) {
                     off.set(com.exotria.createbrasswire.registry.ModDataComponents.TOOL_SETTINGS.get(), next);
+                    if (mode != ToolgunMode.WIRE) {
+                        off.remove(com.exotria.createbrasswire.registry.ModDataComponents.PENDING_WIRE.get());
+                    }
                 }
             }
         }
@@ -187,17 +209,17 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     @Override
     protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int left = (width - 324) / 2;
-        int top = (height - 230) / 2;
-        drawBrassPanel(graphics, left, top, 324, 230);
+        int top = (height - 236) / 2;
+        drawBrassPanel(graphics, left, top, 324, 236);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - 324) / 2;
-        int top = (height - 230) / 2;
+        int top = (height - 236) / 2;
 
-        graphics.drawString(font, "Brasswire Toolgun Settings", left + 10, top + 5, 0xFBBF24, false);
+        graphics.drawString(font, title, left + 10, top + 5, 0xFBBF24, false);
         graphics.drawString(font, "Custom Wire Color:", left + 10, top + 95, 0xCBD5E1, false);
         graphics.drawString(font, "Hex:", left + 210, top + 111, 0xCBD5E1, false);
 
@@ -215,8 +237,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         String previewText = invisible ? "Hidden (shows when holding tool)" : (customColor ? String.format(Locale.ROOT, "#%06X", colorRgb) : "Auto Port Color");
         graphics.drawString(font, previewText, left + 148, top + 144, 0xE2E8F0, false);
 
-        graphics.drawString(font, "Cable Routing: While linking, Right-click any wall/block", left + 10, top + 166, 0x94A3B8, false);
-        graphics.drawString(font, "to pin waypoints (up to 16). Shift+click block to undo last.", left + 10, top + 178, 0x64748B, false);
+        graphics.drawString(font, Component.translatable("ui.create_brasswire.toolgun.help_wheel"), left + 10, top + 166, 0x94A3B8, false);
+        graphics.drawString(font, Component.translatable("ui.create_brasswire.toolgun.help_wire"), left + 10, top + 178, 0x64748B, false);
     }
 
     private static Integer parseHexRgb(String s) {

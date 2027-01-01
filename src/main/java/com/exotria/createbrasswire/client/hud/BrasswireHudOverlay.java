@@ -1,5 +1,6 @@
 package com.exotria.createbrasswire.client.hud;
 
+import com.exotria.createbrasswire.client.ClientToolgunInput;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.gate.WireGateBlock;
 import com.exotria.createbrasswire.content.tool.PendingWireSelection;
@@ -7,6 +8,7 @@ import com.exotria.createbrasswire.content.tool.WiringToolItem;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.tool.ToolgunMode;
 import com.exotria.createbrasswire.network.InspectValuesPayload;
 import com.exotria.createbrasswire.registry.ModDataComponents;
 import com.simibubi.create.content.equipment.goggles.GogglesItem;
@@ -15,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,8 +28,9 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import java.util.List;
 
 /**
- * Renders the crosshair-adjacent Port Selector (when holding the Wiring Tool) and Live Inspection
- * telemetry panel (when holding the Wiring Tool OR wearing Create's Engineer's Goggles),
+ * Renders the Toolgun active mode pill, Shift+Right-click radial hold indicator, crosshair-adjacent
+ * Port Selector (in {@link ToolgunMode#WIRE} mode) or Configure prompt (in {@link ToolgunMode#CONFIGURE}),
+ * and Live Inspection telemetry panel (when holding the Wiring Tool OR wearing Create's Engineer's Goggles),
  * with full per-slot support for multi-chip {@link WireGateBlock} surfaces.
  */
 public final class BrasswireHudOverlay {
@@ -58,16 +62,19 @@ public final class BrasswireHudOverlay {
     public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
-        if (player == null || mc.level == null || mc.screen != null || !isHoldingWiringTool(player)) {
+        if (player == null || mc.level == null || mc.screen != null || !player.isShiftKeyDown()) {
+            return;
+        }
+        ItemStack tool = getHeldWiringTool(player);
+        if (tool.isEmpty() || WiringToolItem.getMode(tool) != ToolgunMode.WIRE) {
             return;
         }
         AimedTarget aimed = getAimedTarget(mc);
         if (aimed == null) {
             return;
         }
-        ItemStack tool = getHeldWiringTool(player);
         PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-        PortDirection dir = (pending == null || player.isShiftKeyDown()) ? PortDirection.INPUT : PortDirection.OUTPUT;
+        PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
         PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
         List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
         if (ports.size() > 1) {
@@ -83,49 +90,80 @@ public final class BrasswireHudOverlay {
         if (player == null || mc.level == null || mc.options.hideGui) {
             return;
         }
-        boolean holdingTool = isHoldingWiringTool(player);
+        ItemStack tool = getHeldWiringTool(player);
+        boolean holdingTool = !tool.isEmpty();
         boolean wearingGoggles = GogglesItem.isWearingGoggles(player);
         if (!holdingTool && !wearingGoggles) {
-            return;
-        }
-        AimedTarget aimed = getAimedTarget(mc);
-        if (aimed == null) {
             return;
         }
 
         Font font = mc.font;
         int centerX = graphics.guiWidth() / 2;
         int centerY = graphics.guiHeight() / 2;
+        ToolgunMode mode = holdingTool ? WiringToolItem.getMode(tool) : ToolgunMode.WIRE;
 
-        // 1. Port selector list (right of crosshair, only when holding Wiring Tool)
+        // 0. Always-visible Toolgun mode badge + radial-hold progress indicator when holding Toolgun
+        if (holdingTool && mc.screen == null) {
+            renderToolgunModeBadge(graphics, font, mode);
+            float holdProgress = ClientToolgunInput.getHoldProgress();
+            if (holdProgress > 0.0f) {
+                int barW = 32;
+                int bx = centerX - barW / 2;
+                int by = centerY + 11;
+                graphics.fill(bx - 1, by - 1, bx + barW + 1, by + 4, 0xCC0F172A);
+                int fillW = Math.max(1, Math.round(barW * holdProgress));
+                graphics.fill(bx, by, bx + fillW, by + 3, 0xFFF59E0B);
+            }
+        }
+
+        AimedTarget aimed = getAimedTarget(mc);
+        if (aimed == null) {
+            return;
+        }
+
+        // 1. Mode-specific crosshair panel (right of crosshair, only when holding Wiring Tool)
         if (holdingTool) {
-            ItemStack tool = getHeldWiringTool(player);
-            PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-            PortDirection dir = (pending == null || player.isShiftKeyDown()) ? PortDirection.INPUT : PortDirection.OUTPUT;
-            PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
-            List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
-            int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
+            if (mode == ToolgunMode.WIRE) {
+                PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
+                PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
+                PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
+                List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
+                int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());
 
-            int px = centerX + 14;
-            int py = centerY - 24;
-            String header = dir == PortDirection.INPUT ? "Select Input (Scroll):" : "Select Output (Scroll):";
-            graphics.fill(px - 4, py - 4, px + 148, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xCC121418);
-            graphics.renderOutline(px - 4, py - 4, 152, 12 + Math.max(1, ports.size()) * 11 + 8, 0x99D97706);
-            graphics.drawString(font, header, px, py, 0xF59E0B, false);
-            py += 12;
-            if (ports.isEmpty()) {
-                graphics.drawString(font, "(none compatible)", px, py, 0x94A3B8, false);
-            } else {
-                for (int i = 0; i < ports.size(); i++) {
-                    PortSpec spec = ports.get(i);
-                    boolean sel = (i == selectedIdx);
-                    if (sel) {
-                        graphics.fill(px - 2, py - 1, px + 144, py + 9, 0x55FBBF24);
+                int px = centerX + 14;
+                int py = centerY - 24;
+                String header = Component.translatable(dir == PortDirection.INPUT
+                        ? "hud.create_brasswire.select_input"
+                        : "hud.create_brasswire.select_output").getString();
+                int boxW = Math.max(152, font.width(header) + 10);
+                graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 12 + Math.max(1, ports.size()) * 11 + 4, 0xCC121418);
+                graphics.renderOutline(px - 4, py - 4, boxW, 12 + Math.max(1, ports.size()) * 11 + 8, 0x99D97706);
+                graphics.drawString(font, header, px, py, 0xF59E0B, false);
+                py += 12;
+                if (ports.isEmpty()) {
+                    graphics.drawString(font, Component.translatable("hud.create_brasswire.no_compatible_ports"), px, py, 0x94A3B8, false);
+                } else {
+                    for (int i = 0; i < ports.size(); i++) {
+                        PortSpec spec = ports.get(i);
+                        boolean sel = (i == selectedIdx);
+                        if (sel) {
+                            graphics.fill(px - 2, py - 1, px - 4 + boxW - 2, py + 9, 0x55FBBF24);
+                        }
+                        String prefix = sel ? "> " : "  ";
+                        graphics.drawString(font, prefix + spec.displayName(), px, py, spec.type().colorRgb(), false);
+                        py += 11;
                     }
-                    String prefix = sel ? "> " : "  ";
-                    graphics.drawString(font, prefix + spec.displayName(), px, py, spec.type().colorRgb(), false);
-                    py += 11;
                 }
+            } else if (mode == ToolgunMode.CONFIGURE) {
+                int px = centerX + 14;
+                int py = centerY - 14;
+                String title = Component.translatable("hud.create_brasswire.configure_title").getString();
+                String action = Component.translatable("hud.create_brasswire.configure_action").getString();
+                int boxW = Math.max(font.width(title), font.width(action)) + 12;
+                graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 22, 0xCC121418);
+                graphics.renderOutline(px - 4, py - 4, boxW, 26, 0xCC38BDF8);
+                graphics.drawString(font, title, px, py, 0x38BDF8, false);
+                graphics.drawString(font, action, px, py + 11, 0xE2E8F0, false);
             }
         }
 
@@ -156,6 +194,21 @@ public final class BrasswireHudOverlay {
                 graphics.drawString(font, trimWidth(font, badgeText, boxW - 4), ix, iy, 0xF87171, false);
             }
         }
+    }
+
+    private static void renderToolgunModeBadge(GuiGraphics graphics, Font font, ToolgunMode mode) {
+        String modeLine = "[" + mode.shortGlyph() + "] "
+                + Component.translatable(mode.nameTranslationKey()).getString();
+        String hintLine = Component.translatable("hud.create_brasswire.toolgun_hint").getString();
+        int boxW = Math.max(font.width(modeLine), font.width(hintLine)) + 12;
+        int boxH = 26;
+        int x = Math.max(6, graphics.guiWidth() - boxW - 8);
+        int y = Math.max(6, graphics.guiHeight() - boxH - 8);
+        int accent = mode.accentRgb();
+        graphics.fill(x, y, x + boxW, y + boxH, 0xCC121418);
+        graphics.renderOutline(x, y, boxW, boxH, 0xCC000000 | accent);
+        graphics.drawString(font, modeLine, x + 6, y + 4, 0xFF000000 | accent, false);
+        graphics.drawString(font, hintLine, x + 6, y + 15, 0xFF94A3B8, false);
     }
 
     private static String trimWidth(Font font, String text, int maxWidth) {

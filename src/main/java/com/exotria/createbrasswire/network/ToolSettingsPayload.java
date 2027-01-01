@@ -36,15 +36,22 @@ public record ToolSettingsPayload(WiringToolSettings settings) implements Custom
             }
             ItemStack main = player.getMainHandItem();
             if (main.getItem() instanceof WiringToolItem) {
-                main.set(ModDataComponents.TOOL_SETTINGS.get(), payload.settings());
+                applySettings(main, payload.settings());
                 player.inventoryMenu.broadcastChanges();
                 return;
             }
             ItemStack off = player.getOffhandItem();
             if (off.getItem() instanceof WiringToolItem) {
-                off.set(ModDataComponents.TOOL_SETTINGS.get(), payload.settings());
+                applySettings(off, payload.settings());
                 player.inventoryMenu.broadcastChanges();
             }
         });
+    }
+
+    private static void applySettings(ItemStack stack, WiringToolSettings next) {
+        stack.set(ModDataComponents.TOOL_SETTINGS.get(), next);
+        if (next.mode() != com.exotria.createbrasswire.core.tool.ToolgunMode.WIRE) {
+            stack.remove(ModDataComponents.PENDING_WIRE.get());
+        }
     }
 }

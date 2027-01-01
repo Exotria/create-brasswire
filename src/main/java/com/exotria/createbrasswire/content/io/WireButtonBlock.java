@@ -57,4 +57,24 @@ public class WireButtonBlock extends AbstractWireBlock {
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
+
+    @Override
+    public InteractionResult onToolgunConfigure(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            BlockHitResult hitResult
+    ) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof WireButtonBlockEntity buttonBe) {
+            boolean toggleMode = buttonBe.toggleMode();
+            player.displayClientMessage(
+                    Component.translatable(toggleMode
+                            ? "message.create_brasswire.button_mode_toggle"
+                            : "message.create_brasswire.button_mode_momentary"),
+                    true
+            );
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
 }

@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Priority 1 — Polish Pack COMPLETE!** Finished Slices 9A–10B (**PID Controller Superset** with `[Simple | Adv]` UI, Responsiveness presets, Step-Test Auto-Tune, `Debug` `Vec3` port, and Flywheel 1.0 Live Physical Error Needle; **Consolidated FX Emitter 3×3 Chip** with Particles + Searchable Particle Browser + local `Preview` burst, Trail Ribbon, and Tesla Arc) — verified by 24/24 JUnit suites + batched headless Blockpilot visual & functional check (4 screenshots + `dust x8` preview verified).
-- **Next Up (Priority 2 — Multi-Mode Brass Toolgun):** Start Slice 1 of Priority 2 — Tunnel-proof **Hold/Tap `Shift+Right-click` Radial Mode Wheel** + dedicated **`Configure`** mode (plain Right-click opens Brasswire block/3×3 chip config GUIs directly while suppressing foreign block GUIs via `Item#onItemUseFirst`).
+- **Last Checkpoint:** **Priority 2 — Slice 1 COMPLETE!** Implemented tunnel-proof Multi-Mode Brass Toolgun foundation: pure-Java `core/tool/` (`ToolgunMode`, `RadialWheelMath`, `ToolgunGestureState`), backwards-compatible `WiringToolSettings.mode` (`ModNetworking` v11), `Item#onItemUseFirst` foreign GUI suppression across all modes, dedicated **`Configure`** mode (`AbstractWireBlock#onToolgunConfigure`), Hold/Tap `Shift+Right-click` **`ToolgunRadialScreen`** (`ClientToolgunInput` with GLFW physical key release), `Shift+Scroll` port cycling, `Shift+Left-click` unwire/waypoint undo, and Toolgun mode badge + hold progress bar — verified by 25/25 JUnit 5 suites (`ToolgunCoreTest` added).
+- **Next Up (Priority 2 — Slice 2):** **Wire Mode Split-Column Port Picker & Wire Dyeing** — floating Inputs (left) / Outputs (right) overlay on 4+ port blocks with live values, type-colored badges, progressive `[Simple | Adv]` port filtering, and type-safe dimming while dragging a wire (then batched Blockpilot visual check for Slices 1–2).
 
 ## Verified Commands
-- **Unit tests (24 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (25 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Client UI/render smoke tests (VERIFIED!):** Drop `blockpilot-1.13.1+1.21.1-neoforge.jar` (`Apache-2.0`) into gitignored `run/mods/` (never add to `build.gradle`), set `renderDistance:4` in `run/options.txt`, launch headless with `ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pneo_version=21.1.248 --daemon --console=plain`, and drive via `run/blockpilot/blockpilot --wait-ready 180 "..."` (note: `server` commands run as console, so use `@p`/`@a`, not `@s`). **Version disparity note:** `gradle.properties` stays on `21.1.219` while Blockpilot `1.13.1` requires `-Pneo_version=21.1.248` — flag any environment-only quirks as potential NeoForge patch-version disparities and finalize target `neo_version` before public release.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
@@ -26,14 +26,14 @@
 - **Pure-Java core (no MC imports):**
   - Values & ports: `core/value/WireValue.java`, `PortType.java`, `WireColor.java`, `TargetRef.java`, `MatchSpec.java`, `LogBuffer.java`, `core/port/NodeAddr.java`, `WireConnection.java`, `NodeEdgeAnchor.java`, `PinRailLayout.java`, `LabelPlateIcon.java`
   - Graph & scheduling: `core/graph/WireGraphEngine.java`, `StaggeredPollScheduler.java`, `WireGraphHost.java`, `WireGraphConfig.java`, `core/logistics/NetworkSnapshotCache.java`
-  - Gates: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`, `FormulaEvaluator.java`, `RichStringFormatter.java`
+  - Gates & toolgun: `core/gate/GateRegistry.java`, `WireGateOp.java`, `SimpleGateOp.java`, `GateState.java`, `FormulaEvaluator.java`, `RichStringFormatter.java`, `core/tool/ToolgunMode.java`, `RadialWheelMath.java`, `ToolgunGestureState.java`
   - Screen & math: `core/screen/WireScreenLayout.java`, `WireScreenBezel.java`, `core/sable/OrientationMath.java`, `SpaceTransform.java`
 - **World & Contraption hosts:** `world/LevelWireGraphHost.java`, `compat/create/contraption/ContraptionWireGraphHost.java`
 - **3×3 Chip Host Base & Blocks:** `content/base/AbstractWireBlock.java`, `AbstractWireBlockEntity.java`, `ChipGridGeometry.java`, `content/gate/WireGateBlockEntity.java`
 - **I/O, Create & Sable Content:** `content/io/*`, `content/create/*`, `content/sable/SableVehicleSensorBlockEntity.java`, `content/screen/WireScreenBlockEntity.java`, `content/tool/WiringToolItem.java`
 - **Sable & Soft Compat:** `compat/sable/SableHelper.java`, `compat/WireCompatLoader.java`, `compat/jade/*`, `compat/jei/*`
-- **Client Rendering & UI:** `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`
-- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (21 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `SignalConditioningGatesTest`, `SpatialAndRoutingGatesTest`, `FormulaAndFormatTest`)
+- **Client Rendering & UI:** `client/ClientToolgunInput.java`, `client/render/ChipGridBakedModel.java`, `WireLevelRenderer.java`, `WireScreenRenderer.java`, `client/screen/AbstractBrasswireScreen.java`, `ToolgunRadialScreen.java`
+- **Tests:** `src/test/java/com/exotria/createbrasswire/core/*` (25 JUnit 5 suites incl. `GateTextureCoverageTest`, `ItemDocsCoverageTest`, `ToolgunCoreTest`, `PidControllerTest`, `FxGeometryTest`)
 
 ## Project Conventions & Locked-In Decisions
 - **Stack:** Minecraft `1.21.1` · NeoForge `21.1.219` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.4.3-alpha.1` (`create_brasswire`).

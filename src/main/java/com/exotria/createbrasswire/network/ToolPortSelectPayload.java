@@ -25,7 +25,8 @@ public record ToolPortSelectPayload(
         LINK_OUTPUT,
         CLEAR_PORT,
         ADD_WAYPOINT,
-        POP_WAYPOINT
+        POP_WAYPOINT,
+        CANCEL_PENDING
     }
 
     public static final Type<ToolPortSelectPayload> TYPE =

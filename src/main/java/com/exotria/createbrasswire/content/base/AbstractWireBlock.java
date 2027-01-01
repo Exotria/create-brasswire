@@ -247,4 +247,20 @@ public abstract class AbstractWireBlock extends Block implements EntityBlock {
     ) {
         return InteractionResult.PASS;
     }
+
+    /**
+     * Invoked when the player plain Right-clicks this block with the Brass Toolgun in
+     * {@link com.exotria.createbrasswire.core.tool.ToolgunMode#CONFIGURE} mode.
+     * Defaults to {@link #onNodeActivated}, while interactive nodes like buttons override this
+     * to open their configuration UI directly without triggering a press.
+     */
+    public InteractionResult onToolgunConfigure(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            BlockHitResult hitResult
+    ) {
+        return onNodeActivated(state, level, pos, player, hitResult);
+    }
 }

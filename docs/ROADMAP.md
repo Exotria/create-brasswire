@@ -220,8 +220,9 @@
 
 Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on block)** executes the active mode and suppresses the target block's native GUI across *all* modes via `Item#onItemUseFirst`; **Hold `Shift + Right-click` (anywhere)** opens the **Radial Mode Wheel** (`Wire`, `Chip Placer`, `Configure`, `Trace / Inspect`, `Conceal`, `Tidy`, `Copy/Paste` + utility modes); **Quick-Tap `Shift + Right-click` (anywhere)** opens the active-mode UI (Chip Browser in `Chip Placer`; Settings / Magazine / Screen config otherwise); **`Shift + Scroll`** cycles context-sensitive sub-options (1–3 port blocks, favorite chips, `Single Wire ↔ Whole Block`, `Copy ↔ Paste`).
 
-* [ ] **Dedicated `Configure` Mode (Radial Wheel)**:
-  * Plain Right-click on any Brasswire block or targeted 3×3 micro-module opens its config GUI directly without putting the Toolgun away (while still suppressing foreign non-Brasswire block GUIs). Empty hand / Create Wrench (and `Shift + Right-click` with an empty hand on `WireTouchscreen`) remain supported as standard fallbacks.
+* [x] **Dedicated `Configure` Mode (Radial Wheel) & Tunnel-Proof Controls**:
+  * Plain Right-click on any Brasswire block or targeted 3×3 micro-module (including buttons) opens its config GUI directly via `AbstractWireBlock#onToolgunConfigure` without putting the Toolgun away, while `WiringToolItem#onItemUseFirst` suppresses foreign non-Brasswire block GUIs across all modes. Empty hand / Create Wrench remain supported as standard fallbacks.
+  * Hold `Shift + Right-click` opens `ToolgunRadialScreen` (`ToolgunMode`, `RadialWheelMath`, `ToolgunGestureState`, `ClientToolgunInput` with physical GLFW release tracking); Quick-Tap `Shift + Right-click` opens the active-mode UI (`WiringToolConfigScreen`); `Shift + Scroll` cycles ports in `Wire` mode; `Shift + Left-click` unwires/pops waypoints cleanly without breaking blocks (`ToolgunCoreTest` passing).
 
 * [ ] **Configurable Diegetic Toolgun Screen (Always-On Mode Header + User-Selectable Views)**:
   * **Persistent Mode Readout**: Top status strip on the Toolgun's physical brass screen always displays the active mode (`WIRE`, `CHIP PLACER`, `CONFIGURE`, `TRACE`, `TIDY`, etc.) and any quick context (e.g., currently selected chip or active wire color).

@@ -92,4 +92,29 @@ public class WireGateBlock extends AbstractWireBlock {
         }
         return InteractionResult.PASS;
     }
+
+    @Override
+    public InteractionResult onToolgunConfigure(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            BlockHitResult hitResult
+    ) {
+        if (!(level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe)) {
+            return InteractionResult.PASS;
+        }
+        int slot = resolveHitSlot(state, level, pos, hitResult.getLocation());
+        if (!boardBe.isSlotOccupied(slot)) {
+            return InteractionResult.PASS;
+        }
+        ChipSlotKind kind = boardBe.getSlot(slot).getKind();
+        if (kind == ChipSlotKind.BUTTON) {
+            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                ClientScreenOpener.openButtonConfig(pos, slot);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return onNodeActivated(state, level, pos, player, hitResult);
+    }
 }

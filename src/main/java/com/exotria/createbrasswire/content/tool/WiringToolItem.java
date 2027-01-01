@@ -1,9 +1,9 @@
 package com.exotria.createbrasswire.content.tool;
 
-import com.exotria.createbrasswire.client.ClientScreenOpener;
 import com.exotria.createbrasswire.client.hud.PortSelectorState;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.core.graph.WireGraphEngine;
 import com.exotria.createbrasswire.core.port.GridPos;
@@ -12,6 +12,7 @@ import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.tool.ToolgunMode;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.network.ToolPortSelectPayload;
 import com.exotria.createbrasswire.registry.ModDataComponents;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -47,9 +49,10 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Configurable Brass Toolgun supporting point-to-point typed wiring, multi-slot 3x3 chip grids,
- * custom wire styling (invisible, color, thickness, sag), custom endpoint pin anchors, and
- * cable-management waypoint routing along walls, ceilings, and cable trays.
+ * Multi-Mode Brass Toolgun supporting tunnel-proof {@link #onItemUseFirst} GUI suppression,
+ * Hold/Tap {@code Shift + Right-click} Radial Mode Wheel switching, dedicated {@code Configure}
+ * mode, point-to-point typed wiring on 3x3 chip grids, custom wire styling, and cable-routing
+ * waypoints.
  */
 public class WiringToolItem extends Item {
 
@@ -64,55 +67,65 @@ public class WiringToolItem extends Item {
         return stack.getOrDefault(ModDataComponents.TOOL_SETTINGS.get(), WiringToolSettings.DEFAULT);
     }
 
+    public static ToolgunMode getMode(ItemStack stack) {
+        return getSettings(stack).mode();
+    }
+
+    /**
+     * Runs BEFORE the target block's {@code useItemOn}/{@code useWithoutItem} so plain Right-clicks
+     * execute the active Toolgun mode and suppress foreign block GUIs (chests, furnaces, doors,
+     * Schematicannons, etc.) across all modes.
+     */
     @Override
-    public InteractionResult useOn(UseOnContext context) {
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context) {
         Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
         if (player == null) {
             return InteractionResult.PASS;
         }
-        ItemStack stack = context.getItemInHand();
+        // Shift + Right-click is owned by the client Hold (Radial Wheel) / Quick-Tap (Active UI)
+        // gesture controller; consume here as a safety guard so foreign GUIs never leak through.
+        if (player.isShiftKeyDown()) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        ToolgunMode mode = getMode(stack);
+        return switch (mode) {
+            case WIRE -> handleWireUseOn(stack, context);
+            case CONFIGURE -> handleConfigureUseOn(context);
+        };
+    }
+
+    private InteractionResult handleWireUseOn(ItemStack stack, UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
         PendingWireSelection pending = stack.get(ModDataComponents.PENDING_WIRE.get());
 
         if (!(level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be)) {
-            if (pending == null) {
-                return InteractionResult.PASS;
-            }
-            // Pin or undo a cable-routing waypoint on any non-Brasswire block surface!
-            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+            if (pending != null && level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
                 Vec3 hit = context.getClickLocation();
                 Vec3 normalOffset = Vec3.atLowerCornerOf(context.getClickedFace().getNormal()).scale(0.035);
                 Vec3 wp = hit.add(normalOffset);
-                ToolPortSelectPayload.Action action = player.isShiftKeyDown()
-                        ? ToolPortSelectPayload.Action.POP_WAYPOINT
-                        : ToolPortSelectPayload.Action.ADD_WAYPOINT;
-                PacketDistributor.sendToServer(new ToolPortSelectPayload(pos, 0, "", action, wp.x, wp.y, wp.z));
+                PacketDistributor.sendToServer(new ToolPortSelectPayload(
+                        pos, 0, "", ToolPortSelectPayload.Action.ADD_WAYPOINT, wp.x, wp.y, wp.z));
             }
+            // Always suppress native foreign block GUIs while holding the Brass Toolgun
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
             BlockState state = level.getBlockState(pos);
             Vec3 click = context.getClickLocation();
-            int slot = com.exotria.createbrasswire.content.base.AbstractWireBlock.resolveHitSlot(
-                    state, level, pos, click);
+            int slot = AbstractWireBlock.resolveHitSlot(state, level, pos, click);
             WireNode node = be.getNodeForSlot(slot);
             if (node == null) {
-                return InteractionResult.PASS;
+                return InteractionResult.sidedSuccess(true);
             }
-            PortDirection dir = (pending == null || player.isShiftKeyDown())
-                    ? PortDirection.INPUT
-                    : PortDirection.OUTPUT;
+            PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
             String selectedPort = PortSelectorState.getSelectedPort(pos, slot, node, dir, pending, level);
-            ToolPortSelectPayload.Action action;
-            if (player.isShiftKeyDown()) {
-                action = ToolPortSelectPayload.Action.CLEAR_PORT;
-            } else if (pending == null) {
-                action = ToolPortSelectPayload.Action.SELECT_INPUT;
-            } else {
-                action = ToolPortSelectPayload.Action.LINK_OUTPUT;
-            }
+            ToolPortSelectPayload.Action action = (pending == null)
+                    ? ToolPortSelectPayload.Action.SELECT_INPUT
+                    : ToolPortSelectPayload.Action.LINK_OUTPUT;
             double localX = clampUnit(click.x - pos.getX());
             double localY = clampUnit(click.y - pos.getY());
             double localZ = clampUnit(click.z - pos.getZ());
@@ -121,24 +134,58 @@ public class WiringToolItem extends Item {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    private InteractionResult handleConfigureUseOn(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        Player player = context.getPlayer();
+        BlockState state = level.getBlockState(pos);
+
+        if (state.getBlock() instanceof AbstractWireBlock wireBlock) {
+            BlockHitResult hit = new BlockHitResult(
+                    context.getClickLocation(),
+                    context.getClickedFace(),
+                    pos,
+                    context.isInside()
+            );
+            InteractionResult result = wireBlock.onToolgunConfigure(state, level, pos, player, hit);
+            if (result == InteractionResult.PASS) {
+                if (level.isClientSide && player != null) {
+                    player.displayClientMessage(Component.translatable("message.create_brasswire.configure_no_ui"), true);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            return result;
+        }
+
+        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity) {
+            if (level.isClientSide && player != null) {
+                player.displayClientMessage(Component.translatable("message.create_brasswire.configure_no_ui"), true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
+        // Foreign non-Brasswire block: suppress its native GUI cleanly
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
         ItemStack stack = player.getItemInHand(usedHand);
         if (player.isShiftKeyDown()) {
-            if (stack.has(ModDataComponents.PENDING_WIRE.get())) {
-                if (!level.isClientSide) {
-                    stack.remove(ModDataComponents.PENDING_WIRE.get());
-                    player.displayClientMessage(Component.translatable("message.create_brasswire.wire_cancelled"), true);
-                }
-                return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
-            }
+            // Handled client-side by Hold (Radial Mode Wheel) / Quick-Tap (Active-Mode UI)
             return InteractionResultHolder.pass(stack);
         }
-        // Right-click in air opens the Brass Toolgun configuration screen
-        if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openToolConfig(getSettings(stack));
+        // Plain Right-click in air cancels an active pending wire cleanly without popping up a GUI
+        if (getMode(stack) == ToolgunMode.WIRE && stack.has(ModDataComponents.PENDING_WIRE.get())) {
+            if (!level.isClientSide) {
+                stack.remove(ModDataComponents.PENDING_WIRE.get());
+                level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                        SoundSource.PLAYERS, 0.3f, 0.8f);
+                player.displayClientMessage(Component.translatable("message.create_brasswire.wire_cancelled"), true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.pass(stack);
     }
 
     /**
@@ -160,6 +207,20 @@ public class WiringToolItem extends Item {
             return;
         }
 
+        if (action == ToolPortSelectPayload.Action.CANCEL_PENDING) {
+            if (toolStack.has(ModDataComponents.PENDING_WIRE.get())) {
+                toolStack.remove(ModDataComponents.PENDING_WIRE.get());
+                level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(),
+                        SoundSource.PLAYERS, 0.3f, 0.8f);
+                player.displayClientMessage(Component.translatable("message.create_brasswire.wire_cancelled"), true);
+            }
+            return;
+        }
+        if (action == ToolPortSelectPayload.Action.POP_WAYPOINT) {
+            handlePopWaypoint(level, player, toolStack);
+            return;
+        }
+
         double maxReach = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.toolReach.get() : 10.0;
         if (SableHelper.distanceSquared(level, player.getEyePosition(), Vec3.atCenterOf(targetPos))
                 > maxReach * maxReach) {
@@ -169,10 +230,6 @@ public class WiringToolItem extends Item {
 
         if (action == ToolPortSelectPayload.Action.ADD_WAYPOINT) {
             handleAddWaypoint(level, player, toolStack, targetPos, hitX, hitY, hitZ);
-            return;
-        }
-        if (action == ToolPortSelectPayload.Action.POP_WAYPOINT) {
-            handlePopWaypoint(level, player, toolStack);
             return;
         }
 
@@ -561,6 +618,11 @@ public class WiringToolItem extends Item {
             TooltipFlag tooltipFlag
     ) {
         WiringToolSettings settings = getSettings(stack);
+        ToolgunMode mode = settings.mode();
+        tooltipComponents.add(Component.translatable(
+                "tooltip.create_brasswire.wiring_tool.active_mode",
+                Component.translatable(mode.nameTranslationKey())
+        ).withStyle(ChatFormatting.GOLD));
         String vis = settings.invisible() ? "Invisible" : "Visible";
         String size = WiringToolSettings.thicknessLabel(settings.thickness());
         String sag = WiringToolSettings.sagLabel(settings.sag());
