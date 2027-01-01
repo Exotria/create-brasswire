@@ -177,4 +177,41 @@ class ChipCatalogAndMagazineTest {
         List<String> removed = ChipMagazineMath.toggleFavorite(added, "gate:formula");
         assertEquals(List.of("gate:add"), removed);
     }
+
+    @Test
+    void catalogAndFavoritesSortByTierThenAlphabetical() {
+        List<ChipCatalogEntry> all = ChipCatalog.all();
+        for (int i = 1; i < all.size(); i++) {
+            ChipCatalogEntry prev = all.get(i - 1);
+            ChipCatalogEntry cur = all.get(i);
+            int tierCmp = Integer.compare(prev.tier().ordinal(), cur.tier().ordinal());
+            assertTrue(tierCmp <= 0, "Catalog tier order broken between " + prev.id() + " and " + cur.id());
+            if (tierCmp == 0) {
+                int nameCmp = prev.displayName().compareToIgnoreCase(cur.displayName());
+                assertTrue(nameCmp <= 0,
+                        "Catalog A-Z order broken inside " + prev.tier() + " between " + prev.displayName() + " and " + cur.displayName());
+            }
+        }
+
+        // Tier filtering narrows strictly to matching tier
+        List<ChipCatalogEntry> onlyT3 = ChipCatalog.filter(ChipCategory.ALL, ChipTier.TIER_3, "");
+        assertFalse(onlyT3.isEmpty());
+        assertTrue(onlyT3.stream().allMatch(e -> e.tier() == ChipTier.TIER_3));
+
+        // Unsorted mixed-tier favorites get sorted Tier -> A-Z automatically
+        List<String> sortedFavs = ChipMagazineMath.sanitizeFavorites(List.of(
+                "gate:formula",          // T3
+                "chip:button",           // T1 Wire Button
+                "gate:pid_controller",   // T2 PID Controller
+                "gate:add",              // T1 Add
+                "block:fx_emitter"       // T2 FX Emitter Chip
+        ));
+        assertEquals(List.of(
+                "gate:add",
+                "chip:button",
+                "block:fx_emitter",
+                "gate:pid_controller",
+                "gate:formula"
+        ), sortedFavs);
+    }
 }

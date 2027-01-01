@@ -40,10 +40,14 @@ public final class ChipMagazineMath {
         return slot >= OVERFLOW_SLOT_START && slot < TOTAL_MAGAZINE_SLOTS;
     }
 
-    /** Cleans, deduplicates, validates against {@link ChipCatalog}, and caps favorites to {@link #MAX_FAVORITES}. */
+    /**
+     * Cleans, deduplicates, validates against {@link ChipCatalog}, caps favorites to
+     * {@link #MAX_FAVORITES}, and sorts strictly by {@link ChipTier} ascending then alphabetically
+     * by display name so Toolgun {@code Shift + Scroll} always follows Tier -> A-Z order.
+     */
     public static List<String> sanitizeFavorites(List<String> raw) {
         if (raw == null || raw.isEmpty()) {
-            return ChipCatalog.DEFAULT_FAVORITES;
+            return sortEntryIdsByTierThenName(ChipCatalog.DEFAULT_FAVORITES);
         }
         LinkedHashSet<String> valid = new LinkedHashSet<>();
         for (String id : raw) {
@@ -54,10 +58,22 @@ public final class ChipMagazineMath {
                 }
             }
         }
-        return valid.isEmpty() ? ChipCatalog.DEFAULT_FAVORITES : List.copyOf(valid);
+        return valid.isEmpty()
+                ? sortEntryIdsByTierThenName(ChipCatalog.DEFAULT_FAVORITES)
+                : sortEntryIdsByTierThenName(new ArrayList<>(valid));
     }
 
-    /** Toggles {@code entryId} in the pinned favorites row (respecting {@link #MAX_FAVORITES}). */
+    /** Sorts catalog IDs by Tier (T1 -> T2 -> T3), then case-insensitive displayName A-Z. */
+    public static List<String> sortEntryIdsByTierThenName(List<String> ids) {
+        List<String> sorted = new ArrayList<>(ids);
+        sorted.sort(java.util.Comparator
+                .comparing((String id) -> ChipCatalog.getOrDefault(id).tier())
+                .thenComparing(id -> ChipCatalog.getOrDefault(id).displayName().toLowerCase(java.util.Locale.ROOT))
+                .thenComparing(java.util.Comparator.naturalOrder()));
+        return List.copyOf(sorted);
+    }
+
+    /** Toggles {@code entryId} in the pinned favorites row (respecting {@link #MAX_FAVORITES}, sorted Tier -> A-Z). */
     public static List<String> toggleFavorite(List<String> current, String entryId) {
         if (!ChipCatalog.contains(entryId)) {
             return sanitizeFavorites(current);
@@ -67,13 +83,13 @@ public final class ChipMagazineMath {
             if (list.size() > 1) {
                 list.remove(entryId);
             }
-            return List.copyOf(list);
+            return sortEntryIdsByTierThenName(list);
         }
         if (list.size() >= MAX_FAVORITES) {
             list.remove(list.size() - 1);
         }
         list.add(entryId);
-        return List.copyOf(list);
+        return sortEntryIdsByTierThenName(list);
     }
 
     /**

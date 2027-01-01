@@ -48,6 +48,7 @@ public class ChipBrowserScreen extends AbstractBrasswireScreen {
 
     private WiringToolSettings settings;
     private ChipCategory activeCategory = ChipCategory.ALL;
+    private ChipTier activeTierFilter = null;
     private String searchQuery = "";
     private List<ChipCatalogEntry> filtered = List.of();
     private int scrollRow = 0;
@@ -71,12 +72,13 @@ public class ChipBrowserScreen extends AbstractBrasswireScreen {
     private int footerY;
 
     private EditBox searchBox;
+    private Button tierFilterBtn;
     private final List<Button> categoryButtons = new ArrayList<>();
 
     public ChipBrowserScreen(WiringToolSettings current) {
         super(Component.translatable("screen.create_brasswire.chip_browser"));
         this.settings = current == null ? WiringToolSettings.DEFAULT : current;
-        this.filtered = ChipCatalog.filter(activeCategory, searchQuery);
+        this.filtered = ChipCatalog.filter(activeCategory, activeTierFilter, searchQuery);
     }
 
     @Override
@@ -113,11 +115,12 @@ public class ChipBrowserScreen extends AbstractBrasswireScreen {
                 .bounds(panelLeft + panelW - 60, panelTop + 2, 54, 14)
                 .build());
 
-        // Category tabs (left) + Search box (right)
+        // Category tabs (left) + Tier filter pill + Search box (right)
         ChipCategory[] cats = ChipCategory.values();
-        int searchW = Math.max(82, Math.min(112, panelW - 270));
-        int availTabsW = panelW - 20 - searchW - 4;
-        int tabW = Math.max(32, availTabsW / cats.length - 2);
+        int tierBtnW = 46;
+        int searchW = Math.max(70, Math.min(96, panelW - 305));
+        int availTabsW = panelW - 20 - searchW - tierBtnW - 6;
+        int tabW = Math.max(30, availTabsW / cats.length - 2);
         int tx = panelLeft + 8;
         for (ChipCategory cat : cats) {
             Button btn = Button.builder(Component.translatable(cat.translationKey()), b -> {
@@ -128,6 +131,14 @@ public class ChipBrowserScreen extends AbstractBrasswireScreen {
             categoryButtons.add(addRenderableWidget(btn));
             tx += tabW + 2;
         }
+
+        int tierX = panelLeft + panelW - searchW - tierBtnW - 10;
+        tierFilterBtn = addRenderableWidget(Button.builder(tierFilterLabel(), b -> {
+            activeTierFilter = nextTierFilter(activeTierFilter);
+            b.setMessage(tierFilterLabel());
+            scrollRow = 0;
+            refreshFiltered();
+        }).bounds(tierX, tabY, tierBtnW, 16).build());
 
         searchBox = new EditBox(font, panelLeft + panelW - searchW - 8, tabY, searchW, 16,
                 Component.translatable("ui.create_brasswire.chip_browser.search_hint"));
@@ -158,8 +169,21 @@ public class ChipBrowserScreen extends AbstractBrasswireScreen {
         refreshFiltered();
     }
 
+    private Component tierFilterLabel() {
+        return Component.literal(activeTierFilter == null ? "All T" : activeTierFilter.shortBadge());
+    }
+
+    private static ChipTier nextTierFilter(ChipTier cur) {
+        if (cur == null) return ChipTier.TIER_1;
+        return switch (cur) {
+            case TIER_1 -> ChipTier.TIER_2;
+            case TIER_2 -> ChipTier.TIER_3;
+            case TIER_3 -> null;
+        };
+    }
+
     private void refreshFiltered() {
-        filtered = ChipCatalog.filter(activeCategory, searchQuery);
+        filtered = ChipCatalog.filter(activeCategory, activeTierFilter, searchQuery);
         int maxScroll = maxScrollRow();
         if (scrollRow > maxScroll) {
             scrollRow = maxScroll;

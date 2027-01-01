@@ -20,15 +20,15 @@ public final class ChipCatalog {
 
     public static final String DEFAULT_ENTRY_ID = "gate:add";
 
-    /** Default pinned Favorites row for a freshly crafted Brass Toolgun. */
+    /** Default pinned Favorites row for a freshly crafted Brass Toolgun (sorted Tier -> A-Z). */
     public static final List<String> DEFAULT_FAVORITES = List.of(
             "gate:add",
+            "block:redstone_bridge",
             "gate:conditional_rule",
             "chip:constant",
             "chip:button",
             "chip:indicator",
             "gate:pid_controller",
-            "block:redstone_bridge",
             "gate:formula"
     );
 
@@ -146,7 +146,12 @@ public final class ChipCatalog {
             ));
         }
 
-        ORDERED = List.copyOf(ENTRIES.values());
+        List<ChipCatalogEntry> sorted = new ArrayList<>(ENTRIES.values());
+        sorted.sort(java.util.Comparator
+                .comparing(ChipCatalogEntry::tier)
+                .thenComparing(e -> e.displayName().toLowerCase(java.util.Locale.ROOT))
+                .thenComparing(ChipCatalogEntry::id));
+        ORDERED = List.copyOf(sorted);
     }
 
     private ChipCatalog() {}
@@ -186,12 +191,20 @@ public final class ChipCatalog {
         return id == null ? null : ENTRIES.get(id);
     }
 
-    /** Filters catalog entries by category tab and free-text search query. */
+    /** Filters catalog entries by category tab and free-text search query (sorted Tier -> A-Z). */
     public static List<ChipCatalogEntry> filter(ChipCategory category, String query) {
+        return filter(category, null, query);
+    }
+
+    /** Filters catalog entries by category tab, optional {@link ChipTier}, and free-text query (sorted Tier -> A-Z). */
+    public static List<ChipCatalogEntry> filter(ChipCategory category, ChipTier tierFilter, String query) {
         List<ChipCatalogEntry> result = new ArrayList<>();
         ChipCategory effectiveCat = category == null ? ChipCategory.ALL : category;
         for (ChipCatalogEntry entry : ORDERED) {
             if (effectiveCat != ChipCategory.ALL && entry.category() != effectiveCat) {
+                continue;
+            }
+            if (tierFilter != null && entry.tier() != tierFilter) {
                 continue;
             }
             if (entry.matchesQuery(query)) {
