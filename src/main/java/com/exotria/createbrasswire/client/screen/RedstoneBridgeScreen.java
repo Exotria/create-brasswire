@@ -26,7 +26,7 @@ import javax.annotation.Nullable;
 public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
 
     private static final int PANEL_W = 356;
-    private static final int PANEL_H = 274;
+    private static final int PANEL_H = 224;
 
     @Nullable
     private final WireGateBlockEntity gateBe;
@@ -113,10 +113,10 @@ public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
     protected void init() {
         clearWidgets();
         int left = (width - PANEL_W) / 2;
-        int top = (height - PANEL_H) / 2;
+        int top = Math.max(4, (height - PANEL_H) / 2);
 
         String existingLabel = labelBox != null ? labelBox.getValue() : currentLabel();
-        labelBox = new EditBox(font, left + 54, top + 20, PANEL_W - 66, 16, Component.literal("Label"));
+        labelBox = new EditBox(font, left + 48, top + 18, PANEL_W - 58, 14, Component.literal("Label"));
         labelBox.setMaxLength(48);
         labelBox.setValue(existingLabel);
         addRenderableWidget(labelBox);
@@ -126,19 +126,19 @@ public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
             onModeChanged();
             btn.setMessage(Component.literal("Mode: " + modeDisplayName(dirMode)));
             refreshSideButtons();
-        }).bounds(left + 10, top + 42, 118, 18).build());
+        }).bounds(left + 10, top + 36, 118, 16).build());
 
         addRenderableWidget(Button.builder(Component.literal("Comparator: " + (comparatorMode ? "ON" : "OFF")), btn -> {
             comparatorMode = !comparatorMode;
             btn.setMessage(Component.literal("Comparator: " + (comparatorMode ? "ON" : "OFF")));
-        }).bounds(left + 132, top + 42, 108, 18).build());
+        }).bounds(left + 132, top + 36, 108, 16).build());
 
         addRenderableWidget(Button.builder(Component.literal("Strong: " + (strongPower ? "ON" : "OFF")), btn -> {
             strongPower = !strongPower;
             btn.setMessage(Component.literal("Strong: " + (strongPower ? "ON" : "OFF")));
-        }).bounds(left + 244, top + 42, 102, 18).build());
+        }).bounds(left + 244, top + 36, 102, 16).build());
 
-        // Configurable Redstone Input Sides (row of 6 relative sides with world compass suffix)
+        // Configurable Redstone Input & Output Sides (6 relative sides with live world compass letters)
         RelativeSide[] allSides = RelativeSide.values();
         int btnW = 54;
         int gap = 2;
@@ -149,13 +149,13 @@ public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
             inSideButtons[i] = Button.builder(Component.empty(), btn -> {
                 inputSidesMask = RedstoneSideConfig.toggleSide(inputSidesMask, side);
                 refreshSideButtons();
-            }).bounds(bx, top + 76, btnW, 18).build();
+            }).bounds(bx, top + 66, btnW, 16).build();
             addRenderableWidget(inSideButtons[i]);
 
             outSideButtons[i] = Button.builder(Component.empty(), btn -> {
                 outputSidesMask = RedstoneSideConfig.toggleSide(outputSidesMask, side);
                 refreshSideButtons();
-            }).bounds(bx, top + 110, btnW, 18).build();
+            }).bounds(bx, top + 95, btnW, 16).build();
             addRenderableWidget(outSideButtons[i]);
         }
         refreshSideButtons();
@@ -164,42 +164,42 @@ public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
         addRenderableWidget(Button.builder(Component.literal("In Scale: " + inScaleMode.serializedName()), btn -> {
             inScaleMode = inScaleMode.next();
             btn.setMessage(Component.literal("In Scale: " + inScaleMode.serializedName()));
-        }).bounds(left + 10, top + 146, 152, 18).build());
+        }).bounds(left + 10, top + 124, 152, 16).build());
 
         String prevInMin = inMinBox != null ? inMinBox.getValue() : String.valueOf(currentInputScaler().min());
-        inMinBox = new EditBox(font, left + 170, top + 147, 82, 16, Component.literal("In Min"));
+        inMinBox = new EditBox(font, left + 170, top + 125, 82, 14, Component.literal("In Min"));
         inMinBox.setValue(prevInMin);
         addRenderableWidget(inMinBox);
 
         String prevInMax = inMaxBox != null ? inMaxBox.getValue() : String.valueOf(currentInputScaler().max());
-        inMaxBox = new EditBox(font, left + 260, top + 147, 86, 16, Component.literal("In Max"));
+        inMaxBox = new EditBox(font, left + 260, top + 125, 86, 14, Component.literal("In Max"));
         inMaxBox.setValue(prevInMax);
         addRenderableWidget(inMaxBox);
 
         addRenderableWidget(Button.builder(Component.literal("Out Scale: " + outScaleMode.serializedName()), btn -> {
             outScaleMode = outScaleMode.next();
             btn.setMessage(Component.literal("Out Scale: " + outScaleMode.serializedName()));
-        }).bounds(left + 10, top + 172, 152, 18).build());
+        }).bounds(left + 10, top + 144, 152, 16).build());
 
         String prevOutMin = outMinBox != null ? outMinBox.getValue() : String.valueOf(currentOutputScaler().min());
-        outMinBox = new EditBox(font, left + 170, top + 173, 82, 16, Component.literal("Out Min"));
+        outMinBox = new EditBox(font, left + 170, top + 145, 82, 14, Component.literal("Out Min"));
         outMinBox.setValue(prevOutMin);
         addRenderableWidget(outMinBox);
 
         String prevOutMax = outMaxBox != null ? outMaxBox.getValue() : String.valueOf(currentOutputScaler().max());
-        outMaxBox = new EditBox(font, left + 260, top + 173, 86, 16, Component.literal("Out Max"));
+        outMaxBox = new EditBox(font, left + 260, top + 145, 86, 14, Component.literal("Out Max"));
         outMaxBox.setValue(prevOutMax);
         addRenderableWidget(outMaxBox);
 
         String prevHyst = hystBox != null ? hystBox.getValue() : String.valueOf(currentOutputScaler().hysteresisDeadband());
-        hystBox = new EditBox(font, left + 170, top + 198, 82, 16, Component.literal("Hysteresis"));
+        hystBox = new EditBox(font, left + 170, top + 165, 82, 14, Component.literal("Hysteresis"));
         hystBox.setValue(prevHyst);
         addRenderableWidget(hystBox);
 
         addRenderableWidget(Button.builder(Component.literal("Apply"), btn -> applyAndClose())
-                .bounds(left + 84, top + 242, 90, 20).build());
+                .bounds(left + 84, top + 198, 90, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
-                .bounds(left + 182, top + 242, 90, 20).build());
+                .bounds(left + 182, top + 198, 90, 18).build());
     }
 
     private void onModeChanged() {
@@ -295,7 +295,7 @@ public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
     @Override
     protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int left = (width - PANEL_W) / 2;
-        int top = (height - PANEL_H) / 2;
+        int top = Math.max(4, (height - PANEL_H) / 2);
         drawBrassPanel(graphics, left, top, PANEL_W, PANEL_H);
     }
 
@@ -303,25 +303,25 @@ public class RedstoneBridgeScreen extends AbstractBrasswireScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         int left = (width - PANEL_W) / 2;
-        int top = (height - PANEL_H) / 2;
+        int top = Math.max(4, (height - PANEL_H) / 2);
 
         graphics.drawString(font, "Analog Redstone Bridge [#" + (slot + 1) + "]", left + 10, top + 5, 0xFBBF24, false);
-        graphics.drawString(font, "Label:", left + 10, top + 24, 0xCBD5E1, false);
+        graphics.drawString(font, "Label:", left + 10, top + 21, 0xCBD5E1, false);
 
         int inHeaderColor = dirMode == RedstoneBridgeBlockEntity.DirectionMode.WRITE ? 0x64748B : 0x4ADE80;
-        graphics.drawString(font, "Redstone Input Sides:", left + 10, top + 65, inHeaderColor, false);
+        graphics.drawString(font, "Redstone Input Sides:", left + 10, top + 56, inHeaderColor, false);
 
         int outHeaderColor = dirMode == RedstoneBridgeBlockEntity.DirectionMode.READ ? 0x64748B : 0xFBBF24;
-        graphics.drawString(font, "Redstone Output Sides (strongest wins if multiple bridges):", left + 10, top + 99, outHeaderColor, false);
+        graphics.drawString(font, "Redstone Output Sides (strongest wins if multiple bridges):", left + 10, top + 85, outHeaderColor, false);
 
-        graphics.drawString(font, "Min", left + 172, top + 135, 0x94A3B8, false);
-        graphics.drawString(font, "Max", left + 262, top + 135, 0x94A3B8, false);
-        graphics.drawString(font, "Out Hysteresis (0.0-0.49):", left + 10, top + 202, 0xCBD5E1, false);
+        graphics.drawString(font, "Min", left + 172, top + 115, 0x94A3B8, false);
+        graphics.drawString(font, "Max", left + 262, top + 115, 0x94A3B8, false);
+        graphics.drawString(font, "Out Hysteresis (0.0-0.49):", left + 10, top + 168, 0xCBD5E1, false);
         graphics.drawString(
                 font,
                 "Live In: " + currentLastInputStrength() + "   Live Out: " + currentEmittedStrength(),
                 left + 10,
-                top + 223,
+                top + 184,
                 0xF59E0B,
                 false
         );

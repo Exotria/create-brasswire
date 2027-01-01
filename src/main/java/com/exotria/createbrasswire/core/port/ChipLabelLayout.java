@@ -130,16 +130,16 @@ public final class ChipLabelLayout {
                     uCenter,
                     CELL_MIN_PX[row] - 0.5f, // 0.5, 5.5, or 10.5 px
                     4.7f,
-                    0.95f,
-                    0.22f / 16.0f // Flush on backing surface underneath raised wire arcs (2.0/16)
+                    0.92f,
+                    2.02f / 16.0f // Flush with chip front plane (2.0/16) so 3D chip walls never clip text, beneath 2.25/16 wire arcs
             );
             case TOP_GAP -> new LabelStrip(
                     Placement.TOP_GAP,
                     uCenter,
                     CELL_MAX_PX[row] + 0.5f, // 5.5, 10.5, or 15.5 px
                     4.7f,
-                    0.95f,
-                    0.22f / 16.0f
+                    0.92f,
+                    2.02f / 16.0f
             );
         };
     }

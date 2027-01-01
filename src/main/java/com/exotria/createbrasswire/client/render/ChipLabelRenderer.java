@@ -231,12 +231,12 @@ public final class ChipLabelRenderer {
         float halfW = virtW * 0.5f;
         float halfH = virtH * 0.5f;
 
-        // Engraved brass nameplate strip (subtle dark slate with thin warm brass border)
-        int bgArgb = isPlaque ? 0xE6141B26 : 0xDE0E141D;
-        int rimArgb = isPlaque ? 0xE6E0B152 : 0xB8C69238;
+        // Engraved brass nameplate strip (opaque dark slate with crisp warm brass border)
+        int bgArgb = isPlaque ? 0xFF141B26 : 0xFF0E141D;
+        int rimArgb = isPlaque ? 0xFFE0B152 : 0xFFC69238;
         drawQuad(buffers, mat, -halfW, -halfH, halfW, halfH, 0.0f, bgArgb, packedLight);
-        drawQuad(buffers, mat, -halfW, -halfH, halfW, -halfH + 1.1f, 0.25f, rimArgb, packedLight);
-        drawQuad(buffers, mat, -halfW, halfH - 1.1f, halfW, halfH, 0.25f, rimArgb, packedLight);
+        drawQuad(buffers, mat, -halfW, -halfH, halfW, -halfH + 1.1f, 0.35f, rimArgb, packedLight);
+        drawQuad(buffers, mat, -halfW, halfH - 1.1f, halfW, halfH, 0.35f, rimArgb, packedLight);
 
         // Fit 1-line label cleanly inside strip with padding
         int rawW = Math.max(1, font.width(text));

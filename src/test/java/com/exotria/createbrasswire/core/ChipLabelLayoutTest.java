@@ -32,10 +32,10 @@ class ChipLabelLayoutTest {
             var placement = ChipLabelLayout.choosePlacement(slot, false, 0, 0, oppFree);
             var strip = ChipLabelLayout.computeStrip(slot, placement);
 
-            // Must fit inside [0..16] block face and sit beneath raised wire terminal plane (2/16)
+            // Must fit inside [0..16] block face, clear chip walls (2.0/16), and sit beneath wire terminals (2.25/16)
             assertTrue(strip.vCenterPx() > 0.0f && strip.vCenterPx() < 16.0f);
             assertTrue(strip.uCenterPx() > 0.0f && strip.uCenterPx() < 16.0f);
-            assertTrue(strip.heightOffSurfaceBlocks() < 1.0f / 16.0f);
+            assertTrue(strip.heightOffSurfaceBlocks() > 2.0f / 16.0f && strip.heightOffSurfaceBlocks() < 2.25f / 16.0f);
 
             String key = strip.uCenterPx() + ":" + strip.vCenterPx();
             assertTrue(occupiedStrips.add(key), "Duplicate overlapping strip at " + key + " for slot " + slot);
