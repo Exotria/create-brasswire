@@ -66,6 +66,8 @@ public class ChipBlockItem extends BlockItem {
                 case MICRO_SLIDER -> "item.create_brasswire.micro_slider";
                 case MICRO_LEVER -> "item.create_brasswire.micro_lever";
                 case MICRO_ROTARY -> "item.create_brasswire.micro_rotary";
+                case TERMINAL_POST -> "item.create_brasswire.terminal_post";
+                case KEYPAD -> "item.create_brasswire.keypad";
             };
         }
         return super.getDescriptionId();

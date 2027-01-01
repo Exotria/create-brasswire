@@ -165,6 +165,13 @@ public class ChipGridBakedModel extends BakedModelWrapper<BakedModel> {
                     );
                     emitGuardHood(quads, box, face, facing, exposedFace, topUvRotSteps, 3.4f / 16.0f);
                 }
+                case TERMINAL_POST -> emitTwoTierSlot(
+                        quads, box, face, facing, exposedFace, topUvRotSteps,
+                        1.0f / 16.0f, // brass base plate
+                        0.9f / 16.0f, // inset narrow binding-post shaft
+                        3.3f / 16.0f, // proud sculpted binding post crown
+                        topSprite, sideSprite, -1, false
+                );
             }
         }
         return quads;

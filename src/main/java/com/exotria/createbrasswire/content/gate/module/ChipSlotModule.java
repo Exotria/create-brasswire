@@ -45,6 +45,8 @@ public interface ChipSlotModule {
             case MICRO_SLIDER -> new MicroSliderSlotModule();
             case MICRO_LEVER -> new MicroLeverSlotModule();
             case MICRO_ROTARY -> new MicroRotarySlotModule();
+            case TERMINAL_POST -> new BrassTerminalPostSlotModule();
+            case KEYPAD -> new KeypadSlotModule();
         };
     }
 

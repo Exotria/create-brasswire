@@ -87,6 +87,8 @@ public final class ContraptionWireNode implements WireNode {
         VEHICLE_SENSOR,
         BLACK_BOX_LOGGER,
         ANALOG_CONTROL,
+        TERMINAL_POST,
+        KEYPAD,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -475,6 +477,8 @@ public final class ContraptionWireNode implements WireNode {
             case SABLE_VEHICLE_SENSOR -> NodeKind.VEHICLE_SENSOR;
             case BLACK_BOX_LOGGER -> NodeKind.BLACK_BOX_LOGGER;
             case MICRO_SLIDER, MICRO_LEVER, MICRO_ROTARY -> NodeKind.ANALOG_CONTROL;
+            case TERMINAL_POST -> NodeKind.TERMINAL_POST;
+            case KEYPAD -> NodeKind.KEYPAD;
             default -> NodeKind.GATE;
         };
     }

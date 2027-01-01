@@ -111,6 +111,30 @@ public final class ChipStatePolicy {
                 || Math.abs(value - defaultSpec.defaultValue()) > 1e-6;
     }
 
+    /** A Brass Terminal Post is stateless when default closed and unlabeled. */
+    public static boolean isTerminalPostStateful(String label, boolean closed) {
+        return hasCustomLabel(label) || !closed;
+    }
+
+    /** A Rotary Keypad is stateful when labeled, in PIN mode, holding a non-zero value, or customized. */
+    public static boolean isKeypadStateful(
+            String label,
+            boolean pinMode,
+            String pinCode,
+            boolean pinLatch,
+            int pulseTicks,
+            double lastValue
+    ) {
+        if (hasCustomLabel(label) || pinMode || pinLatch) {
+            return true;
+        }
+        if (pinCode != null && !pinCode.isEmpty()) {
+            return true;
+        }
+        return pulseTicks != com.exotria.createbrasswire.core.analog.KeypadLogic.DEFAULT_PULSE_TICKS
+                || Math.abs(lastValue) > 1e-9;
+    }
+
     /** An Indicator chip is stateless unless given a custom label. */
     public static boolean isIndicatorStateful(String label) {
         return hasCustomLabel(label);

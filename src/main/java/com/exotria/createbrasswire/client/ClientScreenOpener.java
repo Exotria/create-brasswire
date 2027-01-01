@@ -174,4 +174,11 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.AnalogControlConfigScreen(host, slot));
         }
     }
+
+    public static void openKeypad(BlockPos pos, int slot, boolean openConfigTab) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireGateBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.KeypadScreen(be, slot, openConfigTab));
+        }
+    }
 }

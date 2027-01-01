@@ -123,6 +123,8 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case MICRO_SLIDER -> "micro_slider";
                         case MICRO_LEVER -> "micro_lever";
                         case MICRO_ROTARY -> "micro_rotary";
+                        case TERMINAL_POST -> "terminal_post";
+                        case KEYPAD -> "keypad";
                     };
                 }
             }

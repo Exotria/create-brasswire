@@ -87,8 +87,14 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return boardBe.activateSlotModule(slot, player);
             }
-            case MICRO_SLIDER, MICRO_LEVER, MICRO_ROTARY -> {
+            case MICRO_SLIDER, MICRO_LEVER, MICRO_ROTARY, TERMINAL_POST -> {
                 return boardBe.activateSlotModule(slot, player);
+            }
+            case KEYPAD -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openKeypad(pos, slot, player.isShiftKeyDown());
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
             }
             case INDICATOR -> {
                 return InteractionResult.PASS;
@@ -175,6 +181,15 @@ public class WireGateBlock extends AbstractWireBlock {
                 ClientScreenOpener.openButtonConfig(pos, slot);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (kind == ChipSlotKind.KEYPAD) {
+            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                ClientScreenOpener.openKeypad(pos, slot, true);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (kind == ChipSlotKind.TERMINAL_POST) {
+            return InteractionResult.PASS;
         }
         return onNodeActivated(state, level, pos, player, hitResult);
     }

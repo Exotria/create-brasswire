@@ -16,7 +16,9 @@ public enum ChipSlotKind {
     BLACK_BOX_LOGGER("black_box_logger"),
     MICRO_SLIDER("micro_slider"),
     MICRO_LEVER("micro_lever"),
-    MICRO_ROTARY("micro_rotary");
+    MICRO_ROTARY("micro_rotary"),
+    TERMINAL_POST("terminal_post"),
+    KEYPAD("keypad");
 
     private final String serializedName;
 

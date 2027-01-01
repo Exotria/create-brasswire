@@ -93,6 +93,18 @@ public final class ChipCatalog {
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "micro_rotary", "", "micro_rotary_0"
         ));
         register(new ChipCatalogEntry(
+                "chip:terminal_post", "Brass Terminal Post",
+                "3x3 wire span extender with right-click Isolation Breaker & live Test-Tap port",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "terminal_post", "", "terminal_post_closed"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:keypad", "Rotary Keypad",
+                "3x3 numeric entry keypad & optional PIN access lock",
+                ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "keypad", "", "keypad_idle"
+        ));
+        register(new ChipCatalogEntry(
                 "chip:indicator", "Wire Indicator",
                 "Compact RGB status lamp chip lit by any truthy signal",
                 ChipCategory.IO_CONTROLS, ChipTier.TIER_1,

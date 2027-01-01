@@ -26,7 +26,8 @@ public record SlotVisual(
         BUTTON_GUARDED,
         INDICATOR_LAMP,
         MICRO_CONTROL,
-        MICRO_CONTROL_GUARDED
+        MICRO_CONTROL_GUARDED,
+        TERMINAL_POST
     }
 
     public static final SlotVisual EMPTY = new SlotVisual(false, "", 0xFFFFFF, ShapeStyle.CHIP, false);
@@ -64,6 +65,16 @@ public record SlotVisual(
                 spriteKey,
                 tintRgb & 0xFFFFFF,
                 guardClosed ? ShapeStyle.MICRO_CONTROL_GUARDED : ShapeStyle.MICRO_CONTROL,
+                false
+        );
+    }
+
+    public static SlotVisual terminalPost(boolean closed) {
+        return new SlotVisual(
+                true,
+                closed ? "terminal_post_closed" : "terminal_post_open",
+                0xFFFFFF,
+                ShapeStyle.TERMINAL_POST,
                 false
         );
     }
