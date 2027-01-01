@@ -1,6 +1,7 @@
 package com.exotria.createbrasswire.core.gate;
 
 import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.sable.OrientationMath;
 import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
@@ -439,6 +440,18 @@ public final class GateRegistry {
                     ctx.out("Out", ctx.input("In" + sel));
                 });
 
+        add("mux8", "Mux 8-Way", "Routes In0..In7 (any type incl. Target/Vec) by clamped Sel (0..7)", GateCategory.LOGIC,
+                List.of(
+                        numberInput("Sel"),
+                        anyInput("In0"), anyInput("In1"), anyInput("In2"), anyInput("In3"),
+                        anyInput("In4"), anyInput("In5"), anyInput("In6"), anyInput("In7"),
+                        anyOutput("Out")
+                ),
+                ctx -> {
+                    int sel = Math.max(0, Math.min(7, (int) Math.round(ctx.num("Sel"))));
+                    ctx.out("Out", ctx.input("In" + sel));
+                });
+
         add("demux", "Demux 4-Way", "Routes Value to Out0..Out3 by clamped Sel", GateCategory.LOGIC,
                 List.of(numberInput("Sel"), anyInput("Value"), anyOutput("Out0"), anyOutput("Out1"), anyOutput("Out2"), anyOutput("Out3")),
                 ctx -> {
@@ -478,6 +491,41 @@ public final class GateRegistry {
                     }
                     s.putBoolean("prevClk", clk);
                     ctx.out("Out", stored);
+                });
+
+        add("hold_value", "Sample & Hold", "Snapshots Value (any type) on rising Hold edge; Track passes live", GateCategory.MEMORY_TIME,
+                List.of(
+                        anyInput("Value"),
+                        numberInput("Hold"),
+                        numberInput("Track"),
+                        numberInput("Reset"),
+                        anyOutput("Out"),
+                        numberOutput("Held")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    boolean hold = ctx.bool("Hold");
+                    boolean prevHold = s.getBoolean("prevHold", false);
+                    boolean track = ctx.bool("Track");
+                    boolean held = s.getBoolean("held", false);
+                    WireValue stored = s.getValue("stored", WireValue.ZERO);
+
+                    if (ctx.bool("Reset")) {
+                        stored = WireValue.ZERO;
+                        held = false;
+                    } else if (hold && !prevHold) {
+                        stored = ctx.input("Value");
+                        held = true;
+                    } else if (track) {
+                        stored = ctx.input("Value");
+                        held = false;
+                    }
+
+                    s.putValue("stored", stored);
+                    s.putBoolean("held", held);
+                    s.putBoolean("prevHold", hold);
+                    ctx.out("Out", stored);
+                    ctx.outBool("Held", held);
                 });
 
         add("toggle_ff", "Toggle Flip-Flop", "Toggles 0/1 on rising edge of Clk", GateCategory.MEMORY_TIME,
@@ -1143,6 +1191,116 @@ public final class GateRegistry {
                     double yaw = Math.toDegrees(Math.atan2(-v.x(), v.z()));
                     ctx.outNumber("Pitch", pitch);
                     ctx.outNumber("Yaw", yaw);
+                });
+
+        add("quat_angle_delta", "Shortest-Arc Delta", "Gimbal-lock-free local rotation delta (Current -> Target)", GateCategory.VECTOR,
+                List.of(
+                        numberInput("Pitch"),
+                        numberInput("Yaw"),
+                        numberInput("Roll"),
+                        numberInput("TargetPitch"),
+                        numberInput("TargetYaw"),
+                        numberInput("TargetRoll"),
+                        vectorOutput("LocalDelta"),
+                        numberOutput("PitchErr"),
+                        numberOutput("YawErr"),
+                        numberOutput("RollErr"),
+                        numberOutput("Angle")
+                ),
+                ctx -> {
+                    OrientationMath.Quat curr = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    OrientationMath.Quat target = OrientationMath.fromEuler(ctx.num("TargetPitch"), ctx.num("TargetYaw"), ctx.num("TargetRoll"));
+                    OrientationMath.ShortestArcDelta delta = OrientationMath.shortestArcDelta(curr, target);
+                    Vec3d local = delta.localDeltaDeg();
+                    ctx.outVector("LocalDelta", local);
+                    ctx.outNumber("PitchErr", local.x());
+                    ctx.outNumber("YawErr", local.y());
+                    ctx.outNumber("RollErr", local.z());
+                    ctx.outNumber("Angle", delta.angleDeg());
+                });
+
+        add("vec_rotate_angles", "Rotate Vec by Angles", "Rotates Vec by Pitch/Yaw/Roll (deg), or inverse if Invert truthy", GateCategory.VECTOR,
+                List.of(
+                        vectorInput("Vec"),
+                        numberInput("Pitch"),
+                        numberInput("Yaw"),
+                        numberInput("Roll"),
+                        numberInput("Invert", 0.0),
+                        vectorOutput("Out")
+                ),
+                ctx -> {
+                    OrientationMath.Quat q = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    Vec3d v = ctx.vec("Vec");
+                    ctx.outVector("Out", ctx.bool("Invert") ? q.inverseRotate(v) : q.rotate(v));
+                });
+
+        add("quat_slerp", "Quat Slerp", "Shortest-arc spherical interpolation between two orientations", GateCategory.VECTOR,
+                List.of(
+                        numberInput("PitchA"),
+                        numberInput("YawA"),
+                        numberInput("RollA"),
+                        numberInput("PitchB"),
+                        numberInput("YawB"),
+                        numberInput("RollB"),
+                        numberInput("T", 0.5),
+                        numberOutput("Pitch"),
+                        numberOutput("Yaw"),
+                        numberOutput("Roll"),
+                        vectorOutput("Angles")
+                ),
+                ctx -> {
+                    OrientationMath.Quat qa = OrientationMath.fromEuler(ctx.num("PitchA"), ctx.num("YawA"), ctx.num("RollA"));
+                    OrientationMath.Quat qb = OrientationMath.fromEuler(ctx.num("PitchB"), ctx.num("YawB"), ctx.num("RollB"));
+                    OrientationMath.EulerAngles out = OrientationMath.slerp(qa, qb, ctx.num("T")).toEuler();
+                    ctx.outNumber("Pitch", out.pitchDeg());
+                    ctx.outNumber("Yaw", out.yawDeg());
+                    ctx.outNumber("Roll", out.rollDeg());
+                    ctx.outVector("Angles", new Vec3d(out.pitchDeg(), out.yawDeg(), out.rollDeg()));
+                });
+
+        add("world_to_local", "World to Local", "Converts world TargetPos into ship-local (Right, Up, Forward) offset", GateCategory.VECTOR,
+                List.of(
+                        vectorInput("TargetPos"),
+                        vectorInput("OriginPos"),
+                        numberInput("Pitch"),
+                        numberInput("Yaw"),
+                        numberInput("Roll"),
+                        vectorOutput("Local"),
+                        numberOutput("Right"),
+                        numberOutput("Up"),
+                        numberOutput("Forward"),
+                        numberOutput("Distance")
+                ),
+                ctx -> {
+                    OrientationMath.Quat q = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    Vec3d rel = ctx.vec("TargetPos").subtract(ctx.vec("OriginPos"));
+                    Vec3d local = q.inverseRotate(rel);
+                    ctx.outVector("Local", local);
+                    ctx.outNumber("Right", local.x());
+                    ctx.outNumber("Up", local.y());
+                    ctx.outNumber("Forward", local.z());
+                    ctx.outNumber("Distance", local.length());
+                });
+
+        add("local_to_world", "Local to World", "Converts ship-local (Right, Up, Forward) offset into world Pos", GateCategory.VECTOR,
+                List.of(
+                        vectorInput("LocalPos"),
+                        vectorInput("OriginPos"),
+                        numberInput("Pitch"),
+                        numberInput("Yaw"),
+                        numberInput("Roll"),
+                        vectorOutput("World"),
+                        numberOutput("X"),
+                        numberOutput("Y"),
+                        numberOutput("Z")
+                ),
+                ctx -> {
+                    OrientationMath.Quat q = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    Vec3d world = ctx.vec("OriginPos").add(q.rotate(ctx.vec("LocalPos")));
+                    ctx.outVector("World", world);
+                    ctx.outNumber("X", world.x());
+                    ctx.outNumber("Y", world.y());
+                    ctx.outNumber("Z", world.z());
                 });
     }
 }

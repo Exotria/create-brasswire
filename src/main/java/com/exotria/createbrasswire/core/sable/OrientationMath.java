@@ -170,6 +170,166 @@ public final class OrientationMath {
     }
 
     /**
+     * Unit quaternion {@code (x, y, z, w)} for gimbal-lock-free 3D rotations matching
+     * {@link OrientationMath}'s intrinsic Y-X-Z (yaw, pitch, roll) convention.
+     */
+    public record Quat(double x, double y, double z, double w) {
+        public static final Quat IDENTITY = new Quat(0.0, 0.0, 0.0, 1.0);
+
+        public static Quat normalized(double x, double y, double z, double w) {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) || !Double.isFinite(w)) {
+                return IDENTITY;
+            }
+            double lenSq = x * x + y * y + z * z + w * w;
+            if (lenSq < EPSILON) {
+                return IDENTITY;
+            }
+            double inv = 1.0 / Math.sqrt(lenSq);
+            return new Quat(x * inv, y * inv, z * inv, w * inv);
+        }
+
+        public Quat conjugate() {
+            return new Quat(-x, -y, -z, w);
+        }
+
+        public Quat multiply(Quat o) {
+            if (o == null) {
+                return this;
+            }
+            return normalized(
+                    w * o.x + x * o.w + y * o.z - z * o.y,
+                    w * o.y - x * o.z + y * o.w + z * o.x,
+                    w * o.z + x * o.y - y * o.x + z * o.w,
+                    w * o.w - x * o.x - y * o.y - z * o.z
+            );
+        }
+
+        /**
+         * Rotates vector {@code v} from local space into world space via this unit quaternion.
+         */
+        public Vec3d rotate(Vec3d v) {
+            if (v == null) {
+                return Vec3d.ZERO;
+            }
+            double vx = Double.isFinite(v.x()) ? v.x() : 0.0;
+            double vy = Double.isFinite(v.y()) ? v.y() : 0.0;
+            double vz = Double.isFinite(v.z()) ? v.z() : 0.0;
+            double tx = 2.0 * (y * vz - z * vy);
+            double ty = 2.0 * (z * vx - x * vz);
+            double tz = 2.0 * (x * vy - y * vx);
+            double rx = vx + w * tx + (y * tz - z * ty);
+            double ry = vy + w * ty + (z * tx - x * tz);
+            double rz = vz + w * tz + (x * ty - y * tx);
+            return new Vec3d(cleanZero(rx), cleanZero(ry), cleanZero(rz));
+        }
+
+        /**
+         * Rotates vector {@code v} from world space into this frame's local space (inverse rotation).
+         */
+        public Vec3d inverseRotate(Vec3d v) {
+            return conjugate().rotate(v);
+        }
+
+        public EulerAngles toEuler() {
+            return OrientationMath.fromQuaternion(x, y, z, w);
+        }
+    }
+
+    /**
+     * Shortest-arc rotation delta from a current orientation to a target orientation.
+     *
+     * @param localDeltaDeg Axis-angle delta expressed in the current frame's local axes
+     *                      {@code (PitchErr, YawErr, RollErr)} in degrees for direct gyro/PID torque control
+     * @param angleDeg      Total shortest-arc rotation magnitude in {@code [0, 180]} degrees
+     */
+    public record ShortestArcDelta(Vec3d localDeltaDeg, double angleDeg) {
+        public static final ShortestArcDelta ZERO = new ShortestArcDelta(Vec3d.ZERO, 0.0);
+    }
+
+    /**
+     * Builds a unit quaternion for intrinsic Y-X-Z rotation {@code R = Ry(yaw) * Rx(pitch) * Rz(roll)}.
+     */
+    public static Quat fromEuler(double pitchDeg, double yawDeg, double rollDeg) {
+        double p = Double.isFinite(pitchDeg) ? Math.toRadians(pitchDeg) * 0.5 : 0.0;
+        double y = Double.isFinite(yawDeg) ? Math.toRadians(yawDeg) * 0.5 : 0.0;
+        double r = Double.isFinite(rollDeg) ? Math.toRadians(rollDeg) * 0.5 : 0.0;
+
+        double sp = Math.sin(p), cp = Math.cos(p);
+        double sy = Math.sin(y), cy = Math.cos(y);
+        double sr = Math.sin(r), cr = Math.cos(r);
+
+        // q = qy * qx * qz
+        double qx = cy * sp * cr + sy * cp * sr;
+        double qy = sy * cp * cr - cy * sp * sr;
+        double qz = cy * cp * sr - sy * sp * cr;
+        double qw = cy * cp * cr + sy * sp * sr;
+        return Quat.normalized(qx, qy, qz, qw);
+    }
+
+    /**
+     * Computes the gimbal-lock-free shortest-arc rotation delta from {@code current} to {@code target}.
+     */
+    public static ShortestArcDelta shortestArcDelta(Quat current, Quat target) {
+        Quat c = current == null ? Quat.IDENTITY : current;
+        Quat t = target == null ? Quat.IDENTITY : target;
+        // Local delta satisfies c * dq = t  =>  dq = conj(c) * t
+        Quat dq = c.conjugate().multiply(t);
+        double dx = dq.x(), dy = dq.y(), dz = dq.z(), dw = dq.w();
+        if (dw < 0.0) {
+            dx = -dx;
+            dy = -dy;
+            dz = -dz;
+            dw = -dw;
+        }
+        double sinHalf = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (sinHalf < 1e-9) {
+            return ShortestArcDelta.ZERO;
+        }
+        double angleDeg = cleanZero(Math.toDegrees(2.0 * Math.atan2(sinHalf, clamp(dw, -1.0, 1.0))));
+        double scale = angleDeg / sinHalf;
+        Vec3d localDelta = new Vec3d(cleanZero(dx * scale), cleanZero(dy * scale), cleanZero(dz * scale));
+        return new ShortestArcDelta(localDelta, angleDeg);
+    }
+
+    /**
+     * Shortest-arc spherical linear interpolation (Slerp) between {@code a} and {@code b},
+     * clamping {@code t} into {@code [0, 1]}.
+     */
+    public static Quat slerp(Quat a, Quat b, double t) {
+        Quat qa = a == null ? Quat.IDENTITY : a;
+        Quat qb = b == null ? Quat.IDENTITY : b;
+        double alpha = Double.isFinite(t) ? clamp(t, 0.0, 1.0) : 0.0;
+
+        double bx = qb.x(), by = qb.y(), bz = qb.z(), bw = qb.w();
+        double dot = qa.x() * bx + qa.y() * by + qa.z() * bz + qa.w() * bw;
+        if (dot < 0.0) {
+            dot = -dot;
+            bx = -bx;
+            by = -by;
+            bz = -bz;
+            bw = -bw;
+        }
+        if (dot > 0.9995) {
+            return Quat.normalized(
+                    qa.x() + alpha * (bx - qa.x()),
+                    qa.y() + alpha * (by - qa.y()),
+                    qa.z() + alpha * (bz - qa.z()),
+                    qa.w() + alpha * (bw - qa.w())
+            );
+        }
+        double theta = Math.acos(clamp(dot, -1.0, 1.0));
+        double sinTheta = Math.sin(theta);
+        double w0 = Math.sin((1.0 - alpha) * theta) / sinTheta;
+        double w1 = Math.sin(alpha * theta) / sinTheta;
+        return Quat.normalized(
+                w0 * qa.x() + w1 * bx,
+                w0 * qa.y() + w1 * by,
+                w0 * qa.z() + w1 * bz,
+                w0 * qa.w() + w1 * bw
+        );
+    }
+
+    /**
      * Normalizes any angle in degrees into the half-open interval {@code [0, 360)}.
      */
     public static double normalizeHeading(double deg) {
