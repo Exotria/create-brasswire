@@ -159,6 +159,7 @@ public final class BrasswireClient {
                 WireScreenRenderer.resetFrameBudget();
             }
             WireLevelRenderer.onRenderLevelStage(event);
+            com.exotria.createbrasswire.client.render.ChipLabelRenderer.onRenderLevelStage(event);
             com.exotria.createbrasswire.client.render.ClientFxRenderer.onRenderLevelStage(event);
         }
 

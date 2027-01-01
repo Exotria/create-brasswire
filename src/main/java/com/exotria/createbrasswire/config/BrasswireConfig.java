@@ -137,6 +137,8 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxRenderedWiresPerFrame;
         public final ModConfigSpec.DoubleValue screenRenderDistance;
         public final ModConfigSpec.IntValue maxRenderedScreensPerFrame;
+        public final ModConfigSpec.DoubleValue chipLabelRenderDistance;
+        public final ModConfigSpec.IntValue maxRenderedChipLabelsPerFrame;
         public final ModConfigSpec.DoubleValue fxRenderDistance;
         public final ModConfigSpec.IntValue maxFxParticlesPerTick;
         public final ModConfigSpec.BooleanValue defaultAdvancedMode;
@@ -163,6 +165,12 @@ public final class BrasswireConfig {
             maxRenderedScreensPerFrame = b
                     .comment("Hard cap on Wire Screen dynamic text/gauge overlays drawn per client frame to protect FPS in screen-heavy rooms.")
                     .defineInRange("maxRenderedScreensPerFrame", 64, 8, 512);
+            chipLabelRenderDistance = b
+                    .comment("Maximum distance (in blocks) at which 3x3 chip 1-line nameplates render (beyond this they cull cleanly for high FPS).")
+                    .defineInRange("chipLabelRenderDistance", 14.0, 4.0, 48.0);
+            maxRenderedChipLabelsPerFrame = b
+                    .comment("Hard cap on in-world 3x3 chip labels drawn per client frame.")
+                    .defineInRange("maxRenderedChipLabelsPerFrame", 128, 16, 512);
             fxRenderDistance = b
                     .comment("Maximum distance (in blocks) at which FX Emitter particles, trails, and Tesla arcs render.")
                     .defineInRange("fxRenderDistance", 48.0, 8.0, 128.0);
