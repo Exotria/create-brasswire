@@ -329,6 +329,8 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ## Priority 3 — Cockpit, Seats, Screens, Controls, Dynamo, Punchcards, Black-Box Logger, Articulated Arm, Tier 3 Crafting & Create Bridges Pack
 
+> **Ordering Note:** Within each Priority, unchecked items are grouped by recommended model tier (`[Helium]` → `[Orchestrator: Neon]` → `[Orchestrator: Carbon]`) to minimize model switching unless a hard dependency requires an earlier item first.
+
 * [x] **Direct Foreign Block Adapters (Capability-Based — No Mixins)** `[Orchestrator: Neon → Helium]` *(`Orchestrator: Neon` for Slice 1 base adapter & Create 6.0 `javap` signatures; `Helium` to batch remaining Vanilla/Create read-only adapters)*:
   * Register read-only `IWireNode` capabilities via NeoForge `RegisterCapabilitiesEvent` so players can wire common Vanilla, generic modded, and Create blocks directly with the Brass Toolgun without needing a `WireBlockReader`:
     * **Universal NeoForge Capabilities (Generic Mod Support)**:
@@ -365,10 +367,40 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Schematic & Sable Resilience**: Store wire endpoints on the *receiving* Brasswire chip (relative offset + `notifyNodeMoved` shift hook) so foreign blocks stay untouched and survive Create Schematics and Sable sublevels.
   * **Zero-Waste Polling**: `WireGraphEngine` only polls foreign blocks that currently have an active wire attached.
 
-* [ ] **Smart Mode — Neat Wire Placement on Vanilla & Modded Blocks** `[Orchestrator: Carbon]`:
-  * **Automatic `VoxelShape` Surface Snapping (Default Fallback)**: Query the target block's `getShape()` (`VoxelShape`) and raycast along the incoming wire direction (or clicked face) to find the exact surface hit point and surface normal—never blindly anchor to `(0.5, 0.5, 0.5)`. On flat faces, snap to a clean sub-grid (face center or `1/16`-block pixel increments) and render a universal **brass terminal lug** flush against the surface normal.
-  * **Multi-Wire Fan-Out & Normal Exit Stubs**: Extrude every wire straight out along the surface normal for `2–3 px` before curving onto its Smart Mode route (preventing diagonal corner-clipping through stairs, casings, or adjacent blocks). When multiple wires attach to the same foreign block face, automatically distribute their terminal lugs along a clean horizontal/vertical line (using angular sorting) so lugs never Z-fight.
-  * **Data-Driven Anchor Overrides (`data/brasswire/anchors/*.json`)**: Load optional JSON overrides mapping a block ID (plus `FACING`/blockstate properties) to hand-tuned local `(x, y, z)` offsets and normal vectors. Include built-in overrides for moving/iconic machines (e.g., pinning Create's Schematicannon to its static base plate so wires never plug into the rotating barrel) and support `/reload` for modpack datapacks.
+* [ ] **Decoupled `Black-Box Logger` (3×3 Panel Chip / Standalone Block — `[Low TPS]`)** `[Helium]`:
+  * **Wire-Native Event Storage (`PortType.LOG_BUFFER`)**:
+    * **Inputs**: `Trigger (0/1)` (rising-edge capture), `Message (String)`, optional `Severity (0=Info, 1=Warn, 2=Crit)`, and `Clear (0/1)`.
+    * **Auto-Watch Mode (Optional)**: Bind 1–4 digital fault inputs with custom labels to automatically log rising edges without external string gates.
+    * **Outputs**: `Log (LogBuffer — immutable ring buffer, 32–64 entries max)`, `LastEntry (String)`, `EntryCount (Number)`, `HasCrit (0/1)`, and `NewLogEntry (1-tick Pulse)` (for driving base chimes/lamps when new entries or Automaton transcripts are archived).
+    * **Physicalized Persistence**: Retains its ring buffer in a `DataComponent` when wrenched/broken so a recovered black box can be carried back to a workshop and wired into a `WireScreen` or **`Topographic Holo-Table`** for post-mortem flight-recorder analysis.
+    * **Zero Idle Cost**: Only allocates/propagates on rising-edge triggers; static logs do `0` work per tick.
+
+* [ ] **Direct-Drag Analog Input UX (Shared by All Sliders, Levers & Rotary Selectors)** `[Orchestrator: Neon]`:
+  * **Hold Right-Click to Drag** with camera-locked delta, **Shift (Sneak)** fine control (~20% sensitivity), tactile audio ticks, optional soft center detent, and Toolgun `Configure` / Wrench GUI for `Min`/`Max`/`Step`/`Default`/`Label`.
+
+* [ ] **3×3 Panel Micro-Controls & Mini-Readouts** *(Sub-block modules that mount alongside gates on 3×3 panels)* `[Orchestrator: Neon → Helium]` *(`Orchestrator: Neon` for hardware modifiers + `Brass Terminal Post`; `Helium` for remaining `ChipSlotModule` readouts/lamps/chimes)*:
+  * **Configurable Per-Slot Hardware Modifiers (Superset — Zero Item Bloat)**: Standard controls in *Simple* mode; optional **Flip-Up Safety Guard**, **Spring-Return**, **Throttle Detents**, and **Keyed Lock** in *Advanced* mode.
+  * **Modules**: `3×3 Micro-Slider`, `3×3 Micro-Lever`, `3×3 Illuminated Pushbutton`, `3×3 Micro-Rotary Selector`, `3×3 Mini 3-Digit Indicator`, `3×3 Micro-Dial (Analog Needle Gauge)`, `3×3 Micro-Bargraph`, `3×3 Micro-Scope (Sparkline)`, `3×3 Annunciator Lamp (Jewel Light)`, `3×3 Brass Annunciator Chime` (strictly 3×3 built-in chimes, distinct from full-block `WireSpeaker`), `Brass Terminal Post` (span extender + right-click **Isolation Breaker** + **Test-Tap** port), and `3×3 Rotary Dial / Keypad Chip`.
+
+* [ ] **Full-Block Cockpit Controls** `[Helium]`: **Brass Throttle Lever**, **Brass Panel Slider**, and **Configurable Wire Button**.
+
+* [ ] **Custom Stylish Seats (Pod Controller Native — Survival-Craftable + Creative Tab)** `[Orchestrator: Neon]`:
+  * All inherit from Create's Seat base with zero-mixin NeoForge poses (`Entity#shouldRiderSit()` + passenger attachment offsets):
+    * **Cast-Iron & Brass Clawfoot Bathtub** *(1×2, low sit; optional cosmetic water fill & steam over Blaze Burners)*.
+    * **Brass Containment Pod** *(HL2 Prisoner Pod — 1×2 vertical riveted shell with articulated ribcage bars; `shouldRiderSit() = false`; doubles as the lore-tied **Phase-Locked Receiver** for the `Emergency Recall Anchor`)*.
+    * **Aviator's Captain Chair** *(high-backed leather & brass bridge chair)*.
+    * **Exposed-Frame Bucket Seat** *(compact steel frame with brass roll-bar hoop)*.
+
+* [ ] **Pod / Seat Controller (Create Seat Linker)** `[Orchestrator: Neon]`:
+  * Links to any Create Seat or Brasswire Seat; exposes Pilot Controls (`W/A/S/D`, `Space`, `Shift` with double-tap protection, `LookVec`, `AimPos`, `EyeAngles`), Occupant Telemetry, and Seat Control Inputs (`AllowMount`, `Eject`, `EjectDir`).
+
+* [ ] **Create-Native Item Routing, Wireless, Schematicannon & Kinetic Bridges** `[Orchestrator: Neon]`:
+  * **Create Schematicannon Integration**: `ISpecialBlockItemRequirement` (requests Tier 1/2/3 Blank Chips), `rotate()`/`mirror()`, pending connection buffer, plus soft-compat Telemetry & Control Adapter (`status`, `progress`, `missing_item`, `run`/`pause`/`stop`).
+  * **`Wired Speed Regulator`** (`TargetRPM`, `Enable` → `ActualRPM`, `Overstressed`, `StressRatio`; quantized 4–5 Hz kinetic updates with instant stop/reverse bypass — primary actuator for **Harmonic Dynamo** PID loops).
+  * **`Wired Stepper / Angle Controller`** & Tier 3 **`Precision Servo / Torque-Limited Clutch`** (`TargetAngle`, `MaxRPM`, `MaxSU`, `Enable` → `CurrentAngle`, `AtTarget`, `Moving`).
+  * **`Wired Stock Requester` (Create 6.0)**: `ItemFilter`/`Count`/`Address`/`Manifest`/`Request` → `Requested`/`Available`, multi-item batch ordering, tag resolution, and locked-network owner respect.
+  * **`Redstone Link Bridge` (3×3 Chip)**: `IRedstoneLinkable` with `SpaceTransform` sublevel position, Clipboard frequency cloning, and world-load grace period.
+  * **Packager Address / Route Writer** *(Create 6.0 native)*.
 
 * [ ] **The Harmonic Dynamo (Create-Linked Spinning Electromagnet — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * **No New Energy Grid**: Vintage spinning-coil electromagnet block driven by Create rotational power (SU/RPM) that supplies a local **magnetic field bus** to nearby/linked Resonance and Tier 3 machines (`Precision Etcher`, `Resonant Calibrator`, `Resonant Dish`, high-amp `WireSpeaker`).
@@ -382,25 +414,6 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 * [ ] **Early-Game Gate Math Resource Loops (Tier 1–2 Explicit Payoffs)** `[Orchestrator: Neon]`:
   * **Modulo-Timed "Window Harvesting"**: Growing **Resonant Crystal Clusters** (or atmospheric collectors) hit peak harmonic alignment during a narrow, repeating window (e.g., `WorldTime % 2400` between `0` and `60`). Manual breaking or dumb timers yield standard shards; wiring `WorldTime` → `Modulo` → `Comparator` to trigger a harvester or `WireSpeaker` *only* inside the alignment window yields **Pristine / Charged Shards** (2× value or required for higher-tier chips).
   * **Dynamic Ore-Resonance Matching**: A Resonant Ore chunk entering a tuned Create mill/crusher outputs a per-item `OreFreq` float. Wiring a 2-gate formula (`Clamp(OreFreq * 2 + 16, 32, 128)`) into the mill's `Wired Speed Regulator` dynamically adjusts RPM per chunk for guaranteed **bonus Resonant Dust** and a chance at intact Resonant Crystals.
-
-* [ ] **Late-Tier Closed-Loop Crafting Challenges (Consolidated to 2 Core Tier 3 Machines + Circuit Compression)** `[Orchestrator: Neon]` *(use `[Orchestrator: Carbon]` for **Etched Brass ICs** & **Optical Brass Conduits** sub-graph compression)*:
-  * *(Design Guardrail: Reward precision with bonus yields and pause/stall on drift rather than destroying expensive ingredients; provide pure-signal standalone fallbacks when Create is absent.)*
-  * **1. Torque- & Field-Sensitive `Precision Etcher` (+ Overclocking & Surge Loop)**:
-    * Greedily pulls up to its massive SU cap and warns ahead via `IncomingSurgeSU (Number)` so players read `Stressometer` `RemainingStress` and shed non-essential loads before overstressing.
-    * Kinetic stress jitter or noisy **Harmonic Dynamo** field introduces **phase drift** into the etch. Players can intentionally **overclock** it (high RPM / tight headroom) for dramatically faster chip throughput at the cost of a higher **fouled-chip reject rate**, sorting rejects onto a belt through an **Ultrasonic Bath** to strip them back into reusable blanks and looping them back into the input.
-    * Stamps **Tier 3 Blank Precision Chips**, **Etched Brass ICs** (baking a working 3×3 circuit board into a single sealed 3×3 chip), and **Optical Brass Conduits** (single bundled cable carrying a named wire group cleanly between rooms).
-  * **2. `Resonant Calibrator` (Benchtop Signal-Cleaning Trainer)**:
-    * Emits a noisy/oscillating `ReferenceSignal (Number)` requiring a conditioned counter-signal—visually tunable via `WireScreen` Oscilloscope Mode (using the 4 plain-English signal fixes: *Jitter* → `Smoother`, *Weak Signal* → `Math Multiply`, *Drift* → `Drift Blocker`, *Interference* → `Wave Generator` + `Math Subtract`).
-    * Produces calibrated **Resonant Lenses** (installed into the `Resonant Dish`, `WireHUD`, `Holo-Table`, and `Toolgun`) and **Multiplexed / Interdimensional Radio** cores—directly teaching the exact skill needed for world-scale `Resonant Dish` hunting.
-  * *(Dynamic On-Demand Assembly is handled natively via Create + `Manifest Chip` + `Wired Stock Requester` + `Brass Punchcard Carousel`—no extra bespoke crafting block needed.)*
-
-* [ ] **Decoupled `Black-Box Logger` (3×3 Panel Chip / Standalone Block — `[Low TPS]`)** `[Helium]`:
-  * **Wire-Native Event Storage (`PortType.LOG_BUFFER`)**:
-    * **Inputs**: `Trigger (0/1)` (rising-edge capture), `Message (String)`, optional `Severity (0=Info, 1=Warn, 2=Crit)`, and `Clear (0/1)`.
-    * **Auto-Watch Mode (Optional)**: Bind 1–4 digital fault inputs with custom labels to automatically log rising edges without external string gates.
-    * **Outputs**: `Log (LogBuffer — immutable ring buffer, 32–64 entries max)`, `LastEntry (String)`, `EntryCount (Number)`, `HasCrit (0/1)`, and `NewLogEntry (1-tick Pulse)` (for driving base chimes/lamps when new entries or Automaton transcripts are archived).
-    * **Physicalized Persistence**: Retains its ring buffer in a `DataComponent` when wrenched/broken so a recovered black box can be carried back to a workshop and wired into a `WireScreen` or **`Topographic Holo-Table`** for post-mortem flight-recorder analysis.
-    * **Zero Idle Cost**: Only allocates/propagates on rising-edge triggers; static logs do `0` work per tick.
 
 * [ ] **Brass Punchcard System (Universal Physical Read-Only Memory — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * **`Brass Punchcard` Item (Blank, Punched, Corrupted & Tier 3 High-Density)**:
@@ -430,21 +443,28 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Compile & Lock**: Freezes the resolved tree into a flat, immutable list of `{MatchSpec, TargetCount}` pairs in `DataComponents` (never touches `RecipeManager` at runtime).
     * **Outputs**: `Progress (0.0–1.0)`, `Complete (0/1)`, plus structured manifest feed for `WireScreen` and `Wired Stock Requester`.
 
-* [ ] **Direct-Drag Analog Input UX (Shared by All Sliders, Levers & Rotary Selectors)** `[Orchestrator: Neon]`:
-  * **Hold Right-Click to Drag** with camera-locked delta, **Shift (Sneak)** fine control (~20% sensitivity), tactile audio ticks, optional soft center detent, and Toolgun `Configure` / Wrench GUI for `Min`/`Max`/`Step`/`Default`/`Label`.
+* [ ] **Universal Block / NBT / ItemStack Reader Chip (`WireBlockReader`)** `[High TPS]` `[Orchestrator: Neon]`:
+  * Outputs `AttachedPos`, `Comparator`, `BlockName`/`BlockId`, NeoForge Capabilities, Wire-Indexed Inventory Inspection (`Slot`), and a rate-limited Live NBT & BlockState Field Picker GUI (`FieldA..D`, default 4–5 Hz).
 
-* [ ] **3×3 Panel Micro-Controls & Mini-Readouts** *(Sub-block modules that mount alongside gates on 3×3 panels)* `[Orchestrator: Neon → Helium]` *(`Orchestrator: Neon` for hardware modifiers + `Brass Terminal Post`; `Helium` for remaining `ChipSlotModule` readouts/lamps/chimes)*:
-  * **Configurable Per-Slot Hardware Modifiers (Superset — Zero Item Bloat)**: Standard controls in *Simple* mode; optional **Flip-Up Safety Guard**, **Spring-Return**, **Throttle Detents**, and **Keyed Lock** in *Advanced* mode.
-  * **Modules**: `3×3 Micro-Slider`, `3×3 Micro-Lever`, `3×3 Illuminated Pushbutton`, `3×3 Micro-Rotary Selector`, `3×3 Mini 3-Digit Indicator`, `3×3 Micro-Dial (Analog Needle Gauge)`, `3×3 Micro-Bargraph`, `3×3 Micro-Scope (Sparkline)`, `3×3 Annunciator Lamp (Jewel Light)`, `3×3 Brass Annunciator Chime` (strictly 3×3 built-in chimes, distinct from full-block `WireSpeaker`), `Brass Terminal Post` (span extender + right-click **Isolation Breaker** + **Test-Tap** port), and `3×3 Rotary Dial / Keypad Chip`.
+* [ ] **Interactive Wire Touchscreen (`WireTouchscreen`)** `[Orchestrator: Neon]`:
+  * Clickable screen block (opaque Brass CRT & Transparent HUD Glass; Right-click interacts, Shift+Right-click or Toolgun `Configure` configures; multi-block master pass-through).
+  * **Coordinate Grid / XY Radar Pad**, **Button Pad / Control Matrix**, and **Automaton Companion Config UI** (`TouchIn` + `ScreenOut`).
 
-* [ ] **Full-Block Cockpit Controls** `[Helium]`: **Brass Throttle Lever**, **Brass Panel Slider**, and **Configurable Wire Button**.
+* [ ] **Late-Tier Closed-Loop Crafting Challenges (Consolidated to 2 Core Tier 3 Machines + Circuit Compression)** `[Orchestrator: Neon]` *(use `[Orchestrator: Carbon]` for **Etched Brass ICs** & **Optical Brass Conduits** sub-graph compression)*:
+  * *(Design Guardrail: Reward precision with bonus yields and pause/stall on drift rather than destroying expensive ingredients; provide pure-signal standalone fallbacks when Create is absent.)*
+  * **1. Torque- & Field-Sensitive `Precision Etcher` (+ Overclocking & Surge Loop)**:
+    * Greedily pulls up to its massive SU cap and warns ahead via `IncomingSurgeSU (Number)` so players read `Stressometer` `RemainingStress` and shed non-essential loads before overstressing.
+    * Kinetic stress jitter or noisy **Harmonic Dynamo** field introduces **phase drift** into the etch. Players can intentionally **overclock** it (high RPM / tight headroom) for dramatically faster chip throughput at the cost of a higher **fouled-chip reject rate**, sorting rejects onto a belt through an **Ultrasonic Bath** to strip them back into reusable blanks and looping them back into the input.
+    * Stamps **Tier 3 Blank Precision Chips**, **Etched Brass ICs** (baking a working 3×3 circuit board into a single sealed 3×3 chip), and **Optical Brass Conduits** (single bundled cable carrying a named wire group cleanly between rooms).
+  * **2. `Resonant Calibrator` (Benchtop Signal-Cleaning Trainer)**:
+    * Emits a noisy/oscillating `ReferenceSignal (Number)` requiring a conditioned counter-signal—visually tunable via `WireScreen` Oscilloscope Mode (using the 4 plain-English signal fixes: *Jitter* → `Smoother`, *Weak Signal* → `Math Multiply`, *Drift* → `Drift Blocker`, *Interference* → `Wave Generator` + `Math Subtract`).
+    * Produces calibrated **Resonant Lenses** (installed into the `Resonant Dish`, `WireHUD`, `Holo-Table`, and `Toolgun`) and **Multiplexed / Interdimensional Radio** cores—directly teaching the exact skill needed for world-scale `Resonant Dish` hunting.
+  * *(Dynamic On-Demand Assembly is handled natively via Create + `Manifest Chip` + `Wired Stock Requester` + `Brass Punchcard Carousel`—no extra bespoke crafting block needed.)*
 
-* [ ] **Custom Stylish Seats (Pod Controller Native — Survival-Craftable + Creative Tab)** `[Orchestrator: Neon]`:
-  * All inherit from Create's Seat base with zero-mixin NeoForge poses (`Entity#shouldRiderSit()` + passenger attachment offsets):
-    * **Cast-Iron & Brass Clawfoot Bathtub** *(1×2, low sit; optional cosmetic water fill & steam over Blaze Burners)*.
-    * **Brass Containment Pod** *(HL2 Prisoner Pod — 1×2 vertical riveted shell with articulated ribcage bars; `shouldRiderSit() = false`; doubles as the lore-tied **Phase-Locked Receiver** for the `Emergency Recall Anchor`)*.
-    * **Aviator's Captain Chair** *(high-backed leather & brass bridge chair)*.
-    * **Exposed-Frame Bucket Seat** *(compact steel frame with brass roll-bar hoop)*.
+* [ ] **Smart Mode — Neat Wire Placement on Vanilla & Modded Blocks** `[Orchestrator: Carbon]`:
+  * **Automatic `VoxelShape` Surface Snapping (Default Fallback)**: Query the target block's `getShape()` (`VoxelShape`) and raycast along the incoming wire direction (or clicked face) to find the exact surface hit point and surface normal—never blindly anchor to `(0.5, 0.5, 0.5)`. On flat faces, snap to a clean sub-grid (face center or `1/16`-block pixel increments) and render a universal **brass terminal lug** flush against the surface normal.
+  * **Multi-Wire Fan-Out & Normal Exit Stubs**: Extrude every wire straight out along the surface normal for `2–3 px` before curving onto its Smart Mode route (preventing diagonal corner-clipping through stairs, casings, or adjacent blocks). When multiple wires attach to the same foreign block face, automatically distribute their terminal lugs along a clean horizontal/vertical line (using angular sorting) so lugs never Z-fight.
+  * **Data-Driven Anchor Overrides (`data/brasswire/anchors/*.json`)**: Load optional JSON overrides mapping a block ID (plus `FACING`/blockstate properties) to hand-tuned local `(x, y, z)` offsets and normal vectors. Include built-in overrides for moving/iconic machines (e.g., pinning Create's Schematicannon to its static base plate so wires never plug into the rotating barrel) and support `/reload` for modpack datapacks.
 
 * [ ] **Wire Screen Upgrades (Single-Master Auto-Spanning, Direct-Mount Auto-Bind, Dynamic Auto-Dashboard, 16-Input Progressive Ports & Phased Display Modes)** `[High FPS — Oscilloscope / Icon Widgets]` `[Orchestrator: Carbon → Neon → Helium]` *(`Orchestrator: Carbon` for multi-block master auto-spanning, chunk/schematic merge-split & Ledger `#CYCLE!` AST; `Orchestrator: Neon` for Oscilloscope, Manifest Board, Tactical Radar & icon widgets; `Helium` for Annunciator Grid, Book, Event Log & Bargraph modes)*:
   * **Connected Bezels, Master Auto-Spanning & Direct-Mount Auto-Bind**: Auto-spans across adjacent unwired coplanar screens; when `0` manual wires are attached, auto-binds to the mounted backing block's `IWireNode` outputs with a crisp diegetic `AUTO` badge. Supports up to **16 inputs** (`In_1`..`In_16`) with progressive port reveal and `Auto` dynamic layout adaptation.
@@ -460,34 +480,14 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Primary Flight Display (Artificial Horizon)**, **Bargraph / Tank Bank**, **Split-Flap / Station Board**, and **Grid-Slot / Quadrant MFD Layout Editor**.
   * **Shared Item, Fluid & Effect Icon Widgets**: Cached flat-glass rendering for `ItemFilter`, `FluidId`, and `EffectId` with distance culling (~32–48 blocks).
 
-* [ ] **Interactive Wire Touchscreen (`WireTouchscreen`)** `[Orchestrator: Neon]`:
-  * Clickable screen block (opaque Brass CRT & Transparent HUD Glass; Right-click interacts, Shift+Right-click or Toolgun `Configure` configures; multi-block master pass-through).
-  * **Coordinate Grid / XY Radar Pad**, **Button Pad / Control Matrix**, and **Automaton Companion Config UI** (`TouchIn` + `ScreenOut`).
-
-* [ ] **Pod / Seat Controller (Create Seat Linker)** `[Orchestrator: Neon]`:
-  * Links to any Create Seat or Brasswire Seat; exposes Pilot Controls (`W/A/S/D`, `Space`, `Shift` with double-tap protection, `LookVec`, `AimPos`, `EyeAngles`), Occupant Telemetry, and Seat Control Inputs (`AllowMount`, `Eject`, `EjectDir`).
-
-* [ ] **Universal Block / NBT / ItemStack Reader Chip (`WireBlockReader`)** `[High TPS]` `[Orchestrator: Neon]`:
-  * Outputs `AttachedPos`, `Comparator`, `BlockName`/`BlockId`, NeoForge Capabilities, Wire-Indexed Inventory Inspection (`Slot`), and a rate-limited Live NBT & BlockState Field Picker GUI (`FieldA..D`, default 4–5 Hz).
-
 * [ ] **Wired Articulated Arm (Coordinate-Driven Item, Block & Sublevel Manipulator — `[Low TPS]`)** `[Orchestrator: Carbon]`:
   * Standalone `Vec3`-driven manipulator with client-side IK, zero idle cost, and Tier 3 **High-Speed Wired Arm** upgrade.
   * **Modes**: `0` = Item Mode, `1` = Block Mode (atomic NBT transfer, anti-dupe/anti-grief `FakePlayer` / `#brasswire:arm_immovable` guardrails), `2` = Sable Sublevel Grapple (PD lock, mass-scaled slewing, momentum on release, bounded upward BFS cycle/self-grab prevention, single-owner handoff, fail-safe release).
   * **Closed-Loop Telemetry**: *Simple:* `AtTarget`, `Holding`, `HeldItem`, `Blocked`; *Advanced:* `ActualPos`, `PositionError`, `LoadStrain`, `PayloadMass`.
 
-* [ ] **Create-Native Item Routing, Wireless, Schematicannon & Kinetic Bridges** `[Orchestrator: Neon]`:
-  * **Create Schematicannon Integration**: `ISpecialBlockItemRequirement` (requests Tier 1/2/3 Blank Chips), `rotate()`/`mirror()`, pending connection buffer, plus soft-compat Telemetry & Control Adapter (`status`, `progress`, `missing_item`, `run`/`pause`/`stop`).
-  * **`Wired Speed Regulator`** (`TargetRPM`, `Enable` → `ActualRPM`, `Overstressed`, `StressRatio`; quantized 4–5 Hz kinetic updates with instant stop/reverse bypass — primary actuator for **Harmonic Dynamo** PID loops).
-  * **`Wired Stepper / Angle Controller`** & Tier 3 **`Precision Servo / Torque-Limited Clutch`** (`TargetAngle`, `MaxRPM`, `MaxSU`, `Enable` → `CurrentAngle`, `AtTarget`, `Moving`).
-  * **`Wired Stock Requester` (Create 6.0)**: `ItemFilter`/`Count`/`Address`/`Manifest`/`Request` → `Requested`/`Available`, multi-item batch ordering, tag resolution, and locked-network owner respect.
-  * **`Redstone Link Bridge` (3×3 Chip)**: `IRedstoneLinkable` with `SpaceTransform` sublevel position, Clipboard frequency cloning, and world-load grace period.
-  * **Packager Address / Route Writer** *(Create 6.0 native)*.
-
 ---
 
 ## Priority 4 — Sensors, Phase Block, Physics & Thrusters Pack
-
-* [ ] **Phase / Fading Block** `[Orchestrator: Carbon]`: Chunk-baked wireable block with live `Solid (0/1)`, `Color`, static block-model mimic, and rate-limited `Light` (≤2 Hz).
 
 * [ ] **Brass Chronometer (Wall Block & 3×3 Module — `[Low TPS]`)** `[Helium]`: Animated brass clock face with configurable alarm pins (`Alarm`, `TimeOfDay`, `Hour`, `Minute`).
 
@@ -495,9 +495,13 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [ ] **Accelerometer / Impact Sensor (3×3 Chip — `[Low TPS]`)** `[Helium]`: `AccelVec`, `GForce`, `Impact (Pulse)`.
 
-* [ ] **Sublevel / Contraption Proximity Sensor (`[Low TPS]`)** `[Orchestrator: Neon]`: Dedicated sensor for nearby Sable sublevels or Create contraptions (`Detected`, `ClosestSubLevel (Target)`, `Distance`, `RelativePos`).
-
 * [ ] **Hull / Perimeter Breach Detector (Event-Driven — `[Low TPS]`)** `[Helium]`: NeoForge block-break/explosion event listener (`Breached`, `BreachPos`, `BreachCount`).
+
+* [ ] **GPS / Compass Navigation Chip** `[Helium]`: Compact 3×3 chip outputting Sable-aware `Position`, `Velocity`, `Facing`, plus a **Compass / Lodestone Slot** (`TargetPos`, `Direction`, `Heading`, `Distance`, `Valid`).
+
+* [ ] **Sable Sublevel `Target` Export** `[Helium]`: Expose `SubLevel (Target)` on `SableVehicleSensor`.
+
+* [ ] **Sublevel / Contraption Proximity Sensor (`[Low TPS]`)** `[Orchestrator: Neon]`: Dedicated sensor for nearby Sable sublevels or Create contraptions (`Detected`, `ClosestSubLevel (Target)`, `Distance`, `RelativePos`).
 
 * [ ] **Consolidated `Entity & Spill Census Sensor` (`[High TPS]`)** `[Orchestrator: Neon]`:
   * Unifies the former `Zone / Proximity Sensor`, `Entity Targeter`, and `Spill / Census Sensor` into one staggered 4–5 Hz spatial scanner (also inspectable via a `InTarget (Target)` input for targeted entity telemetry).
@@ -511,12 +515,10 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Ranger + Laser 2.0**: Full-block long-range raycast sensor (`Distance`, `HitPos`, `HitNormal`, `HitTarget`, `HitBlock`, `Hit`, default 4–5 Hz) with optional visible Laser 2.0 beam.
   * **3×3 Compact Ultrasonic Rangefinder**: Micro-module short-range (`8–16` block) variant sharing `Ranger`'s staggered `level.clip()` raycast for drone wall-avoidance and auto-landing gear.
 
-* [ ] **GPS / Compass Navigation Chip** `[Helium]`: Compact 3×3 chip outputting Sable-aware `Position`, `Velocity`, `Facing`, plus a **Compass / Lodestone Slot** (`TargetPos`, `Direction`, `Heading`, `Distance`, `Valid`).
-
-* [ ] **Sable Sublevel `Target` Export** `[Helium]`: Expose `SubLevel (Target)` on `SableVehicleSensor`.
-
 * [ ] **Survival-Balanced Wireable Thrusters** *(Streamlined — No Overheat Mechanic)* `[Orchestrator: Neon]`:
   * **Survival Linear Thruster** (`Throttle -1..1`) and **Survival Vector Thruster** (`ForceVec (Vec3)`, ±35°–45° gimbal cone) with data-driven fluid fuels, proportional burn rate, 1,000–2,000 mB internal buffer, and `FuelRatio` / `BurnRate` / `Thrusting` telemetry.
+
+* [ ] **Phase / Fading Block** `[Orchestrator: Carbon]`: Chunk-baked wireable block with live `Solid (0/1)`, `Color`, static block-model mimic, and rate-limited `Light` (≤2 Hz).
 
 * [ ] **Admin / Creative-Only Physics, Teleport & Chunkloader Blocks** *(no survival recipe, Creative/OP-only, server clamps)* `[Orchestrator: Carbon]`:
   * **`ApplyForce` & `ApplyAngForce` (3×3 micro-chips)**, **Creative Linear/Vector Thrusters**, **Hoverball**, **Keep Upright (Gyro)**, **Wired Admin Portal (`WirePortal`)**, **Sable Sublevel Directory Chip (`SableDirectory`)**, and **Wired Chunkloader (`WireChunkloader`)** `[High TPS]`.
@@ -524,6 +526,13 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 ---
 
 ## Priority 5A — Core Comms, Telemetry & Visuals
+
+* [ ] **High-Speed Memory (RAM / ROM Chip)** `[Helium]`: Single 3×3 indexed storage chip (64–256 typed cells) with GUI table editor & Clipboard support.
+
+* [ ] **Handheld Field Tools** `[Helium]`:
+  * **Handheld Wireless Signal Radio**: `4× Buttons`, `2× Sliders`, `1× Status Text Field`, event-driven.
+  * **Handheld Brass Laser Designator**: Standalone target pointer (*Click-to-Ping* / *Hold-to-Track*, action-bar clarity, `SpaceTransform` sublevel-aware).
+  * **Handheld Brass Spectrum Analyzer (Tier 2 Field Tool)**: Throttled 2–4 Hz active-channel sniffer & direction finder (graduates into the Tier 3 Toolgun Precision Lens / `WireHUD` view).
 
 * [ ] **Multi-Purpose Brass Speaker / Klaxon (`WireSpeaker`), Inaudible Spectrum & Derivative Acoustic Tech** `[Orchestrator: Neon]`:
   * **Sound Effect & Synth Mode**: Full `SoundId (String)` playback, built-in waveforms, industrial presets (`Tone/Pattern`), optional strobe/steam puff, and searchable Sound Browser GUI with local preview.
@@ -542,29 +551,39 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Interdimensional Radio Relay (Tier 2+ / Calibrated)**: Bridges Overworld, Nether, and End (Sable sublevels always inherit host dimension via `SpaceTransform`).
   * **Multiplexed Telemetry Bundle (Tier 3)**: 8–16 named signals on one mast + `SignalStrength (0.0–1.0)`.
 
-* [ ] **Handheld Field Tools** `[Helium]`:
-  * **Handheld Wireless Signal Radio**: `4× Buttons`, `2× Sliders`, `1× Status Text Field`, event-driven.
-  * **Handheld Brass Laser Designator**: Standalone target pointer (*Click-to-Ping* / *Hold-to-Track*, action-bar clarity, `SpaceTransform` sublevel-aware).
-  * **Handheld Brass Spectrum Analyzer (Tier 2 Field Tool)**: Throttled 2–4 Hz active-channel sniffer & direction finder (graduates into the Tier 3 Toolgun Precision Lens / `WireHUD` view).
-
 * [ ] **Player Telemetry Link (`Personal Transceiver` — `[Low TPS]`) & Opt-In Curios** `[Orchestrator: Neon]`:
   * O(1) UUID lookup (4–5 Hz), **Brass Transponder** Curios opt-in kill-switch, built-in configurable **Black-Box Logger**, Inventory/Item/Potion Watchdogs, Spatial/Biome/Vitals telemetry, and Wireless Gear Downlink (`Chime`, `Toast`, `Aux1`/`Aux2` for info-tech Curios).
-
-* [ ] **High-Speed Memory (RAM / ROM Chip)** `[Helium]`: Single 3×3 indexed storage chip (64–256 typed cells) with GUI table editor & Clipboard support.
-
-* [ ] **Brass Hologram Emitter (Holo-Projector) & Topographic Holo-Table** `[High FPS]` `[Orchestrator: Carbon]`:
-  * **Standard Mode**: Client-side 3D primitives & 60 FPS animated block-model holograms.
-  * **Topographic Holo-Table Mode (Calibrated Lens) & Black-Box Flight-Recorder Playback**: 3D amber wireframe terrain relief from client-side heightmaps with live `Vec3` pins (waypoints, sublevels, Seismic Thumper caves/Resonant Veins, triangulated Makers Caches/Harmonic Vaults, Harmonic Echoes, `Warden Heart Jar` seismic radar) + **60-second Black-Box Flight-Recorder Playback** (with optional Automaton Head NTSB narration).
 
 * [ ] **Wired HUD (Curios Visor / Aviator Monocle) & Camera / Full-Screen Periscope Viewport** `[Orchestrator: Neon / Carbon]` *(`Orchestrator: Neon` for screen-space `WireHUD`; `Orchestrator: Carbon` for remote `Camera Block` / PiP `Periscope Viewport` render pass)*:
   * 100% client-side screen-space HUD sharing the Wire Screen Widget Engine, with Tier 3 **Tactical `WireHUD` Lenses** (3D AR markers + PiP Periscope) and green/amber/red `NO LINK` status indicators.
   * `Camera Block` (`CameraRef` `TARGET_REF`) + Full-Screen `Periscope Viewport` with separate numeric control loop (`Pitch`, `Yaw`, `Zoom`, `Active`).
+
+* [ ] **Brass Hologram Emitter (Holo-Projector) & Topographic Holo-Table** `[High FPS]` `[Orchestrator: Carbon]`:
+  * **Standard Mode**: Client-side 3D primitives & 60 FPS animated block-model holograms.
+  * **Topographic Holo-Table Mode (Calibrated Lens) & Black-Box Flight-Recorder Playback**: 3D amber wireframe terrain relief from client-side heightmaps with live `Vec3` pins (waypoints, sublevels, Seismic Thumper caves/Resonant Veins, triangulated Makers Caches/Harmonic Vaults, Harmonic Echoes, `Warden Heart Jar` seismic radar) + **60-second Black-Box Flight-Recorder Playback** (with optional Automaton Head NTSB narration).
 
 ---
 
 ## Priority 5B — The Narrative & Resonance Arc (Soft Breadcrumbs — Config-Gated Expansion)
 
 > **Server Config Toggle:** All Priority 5B worldgen structures (Makers Caches, Harmonic Vaults), custom phase entities (Harmonic Echoes, Harmonic Leviathan), and narrative companion mechanics are cleanly gated behind server config / datapack toggles (e.g., `enableResonanceExpansion`) so pure-wiring servers and modpacks can opt in or out without affecting Core Platform blocks.
+
+* [ ] **Resonant Structure Radar (*Voices of the Void* Signal Loop) & Brass Seismic Thumper** `[Orchestrator: Neon]`:
+  * Dual-axis `Resonant Dish` (`Azimuth` + `Elevation`) outputting noisy locks cleaned in stages (`Smoother`, `Math Multiply`, `Drift Blocker`, `Wave Generator` + `Math Subtract`) into clean `Vec3` bearings/messages stampable onto Brass Punchcards. Includes eerie ambient "Ghost Pings".
+  * **Brass Seismic Thumper & Deterministic 3D Resonance Cell Grid**: Plots subsurface caves and **Latent Resonant Veins** onto the `Holo-Table`; sustaining the matching `WireSpeaker` frequency crystallizes the vein once and logs the cell ID as depleted in a sparse `LongOpenHashSet`.
+
+* [ ] **Makers Supply Caches (Logic Locks) & Harmonic Vaults (Acoustic Lockpicking — Sensor-Rewarded Exploration)** `[Orchestrator: Neon]`:
+  * **Rare by Foot, Reliable by Sensor**: Outside of the Deep Dark and Ancient Cities, both Caches and Vaults spawn buried inside stone pockets with no surface tells. Every unopened box emits a faint, periodic carrier beacon—sweeping a **`Resonant Dish`** + **`Oscilloscope`** reveals the bearing and distinguishes a Logic-Lock Cache from a Harmonic Vault; triangulating two bearings lets the **`Brass Card Deck`** stamp a coordinate Punchcard for the **`Holo-Table`**, and the **Sentinel's Curiosity Detour** homes in on the final ~20 blocks through stone. Once looted, the beacon dies permanently.
+  * **Makers Supply Caches (Tier 1–2 Logic Locks)**: Expose two live, drifting output pins (`A`, `B`) alongside an etched brass plate showing the required math relation (`A + B`, `Abs(A - B)`, `Clamp(A * 2, 0, 100)`). Players wire 2–3 math gates on-site and hold the matching live result on `UnlockIn` for ~5 seconds to pop it open for **Brass Punchcards**, pre-etched chips, Resonant Dust, or Automaton memory fragments.
+  * **Harmonic Vaults (Tier 2–3 Acoustic Lockpicking)**: Sealed brass vault doors humming with a faint, drifting chord; matching the frequency/waveform/phase with `Wave Generator` + `WireSpeaker` (or Sentinel) resonates them open for rare Brass Punchcards, pre-etched chips, and Makers lore.
+
+* [ ] **Out-of-Phase Mobs ("Harmonic Echoes") & 3-Tier Breadcrumb Trail** `[Orchestrator: Neon]`:
+  * Intangible phase-shifted mobs visible as amber wireframes via `Periscope` / `WireHUD` / `Holo-Table` and injecting static into nearby `Oscilloscope`s; matching their frequency via `WireSpeaker` snaps them into physical space for **Harmonic Filaments / Phase Shards**.
+  * 3-tier breadcrumb trail: Camera/HUD ghosts + Corrupted Punchcards → Synchronized Spikes & Oscilloscope Transits → Holo-Table Shadow + automatic Black-Box transit bookmarks.
+
+* [ ] **Two-Stage Warden Acoustic Containment & 1×1 `Warden Heart Jar`** `[Orchestrator: Neon]`:
+  * *Stage 1*: Infrasonic masking wave locks a Warden in a docile trance for transport/containment; `WireSculkSensor` tracks `HeartbeatFreq` + `Agitation` to provoke directed Sonic Booms into a **Resonant Collector** for **Sonic Charges**.
+  * *Stage 2*: Craft a **Sculk-Stasis Bell Jar** (jump-started by Sonic Charges / **Bottled Storm-Charge**) to collapse a sedated Warden into a compact **1×1 `Warden Heart Jar`**—acting as a wired Bio-Acoustic Transducer, a **passive through-wall motion sensor** (`VibrationLevel`), and a `Holo-Table` seismic entity radar upgrade.
 
 * [ ] **Salvaged Automaton Head (Diegetic Companion, Micro-Phased Sentinel, Self-Test Bounties & Co-Op Anchor)** `[Orchestrator: Carbon → Neon]` *(`Orchestrator: Carbon` for `HeadID` shared-consciousness state machine & wall-phasing Sentinel tether; `Orchestrator: Neon` / `Helium` for `bounties/*.json`, dialogue & Touchscreen UI)*:
   * **Discovery & Bootstrapping**: Lootable 1×1 tarnished brass head wired to a `WireScreen` (`TextOut`) to boot—zero quest books.
@@ -577,23 +596,6 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Autonomous Agency Outputs (`Out_A`, `Out_B`, `Out_Freq`, `MediaURL`)**: Fires pins autonomously based on what it sees—players choose whether to grant real authority (turrets, klaxons, Supply Drop Pods, Warden Heart) or maliciously comply.
   * **Shared Consciousness (`HeadID`), Black-Box Archive Alerts & Cross-`HeadID` Banter**: Craftable Replica Heads sync to the same `HeadID`; mute-proof Black-Box archiving fires LED blink + `NewLogEntry` pulse + HUD toast; wiring two different `HeadID`s together triggers multiplayer owner-roasting banter.
 
-* [ ] **Makers Supply Caches (Logic Locks) & Harmonic Vaults (Acoustic Lockpicking — Sensor-Rewarded Exploration)** `[Orchestrator: Neon]`:
-  * **Rare by Foot, Reliable by Sensor**: Outside of the Deep Dark and Ancient Cities, both Caches and Vaults spawn buried inside stone pockets with no surface tells. Every unopened box emits a faint, periodic carrier beacon—sweeping a **`Resonant Dish`** + **`Oscilloscope`** reveals the bearing and distinguishes a Logic-Lock Cache from a Harmonic Vault; triangulating two bearings lets the **`Brass Card Deck`** stamp a coordinate Punchcard for the **`Holo-Table`**, and the **Sentinel's Curiosity Detour** homes in on the final ~20 blocks through stone. Once looted, the beacon dies permanently.
-  * **Makers Supply Caches (Tier 1–2 Logic Locks)**: Expose two live, drifting output pins (`A`, `B`) alongside an etched brass plate showing the required math relation (`A + B`, `Abs(A - B)`, `Clamp(A * 2, 0, 100)`). Players wire 2–3 math gates on-site and hold the matching live result on `UnlockIn` for ~5 seconds to pop it open for **Brass Punchcards**, pre-etched chips, Resonant Dust, or Automaton memory fragments.
-  * **Harmonic Vaults (Tier 2–3 Acoustic Lockpicking)**: Sealed brass vault doors humming with a faint, drifting chord; matching the frequency/waveform/phase with `Wave Generator` + `WireSpeaker` (or Sentinel) resonates them open for rare Brass Punchcards, pre-etched chips, and Makers lore.
-
-* [ ] **Out-of-Phase Mobs ("Harmonic Echoes") & 3-Tier Breadcrumb Trail** `[Orchestrator: Neon]`:
-  * Intangible phase-shifted mobs visible as amber wireframes via `Periscope` / `WireHUD` / `Holo-Table` and injecting static into nearby `Oscilloscope`s; matching their frequency via `WireSpeaker` snaps them into physical space for **Harmonic Filaments / Phase Shards**.
-  * 3-tier breadcrumb trail: Camera/HUD ghosts + Corrupted Punchcards → Synchronized Spikes & Oscilloscope Transits → Holo-Table Shadow + automatic Black-Box transit bookmarks.
-
-* [ ] **Resonant Structure Radar (*Voices of the Void* Signal Loop) & Brass Seismic Thumper** `[Orchestrator: Neon]`:
-  * Dual-axis `Resonant Dish` (`Azimuth` + `Elevation`) outputting noisy locks cleaned in stages (`Smoother`, `Math Multiply`, `Drift Blocker`, `Wave Generator` + `Math Subtract`) into clean `Vec3` bearings/messages stampable onto Brass Punchcards. Includes eerie ambient "Ghost Pings".
-  * **Brass Seismic Thumper & Deterministic 3D Resonance Cell Grid**: Plots subsurface caves and **Latent Resonant Veins** onto the `Holo-Table`; sustaining the matching `WireSpeaker` frequency crystallizes the vein once and logs the cell ID as depleted in a sparse `LongOpenHashSet`.
-
-* [ ] **Two-Stage Warden Acoustic Containment & 1×1 `Warden Heart Jar`** `[Orchestrator: Neon]`:
-  * *Stage 1*: Infrasonic masking wave locks a Warden in a docile trance for transport/containment; `WireSculkSensor` tracks `HeartbeatFreq` + `Agitation` to provoke directed Sonic Booms into a **Resonant Collector** for **Sonic Charges**.
-  * *Stage 2*: Craft a **Sculk-Stasis Bell Jar** (jump-started by Sonic Charges / **Bottled Storm-Charge**) to collapse a sedated Warden into a compact **1×1 `Warden Heart Jar`**—acting as a wired Bio-Acoustic Transducer, a **passive through-wall motion sensor** (`VibrationLevel`), and a `Holo-Table` seismic entity radar upgrade.
-
 * [ ] **Endgame Capstone — "The Harmonic Leviathan" & `Phase-Shift Harness`** `[Orchestrator: Carbon]`:
   * Zero-collision, non-hostile, pausable 3-phase engineering puzzle boss (Multiplayer-safe: **Repeatable Transits**, **Scoped 256–512 Block Engagement Theater**, **Natural Multi-Pilot Co-Op**):
     1. *Detection & Carrier Lock*: Triangulate with Resonant Dishes + `Warden Heart Jar` Bio-Amplifier.
@@ -605,15 +607,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ## Priority 5C — Fleet, Logistics Crown Jewels, Ponder & Cross-Mod Pack
 
-* [ ] **Precision Point-Defense & Utility Turrets** `[Orchestrator: Neon]`: Fast-slewing 1-block gimbals (`TargetYaw`, `TargetPitch`, `Fire`) with swappable brass barrels (*Point-Defense Flak*, *Searchlight*, *Grapple/Net*, *Potion/Extinguisher*, *Resonant Emitter*).
-
-* [ ] **Programmable Clockwork Drones** `[Orchestrator: Carbon]`: Flying mini-chassis with a 2×2 / 3×3 chip bay (or `Etched Brass IC` socket) + Wireless Transceiver; players wire their own flight/logistics/scouting/Leviathan-pinning brain.
-
-* [ ] **Orbital / Pneumatic Supply Drop Pods** `[Orchestrator: Neon]`: Handheld **Brass Signal Flare** / **Laser Designator** (or automated **Automaton Head / Sentinel** low-supply trigger) → base `Wired Stock Requester` → **Brass Launch Mortar** fires a parachuting supply capsule onto the target `Vec3`.
-
 * [ ] **Atmospheric Lightning Harvester & Storm Battery** `[Helium]`: Brass Tesla spire tied to `Weather Sensor` (`IsThundering`) and surge/grounding logic; generates massive bursts of Rotational Surge / **Bottled Storm-Charge** (used to recharge `Phase-Shift Harness` Resonant Cells and jump-start `Sculk-Stasis Bell Jars`).
-
-* [ ] **Emergency Recall / Phase-Locked Ejector** `[Orchestrator: Carbon]`: Base-side rescue rig driven by `Player Telemetry Link` or `Subterranean Telegraph` Dead Man's Switch (accepts `Channel / NetworkKey` from `Punchcard Carousel`); consumes a calibrated Resonance Crystal to yank the player back into their **Brass Containment Pod**.
 
 * [ ] **Create Ponder Scenes (3 Short Tutorials)** `[Helium]`:
   * **3×3 Panels, Dynamo & Wiring Basics** (placing chips, tuning a Dynamo PID, using the Toolgun).
@@ -626,6 +620,14 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Project Red (NeoForge 1.21.1)**: `Bundled Bus Bridge` (`IBundledTile` / `IBundledEmitter`) + Expansion read-only adapters.
   * **Unified `Computer Interface` Block**: Shared core with thin shims for **CC: Tweaked**, **OpenComputers: Rebooted**, and **OC2**.
   * **Read-Only Capability Adapters**: **Integrated Dynamics**, **PneumaticCraft: Repressurized**, **Super Factory Manager** (pulse triggers), **Thaumaturge** (`compileOnly`, zero mixins), **AE2 & RS2**, **Mekanism**, **Ars Nouveau**, **Iron's Spells 'n Spellbooks**, **Immersive Engineering**, and **Extreme Reactors / Powah!**.
+
+* [ ] **Precision Point-Defense & Utility Turrets** `[Orchestrator: Neon]`: Fast-slewing 1-block gimbals (`TargetYaw`, `TargetPitch`, `Fire`) with swappable brass barrels (*Point-Defense Flak*, *Searchlight*, *Grapple/Net*, *Potion/Extinguisher*, *Resonant Emitter*).
+
+* [ ] **Orbital / Pneumatic Supply Drop Pods** `[Orchestrator: Neon]`: Handheld **Brass Signal Flare** / **Laser Designator** (or automated **Automaton Head / Sentinel** low-supply trigger) → base `Wired Stock Requester` → **Brass Launch Mortar** fires a parachuting supply capsule onto the target `Vec3`.
+
+* [ ] **Programmable Clockwork Drones** `[Orchestrator: Carbon]`: Flying mini-chassis with a 2×2 / 3×3 chip bay (or `Etched Brass IC` socket) + Wireless Transceiver; players wire their own flight/logistics/scouting/Leviathan-pinning brain.
+
+* [ ] **Emergency Recall / Phase-Locked Ejector** `[Orchestrator: Carbon]`: Base-side rescue rig driven by `Player Telemetry Link` or `Subterranean Telegraph` Dead Man's Switch (accepts `Channel / NetworkKey` from `Punchcard Carousel`); consumes a calibrated Resonance Crystal to yank the player back into their **Brass Containment Pod**.
 
 ---
 

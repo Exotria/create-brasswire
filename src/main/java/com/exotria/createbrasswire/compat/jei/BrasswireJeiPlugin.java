@@ -51,6 +51,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("sable_vehicle_sensor", ModItems.SABLE_VEHICLE_SENSOR.get());
         items.put("wire_screen", ModItems.WIRE_SCREEN.get());
         items.put("fx_emitter", ModItems.FX_EMITTER.get());
+        items.put("black_box_logger", ModItems.BLACK_BOX_LOGGER.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

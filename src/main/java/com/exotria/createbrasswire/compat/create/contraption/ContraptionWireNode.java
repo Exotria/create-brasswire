@@ -85,6 +85,7 @@ public final class ContraptionWireNode implements WireNode {
         REDSTONE_LINK,
         LOGISTICS_BRIDGE,
         VEHICLE_SENSOR,
+        BLACK_BOX_LOGGER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -470,6 +471,7 @@ public final class ContraptionWireNode implements WireNode {
             case REDSTONE_BRIDGE -> NodeKind.REDSTONE_BRIDGE;
             case FX_EMITTER -> NodeKind.FX_EMITTER;
             case SABLE_VEHICLE_SENSOR -> NodeKind.VEHICLE_SENSOR;
+            case BLACK_BOX_LOGGER -> NodeKind.BLACK_BOX_LOGGER;
             default -> NodeKind.GATE;
         };
     }

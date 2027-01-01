@@ -41,6 +41,7 @@ public interface ChipSlotModule {
             case REDSTONE_BRIDGE -> new RedstoneBridgeSlotModule();
             case FX_EMITTER -> new FxEmitterSlotModule();
             case SABLE_VEHICLE_SENSOR -> new VehicleSensorSlotModule();
+            case BLACK_BOX_LOGGER -> new BlackBoxLoggerSlotModule();
         };
     }
 

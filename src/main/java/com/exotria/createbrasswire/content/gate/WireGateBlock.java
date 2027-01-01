@@ -112,6 +112,22 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case BLACK_BOX_LOGGER -> {
+                if (!level.isClientSide && player != null
+                        && boardBe.getSlot(slot).getModule() instanceof com.exotria.createbrasswire.content.gate.module.BlackBoxLoggerSlotModule logger) {
+                    String last = logger.getDisplayLastMessage();
+                    player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable(
+                                    "message.create_brasswire.black_box_status",
+                                    logger.getDisplayEntryCount(),
+                                    logger.getCapacity(),
+                                    last.isBlank() ? "—" : last
+                            ),
+                            true
+                    );
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
         return InteractionResult.PASS;
     }

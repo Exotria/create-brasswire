@@ -62,6 +62,7 @@ public class ChipBlockItem extends BlockItem {
                 case REDSTONE_BRIDGE -> "block.create_brasswire.redstone_bridge";
                 case FX_EMITTER -> "block.create_brasswire.fx_emitter";
                 case SABLE_VEHICLE_SENSOR -> "block.create_brasswire.sable_vehicle_sensor";
+                case BLACK_BOX_LOGGER -> "item.create_brasswire.black_box_logger";
             };
         }
         return super.getDescriptionId();
@@ -83,6 +84,15 @@ public class ChipBlockItem extends BlockItem {
                     : com.exotria.createbrasswire.core.tool.ChipCatalog.getOrDefault(saved.entryId()).displayName();
             tooltipComponents.add(Component.translatable("tooltip.create_brasswire.chip_saved_config", summary)
                     .withStyle(net.minecraft.ChatFormatting.GOLD));
+            if (saved.configTag().contains("LogCount")) {
+                int logCount = saved.configTag().getInt("LogCount");
+                if (logCount > 0) {
+                    boolean hasCrit = saved.configTag().getBoolean("HasCrit");
+                    tooltipComponents.add(Component.translatable(
+                                    "tooltip.create_brasswire.black_box_saved_logs", logCount)
+                            .withStyle(hasCrit ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.AQUA));
+                }
+            }
         }
         BrasswireItemDocs.appendItemTooltip(this, tooltipComponents);
     }

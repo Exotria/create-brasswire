@@ -46,7 +46,8 @@ class GateTextureCoverageTest {
                 "lb_unbound", "lb_offline", "lb_ready",
                 "vs_idle", "vs_active",
                 "pid_needle",
-                "fx_particles", "fx_trail", "fx_tesla"
+                "fx_particles", "fx_trail", "fx_tesla",
+                "black_box_idle", "black_box_active", "black_box_crit"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

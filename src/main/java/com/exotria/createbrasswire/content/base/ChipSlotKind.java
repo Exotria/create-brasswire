@@ -12,7 +12,8 @@ public enum ChipSlotKind {
     LABEL_PLATE("label_plate"),
     REDSTONE_BRIDGE("redstone_bridge"),
     FX_EMITTER("fx_emitter"),
-    SABLE_VEHICLE_SENSOR("sable_vehicle_sensor");
+    SABLE_VEHICLE_SENSOR("sable_vehicle_sensor"),
+    BLACK_BOX_LOGGER("black_box_logger");
 
     private final String serializedName;
 

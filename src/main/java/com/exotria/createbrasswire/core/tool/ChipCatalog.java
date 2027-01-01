@@ -86,6 +86,12 @@ public final class ChipCatalog {
                 ChipCategory.IO_CONTROLS, ChipTier.TIER_1,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "label_plate", "", "label_text"
         ));
+        register(new ChipCatalogEntry(
+                "chip:black_box_logger", "Black-Box Logger",
+                "Flight-recorder ring buffer with Auto-Watch fault capture",
+                ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "black_box_logger", "", "black_box_idle"
+        ));
 
         // 2. Dedicated 3x3 I/O, FX, Create bridge & Sable sensor blocks
         register(new ChipCatalogEntry(
@@ -233,7 +239,9 @@ public final class ChipCatalog {
         if ("gate".equalsIgnoreCase(slotKindName)) {
             return tierForGate(gateId);
         }
-        if ("fx_emitter".equalsIgnoreCase(slotKindName) || "sable_vehicle_sensor".equalsIgnoreCase(slotKindName)) {
+        if ("fx_emitter".equalsIgnoreCase(slotKindName)
+                || "sable_vehicle_sensor".equalsIgnoreCase(slotKindName)
+                || "black_box_logger".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;
@@ -263,7 +271,8 @@ public final class ChipCatalog {
             case "wire_gate", "constant_value", "wire_button", "wire_indicator",
                     "chip_label_plate", "redstone_bridge" -> ChipTier.TIER_1;
             case "fx_emitter", "wire_display_target", "wire_display_source",
-                    "wire_redstone_link", "wire_logistics_bridge", "sable_vehicle_sensor" -> ChipTier.TIER_2;
+                    "wire_redstone_link", "wire_logistics_bridge", "sable_vehicle_sensor",
+                    "black_box_logger" -> ChipTier.TIER_2;
             default -> null;
         };
     }

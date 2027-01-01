@@ -128,4 +128,41 @@ public final class ChipStatePolicy {
     public static boolean isVehicleSensorStateful(String label, boolean blocksPerSecond) {
         return hasCustomLabel(label) || !blocksPerSecond;
     }
+
+    /**
+     * A Black-Box Logger is preserved whenever it holds any recorded log entries (so recovered
+     * flight-recorder chips survive wrenching/breaking intact), a custom label, non-default
+     * capacity, or customized Auto-Watch settings.
+     */
+    public static boolean isBlackBoxStateful(
+            String label,
+            int entryCount,
+            int capacity,
+            boolean autoWatchEnabled,
+            String[] watchLabels,
+            byte[] watchSeverities
+    ) {
+        if (hasCustomLabel(label) || entryCount > 0 || autoWatchEnabled) {
+            return true;
+        }
+        if (capacity != com.exotria.createbrasswire.core.log.BlackBoxLogic.DEFAULT_CAPACITY) {
+            return true;
+        }
+        if (watchLabels != null) {
+            for (int i = 0; i < Math.min(watchLabels.length, com.exotria.createbrasswire.core.log.BlackBoxLogic.MAX_AUTO_WATCH_CHANNELS); i++) {
+                String def = com.exotria.createbrasswire.core.log.BlackBoxLogic.DEFAULT_WATCH_LABELS.get(i);
+                if (!def.equals(com.exotria.createbrasswire.core.log.BlackBoxLogic.sanitizeWatchLabel(watchLabels[i], i))) {
+                    return true;
+                }
+            }
+        }
+        if (watchSeverities != null) {
+            for (int i = 0; i < Math.min(watchSeverities.length, com.exotria.createbrasswire.core.log.BlackBoxLogic.MAX_AUTO_WATCH_CHANNELS); i++) {
+                if (watchSeverities[i] != com.exotria.createbrasswire.core.log.BlackBoxLogic.DEFAULT_WATCH_SEVERITY) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 }

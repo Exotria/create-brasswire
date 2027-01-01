@@ -35,7 +35,8 @@ class ItemDocsCoverageTest {
             "wire_logistics_bridge",
             "sable_vehicle_sensor",
             "wire_screen",
-            "fx_emitter"
+            "fx_emitter",
+            "black_box_logger"
     );
 
     @Test

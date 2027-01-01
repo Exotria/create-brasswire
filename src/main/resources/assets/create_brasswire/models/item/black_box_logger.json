@@ -1,0 +1,6 @@
+{
+  "parent": "create_brasswire:item/chip_base",
+  "textures": {
+    "top": "create_brasswire:block/chip/black_box_idle"
+  }
+}

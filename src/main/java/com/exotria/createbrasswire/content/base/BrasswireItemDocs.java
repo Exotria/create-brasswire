@@ -43,7 +43,8 @@ public final class BrasswireItemDocs {
             "wire_logistics_bridge",
             "sable_vehicle_sensor",
             "wire_screen",
-            "fx_emitter"
+            "fx_emitter",
+            "black_box_logger"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

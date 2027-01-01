@@ -96,6 +96,11 @@ public final class ModItems {
             ITEMS.register("fx_emitter", () ->
                     new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.FX_EMITTER));
 
+    // Priority 3: Decoupled Black-Box Logger 3x3 chip (mixable onto any 3x3 WireGateBlock panel)
+    public static final DeferredItem<ChipBlockItem> BLACK_BOX_LOGGER =
+            ITEMS.register("black_box_logger", () ->
+                    new ChipBlockItem(ModBlocks.WIRE_GATE.get(), new Item.Properties(), ChipSlotKind.BLACK_BOX_LOGGER));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

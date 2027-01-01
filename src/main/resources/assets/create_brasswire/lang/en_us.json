@@ -361,5 +361,13 @@
 
   "message.create_brasswire.lens_installed": "Precision Lens installed! (2x Reach, X-Ray Trace & Oscilloscope unlocked)",
   "message.create_brasswire.lens_removed": "Precision Lens removed and returned to inventory.",
-  "message.create_brasswire.lens_missing": "Craft a Toolgun Precision Lens first to install this upgrade."
+  "message.create_brasswire.lens_missing": "Craft a Toolgun Precision Lens first to install this upgrade.",
+
+  "item.create_brasswire.black_box_logger": "Black-Box Logger",
+  "tooltip.create_brasswire.black_box_logger.summary": "Flight-recorder ring buffer chip for timestamped event logs.",
+  "tooltip.create_brasswire.black_box_logger.usage": "Mount on any 3x3 Brasswire panel or flash with a Tier 2 Blank Chip. Logs entries on rising Trigger (or optional Auto-Watch Fault_1..4) edges and retains its full ring buffer when wrenched or removed.",
+  "tooltip.create_brasswire.black_box_logger.ports": "In: Trigger, Message, Severity (0-2), Clear [, Fault_1..4] | Out: Log (LogBuffer), LastEntry, EntryCount, HasCrit, NewLogEntry (1t pulse).",
+  "tooltip.create_brasswire.black_box_logger.tip": "Wire Log into a Wire Screen or carry a recovered chip back to your workshop for post-mortem analysis.",
+  "tooltip.create_brasswire.black_box_saved_logs": "Stored Flight Logs: %s entries",
+  "message.create_brasswire.black_box_status": "Black-Box: %s/%s logs | Last: %s"
 }

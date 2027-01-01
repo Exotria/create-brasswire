@@ -38,6 +38,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRE_REDSTONE_LINK.get());
                         output.accept(ModItems.WIRE_LOGISTICS_BRIDGE.get());
                         output.accept(ModItems.SABLE_VEHICLE_SENSOR.get());
+                        output.accept(ModItems.BLACK_BOX_LOGGER.get());
                         output.accept(ModItems.WIRE_SCREEN.get());
                     })
                     .build());

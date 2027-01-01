@@ -119,6 +119,7 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case REDSTONE_BRIDGE -> "redstone_bridge";
                         case FX_EMITTER -> "fx_emitter";
                         case SABLE_VEHICLE_SENSOR -> "sable_vehicle_sensor";
+                        case BLACK_BOX_LOGGER -> "black_box_logger";
                     };
                 }
             }
