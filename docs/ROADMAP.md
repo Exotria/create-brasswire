@@ -183,7 +183,7 @@
     * **Tesla Arc**: Jagged electric bolt between two `Vec3` points or a `Target`.
 
 * [ ] **Core Gate Additions (Pure-Java `WireGate` Ops)**:
-  * **Inline Port Constants**: Support manually typed default constant values on any unwired input port inside every gate's config GUI.
+  * [x] **Inline Port Constants**: Scrollable manually typed default constant overrides on every unwired input port inside `GatePickerScreen` (with v17 PortType color pips, mouse-wheel + `<`/`>` pagination unlocking >5-port gates, persistent `draftConstants` across scrolling, and 256-char string inputs).
   * **PID Controller (Self-Diagnosing Brass Regulator — Superset)**:
     * Retains full manual `Kp / Ki / Kd` tuning and inline port constants as the baseline (with *Simple* mode exposing `Setpoint`, **Responsiveness** preset, and **Auto-Tune**, and *Advanced* mode exposing full gains, windup clamp, deadband, min/max output, and `Debug` port).
     * **Live Physical Error Needle**: Diegetic needle on the block/chip face (centered = locked on target, pegged left/right = saturated) animated via Flywheel instancing.
@@ -203,12 +203,12 @@
     * [x] **Low-Pass Filter (`low_pass`)**: Single-parameter exponential moving average (`In`, `Alpha`, `Reset` → `Out`) with convergence sleep and chunk-unload freeze.
     * [x] **Deadzone & Expo Curve (`deadzone_expo`)**: Center `Deadzone` + `Expo` curve preserving `-1..+1` endpoints cleanly.
     * [x] **Edge Detector (`edge_detector`)** & **Toggle / SR Latch (`toggle_ff`, `sr_latch`)**: Already registered with `Rising`/`Falling`/`Changed` pulses and dedicated `Reset` ports.
-  * **Formula / Expression Gate ("E2-Lite")**:
+  * [x] **Formula / Expression Gate ("E2-Lite")**:
     * [x] Pure-Java safe 1-line expression engine (`FormulaEvaluator`) & `formula` gate (`Expr`, `A, B, C, D` → `Out`, `Valid`, `Error`) supporting math, degree trig, vector math/components (`.x/.y/.z/.len`), ternary/logic, `NaN`/`Infinity`/div-by-0 sanitization, AST caching, and `FormulaAndFormatTest` + `32×32` `gate_formula.png`.
-    * [ ] Inline **`?` Cheat-Sheet, 1-click presets & Live Preview** in `GatePickerScreen` (and port-list scroll for >5 inputs).
-  * **String Formatter Gate (`StringFormat`)**:
+    * [x] Inline **`?` Cheat-Sheet, 5 clickable 1-click presets & Live Preview** in `GatePickerScreen` (verified in headless Blockpilot).
+  * [x] **String Formatter Gate (`StringFormat`)**:
     * [x] Pure-Java `RichStringFormatter` powering the upgraded `format` gate (`Template`, `A, B, C, D` → `Out`) with `{0:0.1f}`, `{1:03d}`, `{2:+0.1f}`, `{3:0.1%}`, `{0:06X}`, `{0:vec1}`, `{0:upper/lower}`, brace escapes, malformed-spec safety, and `FormulaAndFormatTest`.
-    * [ ] Inline **`?` Help Popover, 1-click example templates & Live Preview** in `GatePickerScreen`.
+    * [x] Inline **`?` Help Popover, 5 clickable 1-click example templates & Live Preview** in `GatePickerScreen`.
   * [x] **Multiplexer (`Mux`) & Sample-and-Hold (`HoldValue`) Gates**: `mux2`, `mux4`, `mux8`, and `demux` route any `WireValue` type (including `TARGET_REF` camera feeds), and `hold_value` snapshots any value on a rising `Hold` edge with live `Track` pass-through, `Held` indicator, and `Reset`.
 
 * [ ] **Pure-Java Unit Tests (`./gradlew test`)**:

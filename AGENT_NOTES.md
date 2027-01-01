@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 7 complete (**Formula `"E2-Lite"` & Rich `StringFormat` Core Engines + Gates** DONE!): added pure-Java `FormulaEvaluator` (`formula` gate: `Expr`, `A..D` → `Out`, `Valid`, `Error`; math/trig/vector/ternary, `NaN`/div-by-0 safety, AST cache) and `RichStringFormatter` (upgraded `format` gate: `{0:0.1f}`, `{1:03d}`, `%`, hex, `vec`, case, escapes), original `32×32` `gate_formula.png`, and `FormulaAndFormatTest` (21/21 JUnit suites green).
-- **Next Up (Priority 1 — Slice 8):** **`GatePickerScreen` UX Upgrade** — scrollable Inline Port Constants (unlocking all inputs on >5-port gates like `pid_controller`, `wave_generator`, `fault_latch`), 128-char `Expr`/`Template` input fields, inline **`?` Cheat-Sheet / Help Popover**, **1-click Preset Templates** (`FormulaEvaluator.PRESETS` / `RichStringFormatter.PRESETS`), and **Live Preview** box! *(Followed by PID Superset `[Simple | Adv]` + Auto-Tune + `Debug` port, and Consolidated FX Emitter Chip.)*
+- **Last Checkpoint:** Priority 1 — Slice 8 complete (**`GatePickerScreen` UX Upgrade** DONE!): added scrollable Inline Port Constants (`<`/`>` buttons + mouse wheel + persistent `draftConstants` unlocking >5-port gates), v17 PortType color pips, `256`-char `STRING` fields, and inline **`? Help` Cheat-Sheet, 1-Click Presets & Live Preview** for `formula` and `format` gates — verified by 21/21 JUnit suites + live headless Blockpilot UI test (`p1_slice8_gate_picker_ux.md`).
+- **Next Up (Priority 1 — Slice 9):** Remaining 2 Priority 1 features — either **PID Controller Superset (`[Simple | Adv]` + `Debug` output + Auto-Tune step-test)** or **Consolidated FX Emitter Chip (Particles + Searchable Particle Browser GUI, Trail ribbon, Tesla Arc)**.
 
 ## Verified Commands
 - **Unit tests (21 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

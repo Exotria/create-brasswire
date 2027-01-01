@@ -1,13 +1,16 @@
 package com.exotria.createbrasswire.client.screen;
 
 import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
+import com.exotria.createbrasswire.core.gate.FormulaEvaluator;
 import com.exotria.createbrasswire.core.gate.GateCategory;
 import com.exotria.createbrasswire.core.gate.GateRegistry;
+import com.exotria.createbrasswire.core.gate.RichStringFormatter;
 import com.exotria.createbrasswire.core.gate.WireGateOp;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.value.MatchSpec;
 import com.exotria.createbrasswire.core.value.PortType;
+import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.network.GateConfigPayload;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,13 +26,18 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Searchable, categorized Gate Picker + per-port constant override screen for a specific
- * chip slot on a {@link WireGateBlockEntity}. Uses {@link AbstractBrasswireScreen} for crisp,
- * non-blurred rendering.
+ * Searchable, categorized Gate Picker + scrollable per-port inline constant editor for a specific
+ * chip slot on a {@link WireGateBlockEntity}.
+ *
+ * <p>Includes inline {@code ?} Cheat-Sheet / Help Popover, 1-click example presets, and Live Preview
+ * for {@code formula} ("E2-Lite") and {@code format} ({@link RichStringFormatter}) gates.
+ * Uses {@link AbstractBrasswireScreen} for crisp, non-blurred rendering.
  */
 public class GatePickerScreen extends AbstractBrasswireScreen {
 
-    private static final int VISIBLE_ROWS = 7;
+    private static final int PANEL_W = 384;
+    private static final int PANEL_H = 234;
+    private static final int VISIBLE_GATE_ROWS = 7;
 
     private final WireGateBlockEntity gateBe;
     private final int slot;
@@ -38,10 +46,17 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
     private GateCategory filterCategory = null; // null = All
     private String searchQuery = "";
     private int scrollOffset = 0;
+    private int portScrollOffset = 0;
+    private boolean helpOpen = false;
+
+    private String draftLabel;
+    /** Preserves typed constant strings across port scrolling and ? help toggles. */
+    private final Map<String, String> draftConstants = new LinkedHashMap<>();
 
     private EditBox searchBox;
     private EditBox labelBox;
-    private final Map<String, EditBox> constantBoxes = new LinkedHashMap<>();
+    private final Map<String, EditBox> visibleConstantBoxes = new LinkedHashMap<>();
+    private final List<PortSpec> visibleInputSpecs = new ArrayList<>();
     private final List<Button> gateRowButtons = new ArrayList<>();
     private List<WireGateOp> filteredGates = new ArrayList<>();
 
@@ -49,20 +64,67 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         super(Component.translatable("screen.create_brasswire.gate_picker"));
         this.gateBe = gateBe;
         this.slot = slot;
-        this.selectedGateId = gateBe.getSlot(slot).getGateId();
+        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
+        this.selectedGateId = gs.getGateId();
+        this.draftLabel = gs.getLabel();
+        loadDraftConstantsFromBlock(this.selectedGateId);
+    }
+
+    private void loadDraftConstantsFromBlock(String gateId) {
+        draftConstants.clear();
+        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
+        WireGateOp op = GateRegistry.get(gateId);
+        for (PortSpec spec : op.ports()) {
+            if (spec.direction() != PortDirection.INPUT) {
+                continue;
+            }
+            WireValue existing = gs.getConstantOverride(spec.id());
+            if (existing != null) {
+                draftConstants.put(spec.id(), existing.asString());
+            }
+        }
+    }
+
+    private boolean isFormulaGate() {
+        return "formula".equals(selectedGateId);
+    }
+
+    private boolean isFormatGate() {
+        return "format".equals(selectedGateId);
+    }
+
+    private boolean hasHelpAndPreview() {
+        return isFormulaGate() || isFormatGate();
+    }
+
+    private int visibleInputRows() {
+        return hasHelpAndPreview() ? 4 : 5;
+    }
+
+    private List<PortSpec> allInputPorts(WireGateOp op) {
+        List<PortSpec> inputs = new ArrayList<>();
+        for (PortSpec spec : op.ports()) {
+            if (spec.direction() == PortDirection.INPUT) {
+                inputs.add(spec);
+            }
+        }
+        return inputs;
     }
 
     @Override
     protected void init() {
         clearWidgets();
-        constantBoxes.clear();
+        visibleConstantBoxes.clear();
+        visibleInputSpecs.clear();
         gateRowButtons.clear();
 
-        int left = (width - 364) / 2;
-        int top = (height - 232) / 2;
+        int left = (width - PANEL_W) / 2;
+        int top = (height - PANEL_H) / 2;
 
-        searchBox = new EditBox(font, left + 8, top + 22, 152, 16, Component.literal("Search"));
+        // --- Left column: Search, Category, Gate List ---
+        searchBox = new EditBox(font, left + 8, top + 20, 150, 16, Component.literal("Search"));
         searchBox.setValue(searchQuery);
+        searchBox.setHint(Component.literal("Search gates..."));
         searchBox.setResponder(s -> {
             searchQuery = s;
             scrollOffset = 0;
@@ -70,7 +132,42 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         });
         addRenderableWidget(searchBox);
 
+        addRenderableWidget(Button.builder(Component.literal("^"), btn -> {
+            if (scrollOffset > 0) {
+                scrollOffset--;
+                refreshGateList();
+            }
+        }).bounds(left + 162, top + 42, 20, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("v"), btn -> {
+            if (scrollOffset + VISIBLE_GATE_ROWS < filteredGates.size()) {
+                scrollOffset++;
+                refreshGateList();
+            }
+        }).bounds(left + 162, top + 160, 20, 20).build());
+
+        for (int i = 0; i < VISIBLE_GATE_ROWS; i++) {
+            int rowIdx = i;
+            Button rowBtn = Button.builder(Component.empty(), btn -> {
+                int idx = scrollOffset + rowIdx;
+                if (idx >= 0 && idx < filteredGates.size()) {
+                    String nextId = filteredGates.get(idx).id();
+                    if (!nextId.equals(selectedGateId)) {
+                        selectedGateId = nextId;
+                        portScrollOffset = 0;
+                        helpOpen = false;
+                        loadDraftConstantsFromBlock(selectedGateId);
+                        init();
+                    }
+                }
+            }).bounds(left + 8, top + 42 + i * 20, 150, 18).build();
+            gateRowButtons.add(rowBtn);
+            addRenderableWidget(rowBtn);
+        }
+
+        // --- Right column header: Category filter + optional [?] Help toggle ---
         String catLabel = filterCategory == null ? "Cat: All" : filterCategory.displayName();
+        int catW = hasHelpAndPreview() ? 118 : 186;
         addRenderableWidget(Button.builder(Component.literal(catLabel), btn -> {
             GateCategory[] cats = GateCategory.values();
             if (filterCategory == null) {
@@ -82,69 +179,145 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
             }
             scrollOffset = 0;
             init();
-        }).bounds(left + 164, top + 20, 88, 20).build());
+        }).bounds(left + 190, top + 18, catW, 18).build());
 
-        addRenderableWidget(Button.builder(Component.literal("^"), btn -> {
-            if (scrollOffset > 0) {
-                scrollOffset--;
-                refreshGateList();
-            }
-        }).bounds(left + 164, top + 44, 20, 20).build());
-
-        addRenderableWidget(Button.builder(Component.literal("v"), btn -> {
-            if (scrollOffset + VISIBLE_ROWS < filteredGates.size()) {
-                scrollOffset++;
-                refreshGateList();
-            }
-        }).bounds(left + 164, top + 162, 20, 20).build());
-
-        for (int i = 0; i < VISIBLE_ROWS; i++) {
-            int rowIdx = i;
-            Button rowBtn = Button.builder(Component.empty(), btn -> {
-                int idx = scrollOffset + rowIdx;
-                if (idx >= 0 && idx < filteredGates.size()) {
-                    selectedGateId = filteredGates.get(idx).id();
-                    init();
-                }
-            }).bounds(left + 8, top + 44 + i * 20, 152, 18).build();
-            gateRowButtons.add(rowBtn);
-            addRenderableWidget(rowBtn);
+        if (hasHelpAndPreview()) {
+            String helpLabel = helpOpen ? "Back" : "? Help";
+            addRenderableWidget(Button.builder(Component.literal(helpLabel), btn -> {
+                helpOpen = !helpOpen;
+                init();
+            }).bounds(left + 312, top + 18, 64, 18).build());
         }
 
-        WireGateBlockEntity.ChipSlot gs = gateBe.getSlot(slot);
+        WireGateOp selectedOp = GateRegistry.get(selectedGateId);
 
-        labelBox = new EditBox(font, left + 192, top + 56, 162, 16, Component.literal("Label"));
+        if (helpOpen && hasHelpAndPreview()) {
+            initHelpPresets(left, top);
+        } else {
+            initConfigWidgets(left, top, selectedOp);
+        }
+
+        // --- Bottom Apply / Cancel ---
+        addRenderableWidget(Button.builder(Component.literal("Apply"), btn -> applyAndClose())
+                .bounds(left + 190, top + 210, 90, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
+                .bounds(left + 286, top + 210, 90, 18).build());
+
+        refreshGateList();
+    }
+
+    private void initConfigWidgets(int left, int top, WireGateOp selectedOp) {
+        labelBox = new EditBox(font, left + 228, top + 44, 148, 16, Component.literal("Label"));
         labelBox.setMaxLength(48);
-        labelBox.setValue(gs.getLabel());
+        labelBox.setValue(draftLabel);
+        labelBox.setHint(Component.literal("Optional slot label"));
+        labelBox.setResponder(s -> draftLabel = s);
         addRenderableWidget(labelBox);
 
-        WireGateOp selectedOp = GateRegistry.get(selectedGateId);
-        int cy = top + 86;
-        int shownInputs = 0;
-        for (PortSpec spec : selectedOp.ports()) {
-            if (spec.direction() != PortDirection.INPUT || shownInputs >= 5) {
-                continue;
-            }
-            EditBox box = new EditBox(font, left + 252, cy, 102, 16, Component.literal(spec.displayName()));
-            box.setMaxLength(64);
-            WireValue existing = gs.getConstantOverride(spec.id());
-            if (existing != null) {
-                box.setValue(existing.asString());
+        List<PortSpec> inputs = allInputPorts(selectedOp);
+        int maxVisible = visibleInputRows();
+        int maxScroll = Math.max(0, inputs.size() - maxVisible);
+        portScrollOffset = Math.max(0, Math.min(portScrollOffset, maxScroll));
+
+        if (inputs.size() > maxVisible) {
+            Button upBtn = Button.builder(Component.literal("<"), btn -> {
+                if (portScrollOffset > 0) {
+                    portScrollOffset--;
+                    init();
+                }
+            }).bounds(left + 338, top + 66, 18, 14).build();
+            upBtn.active = portScrollOffset > 0;
+            addRenderableWidget(upBtn);
+
+            Button dnBtn = Button.builder(Component.literal(">"), btn -> {
+                if (portScrollOffset < maxScroll) {
+                    portScrollOffset++;
+                    init();
+                }
+            }).bounds(left + 358, top + 66, 18, 14).build();
+            dnBtn.active = portScrollOffset < maxScroll;
+            addRenderableWidget(dnBtn);
+        }
+
+        int cy = top + 84;
+        int end = Math.min(inputs.size(), portScrollOffset + maxVisible);
+        for (int i = portScrollOffset; i < end; i++) {
+            PortSpec spec = inputs.get(i);
+            visibleInputSpecs.add(spec);
+            boolean longText = spec.type() == PortType.STRING;
+            EditBox box = new EditBox(font, left + 260, cy, 116, 16, Component.literal(spec.displayName()));
+            box.setMaxLength(longText ? FormulaEvaluator.MAX_EXPRESSION_LENGTH : 64);
+            String draft = draftConstants.get(spec.id());
+            if (draft != null) {
+                box.setValue(draft);
             } else {
                 box.setHint(Component.literal(spec.defaultValue().formatCompact()));
             }
-            constantBoxes.put(spec.id(), box);
+            box.setResponder(val -> {
+                if (val == null || val.isEmpty()) {
+                    draftConstants.remove(spec.id());
+                } else {
+                    draftConstants.put(spec.id(), val);
+                }
+            });
+            visibleConstantBoxes.put(spec.id(), box);
             addRenderableWidget(box);
             cy += 20;
-            shownInputs++;
         }
+    }
 
-        addRenderableWidget(Button.builder(Component.literal("Apply"), btn -> applyAndClose())
-                .bounds(left + 192, top + 200, 78, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Cancel"), btn -> onClose())
-                .bounds(left + 276, top + 200, 78, 20).build());
+    private void initHelpPresets(int left, int top) {
+        int py = top + 112;
+        if (isFormulaGate()) {
+            for (FormulaEvaluator.Preset preset : FormulaEvaluator.PRESETS) {
+                String label = trimEllipsis(preset.name() + ": " + preset.expression(), 26);
+                addRenderableWidget(Button.builder(Component.literal(label), btn -> {
+                    draftConstants.put("Expr", preset.expression());
+                    portScrollOffset = 0;
+                    helpOpen = false;
+                    init();
+                }).bounds(left + 194, py, 178, 16).build());
+                py += 18;
+            }
+        } else if (isFormatGate()) {
+            for (RichStringFormatter.Preset preset : RichStringFormatter.PRESETS) {
+                String label = trimEllipsis(preset.name() + ": " + preset.template(), 26);
+                addRenderableWidget(Button.builder(Component.literal(label), btn -> {
+                    draftConstants.put("Template", preset.template());
+                    portScrollOffset = 0;
+                    helpOpen = false;
+                    init();
+                }).bounds(left + 194, py, 178, 16).build());
+                py += 18;
+            }
+        }
+    }
 
-        refreshGateList();
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int left = (width - PANEL_W) / 2;
+        if (scrollY != 0) {
+            int delta = scrollY > 0 ? -1 : 1;
+            if (mouseX < left + 186) {
+                int max = Math.max(0, filteredGates.size() - VISIBLE_GATE_ROWS);
+                int next = Math.max(0, Math.min(max, scrollOffset + delta));
+                if (next != scrollOffset) {
+                    scrollOffset = next;
+                    refreshGateList();
+                    return true;
+                }
+            } else if (!helpOpen) {
+                WireGateOp op = GateRegistry.get(selectedGateId);
+                int max = Math.max(0, allInputPorts(op).size() - visibleInputRows());
+                int next = Math.max(0, Math.min(max, portScrollOffset + delta));
+                if (next != portScrollOffset) {
+                    portScrollOffset = next;
+                    init();
+                    return true;
+                }
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     private void refreshGateList() {
@@ -162,7 +335,7 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
             }
             filteredGates.add(op);
         }
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, filteredGates.size() - VISIBLE_ROWS)));
+        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, filteredGates.size() - VISIBLE_GATE_ROWS)));
         for (int i = 0; i < gateRowButtons.size(); i++) {
             Button btn = gateRowButtons.get(i);
             int idx = scrollOffset + i;
@@ -181,8 +354,9 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
     private void applyAndClose() {
         WireGateOp op = GateRegistry.get(selectedGateId);
         Map<String, WireValue> constants = new LinkedHashMap<>();
-        for (Map.Entry<String, EditBox> e : constantBoxes.entrySet()) {
-            String raw = e.getValue().getValue().trim();
+        // Read from draftConstants so scrolled-off ports are always preserved cleanly!
+        for (Map.Entry<String, String> e : draftConstants.entrySet()) {
+            String raw = e.getValue() == null ? "" : e.getValue().trim();
             if (raw.isEmpty()) {
                 continue;
             }
@@ -197,9 +371,17 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
                 slot,
                 selectedGateId,
                 constants,
-                labelBox.getValue()
+                draftLabel == null ? "" : draftLabel
         ));
         onClose();
+    }
+
+    private WireValue resolvePreviewArg(String portId, WireValue fallback) {
+        String raw = draftConstants.get(portId);
+        if (raw != null && !raw.trim().isEmpty()) {
+            return parseConstant(raw.trim(), PortType.ANY);
+        }
+        return fallback;
     }
 
     private static PortSpec findInput(WireGateOp op, String id) {
@@ -224,6 +406,12 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
             case ITEM_FILTER -> WireValue.ofItemFilter(MatchSpec.parse(raw));
             case TARGET, LOG_BUFFER -> type.defaultValue();
             case NUMBER, ANY -> {
+                if (type == PortType.ANY && raw.startsWith("(") && raw.endsWith(")") && raw.contains(",")) {
+                    String[] parts = raw.substring(1, raw.length() - 1).split("[,\\s]+");
+                    if (parts.length == 3) {
+                        yield WireValue.ofVector(parseDoubleSafe(parts[0]), parseDoubleSafe(parts[1]), parseDoubleSafe(parts[2]));
+                    }
+                }
                 try {
                     yield WireValue.ofNumber(Double.parseDouble(raw));
                 } catch (NumberFormatException ignored) {
@@ -241,30 +429,124 @@ public class GatePickerScreen extends AbstractBrasswireScreen {
         }
     }
 
+    private static String trimEllipsis(String s, int maxChars) {
+        if (s == null || s.length() <= maxChars) {
+            return s == null ? "" : s;
+        }
+        return s.substring(0, Math.max(1, maxChars - 1)) + "~";
+    }
+
     @Override
     protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        int left = (width - 364) / 2;
-        int top = (height - 232) / 2;
-        drawBrassPanel(graphics, left, top, 364, 232);
+        int left = (width - PANEL_W) / 2;
+        int top = (height - PANEL_H) / 2;
+        drawBrassPanel(graphics, left, top, PANEL_W, PANEL_H);
+        // Subtle vertical divider between gate list and configuration pane
+        graphics.fill(left + 185, top + 18, left + 186, top + PANEL_H - 8, 0xFF334155);
+
+        if (helpOpen && hasHelpAndPreview()) {
+            int hx = left + 190;
+            int hy = top + 40;
+            graphics.fill(hx, hy, hx + 186, hy + 166, 0xFF0F172A);
+            graphics.renderOutline(hx, hy, 186, 166, 0xFFD9A441);
+        } else if (hasHelpAndPreview()) {
+            int px = left + 190;
+            int py = top + 166;
+            graphics.fill(px, py, px + 186, py + 40, 0xFF0F172A);
+            graphics.renderOutline(px, py, 186, 40, 0xFF475569);
+        }
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        int left = (width - 364) / 2;
-        int top = (height - 232) / 2;
+        int left = (width - PANEL_W) / 2;
+        int top = (height - PANEL_H) / 2;
 
         WireGateOp op = GateRegistry.get(selectedGateId);
         graphics.drawString(font, "Wire Gate [#" + (slot + 1) + "]: " + op.displayName(), left + 8, top + 5, 0xFBBF24, false);
-        graphics.drawString(font, "Label:", left + 192, top + 45, 0xCBD5E1, false);
-        graphics.drawString(font, "Const Overrides:", left + 192, top + 75, 0xCBD5E1, false);
 
-        int cy = top + 90;
-        for (String portId : constantBoxes.keySet()) {
-            graphics.drawString(font, portId, left + 194, cy, 0x94A3B8, false);
+        if (helpOpen && hasHelpAndPreview()) {
+            renderHelpText(graphics, left, top);
+        } else {
+            renderConfigLabelsAndPreview(graphics, left, top, op);
+        }
+
+        graphics.drawWordWrap(font, Component.literal(op.description()), left + 8, top + 188, 174, 0x94A3B8);
+    }
+
+    private void renderConfigLabelsAndPreview(GuiGraphics graphics, int left, int top, WireGateOp op) {
+        graphics.drawString(font, "Label:", left + 190, top + 48, 0xCBD5E1, false);
+
+        List<PortSpec> inputs = allInputPorts(op);
+        String constTitle = inputs.size() > visibleInputRows()
+                ? "Constants (" + (portScrollOffset + 1) + "-" + Math.min(inputs.size(), portScrollOffset + visibleInputRows()) + "/" + inputs.size() + "):"
+                : "Inline Constants:";
+        graphics.drawString(font, constTitle, left + 190, top + 70, 0xCBD5E1, false);
+
+        int cy = top + 88;
+        for (PortSpec spec : visibleInputSpecs) {
+            // Color-coded v17 PortType pip next to each input port label
+            int pipColor = 0xFF000000 | (spec.type().colorRgb() & 0xFFFFFF);
+            graphics.fill(left + 190, cy + 2, left + 194, cy + 7, pipColor);
+            graphics.drawString(font, trimEllipsis(spec.id(), 10), left + 198, cy, 0xCBD5E1, false);
             cy += 20;
         }
 
-        graphics.drawWordWrap(font, Component.literal(op.description()), left + 8, top + 190, 178, 0x94A3B8);
+        if (hasHelpAndPreview()) {
+            renderLivePreviewText(graphics, left, top);
+        }
+    }
+
+    private void renderLivePreviewText(GuiGraphics graphics, int left, int top) {
+        int px = left + 190;
+        int py = top + 166;
+
+        if (isFormulaGate()) {
+            String expr = draftConstants.getOrDefault("Expr", "A + B");
+            WireValue a = resolvePreviewArg("A", WireValue.ofNumber(3.0));
+            WireValue b = resolvePreviewArg("B", WireValue.ofNumber(4.0));
+            WireValue c = resolvePreviewArg("C", WireValue.ofNumber(0.5));
+            WireValue d = resolvePreviewArg("D", WireValue.ofNumber(30.0));
+            FormulaEvaluator.EvalResult res = FormulaEvaluator.evaluate(expr, a, b, c, d);
+            graphics.drawString(font, "Live Preview (A=3 B=4 C=.5):", px + 5, py + 4, 0x94A3B8, false);
+            if (res.valid()) {
+                graphics.drawString(font, "= " + trimEllipsis(res.value().formatCompact(), 26), px + 5, py + 17, 0x34D399, false);
+            } else {
+                graphics.drawString(font, "! " + trimEllipsis(res.error(), 26), px + 5, py + 17, 0xEF4444, false);
+            }
+            graphics.drawString(font, "Click '? Help' for syntax & presets", px + 5, py + 29, 0x64748B, false);
+        } else if (isFormatGate()) {
+            String tpl = draftConstants.getOrDefault("Template", "{0}");
+            WireValue a = resolvePreviewArg("A", WireValue.ofNumber(128.4));
+            WireValue b = resolvePreviewArg("B", WireValue.ofNumber(42.0));
+            WireValue c = resolvePreviewArg("C", WireValue.ofNumber(0.755));
+            WireValue d = resolvePreviewArg("D", WireValue.ofVector(new Vec3d(12.3, 64.0, -5.2)));
+            String formatted = RichStringFormatter.format(tpl, a, b, c, d);
+            graphics.drawString(font, "Live Preview (sample inputs):", px + 5, py + 4, 0x94A3B8, false);
+            graphics.drawString(font, "> " + trimEllipsis(formatted, 26), px + 5, py + 17, 0x22D3EE, false);
+            graphics.drawString(font, "Click '? Help' for {0:0.1f} & presets", px + 5, py + 29, 0x64748B, false);
+        }
+    }
+
+    private void renderHelpText(GuiGraphics graphics, int left, int top) {
+        int hx = left + 190;
+        int hy = top + 40;
+
+        if (isFormulaGate()) {
+            graphics.drawString(font, "Formula Cheat-Sheet:", hx + 5, hy + 5, 0xFBBF24, false);
+            graphics.drawString(font, "Vars: A,B,C,D  PI,E,TAU", hx + 5, hy + 18, 0xE2E8F0, false);
+            graphics.drawString(font, "Vec: A.x .y .z .len vec()", hx + 5, hy + 29, 0x34D399, false);
+            graphics.drawString(font, "Math: abs sqrt sin cos min", hx + 5, hy + 40, 0xCBD5E1, false);
+            graphics.drawString(font, "  clamp lerp remap ? :", hx + 5, hy + 51, 0xCBD5E1, false);
+            graphics.drawString(font, "1-Click Presets:", hx + 5, hy + 64, 0xFBBF24, false);
+        } else {
+            graphics.drawString(font, "Format Syntax Guide:", hx + 5, hy + 5, 0xFBBF24, false);
+            graphics.drawString(font, "{0}=A {1}=B {2}=C {3}=D", hx + 5, hy + 18, 0xE2E8F0, false);
+            graphics.drawString(font, "{0:0.1f} dec  {0:+0.1f} sign", hx + 5, hy + 29, 0x22D3EE, false);
+            graphics.drawString(font, "{0:03d} int   {0:0.1%} pct", hx + 5, hy + 40, 0xCBD5E1, false);
+            graphics.drawString(font, "{0:04X} hex  {0:vec1} vec", hx + 5, hy + 51, 0xCBD5E1, false);
+            graphics.drawString(font, "1-Click Templates:", hx + 5, hy + 64, 0xFBBF24, false);
+        }
     }
 }
