@@ -173,6 +173,46 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
             return Collections.unmodifiableMap(slotConstants);
         }
 
+        public boolean isPidGate() {
+            return occupied && kind == ChipSlotKind.GATE
+                    && com.exotria.createbrasswire.core.gate.PidControllerMath.GATE_ID.equals(gateId);
+        }
+
+        public double getPidNeedleNormalized() {
+            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getNeedle(gateState) : 0.0;
+        }
+
+        public boolean isPidSaturated() {
+            return isPidGate() && com.exotria.createbrasswire.core.gate.PidControllerMath.isSaturated(gateState);
+        }
+
+        public com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus getPidTuneStatus() {
+            return isPidGate()
+                    ? com.exotria.createbrasswire.core.gate.PidControllerMath.getTuneStatus(gateState)
+                    : com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.IDLE;
+        }
+
+        public double getPidSuggestedKp() {
+            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getSuggestedKp(gateState) : 0.0;
+        }
+
+        public double getPidSuggestedKi() {
+            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getSuggestedKi(gateState) : 0.0;
+        }
+
+        public double getPidSuggestedKd() {
+            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getSuggestedKd(gateState) : 0.0;
+        }
+
+        public void triggerPidAutoTune() {
+            if (!isPidGate()) {
+                return;
+            }
+            com.exotria.createbrasswire.core.gate.PidControllerMath.requestAutoTune(gateState);
+            markDirtyAndSchedule(slotIndex);
+            syncToClientsImmediate();
+        }
+
         void resetAs(ChipSlotKind newKind) {
             clear();
             this.occupied = true;
@@ -368,6 +408,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
         private boolean evaluateGate(WireEvaluationContext context) {
             WireGateOp op = getGateOp();
+            boolean pid = isPidGate();
+            int prevNeedleBin = pid ? (int) Math.round(getPidNeedleNormalized() * 16.0) : 0;
+            boolean prevSat = pid && isPidSaturated();
+            var prevTune = pid ? getPidTuneStatus() : null;
+
             int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
             int maxStr = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxStringLength.get() : 1024;
 
@@ -382,6 +427,18 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                     if (setOutput(spec.id(), val)) {
                         changed = true;
                     }
+                }
+            }
+
+            if (pid) {
+                var nextTune = getPidTuneStatus();
+                int nextNeedleBin = (int) Math.round(getPidNeedleNormalized() * 16.0);
+                boolean nextSat = isPidSaturated();
+                if (nextTune != prevTune) {
+                    syncToClientsImmediate();
+                } else if (nextNeedleBin != prevNeedleBin || nextSat != prevSat) {
+                    setChanged();
+                    syncVisualThrottled();
                 }
             }
             return changed;
@@ -593,6 +650,28 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
                 if (sb.length() > 0) {
                     lines.add(Component.literal(sb.toString()).withStyle(ChatFormatting.AQUA));
                 }
+                if (isPidGate()) {
+                    double needle = getPidNeedleNormalized();
+                    String stateTxt = isPidSaturated()
+                            ? (needle >= 0 ? "SATURATED +" : "SATURATED -")
+                            : (Math.abs(needle) < 0.05 ? "LOCKED" : String.format(java.util.Locale.ROOT, "ERR %+.0f%%", needle * 100.0));
+                    ChatFormatting fmt = isPidSaturated()
+                            ? ChatFormatting.RED
+                            : (Math.abs(needle) < 0.05 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
+                    lines.add(Component.literal("Regulator: " + stateTxt).withStyle(fmt));
+
+                    var tune = getPidTuneStatus();
+                    if (tune == com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.TESTING) {
+                        lines.add(Component.literal("Auto-Tune: Running Step-Test...").withStyle(ChatFormatting.GOLD));
+                    } else if (tune == com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.READY) {
+                        lines.add(Component.literal(String.format(java.util.Locale.ROOT,
+                                "Auto-Tune: Kp=%.3g Ki=%.3g Kd=%.3g",
+                                getPidSuggestedKp(), getPidSuggestedKi(), getPidSuggestedKd()))
+                                .withStyle(ChatFormatting.GREEN));
+                    } else if (tune == com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.NO_RESPONSE) {
+                        lines.add(Component.literal("Auto-Tune: No plant response").withStyle(ChatFormatting.RED));
+                    }
+                }
             }
         }
 
@@ -789,6 +868,15 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
     @Override
     public void onLoad() {
+        if (level instanceof ServerLevel) {
+            // Reset volatile PID runtime accumulators on server chunk/world load so parked
+            // airships and machines never lunge from stale integral windup or interrupted step-tests.
+            for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+                if (slots[i].isPidGate()) {
+                    com.exotria.createbrasswire.core.gate.PidControllerMath.resetVolatileRuntimeState(slots[i].gateState);
+                }
+            }
+        }
         super.onLoad();
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
             if (slots[i].hasActivePulse()) {
@@ -821,6 +909,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity implements Clip
 
     public void configureSlot(int slot, String newGateId, Map<String, WireValue> newConstants, String newLabel) {
         getSlot(slot).configureGate(newGateId, newConstants, newLabel);
+    }
+
+    public void triggerPidAutoTune(int slot) {
+        getSlot(slot).triggerPidAutoTune();
     }
 
     public void configureConstantSlot(int slot, List<WireValue> values, String newLabel) {

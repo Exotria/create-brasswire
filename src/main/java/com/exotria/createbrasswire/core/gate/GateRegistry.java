@@ -738,7 +738,9 @@ public final class GateRegistry {
                     ctx.outNumber("Out", current);
                 });
 
-        add("pid_controller", "PID Controller", "Discrete PID with anti-windup, chunk-unload freeze, and LinkValid", GateCategory.MEMORY_TIME,
+        add(PidControllerMath.GATE_ID, "PID Controller",
+                "Self-diagnosing PID with deadband, anti-windup, step-test Auto-Tune, and Oscilloscope Debug output",
+                GateCategory.MEMORY_TIME,
                 List.of(
                         numberInput("Setpoint"),
                         numberInput("Process"),
@@ -748,89 +750,16 @@ public final class GateRegistry {
                         numberInput("Reset", 0.0),
                         numberInput("OutMin", -15.0),
                         numberInput("OutMax", 15.0),
+                        numberInput("Deadband", 0.0),
+                        numberInput("IntegralMax", 0.0),
+                        numberInput("AutoTune", 0.0),
                         numberOutput("Out"),
                         numberOutput("Error"),
                         numberOutput("Integral"),
-                        numberOutput("LinkValid")
+                        numberOutput("LinkValid"),
+                        vectorOutput("Debug")
                 ),
-                ctx -> {
-                    GateState s = ctx.state();
-                    if (ctx.hasAnyUnloadedInput()) {
-                        // Freeze integral & derivative state while any wired input is in an unloaded chunk
-                        // (advance lastTick so reload causes no dt windup/derivative spike).
-                        s.putLong("lastTick", ctx.currentTick());
-                        ctx.outNumber("Out", s.getDouble("lastOut", 0.0));
-                        ctx.outNumber("Error", s.getDouble("lastError", 0.0));
-                        ctx.outNumber("Integral", s.getDouble("integral", 0.0));
-                        ctx.outBool("LinkValid", false);
-                        return;
-                    }
-
-                    double setpoint = ctx.num("Setpoint");
-                    double process = ctx.num("Process");
-                    double kp = ctx.num("Kp");
-                    double ki = ctx.num("Ki");
-                    double kd = ctx.num("Kd");
-                    double lo = Math.min(ctx.num("OutMin"), ctx.num("OutMax"));
-                    double hi = Math.max(ctx.num("OutMin"), ctx.num("OutMax"));
-
-                    if (ctx.bool("Reset")) {
-                        double err = setpoint - process;
-                        s.putDouble("integral", 0.0);
-                        s.putDouble("prevProcess", process);
-                        s.putDouble("lastOut", 0.0);
-                        s.putDouble("lastError", err);
-                        s.putBoolean("init", true);
-                        s.putLong("lastTick", ctx.currentTick());
-                        ctx.outNumber("Out", 0.0);
-                        ctx.outNumber("Error", err);
-                        ctx.outNumber("Integral", 0.0);
-                        ctx.outBool("LinkValid", true);
-                        return;
-                    }
-
-                    boolean init = s.getBoolean("init", false);
-                    long lastTick = s.getLong("lastTick", ctx.currentTick() - 1);
-                    long dtTicks = Math.max(1L, ctx.currentTick() - lastTick);
-                    double dt = dtTicks / 20.0;
-
-                    double error = setpoint - process;
-                    double prevProcess = init ? s.getDouble("prevProcess", process) : process;
-                    double integral = s.getDouble("integral", 0.0);
-
-                    // Derivative on measurement avoids setpoint kick
-                    double dTerm = init ? (-kd * (process - prevProcess) / dt) : 0.0;
-                    double pTerm = kp * error;
-                    double candidateIntegral = integral + error * dt;
-                    double unclamped = pTerm + ki * candidateIntegral + dTerm;
-
-                    // Conditional integration anti-windup: only integrate if not saturating further in same direction
-                    boolean saturatingHigh = unclamped > hi && error > 0.0;
-                    boolean saturatingLow = unclamped < lo && error < 0.0;
-                    if (!saturatingHigh && !saturatingLow) {
-                        integral = candidateIntegral;
-                        if (Math.abs(ki) > 1e-12) {
-                            double maxI = Math.max(Math.abs(lo), Math.abs(hi)) / Math.abs(ki);
-                            integral = Math.max(-maxI, Math.min(maxI, integral));
-                        }
-                    }
-
-                    double output = Math.max(lo, Math.min(hi, pTerm + ki * integral + dTerm));
-                    s.putDouble("integral", integral);
-                    s.putDouble("prevProcess", process);
-                    s.putDouble("lastOut", output);
-                    s.putDouble("lastError", error);
-                    s.putBoolean("init", true);
-                    s.putLong("lastTick", ctx.currentTick());
-
-                    ctx.outNumber("Out", output);
-                    ctx.outNumber("Error", error);
-                    ctx.outNumber("Integral", integral);
-                    ctx.outBool("LinkValid", true);
-                    if (Math.abs(error) > 1e-4 && (Math.abs(ki) > 1e-9 || Math.abs(kd) > 1e-9)) {
-                        ctx.requestNextTick();
-                    }
-                });
+                PidControllerMath::evaluate);
 
         add("wave_generator", "Wave Generator", "Sine (0), Square (1), or Sawtooth (2) with Freq/Amp/Phase", GateCategory.MEMORY_TIME,
                 List.of(

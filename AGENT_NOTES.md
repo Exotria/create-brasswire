@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** Priority 1 — Slice 8 complete (**`GatePickerScreen` UX Upgrade** DONE!): added scrollable Inline Port Constants (`<`/`>` buttons + mouse wheel + persistent `draftConstants` unlocking >5-port gates), v17 PortType color pips, `256`-char `STRING` fields, and inline **`? Help` Cheat-Sheet, 1-Click Presets & Live Preview** for `formula` and `format` gates — verified by 21/21 JUnit suites + live headless Blockpilot UI test (`p1_slice8_gate_picker_ux.md`).
-- **Next Up (Priority 1 — Slice 9):** Remaining 2 Priority 1 features — either **PID Controller Superset (`[Simple | Adv]` + `Debug` output + Auto-Tune step-test)** or **Consolidated FX Emitter Chip (Particles + Searchable Particle Browser GUI, Trail ribbon, Tesla Arc)**.
+- **Last Checkpoint:** Priority 1 — Slice 9A complete (**PID Controller Superset Engine** DONE!): added pure-Java `PidControllerMath` (`Deadband`, explicit `IntegralMax`, single-wire `Debug` `Vec3(Setpoint, Process, Output)`, `Gentle`/`Balanced`/`Snappy` Responsiveness presets, normalized error needle deflection + saturation flag, non-destructive open-loop Step-Test Auto-Tune, world-load volatile state reset, Jade/Goggles diagnostics) + `PidControllerTest` — 22/22 JUnit suites green.
+- **Next Up (Priority 1 — Slice 9B):** PID Controller UI & Visuals (**`[Simple | Adv]`** unified toggle in `AbstractBrasswireScreen` + PID mode panel & Auto-Tune trigger in `GatePickerScreen` + **Live Physical Error Needle** on `pid_controller` 3×3 slots), followed by **Consolidated FX Emitter Chip** (Particles + Searchable Particle Browser GUI, Trail ribbon, Tesla Arc).
 
 ## Verified Commands
-- **Unit tests (21 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (22 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Client UI/render smoke tests (VERIFIED!):** Drop `blockpilot-1.13.1+1.21.1-neoforge.jar` (`Apache-2.0`) into gitignored `run/mods/` (never add to `build.gradle`), set `renderDistance:4` in `run/options.txt`, launch headless with `ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pneo_version=21.1.248 --daemon --console=plain`, and drive via `run/blockpilot/blockpilot --wait-ready 180 "..."` (note: `server` commands run as console, so use `@p`/`@a`, not `@s`). **Version disparity note:** `gradle.properties` stays on `21.1.219` while Blockpilot `1.13.1` requires `-Pneo_version=21.1.248` — flag any environment-only quirks as potential NeoForge patch-version disparities and finalize target `neo_version` before public release.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*

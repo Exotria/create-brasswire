@@ -184,11 +184,11 @@
 
 * [ ] **Core Gate Additions (Pure-Java `WireGate` Ops)**:
   * [x] **Inline Port Constants**: Scrollable manually typed default constant overrides on every unwired input port inside `GatePickerScreen` (with v17 PortType color pips, mouse-wheel + `<`/`>` pagination unlocking >5-port gates, persistent `draftConstants` across scrolling, and 256-char string inputs).
-  * **PID Controller (Self-Diagnosing Brass Regulator — Superset)**:
-    * Retains full manual `Kp / Ki / Kd` tuning and inline port constants as the baseline (with *Simple* mode exposing `Setpoint`, **Responsiveness** preset, and **Auto-Tune**, and *Advanced* mode exposing full gains, windup clamp, deadband, min/max output, and `Debug` port).
-    * **Live Physical Error Needle**: Diegetic needle on the block/chip face (centered = locked on target, pegged left/right = saturated) animated via Flywheel instancing.
-    * **Single-Wire `Debug` Output**: Feeds `Setpoint`, `Measured`, and `Output` directly into `WireScreen` Oscilloscope Mode with one wire.
-    * **Optional Step-Test / Auto-Tune Trigger**: Briefly nudges the output once, measures the response curve, and suggests sane starting `Kp / Ki / Kd` values.
+  * **PID Controller (Self-Diagnosing Brass Regulator — Superset)** *(Core engine done in Slice 9A; `[Simple | Adv]` UI & Live Needle next in Slice 9B)*:
+    * [ ] Retains full manual `Kp / Ki / Kd` tuning and inline port constants as the baseline (with *Simple* mode exposing `Setpoint`, **Responsiveness** preset, and **Auto-Tune**, and *Advanced* mode exposing full gains, windup clamp, deadband, min/max output, and `Debug` port). *(Core `Deadband`, `IntegralMax`, presets, and world-load integral reset done; `[Simple | Adv]` UI next.)*
+    * [ ] **Live Physical Error Needle**: Diegetic needle on the block/chip face (centered = locked on target, pegged left/right = saturated) animated via Flywheel instancing. *(Normalized needle & saturation state synced in Slice 9A; client renderer next.)*
+    * [x] **Single-Wire `Debug` Output**: Emits `Vec3(Setpoint, Process, Output)` directly from `pid_controller` ready for `WireScreen` Oscilloscope Mode with one wire.
+    * [x] **Optional Step-Test / Auto-Tune Trigger**: Pure-Java open-loop step-test (`PidControllerMath`) triggered via `AutoTune` port or GUI button briefly nudges output once, measures the plant response curve, and suggests sane starting `Kp / Ki / Kd` values (with chunk-unload/reset abort & `PidControllerTest`).
   * [x] **Quaternion / Shortest-Arc Rotation Gate(s)**: Gimbal-lock-free shortest-arc rotation deltas (`quat_angle_delta`, `vec_rotate_angles`, `quat_slerp`) backed by shared pure-Java `OrientationMath.Quat` / `shortestArcDelta` / `slerp`.
   * [x] **Coordinate Transform Gates (`World ↔ Local`)**: `world_to_local` and `local_to_world` convert world `TargetPos` into ship-local `(Right, Up, Forward)` offsets and vice versa using `OriginPos` + `(Pitch, Yaw, Roll)` in exact agreement with `SpaceTransform`.
   * [x] **Aviation & Signal-Conditioning Gates** *(Declarative Registry)*:
