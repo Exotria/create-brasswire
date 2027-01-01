@@ -375,7 +375,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Physicalized Persistence**: Retains its ring buffer in a `DataComponent` when wrenched/broken so a recovered black box can be carried back to a workshop and wired into a `WireScreen` or **`Topographic Holo-Table`** for post-mortem flight-recorder analysis.
     * **Zero Idle Cost**: Only allocates/propagates on rising-edge triggers; static logs do `0` work per tick.
 
-* [ ] **Direct-Drag Analog Input UX (Shared by All Sliders, Levers & Rotary Selectors)** `[Orchestrator: Neon]`:
+* [x] **Direct-Drag Analog Input UX (Shared by All Sliders, Levers & Rotary Selectors)** `[Orchestrator: Neon]`:
   * **Hold Right-Click to Drag** with camera-locked delta, **Shift (Sneak)** fine control (~20% sensitivity), tactile audio ticks, optional soft center detent, and Toolgun `Configure` / Wrench GUI for `Min`/`Max`/`Step`/`Default`/`Label`.
 
 * [ ] **3×3 Panel Micro-Controls & Mini-Readouts** *(Sub-block modules that mount alongside gates on 3×3 panels)* `[Orchestrator: Neon → Helium]` *(`Orchestrator: Neon` for hardware modifiers + `Brass Terminal Post`; `Helium` for remaining `ChipSlotModule` readouts/lamps/chimes)*:

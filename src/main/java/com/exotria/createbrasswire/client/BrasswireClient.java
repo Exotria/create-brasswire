@@ -166,17 +166,30 @@ public final class BrasswireClient {
         @SubscribeEvent
         public static void onClientTickPost(ClientTickEvent.Post event) {
             BrasswireHudOverlay.onClientTick();
+            ClientAnalogDragController.onClientTick();
             ClientToolgunInput.onClientTick();
             com.exotria.createbrasswire.client.render.ClientFxParticleEngine.onClientTick();
         }
 
         @SubscribeEvent
         public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-            ClientToolgunInput.onInteractionKey(event);
+            ClientAnalogDragController.onInteractionKey(event);
+            if (!event.isCanceled()) {
+                ClientToolgunInput.onInteractionKey(event);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onCalculatePlayerTurn(net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent event) {
+            ClientAnalogDragController.onCalculatePlayerTurn(event);
         }
 
         @SubscribeEvent
         public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
+            if (ClientAnalogDragController.isDragging()) {
+                event.setCanceled(true);
+                return;
+            }
             BrasswireHudOverlay.onMouseScroll(event);
         }
 
@@ -188,6 +201,7 @@ public final class BrasswireClient {
                 com.exotria.createbrasswire.client.render.ClientFxRenderer.clear();
                 LiveInspectState.clear();
                 ClientTraceState.clearAll();
+                ClientAnalogDragController.cancel();
                 ClientToolgunInput.cancelGesture();
             }
         }

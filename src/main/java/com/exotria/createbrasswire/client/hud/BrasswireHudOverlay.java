@@ -245,6 +245,10 @@ public final class BrasswireHudOverlay {
         if (player == null || mc.level == null || mc.options.hideGui || mc.screen != null) {
             return;
         }
+        if (com.exotria.createbrasswire.client.ClientAnalogDragController.isDragging()) {
+            com.exotria.createbrasswire.client.ClientAnalogDragController.renderHud(graphics, mc.font);
+            return;
+        }
         ItemStack tool = getHeldWiringTool(player);
         boolean holdingTool = !tool.isEmpty();
         boolean wearingGoggles = GogglesItem.isWearingGoggles(player);

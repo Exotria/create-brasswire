@@ -208,6 +208,14 @@ public class WiringToolItem extends Item {
             return result;
         }
 
+        if (level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.analog.IAnalogControlHost analogHost
+                && analogHost.isAnalogControlSlot(0)) {
+            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                com.exotria.createbrasswire.client.ClientScreenOpener.openAnalogControlConfig(pos, 0);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity) {
             if (level.isClientSide && player != null) {
                 player.displayClientMessage(Component.translatable("message.create_brasswire.configure_no_ui"), true);

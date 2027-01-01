@@ -165,4 +165,13 @@ public final class ClientScreenOpener {
     public static void openBlackBoxLogger(com.exotria.createbrasswire.network.BlackBoxOpenPayload payload) {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.BlackBoxLoggerScreen(payload));
     }
+
+    public static void openAnalogControlConfig(BlockPos pos, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.analog.IAnalogControlHost host
+                && host.isAnalogControlSlot(slot)) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.AnalogControlConfigScreen(host, slot));
+        }
+    }
 }

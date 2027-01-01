@@ -158,6 +158,12 @@ public class WireGateBlock extends AbstractWireBlock {
         if (!boardBe.isSlotOccupied(slot)) {
             return InteractionResult.PASS;
         }
+        if (boardBe.isAnalogControlSlot(slot)) {
+            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                ClientScreenOpener.openAnalogControlConfig(pos, slot);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         ChipSlotKind kind = boardBe.getSlot(slot).getKind();
         if (kind == ChipSlotKind.BUTTON) {
             if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
