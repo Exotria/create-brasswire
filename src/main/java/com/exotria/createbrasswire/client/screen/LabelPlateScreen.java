@@ -3,10 +3,11 @@ package com.exotria.createbrasswire.client.screen;
 import com.exotria.createbrasswire.content.gate.WireGateBlockEntity;
 import com.exotria.createbrasswire.core.port.LabelPlateIcon;
 import com.exotria.createbrasswire.core.value.WireColor;
-import com.exotria.createbrasswire.network.LabelPlateConfigPayload;
+import com.exotria.createbrasswire.network.ModuleConfigPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -109,12 +110,15 @@ public class LabelPlateScreen extends AbstractBrasswireScreen {
     }
 
     private void applyAndClose() {
-        PacketDistributor.sendToServer(new LabelPlateConfigPayload(
+        CompoundTag cfg = new CompoundTag();
+        cfg.putString("PlateIcon", selectedIcon.id());
+        cfg.putInt("PlateRgb", selectedColorRgb & 0xFFFFFF);
+        cfg.putString("Label", labelBox != null ? labelBox.getValue().trim() : "");
+        PacketDistributor.sendToServer(new ModuleConfigPayload(
                 be.getBlockPos(),
                 slot,
-                selectedIcon.id(),
-                selectedColorRgb & 0xFFFFFF,
-                labelBox != null ? labelBox.getValue().trim() : ""
+                "label_plate",
+                cfg
         ));
         onClose();
     }

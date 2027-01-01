@@ -1,34 +1,48 @@
 package com.exotria.createbrasswire.content.gate;
 
+import com.exotria.createbrasswire.api.IToolgunLinkable;
 import com.exotria.createbrasswire.config.BrasswireConfig;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.base.ChipSlotKind;
 import com.exotria.createbrasswire.content.base.SlotVisual;
+import com.exotria.createbrasswire.content.gate.module.ButtonSlotModule;
+import com.exotria.createbrasswire.content.gate.module.ChipModuleHost;
+import com.exotria.createbrasswire.content.gate.module.ChipSlotModule;
+import com.exotria.createbrasswire.content.gate.module.ConstantSlotModule;
+import com.exotria.createbrasswire.content.gate.module.GateSlotModule;
+import com.exotria.createbrasswire.content.gate.module.IndicatorSlotModule;
+import com.exotria.createbrasswire.content.gate.module.LabelPlateSlotModule;
+import com.exotria.createbrasswire.content.gate.module.RedstoneBridgeSlotModule;
 import com.exotria.createbrasswire.content.io.RedstoneBridgeBlockEntity;
+import com.exotria.createbrasswire.content.tool.CircuitBlueprintData;
+import com.exotria.createbrasswire.content.tool.SavedChipData;
 import com.exotria.createbrasswire.core.analog.AnalogScaler;
 import com.exotria.createbrasswire.core.analog.RedstoneSideConfig;
-import com.exotria.createbrasswire.core.analog.TransitionRateLimiter;
-import com.exotria.createbrasswire.core.gate.GateEvalContext;
-import com.exotria.createbrasswire.core.gate.GateRegistry;
-import com.exotria.createbrasswire.core.gate.GateState;
-import com.exotria.createbrasswire.core.gate.GateStateCodec;
+import com.exotria.createbrasswire.core.gate.PidControllerMath;
 import com.exotria.createbrasswire.core.gate.WireGateOp;
+import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.port.LabelPlateIcon;
 import com.exotria.createbrasswire.core.port.NodeAddr;
+import com.exotria.createbrasswire.core.port.OffsetTransformUtil;
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireEvaluationContext;
 import com.exotria.createbrasswire.core.port.WireNode;
-import com.exotria.createbrasswire.core.value.PortType;
+import com.exotria.createbrasswire.core.tool.ChipTier;
+import com.exotria.createbrasswire.core.tool.CircuitDuplicatorMath;
+import com.exotria.createbrasswire.core.tool.ModuleConfigPolicy;
+import com.exotria.createbrasswire.core.tool.ToolgunRulerMath;
+import com.exotria.createbrasswire.core.value.TargetRef;
+import com.exotria.createbrasswire.core.value.Vec3d;
+import com.exotria.createbrasswire.core.value.WireColor;
 import com.exotria.createbrasswire.core.value.WireValue;
-import com.exotria.createbrasswire.core.value.WireValueCodecs;
 import com.exotria.createbrasswire.registry.ModBlockEntities;
-import com.exotria.createbrasswire.registry.ModItems;
+import com.exotria.createbrasswire.registry.ModDataComponents;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
 import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,78 +51,169 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 
 /**
- * 3x3 multi-slot circuit surface block entity hosting up to 9 independent chips of any mix of
- * {@link ChipSlotKind#GATE}, {@link ChipSlotKind#CONSTANT}, {@link ChipSlotKind#BUTTON},
- * and {@link ChipSlotKind#INDICATOR} in a single blockspace.
+ * 3x3 multi-slot circuit surface block entity hosting up to 9 independent polymorphic
+ * {@link ChipSlotModule} instances in a single blockspace.
+ *
+ * <p>{@link ChipSlot} owns shared wiring maps and delegates per-kind behavior, NBT, Clipboard,
+ * Jade, and evaluation cleanly to its active {@link ChipSlotModule}.
  */
 public class WireGateBlockEntity extends AbstractWireBlockEntity
-        implements ClipboardCloneable, com.exotria.createbrasswire.api.IToolgunLinkable {
+        implements ClipboardCloneable, IToolgunLinkable {
 
-    private static final List<PortSpec> BUTTON_PORTS = List.of(PortSpec.numberOutput("Out"));
-    private static final List<PortSpec> INDICATOR_PORTS = List.of(
-            PortSpec.anyInput("Value"),
-            PortSpec.input("Color", PortType.ANY, WireValue.ofNumber(com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB))
-    );
+    private final class BoardModuleHost implements ChipModuleHost {
+        @Override
+        @Nullable
+        public Level hostLevel() {
+            return level;
+        }
+
+        @Override
+        public BlockPos hostPos() {
+            return worldPosition;
+        }
+
+        @Override
+        @Nullable
+        public BlockState hostBlockState() {
+            return getBlockState();
+        }
+
+        @Override
+        public int occupiedSlotCount() {
+            return getOccupiedCount();
+        }
+
+        @Override
+        public String getSlotLabel(int slotIndex) {
+            return getSlot(slotIndex).label;
+        }
+
+        @Override
+        public void setSlotLabelInternal(int slotIndex, String sanitizedLabel) {
+            getSlot(slotIndex).label = ModuleConfigPolicy.sanitizeLabel(sanitizedLabel);
+        }
+
+        @Override
+        public boolean setSlotOutput(int slotIndex, String portId, WireValue newValue) {
+            return getSlot(slotIndex).setOutput(portId, newValue);
+        }
+
+        @Override
+        public WireValue getSlotOutput(int slotIndex, String portId) {
+            return getSlot(slotIndex).getOutputValue(portId);
+        }
+
+        @Override
+        public Map<String, WireValue> getSlotConstantOverrides(int slotIndex) {
+            return getSlot(slotIndex).getConstantOverrides();
+        }
+
+        @Override
+        public void replaceConstantsAndPrunePorts(
+                int slotIndex,
+                @Nullable Map<String, WireValue> newConstants,
+                List<PortSpec> validPorts,
+                boolean clearOutputsAndPruneConnections
+        ) {
+            ChipSlot cs = getSlot(slotIndex);
+            if (clearOutputsAndPruneConnections) {
+                cs.slotOutputs.clear();
+                cs.slotConnections.keySet().removeIf(portId -> findPortIn(validPorts, portId, PortDirection.INPUT) == null);
+                cs.slotCachedInputs.keySet().removeIf(portId -> findPortIn(validPorts, portId, PortDirection.INPUT) == null);
+            }
+            cs.slotConstants.clear();
+            if (newConstants != null) {
+                for (Map.Entry<String, WireValue> e : newConstants.entrySet()) {
+                    if (findPortIn(validPorts, e.getKey(), PortDirection.INPUT) != null && e.getValue() != null) {
+                        cs.slotConstants.put(e.getKey(), e.getValue());
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void markPersistenceDirty() {
+            setChanged();
+        }
+
+        @Override
+        public void syncVisualsThrottled() {
+            WireGateBlockEntity.this.syncVisualThrottled();
+        }
+
+        @Override
+        public void syncClientsImmediate() {
+            WireGateBlockEntity.this.syncToClientsImmediate();
+        }
+
+        @Override
+        public void registerAndScheduleSlot(int slotIndex) {
+            registerInHost();
+            markDirtyAndSchedule(slotIndex);
+        }
+
+        @Override
+        public void notifySlotOutputsChanged(int slotIndex) {
+            notifyOutputsChanged(slotIndex);
+        }
+
+        @Override
+        public void requestHostActiveTick() {
+            requestActiveTick();
+        }
+
+        @Override
+        public void refreshHostPollSchedule() {
+            refreshPollSchedule();
+        }
+
+        @Override
+        public void notifyHostRedstoneNeighbors(boolean allSides) {
+            notifyRedstoneNeighbors(allSides);
+        }
+
+        @Override
+        public int maxDelayTicks() {
+            return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
+        }
+
+        @Override
+        public int maxStringLength() {
+            return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxStringLength.get() : 1024;
+        }
+
+        @Override
+        public int redstoneMinTransitionTicks() {
+            return BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.redstoneMinTransitionTicks.get() : 2;
+        }
+
+        @Override
+        public boolean allowAllParticlesInSurvival() {
+            return BrasswireConfig.SERVER_SPEC.isLoaded() && BrasswireConfig.SERVER.fxAllowAllParticlesInSurvival.get();
+        }
+    }
 
     public final class ChipSlot implements WireNode {
         private int slotIndex;
         private boolean occupied = false;
-        private ChipSlotKind kind = ChipSlotKind.GATE;
         private String label = "";
-
-        // Gate fields
-        private String gateId = GateRegistry.DEFAULT_GATE_ID;
-        private final GateState gateState = new GateState();
-
-        // Constant fields
-        private final WireValue[] constSlots = new WireValue[]{
-                WireValue.ZERO, WireValue.ZERO, WireValue.ZERO, WireValue.ZERO
-        };
-
-        // Button fields
-        private boolean buttonToggle = false;
-        private boolean buttonActive = false;
-        private int buttonPulseDuration = 10;
-        private int buttonRemainingTicks = 0;
-        private double buttonOnValue = 1.0;
-        private double buttonOffValue = 0.0;
-        private int buttonColorRgb = 0xE11D48; // Crimson Red default
-
-        // Indicator fields
-        private WireValue indicatorValue = WireValue.ZERO;
-        private int indicatorTint = 0x4ADE80;
-
-        // Label Plate fields (non-wireable decorative 3x3 slot)
-        private com.exotria.createbrasswire.core.port.LabelPlateIcon labelPlateIcon =
-                com.exotria.createbrasswire.core.port.LabelPlateIcon.TEXT;
-        private int labelPlateColorRgb = com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
-
-        // Analog Redstone Bridge fields (can share any 3x3 board with gates/buttons/constants/other bridges)
-        private RedstoneBridgeBlockEntity.DirectionMode rsDirectionMode =
-                RedstoneBridgeBlockEntity.DirectionMode.DIRECTIONAL_SPLIT;
-        private boolean rsComparatorMode = false;
-        private boolean rsStrongPower = true;
-        private int rsInputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK;
-        private int rsOutputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK;
-        private AnalogScaler rsInputScaler = AnalogScaler.DEFAULT_RAW_EXACT;
-        private AnalogScaler rsOutputScaler = AnalogScaler.DEFAULT_RAW;
-        private int rsLastInputStrength = 0;
-        private int rsEmittedStrength = 0;
-        private int rsPendingStrength = 0;
-        private boolean rsHasPendingTransition = false;
-        private final TransitionRateLimiter rsRateLimiter = new TransitionRateLimiter();
+        private ChipSlotModule module = ChipSlotModule.create(ChipSlotKind.GATE);
 
         // Shared wire maps
         private final Map<String, WireConnection> slotConnections = new LinkedHashMap<>();
@@ -128,188 +233,161 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             return occupied;
         }
 
+        public ChipSlotModule getModule() {
+            return module;
+        }
+
         public ChipSlotKind getKind() {
-            return kind;
-        }
-
-        public String getGateId() {
-            return gateId;
-        }
-
-        public WireGateOp getGateOp() {
-            return GateRegistry.get(gateId);
+            return module.kind();
         }
 
         public String getLabel() {
             return label;
         }
 
-        public WireValue getConstantSlot(int idx) {
-            return (idx >= 0 && idx < constSlots.length) ? constSlots[idx] : WireValue.ZERO;
-        }
-
-        public boolean isButtonToggle() {
-            return buttonToggle;
-        }
-
-        public boolean isButtonActive() {
-            return buttonActive;
-        }
-
-        public int getButtonPulseDuration() {
-            return buttonPulseDuration;
-        }
-
-        public double getButtonOnValue() {
-            return buttonOnValue;
-        }
-
-        public double getButtonOffValue() {
-            return buttonOffValue;
-        }
-
-        public int getButtonColorRgb() {
-            return buttonColorRgb;
-        }
-
-        public WireValue getIndicatorValue() {
-            return indicatorValue;
-        }
-
-        public int getIndicatorTint() {
-            return indicatorTint;
-        }
-
-        public com.exotria.createbrasswire.core.port.LabelPlateIcon getLabelPlateIcon() {
-            return labelPlateIcon;
-        }
-
-        public int getLabelPlateColorRgb() {
-            return labelPlateColorRgb;
-        }
-
-        public RedstoneBridgeBlockEntity.DirectionMode getRedstoneDirectionMode() {
-            return rsDirectionMode;
-        }
-
-        public boolean isRedstoneComparatorMode() {
-            return rsComparatorMode;
-        }
-
-        public boolean isRedstoneStrongPower() {
-            return rsStrongPower;
-        }
-
-        public int getRedstoneInputSidesMask() {
-            return rsInputSidesMask;
-        }
-
-        public int getRedstoneOutputSidesMask() {
-            return rsOutputSidesMask;
-        }
-
-        public AnalogScaler getRedstoneInputScaler() {
-            return rsInputScaler;
-        }
-
-        public AnalogScaler getRedstoneOutputScaler() {
-            return rsOutputScaler;
-        }
-
-        public int getRedstoneLastInputStrength() {
-            return rsLastInputStrength;
-        }
-
-        public int getRedstoneEmittedStrength() {
-            return rsEmittedStrength;
-        }
-
         public Map<String, WireValue> getConstantOverrides() {
             return Collections.unmodifiableMap(slotConstants);
         }
 
+        // ---- Backwards-compatible typed delegating getters for existing screens/renderers ----
+
+        public String getGateId() {
+            return module instanceof GateSlotModule gm ? gm.getGateId() : com.exotria.createbrasswire.core.gate.GateRegistry.DEFAULT_GATE_ID;
+        }
+
+        public WireGateOp getGateOp() {
+            return module instanceof GateSlotModule gm ? gm.getGateOp() : com.exotria.createbrasswire.core.gate.GateRegistry.get(com.exotria.createbrasswire.core.gate.GateRegistry.DEFAULT_GATE_ID);
+        }
+
+        public WireValue getConstantSlot(int idx) {
+            return module instanceof ConstantSlotModule cm ? cm.getConstantSlot(idx) : WireValue.ZERO;
+        }
+
+        public boolean isButtonToggle() {
+            return module instanceof ButtonSlotModule bm && bm.isToggle();
+        }
+
+        public boolean isButtonActive() {
+            return module instanceof ButtonSlotModule bm && bm.isActive();
+        }
+
+        public int getButtonPulseDuration() {
+            return module instanceof ButtonSlotModule bm ? bm.getPulseDuration() : 10;
+        }
+
+        public double getButtonOnValue() {
+            return module instanceof ButtonSlotModule bm ? bm.getOnValue() : 1.0;
+        }
+
+        public double getButtonOffValue() {
+            return module instanceof ButtonSlotModule bm ? bm.getOffValue() : 0.0;
+        }
+
+        public int getButtonColorRgb() {
+            return module instanceof ButtonSlotModule bm ? bm.getColorRgb() : 0xE11D48;
+        }
+
+        public WireValue getIndicatorValue() {
+            return module instanceof IndicatorSlotModule im ? im.getIndicatorValue() : WireValue.ZERO;
+        }
+
+        public int getIndicatorTint() {
+            return module instanceof IndicatorSlotModule im ? im.getIndicatorTint() : WireColor.DEFAULT_INDICATOR_RGB;
+        }
+
+        public LabelPlateIcon getLabelPlateIcon() {
+            return module instanceof LabelPlateSlotModule lm ? lm.getIcon() : LabelPlateIcon.TEXT;
+        }
+
+        public int getLabelPlateColorRgb() {
+            return module instanceof LabelPlateSlotModule lm ? lm.getColorRgb() : LabelPlateIcon.DEFAULT_COLOR_RGB;
+        }
+
+        public RedstoneBridgeBlockEntity.DirectionMode getRedstoneDirectionMode() {
+            return module instanceof RedstoneBridgeSlotModule rm
+                    ? rm.getDirectionMode()
+                    : RedstoneBridgeBlockEntity.DirectionMode.DIRECTIONAL_SPLIT;
+        }
+
+        public boolean isRedstoneComparatorMode() {
+            return module instanceof RedstoneBridgeSlotModule rm && rm.isComparatorMode();
+        }
+
+        public boolean isRedstoneStrongPower() {
+            return module instanceof RedstoneBridgeSlotModule rm && rm.isStrongPower();
+        }
+
+        public int getRedstoneInputSidesMask() {
+            return module instanceof RedstoneBridgeSlotModule rm ? rm.getInputSidesMask() : RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK;
+        }
+
+        public int getRedstoneOutputSidesMask() {
+            return module instanceof RedstoneBridgeSlotModule rm ? rm.getOutputSidesMask() : RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK;
+        }
+
+        public AnalogScaler getRedstoneInputScaler() {
+            return module instanceof RedstoneBridgeSlotModule rm ? rm.getInputScaler() : AnalogScaler.DEFAULT_RAW_EXACT;
+        }
+
+        public AnalogScaler getRedstoneOutputScaler() {
+            return module instanceof RedstoneBridgeSlotModule rm ? rm.getOutputScaler() : AnalogScaler.DEFAULT_RAW;
+        }
+
+        public int getRedstoneLastInputStrength() {
+            return module instanceof RedstoneBridgeSlotModule rm ? rm.getLastInputStrength() : 0;
+        }
+
+        public int getRedstoneEmittedStrength() {
+            return module instanceof RedstoneBridgeSlotModule rm ? rm.getEmittedStrength() : 0;
+        }
+
         public boolean isPidGate() {
-            return occupied && kind == ChipSlotKind.GATE
-                    && com.exotria.createbrasswire.core.gate.PidControllerMath.GATE_ID.equals(gateId);
+            return occupied && module instanceof GateSlotModule gm && gm.isPidGate();
         }
 
         public double getPidNeedleNormalized() {
-            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getNeedle(gateState) : 0.0;
+            return (occupied && module instanceof GateSlotModule gm) ? gm.getPidNeedleNormalized() : 0.0;
         }
 
         public boolean isPidSaturated() {
-            return isPidGate() && com.exotria.createbrasswire.core.gate.PidControllerMath.isSaturated(gateState);
+            return occupied && module instanceof GateSlotModule gm && gm.isPidSaturated();
         }
 
-        public com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus getPidTuneStatus() {
-            return isPidGate()
-                    ? com.exotria.createbrasswire.core.gate.PidControllerMath.getTuneStatus(gateState)
-                    : com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.IDLE;
+        public PidControllerMath.TuneStatus getPidTuneStatus() {
+            return (occupied && module instanceof GateSlotModule gm) ? gm.getPidTuneStatus() : PidControllerMath.TuneStatus.IDLE;
         }
 
         public double getPidSuggestedKp() {
-            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getSuggestedKp(gateState) : 0.0;
+            return (occupied && module instanceof GateSlotModule gm) ? gm.getPidSuggestedKp() : 0.0;
         }
 
         public double getPidSuggestedKi() {
-            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getSuggestedKi(gateState) : 0.0;
+            return (occupied && module instanceof GateSlotModule gm) ? gm.getPidSuggestedKi() : 0.0;
         }
 
         public double getPidSuggestedKd() {
-            return isPidGate() ? com.exotria.createbrasswire.core.gate.PidControllerMath.getSuggestedKd(gateState) : 0.0;
+            return (occupied && module instanceof GateSlotModule gm) ? gm.getPidSuggestedKd() : 0.0;
         }
 
         public void triggerPidAutoTune() {
-            if (!isPidGate()) {
-                return;
+            if (occupied && module instanceof GateSlotModule gm) {
+                gm.triggerPidAutoTune(moduleHost, slotIndex);
             }
-            com.exotria.createbrasswire.core.gate.PidControllerMath.requestAutoTune(gateState);
-            markDirtyAndSchedule(slotIndex);
-            syncToClientsImmediate();
         }
+
+        // ---- Lifecycle & state mutation ----
 
         void resetAs(ChipSlotKind newKind) {
             clear();
             this.occupied = true;
-            this.kind = newKind == null ? ChipSlotKind.GATE : newKind;
-            if (this.kind == ChipSlotKind.CONSTANT) {
-                syncConstOutputs();
-            } else if (this.kind == ChipSlotKind.BUTTON) {
-                setOutput("Out", WireValue.ofNumber(buttonOffValue));
-            }
+            this.module = ChipSlotModule.create(newKind);
+            this.module.onInitDefaults(moduleHost, slotIndex);
         }
 
         void clear() {
             occupied = false;
-            kind = ChipSlotKind.GATE;
             label = "";
-            gateId = GateRegistry.DEFAULT_GATE_ID;
-            gateState.clear();
-            for (int i = 0; i < constSlots.length; i++) {
-                constSlots[i] = WireValue.ZERO;
-            }
-            buttonToggle = false;
-            buttonActive = false;
-            buttonPulseDuration = 10;
-            buttonRemainingTicks = 0;
-            buttonOnValue = 1.0;
-            buttonOffValue = 0.0;
-            buttonColorRgb = 0xE11D48;
-            indicatorValue = WireValue.ZERO;
-            indicatorTint = 0x4ADE80;
-            labelPlateIcon = com.exotria.createbrasswire.core.port.LabelPlateIcon.TEXT;
-            labelPlateColorRgb = com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
-            rsDirectionMode = RedstoneBridgeBlockEntity.DirectionMode.DIRECTIONAL_SPLIT;
-            rsComparatorMode = false;
-            rsStrongPower = true;
-            rsInputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK;
-            rsOutputSidesMask = RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK;
-            rsInputScaler = AnalogScaler.DEFAULT_RAW_EXACT;
-            rsOutputScaler = AnalogScaler.DEFAULT_RAW;
-            rsLastInputStrength = 0;
-            rsEmittedStrength = 0;
-            rsPendingStrength = 0;
-            rsHasPendingTransition = false;
+            module = ChipSlotModule.create(ChipSlotKind.GATE);
             slotConnections.clear();
             slotCachedInputs.clear();
             slotConstants.clear();
@@ -317,117 +395,50 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
 
         public SlotVisual toVisual() {
-            if (!occupied) {
-                return SlotVisual.EMPTY;
-            }
-            return switch (kind) {
-                case GATE -> SlotVisual.of("gate_" + gateId);
-                case CONSTANT -> SlotVisual.of(resolveConstantSprite());
-                case BUTTON -> SlotVisual.button(buttonActive, buttonColorRgb);
-                case INDICATOR -> SlotVisual.indicator(indicatorValue.asBoolean(), indicatorTint);
-                case LABEL_PLATE -> SlotVisual.tinted(labelPlateIcon.spriteKey(), labelPlateColorRgb);
-                case REDSTONE_BRIDGE -> {
-                    boolean active = switch (rsDirectionMode) {
-                        case READ -> rsLastInputStrength > 0;
-                        case WRITE -> rsEmittedStrength > 0;
-                        case DIRECTIONAL_SPLIT -> rsLastInputStrength > 0 || rsEmittedStrength > 0;
-                    };
-                    String key = switch (rsDirectionMode) {
-                        case READ -> active ? "rs_read_on" : "rs_read_off";
-                        case WRITE -> active ? "rs_write_on" : "rs_write_off";
-                        case DIRECTIONAL_SPLIT -> active ? "rs_split_on" : "rs_split_off";
-                    };
-                    yield SlotVisual.of(key);
-                }
-            };
+            return occupied ? module.toVisual() : SlotVisual.EMPTY;
         }
 
-        private String resolveConstantSprite() {
-            PortType first = constSlots[0].type();
-            boolean mixed = false;
-            for (int i = 1; i < constSlots.length; i++) {
-                if (!constSlots[i].equals(WireValue.ZERO) && constSlots[i].type() != first) {
-                    mixed = true;
-                    break;
-                }
-            }
-            if (mixed) {
-                return "const_multi";
-            }
-            return switch (first) {
-                case STRING -> "const_str";
-                case VECTOR -> "const_vec";
-                default -> "const_num";
-            };
-        }
-
-        public com.exotria.createbrasswire.core.tool.ChipTier getChipTier() {
-            return com.exotria.createbrasswire.core.tool.ChipCatalog.tierForWireGateSlot(kind.serializedName(), gateId);
+        public ChipTier getChipTier() {
+            return module.chipTier();
         }
 
         public String getCatalogEntryId() {
-            return switch (kind) {
-                case GATE -> "gate:" + gateId;
-                case CONSTANT -> "chip:constant";
-                case BUTTON -> "chip:button";
-                case INDICATOR -> "chip:indicator";
-                case LABEL_PLATE -> "chip:label_plate";
-                case REDSTONE_BRIDGE -> "block:redstone_bridge";
-            };
+            return module.catalogEntryId();
         }
 
         public boolean isStateful() {
-            if (!occupied) {
-                return false;
-            }
-            return switch (kind) {
-                case GATE -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isGateStateful(gateId, label, slotConstants);
-                case CONSTANT -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isConstantStateful(label, java.util.Arrays.asList(constSlots));
-                case BUTTON -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isButtonStateful(
-                        label, buttonToggle, buttonPulseDuration, buttonOnValue, buttonOffValue, buttonColorRgb);
-                case INDICATOR -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isIndicatorStateful(label);
-                case LABEL_PLATE -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.isLabelPlateStateful(
-                        label, labelPlateIcon.id(), labelPlateColorRgb);
-                case REDSTONE_BRIDGE -> com.exotria.createbrasswire.core.tool.ChipStatePolicy.hasCustomLabel(label)
-                        || rsDirectionMode != RedstoneBridgeBlockEntity.DirectionMode.DIRECTIONAL_SPLIT
-                        || rsComparatorMode
-                        || !rsStrongPower
-                        || rsInputSidesMask != RedstoneSideConfig.DEFAULT_SPLIT_INPUT_MASK
-                        || rsOutputSidesMask != RedstoneSideConfig.DEFAULT_SPLIT_OUTPUT_MASK
-                        || !Objects.equals(rsInputScaler, AnalogScaler.DEFAULT_RAW_EXACT)
-                        || !Objects.equals(rsOutputScaler, AnalogScaler.DEFAULT_RAW);
-            };
+            return occupied && module.isStateful(label, slotConstants);
         }
 
-        public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData() {
+        public SavedChipData createSavedChipData() {
             if (!occupied || !isStateful()) {
                 return null;
             }
-            CompoundTag cfg = saveToTag();
-            // Strip world-specific wire links & live transient caches so preserved chips re-place cleanly
+            CompoundTag cfg = buildCleanConfigTag();
+            return SavedChipData.of(getCatalogEntryId(), label, cfg);
+        }
+
+        CompoundTag buildCleanConfigTag() {
+            CompoundTag cfg = saveToTag(false);
+            // Strip world-specific wire links & live transient caches so preserved/copied chips re-place cleanly
             cfg.remove("Slot");
             cfg.remove("Connections");
             cfg.remove("CachedInputs");
             cfg.remove("Outputs");
-            cfg.remove("GateState");
-            cfg.remove("LastIn");
-            cfg.remove("Emitted");
-            return com.exotria.createbrasswire.content.tool.SavedChipData.of(getCatalogEntryId(), label, cfg);
+            module.stripTransientSavedChipKeys(cfg);
+            return cfg;
         }
 
-        void applySavedChipData(com.exotria.createbrasswire.content.tool.SavedChipData data, int maxDelay) {
+        void applySavedChipData(SavedChipData data) {
             if (data == null || data.isEmpty()) {
                 return;
             }
             CompoundTag cfg = data.configTagCopy();
             if (!cfg.isEmpty()) {
-                if (!cfg.contains("Kind") && cfg.contains("DirMode")) {
-                    // Legacy standalone RedstoneBridgeBlockEntity SavedChipData compatibility
-                    cfg.putString("Kind", ChipSlotKind.REDSTONE_BRIDGE.serializedName());
-                }
-                loadFromTag(cfg, maxDelay);
+                inferLegacyKindIfMissing(cfg);
+                loadFromTag(cfg);
             } else if (!data.label().isEmpty()) {
-                this.label = WireValue.truncateString(data.label().trim(), 48);
+                this.label = ModuleConfigPolicy.sanitizeLabel(data.label());
             }
         }
 
@@ -435,37 +446,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             if (!occupied) {
                 return ItemStack.EMPTY;
             }
-            ItemStack stack = switch (kind) {
-                case GATE -> new ItemStack(ModItems.WIRE_GATE.get());
-                case CONSTANT -> new ItemStack(ModItems.CONSTANT_VALUE.get());
-                case BUTTON -> new ItemStack(ModItems.WIRE_BUTTON.get());
-                case INDICATOR -> new ItemStack(ModItems.WIRE_INDICATOR.get());
-                case LABEL_PLATE -> new ItemStack(ModItems.CHIP_LABEL_PLATE.get());
-                case REDSTONE_BRIDGE -> new ItemStack(ModItems.REDSTONE_BRIDGE.get());
-            };
-            com.exotria.createbrasswire.content.tool.SavedChipData saved = createSavedChipData();
+            ItemStack stack = new ItemStack(module.dropItem());
+            SavedChipData saved = createSavedChipData();
             if (saved != null && !saved.isEmpty()) {
-                stack.set(com.exotria.createbrasswire.registry.ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+                stack.set(ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
             }
             return stack;
         }
 
         @Override
         public List<PortSpec> getPorts() {
-            return switch (kind) {
-                case GATE -> getGateOp().ports();
-                case CONSTANT -> {
-                    List<PortSpec> list = new ArrayList<>(constSlots.length);
-                    for (int i = 0; i < constSlots.length; i++) {
-                        list.add(PortSpec.output("Out" + (i + 1), constSlots[i].type()));
-                    }
-                    yield list;
-                }
-                case BUTTON -> BUTTON_PORTS;
-                case INDICATOR -> INDICATOR_PORTS;
-                case LABEL_PLATE -> List.of();
-                case REDSTONE_BRIDGE -> RedstoneBridgeBlockEntity.PORTS;
-            };
+            return module.getPorts();
         }
 
         @Override
@@ -478,16 +469,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             return spec != null ? spec.defaultValue() : WireValue.ZERO;
         }
 
-        private boolean setOutput(String portId, WireValue newValue) {
+        boolean setOutput(String portId, WireValue newValue) {
             WireValue sanitized = newValue == null ? WireValue.ZERO : newValue;
             WireValue prev = slotOutputs.put(portId, sanitized);
             return !Objects.equals(prev, sanitized);
-        }
-
-        private void syncConstOutputs() {
-            for (int i = 0; i < constSlots.length; i++) {
-                setOutput("Out" + (i + 1), constSlots[i]);
-            }
         }
 
         @Override
@@ -516,382 +501,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
         @Override
         public boolean evaluate(WireEvaluationContext context) {
-            return switch (kind) {
-                case GATE -> evaluateGate(context);
-                case CONSTANT -> {
-                    boolean changed = false;
-                    for (int i = 0; i < constSlots.length; i++) {
-                        if (setOutput("Out" + (i + 1), constSlots[i])) {
-                            changed = true;
-                        }
-                    }
-                    yield changed;
-                }
-                case BUTTON -> setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
-                case INDICATOR -> {
-                    WireValue nextVal = context.getInput("Value");
-                    int nextColor = context.isConnected("Color")
-                            ? com.exotria.createbrasswire.core.value.WireColor.decodeRgb(
-                                    context.getInput("Color"),
-                                    com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB)
-                            : com.exotria.createbrasswire.core.value.WireColor.DEFAULT_INDICATOR_RGB;
-                    boolean litChanged = indicatorValue.asBoolean() != nextVal.asBoolean();
-                    boolean tintChanged = indicatorTint != nextColor;
-                    boolean valueChanged = !Objects.equals(indicatorValue, nextVal);
-                    indicatorValue = nextVal;
-                    indicatorTint = nextColor;
-                    if (litChanged || tintChanged) {
-                        syncToClientsImmediate();
-                    } else if (valueChanged) {
-                        setChanged();
-                    }
-                    yield false;
-                }
-                case LABEL_PLATE -> false;
-                case REDSTONE_BRIDGE -> evaluateRedstoneBridge(context);
-            };
+            return occupied && module.evaluate(moduleHost, slotIndex, context);
         }
 
-        private boolean evaluateRedstoneBridge(WireEvaluationContext context) {
-            if (rsDirectionMode != RedstoneBridgeBlockEntity.DirectionMode.READ) {
-                double desired = context.getInput("OutStrength").asNumber();
-                int nextStrength = rsOutputScaler.toRedstoneStrength(desired, rsEmittedStrength);
-                tryCommitRedstoneStrength(nextStrength);
-            }
-            double scaledIn = rsInputScaler.toWireNumber(rsLastInputStrength);
-            boolean c1 = setOutput("InStrength", WireValue.ofNumber(scaledIn));
-            boolean c2 = setOutput("InActive", WireValue.ofBoolean(rsLastInputStrength > 0));
-            return c1 || c2;
-        }
-
-        boolean canConnectRedstoneOnSide(BlockState state, Direction querySide) {
-            if (!occupied || kind != ChipSlotKind.REDSTONE_BRIDGE) {
-                return false;
-            }
-            Direction faceBeingQueried = querySide.getOpposite();
-            RedstoneSideConfig.RelativeSide rel = RedstoneBridgeBlockEntity.resolveRelativeSide(state, faceBeingQueried);
-            return RedstoneSideConfig.canConnectOn(
-                    rsDirectionMode == RedstoneBridgeBlockEntity.DirectionMode.READ,
-                    rsDirectionMode == RedstoneBridgeBlockEntity.DirectionMode.WRITE,
-                    rsInputSidesMask,
-                    rsOutputSidesMask,
-                    rel
-            );
-        }
-
-        int getRedstoneEmittedSignal(BlockState state, Direction querySide) {
-            if (!occupied || kind != ChipSlotKind.REDSTONE_BRIDGE
-                    || rsDirectionMode == RedstoneBridgeBlockEntity.DirectionMode.READ
-                    || rsEmittedStrength <= 0) {
-                return 0;
-            }
-            Direction targetFace = querySide.getOpposite();
-            RedstoneSideConfig.RelativeSide rel = RedstoneBridgeBlockEntity.resolveRelativeSide(state, targetFace);
-            return RedstoneSideConfig.allowsOutputOn(false, rsOutputSidesMask, rel) ? rsEmittedStrength : 0;
-        }
-
-        public void configureRedstoneBridge(
-                RedstoneBridgeBlockEntity.DirectionMode mode,
-                boolean comparator,
-                boolean strong,
-                int inputSidesMask,
-                int outputSidesMask,
-                AnalogScaler inScaler,
-                AnalogScaler outScaler,
-                String newLabel
-        ) {
-            if (!occupied || kind != ChipSlotKind.REDSTONE_BRIDGE) {
-                return;
-            }
-            RedstoneBridgeBlockEntity.DirectionMode prevMode = this.rsDirectionMode;
-            boolean prevStrong = this.rsStrongPower;
-            int prevOutMask = this.rsOutputSidesMask;
-            this.rsDirectionMode = mode == null ? RedstoneBridgeBlockEntity.DirectionMode.DIRECTIONAL_SPLIT : mode;
-            this.rsComparatorMode = comparator;
-            this.rsStrongPower = strong;
-            this.rsInputSidesMask = RedstoneSideConfig.sanitizeMask(inputSidesMask);
-            this.rsOutputSidesMask = RedstoneSideConfig.sanitizeMask(outputSidesMask);
-            this.rsInputScaler = inScaler == null ? AnalogScaler.DEFAULT_RAW_EXACT : inScaler;
-            this.rsOutputScaler = outScaler == null ? AnalogScaler.DEFAULT_RAW : outScaler;
-            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
-
-            if (this.rsDirectionMode == RedstoneBridgeBlockEntity.DirectionMode.READ && rsEmittedStrength != 0) {
-                rsEmittedStrength = 0;
-                rsPendingStrength = 0;
-                rsHasPendingTransition = false;
-                notifyRedstoneNeighbors(true);
-            } else if (prevMode != this.rsDirectionMode || prevStrong != this.rsStrongPower || prevOutMask != this.rsOutputSidesMask) {
-                notifyRedstoneNeighbors(true);
-            }
-            pollRedstoneInput();
-            refreshComparatorPollSchedule();
-            markDirtyAndSchedule(slotIndex);
-            syncToClientsImmediate();
-        }
-
-        void pollRedstoneInput() {
-            if (!occupied || kind != ChipSlotKind.REDSTONE_BRIDGE || level == null || level.isClientSide) {
-                return;
-            }
-            if (rsDirectionMode == RedstoneBridgeBlockEntity.DirectionMode.WRITE
-                    || rsInputSidesMask == RedstoneSideConfig.MASK_NONE) {
-                updateRedstoneInputOutputs(0);
-                return;
-            }
-            BlockState state = getBlockState();
-            int best = 0;
-            boolean sawAnyLoaded = false;
-            for (RedstoneSideConfig.RelativeSide rel : RedstoneSideConfig.RelativeSide.values()) {
-                if (!RedstoneSideConfig.hasSide(rsInputSidesMask, rel)) {
-                    continue;
-                }
-                Direction dir = RedstoneBridgeBlockEntity.resolveWorldDirection(state, rel);
-                BlockPos neighbor = worldPosition.relative(dir);
-                if (!level.isLoaded(neighbor)) {
-                    continue;
-                }
-                sawAnyLoaded = true;
-                int signal;
-                if (rsComparatorMode) {
-                    BlockState neighborState = level.getBlockState(neighbor);
-                    signal = neighborState.hasAnalogOutputSignal()
-                            ? neighborState.getAnalogOutputSignal(level, neighbor)
-                            : level.getSignal(neighbor, dir);
-                } else {
-                    signal = level.getSignal(neighbor, dir);
-                }
-                best = RedstoneSideConfig.combineStrongestSignal(best, signal);
-            }
-            if (!sawAnyLoaded) {
-                return;
-            }
-            updateRedstoneInputOutputs(best);
-        }
-
-        private void updateRedstoneInputOutputs(int rawStrength) {
-            boolean visualChanged = (rsLastInputStrength > 0) != (rawStrength > 0);
-            rsLastInputStrength = rawStrength;
-            double scaled = rsInputScaler.toWireNumber(rawStrength);
-            boolean c1 = setOutput("InStrength", WireValue.ofNumber(scaled));
-            boolean c2 = setOutput("InActive", WireValue.ofBoolean(rawStrength > 0));
-            if (c1 || c2 || visualChanged) {
-                if (c1 || c2) {
-                    notifyOutputsChanged(slotIndex);
-                }
-                syncVisualThrottled();
-            }
-        }
-
-        boolean needsComparatorPoll() {
-            return occupied
-                    && kind == ChipSlotKind.REDSTONE_BRIDGE
-                    && rsComparatorMode
-                    && rsDirectionMode != RedstoneBridgeBlockEntity.DirectionMode.WRITE;
-        }
-
-        boolean tickRedstoneTransition() {
-            if (!occupied || kind != ChipSlotKind.REDSTONE_BRIDGE || level == null || level.isClientSide) {
-                return false;
-            }
-            if (rsHasPendingTransition && rsDirectionMode != RedstoneBridgeBlockEntity.DirectionMode.READ) {
-                tryCommitRedstoneStrength(rsPendingStrength);
-                return rsHasPendingTransition;
-            }
-            return false;
-        }
-
-        private void tryCommitRedstoneStrength(int targetStrength) {
-            if (level == null || level.isClientSide) {
-                return;
-            }
-            int clamped = RedstoneSideConfig.clampStrength(targetStrength);
-            if (clamped == rsEmittedStrength) {
-                rsHasPendingTransition = false;
-                return;
-            }
-            int minTicks = BrasswireConfig.SERVER_SPEC.isLoaded()
-                    ? BrasswireConfig.SERVER.redstoneMinTransitionTicks.get() : 2;
-            long now = level.getGameTime();
-            if (!rsRateLimiter.canTransition(now, minTicks)) {
-                rsPendingStrength = clamped;
-                rsHasPendingTransition = true;
-                requestActiveTick();
-                return;
-            }
-            rsEmittedStrength = clamped;
-            rsPendingStrength = clamped;
-            rsHasPendingTransition = false;
-            rsRateLimiter.recordTransition(now);
-            setChanged();
-            notifyRedstoneNeighbors(false);
-            syncVisualThrottled();
-        }
-
-        String getRedstoneBadge() {
-            return (occupied && kind == ChipSlotKind.REDSTONE_BRIDGE
-                    && level != null && rsRateLimiter.isRateLimited(level.getGameTime()))
-                    ? "Rate Limited" : "";
-        }
-
-        public void configureLabelPlate(String iconId, int colorRgb, String newLabel) {
-            if (!occupied || kind != ChipSlotKind.LABEL_PLATE) {
-                return;
-            }
-            this.labelPlateIcon = com.exotria.createbrasswire.core.port.LabelPlateIcon.byId(iconId);
-            this.labelPlateColorRgb = colorRgb & 0xFFFFFF;
-            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
-            syncToClientsImmediate();
-        }
-
-        private boolean evaluateGate(WireEvaluationContext context) {
-            WireGateOp op = getGateOp();
-            boolean pid = isPidGate();
-            int prevNeedleBin = pid ? (int) Math.round(getPidNeedleNormalized() * 16.0) : 0;
-            boolean prevSat = pid && isPidSaturated();
-            var prevTune = pid ? getPidTuneStatus() : null;
-
-            int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
-            int maxStr = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxStringLength.get() : 1024;
-
-            Map<String, WireValue> nextOutputs = new LinkedHashMap<>();
-            GateEvalContext gateCtx = new GateEvalContext(context, gateState, nextOutputs, maxDelay, maxStr);
-            op.evaluate(gateCtx);
-
-            boolean changed = false;
-            for (PortSpec spec : op.ports()) {
-                if (spec.direction() == PortDirection.OUTPUT) {
-                    WireValue val = nextOutputs.getOrDefault(spec.id(), spec.defaultValue());
-                    if (setOutput(spec.id(), val)) {
-                        changed = true;
-                    }
-                }
-            }
-
-            if (pid) {
-                var nextTune = getPidTuneStatus();
-                int nextNeedleBin = (int) Math.round(getPidNeedleNormalized() * 16.0);
-                boolean nextSat = isPidSaturated();
-                if (nextTune != prevTune) {
-                    syncToClientsImmediate();
-                } else if (nextNeedleBin != prevNeedleBin || nextSat != prevSat) {
-                    setChanged();
-                    syncVisualThrottled();
-                }
-            }
-            return changed;
-        }
-
-        public void configureGate(String newGateId, Map<String, WireValue> newConstants, String newLabel) {
-            if (!occupied || kind != ChipSlotKind.GATE) {
-                return;
-            }
-            String validId = GateRegistry.contains(newGateId) ? newGateId : GateRegistry.DEFAULT_GATE_ID;
-            boolean gateChanged = !Objects.equals(this.gateId, validId);
-            this.gateId = validId;
-            if (gateChanged) {
-                gateState.clear();
-                slotOutputs.clear();
-                WireGateOp op = getGateOp();
-                slotConnections.keySet().removeIf(portId -> findPortIn(op.ports(), portId, PortDirection.INPUT) == null);
-                slotCachedInputs.keySet().removeIf(portId -> findPortIn(op.ports(), portId, PortDirection.INPUT) == null);
-            }
-            slotConstants.clear();
-            if (newConstants != null) {
-                WireGateOp op = getGateOp();
-                for (Map.Entry<String, WireValue> e : newConstants.entrySet()) {
-                    if (findPortIn(op.ports(), e.getKey(), PortDirection.INPUT) != null && e.getValue() != null) {
-                        slotConstants.put(e.getKey(), e.getValue());
-                    }
-                }
-            }
-            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
-            registerInHost();
-            markDirtyAndSchedule(slotIndex);
-            syncToClientsImmediate();
-        }
-
-        public void configureConstant(List<WireValue> values, String newLabel) {
-            if (!occupied || kind != ChipSlotKind.CONSTANT) {
-                return;
-            }
-            for (int i = 0; i < constSlots.length; i++) {
-                WireValue v = (values != null && i < values.size() && values.get(i) != null)
-                        ? values.get(i)
-                        : WireValue.ZERO;
-                constSlots[i] = v;
-            }
-            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
-            syncConstOutputs();
-            notifyOutputsChanged(slotIndex);
-            syncToClientsImmediate();
-        }
-
-        public void configureButton(
-                boolean toggle,
-                int pulseTicks,
-                double onVal,
-                double offVal,
-                int colorRgb,
-                String newLabel
-        ) {
-            if (!occupied || kind != ChipSlotKind.BUTTON) {
-                return;
-            }
-            this.buttonToggle = toggle;
-            this.buttonPulseDuration = Math.max(1, Math.min(400, pulseTicks));
-            this.buttonOnValue = Double.isFinite(onVal) ? onVal : 1.0;
-            this.buttonOffValue = Double.isFinite(offVal) ? offVal : 0.0;
-            this.buttonColorRgb = colorRgb & 0xFFFFFF;
-            this.label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
-            if (this.buttonToggle) {
-                this.buttonRemainingTicks = 0;
-            }
-            applyButtonOutput();
-        }
-
-        boolean toggleButtonMode() {
-            buttonToggle = !buttonToggle;
-            buttonActive = false;
-            buttonRemainingTicks = 0;
-            applyButtonOutput();
-            return buttonToggle;
-        }
-
-        boolean pressButton() {
-            if (buttonToggle) {
-                buttonActive = !buttonActive;
-                buttonRemainingTicks = 0;
-            } else {
-                buttonActive = true;
-                buttonRemainingTicks = buttonPulseDuration;
-                requestActiveTick();
-            }
-            applyButtonOutput();
-            return buttonActive;
-        }
-
-        boolean hasActivePulse() {
-            return occupied && kind == ChipSlotKind.BUTTON && !buttonToggle && buttonActive && buttonRemainingTicks > 0;
-        }
-
-        boolean tickButton() {
-            if (hasActivePulse()) {
-                buttonRemainingTicks--;
-                if (buttonRemainingTicks == 0) {
-                    buttonActive = false;
-                    applyButtonOutput();
-                    return false;
-                }
-                return true;
-            }
-            return false;
-        }
-
-        private void applyButtonOutput() {
-            if (setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue))) {
-                notifyOutputsChanged(slotIndex);
-            }
-            syncToClientsImmediate();
+        int requiredPollIntervalTicks() {
+            return occupied ? module.requiredPollIntervalTicks(moduleHost) : 0;
         }
 
         public void setConnection(String inputPortId, WireConnection conn) {
@@ -928,101 +542,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
         public String getInspectTitle() {
             String slotPrefix = getOccupiedCount() > 1 ? "[#" + (slotIndex + 1) + "] " : "";
-            if (kind == ChipSlotKind.LABEL_PLATE) {
-                return label.isEmpty()
-                        ? slotPrefix + "Label Plate (" + labelPlateIcon.displayName() + ")"
-                        : slotPrefix + label;
-            }
-            if (kind == ChipSlotKind.REDSTONE_BRIDGE) {
-                String base = label.isEmpty() ? "Redstone Bridge" : label;
-                return slotPrefix + base + " [" + rsDirectionMode.serializedName() + "]";
-            }
-            String base = switch (kind) {
-                case GATE -> "Gate: " + getGateOp().displayName();
-                case CONSTANT -> "Constant Value";
-                case BUTTON -> "Button (" + (buttonToggle ? "Toggle" : "Momentary") + ")";
-                case INDICATOR -> "Indicator [" + indicatorValue.formatCompact() + "]";
-                case LABEL_PLATE -> "Label Plate";
-                case REDSTONE_BRIDGE -> "Redstone Bridge";
-            };
-            return label.isEmpty() ? slotPrefix + base : slotPrefix + label + " (" + base + ")";
+            return module.formatInspectTitle(slotPrefix, label);
         }
 
         public void appendJade(List<Component> lines) {
             int total = getOccupiedCount();
             String slotTag = total > 1 ? " [#" + (slotIndex + 1) + "/" + total + "]" : "";
-            switch (kind) {
-                case GATE -> {
-                    WireGateOp op = getGateOp();
-                    lines.add(Component.literal("Gate: " + op.displayName() + slotTag).withStyle(ChatFormatting.GOLD));
-                    lines.add(Component.literal("Category: " + op.category().displayName()).withStyle(ChatFormatting.DARK_GRAY));
-                }
-                case CONSTANT -> lines.add(Component.literal("Constant Value" + slotTag).withStyle(ChatFormatting.GOLD));
-                case BUTTON -> {
-                    lines.add(Component.literal(
-                            "Wire Button (" + (buttonToggle ? "Toggle" : buttonPulseDuration + "t") + ")" + slotTag
-                                    + " - " + (buttonActive ? "ON" : "OFF"))
-                            .withStyle(buttonActive ? ChatFormatting.GREEN : ChatFormatting.GOLD));
-                    lines.add(Component.literal(
-                            "Out: " + WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue).formatCompact()
-                                    + " [" + WireValue.ofNumber(buttonOffValue).formatCompact()
-                                    + " / " + WireValue.ofNumber(buttonOnValue).formatCompact() + "]")
-                            .withStyle(ChatFormatting.AQUA));
-                }
-                case INDICATOR -> lines.add(Component.literal(
-                        "Wire Indicator" + slotTag + ": " + indicatorValue.formatCompact())
-                        .withStyle(indicatorValue.asBoolean() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
-                case LABEL_PLATE -> lines.add(Component.literal(
-                        (label.isEmpty() ? "Label Plate" : label) + slotTag + " [" + labelPlateIcon.displayName() + "]")
-                        .withStyle(ChatFormatting.GOLD));
-                case REDSTONE_BRIDGE -> {
-                    String flags = (rsStrongPower ? " | Strong" : " | Weak") + (rsComparatorMode ? " | Comparator" : "");
-                    lines.add(Component.literal("Redstone Bridge (" + rsDirectionMode.serializedName() + ")" + flags + slotTag)
-                            .withStyle(ChatFormatting.GOLD));
-                    lines.add(Component.literal("In [" + RedstoneSideConfig.formatMaskSummary(rsInputSidesMask) + "]: "
-                            + rsLastInputStrength + " | Out [" + RedstoneSideConfig.formatMaskSummary(rsOutputSidesMask) + "]: "
-                            + rsEmittedStrength).withStyle(ChatFormatting.RED));
-                }
-            }
-            if (!label.isEmpty() && kind != ChipSlotKind.LABEL_PLATE) {
-                lines.add(Component.literal("Label: " + label).withStyle(ChatFormatting.GRAY));
-            }
-            if (kind == ChipSlotKind.GATE || kind == ChipSlotKind.CONSTANT) {
-                StringBuilder sb = new StringBuilder();
-                int shown = 0;
-                for (PortSpec spec : getPorts()) {
-                    if (spec.direction() == PortDirection.OUTPUT && shown < 2) {
-                        if (shown > 0) sb.append(" | ");
-                        sb.append(spec.displayName()).append(": ").append(getOutputValue(spec.id()).formatCompact());
-                        shown++;
-                    }
-                }
-                if (sb.length() > 0) {
-                    lines.add(Component.literal(sb.toString()).withStyle(ChatFormatting.AQUA));
-                }
-                if (isPidGate()) {
-                    double needle = getPidNeedleNormalized();
-                    String stateTxt = isPidSaturated()
-                            ? (needle >= 0 ? "SATURATED +" : "SATURATED -")
-                            : (Math.abs(needle) < 0.05 ? "LOCKED" : String.format(java.util.Locale.ROOT, "ERR %+.0f%%", needle * 100.0));
-                    ChatFormatting fmt = isPidSaturated()
-                            ? ChatFormatting.RED
-                            : (Math.abs(needle) < 0.05 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
-                    lines.add(Component.literal("Regulator: " + stateTxt).withStyle(fmt));
-
-                    var tune = getPidTuneStatus();
-                    if (tune == com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.TESTING) {
-                        lines.add(Component.literal("Auto-Tune: Running Step-Test...").withStyle(ChatFormatting.GOLD));
-                    } else if (tune == com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.READY) {
-                        lines.add(Component.literal(String.format(java.util.Locale.ROOT,
-                                "Auto-Tune: Kp=%.3g Ki=%.3g Kd=%.3g",
-                                getPidSuggestedKp(), getPidSuggestedKi(), getPidSuggestedKd()))
-                                .withStyle(ChatFormatting.GREEN));
-                    } else if (tune == com.exotria.createbrasswire.core.gate.PidControllerMath.TuneStatus.NO_RESPONSE) {
-                        lines.add(Component.literal("Auto-Tune: No plant response").withStyle(ChatFormatting.RED));
-                    }
-                }
-            }
+            module.appendJade(moduleHost, slotIndex, slotTag, label, lines);
         }
 
         CompoundTag saveToTag() {
@@ -1032,59 +558,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         CompoundTag saveToTag(boolean clientSync) {
             CompoundTag t = new CompoundTag();
             t.putInt("Slot", slotIndex);
-            t.putString("Kind", kind.serializedName());
+            t.putString("Kind", module.kind().serializedName());
             if (!label.isEmpty()) {
                 t.putString("Label", label);
             }
-            switch (kind) {
-                case GATE -> {
-                    t.putString("GateId", gateId);
-                    CompoundTag stateTag = clientSync
-                            ? GateStateCodec.toClientSyncTag(gateId, gateState)
-                            : GateStateCodec.toTag(gateState);
-                    if (!stateTag.isEmpty()) {
-                        t.put("GateState", stateTag);
-                    }
-                }
-                case CONSTANT -> {
-                    CompoundTag cs = new CompoundTag();
-                    for (int i = 0; i < constSlots.length; i++) {
-                        cs.put("S" + i, WireValueCodecs.toTag(constSlots[i]));
-                    }
-                    t.put("ConstSlots", cs);
-                }
-                case BUTTON -> {
-                    t.putBoolean("Toggle", buttonToggle);
-                    t.putBoolean("Active", buttonActive);
-                    t.putInt("PulseDur", buttonPulseDuration);
-                    t.putInt("RemPulse", buttonRemainingTicks);
-                    t.putDouble("OnVal", buttonOnValue);
-                    t.putDouble("OffVal", buttonOffValue);
-                    t.putInt("BtnRgb", buttonColorRgb);
-                }
-                case INDICATOR -> {
-                    WireValue displayedToWrite = (clientSync && indicatorValue instanceof WireValue.LogBufferValue)
-                            ? WireValue.ofBoolean(indicatorValue.asBoolean())
-                            : indicatorValue;
-                    t.put("Displayed", WireValueCodecs.toTag(displayedToWrite));
-                    t.putInt("TintRgb", indicatorTint);
-                }
-                case LABEL_PLATE -> {
-                    t.putString("PlateIcon", labelPlateIcon.id());
-                    t.putInt("PlateRgb", labelPlateColorRgb);
-                }
-                case REDSTONE_BRIDGE -> {
-                    t.putString("DirMode", rsDirectionMode.serializedName());
-                    t.putBoolean("Comparator", rsComparatorMode);
-                    t.putBoolean("StrongPower", rsStrongPower);
-                    t.putInt("InSides", rsInputSidesMask);
-                    t.putInt("OutSides", rsOutputSidesMask);
-                    t.put("InScaler", RedstoneBridgeBlockEntity.writeScaler(rsInputScaler));
-                    t.put("OutScaler", RedstoneBridgeBlockEntity.writeScaler(rsOutputScaler));
-                    t.putInt("LastIn", rsLastInputStrength);
-                    t.putInt("Emitted", rsEmittedStrength);
-                }
-            }
+            module.saveModuleNbt(t, clientSync);
             if (!slotConnections.isEmpty()) {
                 t.put("Connections", writeConnectionsTag(slotConnections));
             }
@@ -1102,70 +580,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             return t;
         }
 
-        void loadFromTag(CompoundTag t, int maxDelay) {
+        void loadFromTag(CompoundTag t) {
             clear();
             occupied = true;
-            kind = ChipSlotKind.byName(t.getString("Kind"));
+            ChipSlotKind loadedKind = ChipSlotKind.byName(t.getString("Kind"));
+            module = ChipSlotModule.create(loadedKind);
             label = t.getString("Label");
-            switch (kind) {
-                case GATE -> {
-                    String loadedId = t.getString("GateId");
-                    gateId = GateRegistry.contains(loadedId) ? loadedId : GateRegistry.DEFAULT_GATE_ID;
-                    if (t.contains("GateState", Tag.TAG_COMPOUND)) {
-                        GateStateCodec.fromTag(gateState, t.getCompound("GateState"), maxDelay);
-                    }
-                }
-                case CONSTANT -> {
-                    if (t.contains("ConstSlots", Tag.TAG_COMPOUND)) {
-                        CompoundTag cs = t.getCompound("ConstSlots");
-                        for (int i = 0; i < constSlots.length; i++) {
-                            String k = "S" + i;
-                            constSlots[i] = cs.contains(k, Tag.TAG_COMPOUND)
-                                    ? WireValueCodecs.fromTag(cs.getCompound(k))
-                                    : WireValue.ZERO;
-                        }
-                    }
-                    syncConstOutputs();
-                }
-                case BUTTON -> {
-                    buttonToggle = t.getBoolean("Toggle");
-                    buttonActive = t.getBoolean("Active");
-                    buttonPulseDuration = t.contains("PulseDur") ? Math.max(1, Math.min(400, t.getInt("PulseDur"))) : 10;
-                    buttonRemainingTicks = Math.max(0, t.getInt("RemPulse"));
-                    buttonOnValue = t.contains("OnVal") ? t.getDouble("OnVal") : 1.0;
-                    buttonOffValue = t.contains("OffVal") ? t.getDouble("OffVal") : 0.0;
-                    buttonColorRgb = t.contains("BtnRgb") ? (t.getInt("BtnRgb") & 0xFFFFFF) : 0xE11D48;
-                    setOutput("Out", WireValue.ofNumber(buttonActive ? buttonOnValue : buttonOffValue));
-                }
-                case INDICATOR -> {
-                    if (t.contains("Displayed", Tag.TAG_COMPOUND)) {
-                        indicatorValue = WireValueCodecs.fromTag(t.getCompound("Displayed"));
-                    }
-                    indicatorTint = t.contains("TintRgb") ? (t.getInt("TintRgb") & 0xFFFFFF) : 0x4ADE80;
-                }
-                case LABEL_PLATE -> {
-                    labelPlateIcon = com.exotria.createbrasswire.core.port.LabelPlateIcon.byId(t.getString("PlateIcon"));
-                    labelPlateColorRgb = t.contains("PlateRgb")
-                            ? (t.getInt("PlateRgb") & 0xFFFFFF)
-                            : com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
-                }
-                case REDSTONE_BRIDGE -> {
-                    rsDirectionMode = RedstoneBridgeBlockEntity.DirectionMode.byName(t.getString("DirMode"));
-                    rsComparatorMode = t.getBoolean("Comparator");
-                    rsStrongPower = !t.contains("StrongPower") || t.getBoolean("StrongPower");
-                    rsInputSidesMask = t.contains("InSides")
-                            ? RedstoneSideConfig.sanitizeMask(t.getInt("InSides"))
-                            : RedstoneBridgeBlockEntity.defaultInputMask(rsDirectionMode);
-                    rsOutputSidesMask = t.contains("OutSides")
-                            ? RedstoneSideConfig.sanitizeMask(t.getInt("OutSides"))
-                            : RedstoneBridgeBlockEntity.defaultOutputMask(rsDirectionMode);
-                    rsInputScaler = RedstoneBridgeBlockEntity.readScaler(t.getCompound("InScaler"), AnalogScaler.DEFAULT_RAW_EXACT);
-                    rsOutputScaler = RedstoneBridgeBlockEntity.readScaler(t.getCompound("OutScaler"), AnalogScaler.DEFAULT_RAW);
-                    rsLastInputStrength = RedstoneSideConfig.clampStrength(t.getInt("LastIn"));
-                    rsEmittedStrength = RedstoneSideConfig.clampStrength(t.getInt("Emitted"));
-                    rsPendingStrength = rsEmittedStrength;
-                }
-            }
+            module.loadModuleNbt(moduleHost, slotIndex, t);
             readConnectionsTag(t, "Connections", slotConnections);
             readValueMapTag(t, "CachedInputs", slotCachedInputs);
             readValueMapTag(t, "Constants", slotConstants);
@@ -1173,6 +594,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
     }
 
+    private final BoardModuleHost moduleHost = new BoardModuleHost();
     private final ChipSlot[] slots = new ChipSlot[ChipGridGeometry.MAX_SLOTS];
 
     public WireGateBlockEntity(BlockPos pos, BlockState state) {
@@ -1188,6 +610,21 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         return slots[ChipGridGeometry.clampSlot(slot)];
     }
 
+    /** Applies a validated generic {@code ModuleConfigPayload} update to the specified slot. */
+    public boolean applyClientModuleConfig(int slot, String moduleId, CompoundTag config, ServerPlayer sender) {
+        if (!ModuleConfigPolicy.isValidSlotIndex(slot, ChipGridGeometry.MAX_SLOTS)) {
+            return false;
+        }
+        ChipSlot cs = slots[slot];
+        if (!cs.isOccupied() || config == null) {
+            return false;
+        }
+        if (!ModuleConfigPolicy.matchesSlotModule(cs.module.moduleId(), moduleId)) {
+            return false;
+        }
+        return cs.module.applyClientConfig(moduleHost, slot, config, sender);
+    }
+
     public void initSingleSlot(int slot, ChipSlotKind kind) {
         int clamped = ChipGridGeometry.clampSlot(slot);
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
@@ -1195,10 +632,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
         slots[clamped].resetAs(kind);
         syncSlotsToGraph();
-        if (kind == ChipSlotKind.REDSTONE_BRIDGE) {
-            slots[clamped].pollRedstoneInput();
-            refreshComparatorPollSchedule();
-        }
+        slots[clamped].module.onAddedToBoard(moduleHost, clamped);
         syncToClientsImmediate();
     }
 
@@ -1208,7 +642,9 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             slots[i].clear();
         }
         slots[clamped].resetAs(ChipSlotKind.GATE);
-        slots[clamped].gateId = GateRegistry.contains(gateId) ? gateId : GateRegistry.DEFAULT_GATE_ID;
+        if (slots[clamped].module instanceof GateSlotModule gm) {
+            gm.setGateIdDirect(gateId);
+        }
         syncSlotsToGraph();
         syncToClientsImmediate();
     }
@@ -1220,10 +656,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
         slots[clamped].resetAs(kind);
         syncSlotsToGraph();
-        if (kind == ChipSlotKind.REDSTONE_BRIDGE) {
-            slots[clamped].pollRedstoneInput();
-            refreshComparatorPollSchedule();
-        }
+        slots[clamped].module.onAddedToBoard(moduleHost, clamped);
         syncToClientsImmediate();
         return true;
     }
@@ -1234,14 +667,16 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             return false;
         }
         slots[clamped].resetAs(ChipSlotKind.GATE);
-        slots[clamped].gateId = GateRegistry.contains(gateId) ? gateId : GateRegistry.DEFAULT_GATE_ID;
+        if (slots[clamped].module instanceof GateSlotModule gm) {
+            gm.setGateIdDirect(gateId);
+        }
         syncSlotsToGraph();
         syncToClientsImmediate();
         return true;
     }
 
     @Override
-    public com.exotria.createbrasswire.core.tool.ChipTier getSlotChipTier(int slot) {
+    public ChipTier getSlotChipTier(int slot) {
         return getSlot(slot).getChipTier();
     }
 
@@ -1251,29 +686,21 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     }
 
     @Override
-    public com.exotria.createbrasswire.content.tool.SavedChipData createSavedChipData(int slot) {
+    public SavedChipData createSavedChipData(int slot) {
         return getSlot(slot).createSavedChipData();
     }
 
     @Override
-    public com.exotria.createbrasswire.content.tool.SavedChipData createCopyableChipData(int slot) {
+    public SavedChipData createCopyableChipData(int slot) {
         if (!isSlotOccupied(slot)) {
             return null;
         }
         ChipSlot cs = getSlot(slot);
-        CompoundTag cfg = cs.saveToTag();
-        cfg.remove("Slot");
-        cfg.remove("Connections");
-        cfg.remove("CachedInputs");
-        cfg.remove("Outputs");
-        cfg.remove("GateState");
-        cfg.remove("LastIn");
-        cfg.remove("Emitted");
-        return com.exotria.createbrasswire.content.tool.SavedChipData.of(cs.getCatalogEntryId(), cs.label, cfg);
+        return SavedChipData.of(cs.getCatalogEntryId(), cs.label, cs.buildCleanConfigTag());
     }
 
     @Override
-    public boolean applyCopiedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+    public boolean applyCopiedChipData(int slot, SavedChipData data) {
         if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
             return false;
         }
@@ -1281,9 +708,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         if (cfg.isEmpty()) {
             return false;
         }
-        if (!cfg.contains("Kind") && cfg.contains("DirMode")) {
-            cfg.putString("Kind", ChipSlotKind.REDSTONE_BRIDGE.serializedName());
-        }
+        inferLegacyKindIfMissing(cfg);
         if (!cfg.contains("Kind")) {
             return false;
         }
@@ -1292,19 +717,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         if (cs.getKind() != copiedKind) {
             return false;
         }
-        // Preserve existing wire connections while pasting gate/constants/label/button/plate/bridge settings
+        // Preserve existing wire connections while pasting copied module settings
         Map<String, WireConnection> existingConns = new LinkedHashMap<>(cs.slotConnections);
-        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
-        cs.loadFromTag(cfg, maxDelay);
+        cs.loadFromTag(cfg);
         for (Map.Entry<String, WireConnection> entry : existingConns.entrySet()) {
             if (cs.hasInputPort(entry.getKey())) {
                 cs.slotConnections.put(entry.getKey(), entry.getValue());
             }
         }
         syncSlotsToGraph();
-        if (copiedKind == ChipSlotKind.REDSTONE_BRIDGE) {
-            cs.pollRedstoneInput();
-            refreshComparatorPollSchedule();
+        cs.module.onAddedToBoard(moduleHost, slot);
+        if (cs.module.isRedstoneBridge()) {
             notifyRedstoneNeighbors(true);
         }
         syncToClientsImmediate();
@@ -1312,20 +735,25 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     }
 
     @Override
-    public void applySavedChipData(int slot, com.exotria.createbrasswire.content.tool.SavedChipData data) {
+    public void applySavedChipData(int slot, SavedChipData data) {
         if (data == null || data.isEmpty() || !isSlotOccupied(slot)) {
             return;
         }
-        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
         ChipSlot cs = getSlot(slot);
-        cs.applySavedChipData(data, maxDelay);
+        cs.applySavedChipData(data);
         syncSlotsToGraph();
-        if (cs.getKind() == ChipSlotKind.REDSTONE_BRIDGE) {
-            cs.pollRedstoneInput();
-            refreshComparatorPollSchedule();
+        cs.module.onAddedToBoard(moduleHost, slot);
+        if (cs.module.isRedstoneBridge()) {
             notifyRedstoneNeighbors(true);
         }
         syncToClientsImmediate();
+    }
+
+    private static void inferLegacyKindIfMissing(CompoundTag cfg) {
+        if (!cfg.contains("Kind") && cfg.contains("DirMode")) {
+            // Legacy standalone RedstoneBridgeBlockEntity SavedChipData compatibility
+            cfg.putString("Kind", ChipSlotKind.REDSTONE_BRIDGE.serializedName());
+        }
     }
 
     @Override
@@ -1338,60 +766,30 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         if (!isSlotOccupied(slot)) {
             return;
         }
-        getSlot(slot).label = WireValue.truncateString(newLabel == null ? "" : newLabel.trim(), 48);
+        getSlot(slot).label = ModuleConfigPolicy.sanitizeLabel(newLabel);
         setChanged();
         syncToClientsImmediate();
     }
 
-    public boolean applyRulerToConstantSlot(int slot, com.exotria.createbrasswire.core.tool.ToolgunRulerMath.Measurement m) {
-        if (m == null || !isSlotOccupied(slot)) {
-            return false;
-        }
-        ChipSlot cs = getSlot(slot);
-        if (cs.getKind() != ChipSlotKind.CONSTANT) {
-            return false;
-        }
-        cs.constSlots[0] = WireValue.ofVector(m.roundedDelta());
-        cs.constSlots[1] = WireValue.ofNumber(m.roundedDistance());
-        cs.constSlots[2] = WireValue.ofVector(m.pitchYawVector());
-        cs.syncConstOutputs();
-        markDirtyAndSchedule(slot);
-        syncToClientsImmediate();
-        return true;
+    public boolean applyRulerToConstantSlot(int slot, ToolgunRulerMath.Measurement m) {
+        return isSlotOccupied(slot) && getSlot(slot).module.applyRulerMeasurement(moduleHost, slot, m);
     }
 
     @Override
-    public boolean onToolgunLink(
-            net.minecraft.world.level.Level level,
-            BlockPos pos,
-            int slot,
-            com.exotria.createbrasswire.core.value.TargetRef target,
-            Player player
-    ) {
-        if (target == null || !target.isValid() || !isSlotOccupied(slot)) {
-            return false;
-        }
-        ChipSlot cs = getSlot(slot);
-        if (cs.getKind() != ChipSlotKind.CONSTANT) {
-            return false;
-        }
-        cs.constSlots[0] = WireValue.ofTarget(target);
-        cs.syncConstOutputs();
-        markDirtyAndSchedule(slot);
-        syncToClientsImmediate();
-        return true;
+    public boolean onToolgunLink(Level level, BlockPos pos, int slot, TargetRef target, Player player) {
+        return isSlotOccupied(slot) && getSlot(slot).module.onToolgunLink(moduleHost, slot, target, player);
     }
 
     /**
      * Exports all occupied 3x3 slots, their configurations, and internal same-block jumpers
-     * ({@code sourceOffset == ZERO}) into a portable {@link com.exotria.createbrasswire.content.tool.CircuitBlueprintData}.
+     * ({@code sourceOffset == ZERO}) into a portable {@link CircuitBlueprintData}.
      */
-    public com.exotria.createbrasswire.content.tool.CircuitBlueprintData exportBoardBlueprint() {
+    public CircuitBlueprintData exportBoardBlueprint() {
         int mask = getOccupiedMask();
         if (mask == 0) {
-            return com.exotria.createbrasswire.content.tool.CircuitBlueprintData.EMPTY;
+            return CircuitBlueprintData.EMPTY;
         }
-        List<com.exotria.createbrasswire.core.tool.ChipTier> tiers = new ArrayList<>();
+        List<ChipTier> tiers = new ArrayList<>();
         ListTag slotList = new ListTag();
         int jumperCount = 0;
         String boardName = "";
@@ -1405,15 +803,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             if (boardName.isEmpty() && !cs.label.isEmpty()) {
                 boardName = cs.label;
             }
-            CompoundTag t = cs.saveToTag();
+            CompoundTag t = cs.saveToTag(false);
             // Strip transient runtime state and external world links; keep only internal same-block jumpers
             t.remove("Connections");
             t.remove("CachedInputs");
             t.remove("Outputs");
-            t.remove("GateState");
-            t.remove("LastIn");
-            t.remove("Emitted");
-            Map<String, WireConnection> internalJumpers = com.exotria.createbrasswire.core.tool.CircuitDuplicatorMath
+            cs.module.stripTransientSavedChipKeys(t);
+            Map<String, WireConnection> internalJumpers = CircuitDuplicatorMath
                     .filterInternalJumpers(cs.slotConnections, mask, ChipGridGeometry.MAX_SLOTS);
             if (!internalJumpers.isEmpty()) {
                 t.put("Connections", writeConnectionsTag(internalJumpers));
@@ -1427,13 +823,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         if (boardName.isEmpty()) {
             boardName = tiers.size() + "-Chip Board";
         }
-        var cost = com.exotria.createbrasswire.core.tool.CircuitDuplicatorMath.computeCost(tiers, jumperCount);
-        return com.exotria.createbrasswire.content.tool.CircuitBlueprintData.of(boardName, boardTag, cost);
+        var cost = CircuitDuplicatorMath.computeCost(tiers, jumperCount);
+        return CircuitBlueprintData.of(boardName, boardTag, cost);
     }
 
     /**
-     * Stamps a copied {@link com.exotria.createbrasswire.content.tool.CircuitBlueprintData} onto
-     * this freshly placed 3x3 board, restoring all slots, configs, and internal jumpers.
+     * Stamps a copied {@link CircuitBlueprintData} onto this freshly placed 3x3 board, restoring
+     * all slots, configs, and internal jumpers.
      */
     public boolean importBoardBlueprint(CompoundTag boardTag) {
         if (boardTag == null || !boardTag.contains("Slots", Tag.TAG_LIST)) {
@@ -1446,16 +842,22 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
             slots[i].clear();
         }
-        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
         for (int i = 0; i < slotList.size(); i++) {
             CompoundTag st = slotList.getCompound(i);
             int idx = ChipGridGeometry.clampSlot(st.getInt("Slot"));
-            slots[idx].loadFromTag(st, maxDelay);
+            slots[idx].loadFromTag(st);
         }
         syncSlotsToGraph();
-        if (hasAnyRedstoneBridge()) {
-            pollRedstoneInput();
-            refreshComparatorPollSchedule();
+        boolean anyBridge = false;
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            if (slots[i].isOccupied()) {
+                slots[i].module.onAddedToBoard(moduleHost, i);
+                if (slots[i].module.isRedstoneBridge()) {
+                    anyBridge = true;
+                }
+            }
+        }
+        if (anyBridge) {
             notifyRedstoneNeighbors(true);
         }
         syncToClientsImmediate();
@@ -1478,16 +880,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         if (!slots[clamped].isOccupied()) {
             return ItemStack.EMPTY;
         }
-        boolean wasRedstoneBridge = slots[clamped].getKind() == ChipSlotKind.REDSTONE_BRIDGE;
+        ChipSlotModule removedModule = slots[clamped].module;
         ItemStack drop = slots[clamped].createDropItem();
         slots[clamped].clear();
         if (level instanceof ServerLevel sl) {
             LevelWireGraphHost.get(sl).engine().unregisterNode(NodeAddr.of(PosUtil.toGrid(worldPosition), clamped));
         }
-        if (wasRedstoneBridge) {
-            refreshComparatorPollSchedule();
-            notifyRedstoneNeighbors(true);
-        }
+        removedModule.onRemovedFromBoard(moduleHost, clamped);
         syncToClientsImmediate();
         return drop;
     }
@@ -1515,24 +914,15 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     @Override
     public void onLoad() {
         if (level instanceof ServerLevel) {
-            // Reset volatile PID runtime accumulators on server chunk/world load so parked
-            // airships and machines never lunge from stale integral windup or interrupted step-tests.
             for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-                if (slots[i].isPidGate()) {
-                    com.exotria.createbrasswire.core.gate.PidControllerMath.resetVolatileRuntimeState(slots[i].gateState);
+                if (slots[i].isOccupied()) {
+                    slots[i].module.onServerLoad(moduleHost, i);
                 }
             }
         }
         super.onLoad();
-        if (level != null && !level.isClientSide && hasAnyRedstoneBridge()) {
-            pollRedstoneInput();
-            refreshComparatorPollSchedule();
-        }
-        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].hasActivePulse()) {
-                requestActiveTick();
-                break;
-            }
+        if (level != null && !level.isClientSide) {
+            refreshPollSchedule();
         }
     }
 
@@ -1540,10 +930,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     public boolean onScheduledActiveTick() {
         boolean anyStillActive = false;
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].tickButton()) {
-                anyStillActive = true;
-            }
-            if (slots[i].tickRedstoneTransition()) {
+            if (slots[i].isOccupied() && slots[i].module.onActiveTick(moduleHost, i)) {
                 anyStillActive = true;
             }
         }
@@ -1553,9 +940,27 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     @Override
     public void onScheduledPoll(long gameTime) {
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].needsComparatorPoll()) {
-                slots[i].pollRedstoneInput();
+            if (slots[i].isOccupied() && slots[i].requiredPollIntervalTicks() > 0) {
+                slots[i].module.onScheduledPoll(moduleHost, i, gameTime);
             }
+        }
+    }
+
+    private void refreshPollSchedule() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        int minInterval = 0;
+        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+            int interval = slots[i].requiredPollIntervalTicks();
+            if (interval > 0 && (minInterval == 0 || interval < minInterval)) {
+                minInterval = interval;
+            }
+        }
+        if (minInterval > 0) {
+            registerScheduledPoll(minInterval);
+        } else {
+            unregisterScheduledPoll();
         }
     }
 
@@ -1563,7 +968,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
     public boolean hasAnyRedstoneBridge() {
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].isOccupied() && slots[i].getKind() == ChipSlotKind.REDSTONE_BRIDGE) {
+            if (slots[i].isOccupied() && slots[i].module.isRedstoneBridge()) {
                 return true;
             }
         }
@@ -1572,7 +977,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
     public boolean canConnectRedstoneOnSide(BlockState state, Direction querySide) {
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].canConnectRedstoneOnSide(state, querySide)) {
+            if (slots[i].isOccupied() && slots[i].module.canConnectRedstoneOnSide(state, querySide)) {
                 return true;
             }
         }
@@ -1582,7 +987,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     public int getEmittedSignal(BlockState state, Direction querySide) {
         int max = 0;
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            max = RedstoneSideConfig.combineStrongestSignal(max, slots[i].getRedstoneEmittedSignal(state, querySide));
+            if (slots[i].isOccupied()) {
+                max = RedstoneSideConfig.combineStrongestSignal(
+                        max, slots[i].module.getRedstoneEmittedSignal(state, querySide));
+            }
         }
         return max;
     }
@@ -1590,8 +998,9 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     public int getEmittedDirectSignal(BlockState state, Direction querySide) {
         int max = 0;
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].isRedstoneStrongPower()) {
-                max = RedstoneSideConfig.combineStrongestSignal(max, slots[i].getRedstoneEmittedSignal(state, querySide));
+            if (slots[i].isOccupied() && slots[i].module.isRedstoneStrongPower()) {
+                max = RedstoneSideConfig.combineStrongestSignal(
+                        max, slots[i].module.getRedstoneEmittedSignal(state, querySide));
             }
         }
         return max;
@@ -1599,23 +1008,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
     public void pollRedstoneInput() {
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].isOccupied() && slots[i].getKind() == ChipSlotKind.REDSTONE_BRIDGE) {
-                slots[i].pollRedstoneInput();
+            if (slots[i].isOccupied() && slots[i].module.isRedstoneBridge()) {
+                slots[i].module.pollRedstoneInput(moduleHost, i);
             }
         }
-    }
-
-    private void refreshComparatorPollSchedule() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
-            if (slots[i].needsComparatorPoll()) {
-                registerScheduledPoll(2);
-                return;
-            }
-        }
-        unregisterScheduledPoll();
     }
 
     private void notifyRedstoneNeighbors(boolean allSides) {
@@ -1628,13 +1024,11 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         int combinedOutMask = allSides ? RedstoneSideConfig.MASK_ALL : RedstoneSideConfig.MASK_NONE;
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
             ChipSlot cs = slots[i];
-            if (cs.isOccupied() && cs.getKind() == ChipSlotKind.REDSTONE_BRIDGE) {
-                if (cs.isRedstoneStrongPower()) {
+            if (cs.isOccupied() && cs.module.isRedstoneBridge()) {
+                if (cs.module.isRedstoneStrongPower()) {
                     anyStrong = true;
                 }
-                if (cs.getRedstoneDirectionMode() != RedstoneBridgeBlockEntity.DirectionMode.READ) {
-                    combinedOutMask |= cs.getRedstoneOutputSidesMask();
-                }
+                combinedOutMask |= cs.module.redstoneActiveOutputSidesMask();
             }
         }
         for (RedstoneSideConfig.RelativeSide rel : RedstoneSideConfig.RelativeSide.values()) {
@@ -1652,18 +1046,23 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         }
     }
 
+    // ---- Backwards-compatible typed configuration entrypoints ----
+
     public boolean toggleButtonMode(int slot) {
         ChipSlot cs = getSlot(slot);
-        return cs.isOccupied() && cs.getKind() == ChipSlotKind.BUTTON && cs.toggleButtonMode();
+        return cs.isOccupied() && cs.module instanceof ButtonSlotModule bm && bm.toggleMode(moduleHost, slot);
     }
 
     public boolean pressButton(int slot) {
         ChipSlot cs = getSlot(slot);
-        return cs.isOccupied() && cs.getKind() == ChipSlotKind.BUTTON && cs.pressButton();
+        return cs.isOccupied() && cs.module instanceof ButtonSlotModule bm && bm.press(moduleHost, slot);
     }
 
     public void configureSlot(int slot, String newGateId, Map<String, WireValue> newConstants, String newLabel) {
-        getSlot(slot).configureGate(newGateId, newConstants, newLabel);
+        ChipSlot cs = getSlot(slot);
+        if (cs.isOccupied() && cs.module instanceof GateSlotModule gm) {
+            gm.configure(moduleHost, slot, newGateId, newConstants, newLabel);
+        }
     }
 
     public void triggerPidAutoTune(int slot) {
@@ -1671,7 +1070,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     }
 
     public void configureConstantSlot(int slot, List<WireValue> values, String newLabel) {
-        getSlot(slot).configureConstant(values, newLabel);
+        ChipSlot cs = getSlot(slot);
+        if (cs.isOccupied() && cs.module instanceof ConstantSlotModule cm) {
+            cm.configure(moduleHost, slot, values, newLabel);
+        }
     }
 
     public void configureButtonSlot(
@@ -1683,11 +1085,17 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             int colorRgb,
             String newLabel
     ) {
-        getSlot(slot).configureButton(toggle, pulseTicks, onVal, offVal, colorRgb, newLabel);
+        ChipSlot cs = getSlot(slot);
+        if (cs.isOccupied() && cs.module instanceof ButtonSlotModule bm) {
+            bm.configure(moduleHost, slot, toggle, pulseTicks, onVal, offVal, colorRgb, newLabel);
+        }
     }
 
     public void configureLabelPlateSlot(int slot, String iconId, int colorRgb, String newLabel) {
-        getSlot(slot).configureLabelPlate(iconId, colorRgb, newLabel);
+        ChipSlot cs = getSlot(slot);
+        if (cs.isOccupied() && cs.module instanceof LabelPlateSlotModule lm) {
+            lm.configure(moduleHost, slot, iconId, colorRgb, newLabel);
+        }
     }
 
     public void configureRedstoneBridgeSlot(
@@ -1701,8 +1109,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             AnalogScaler outScaler,
             String newLabel
     ) {
-        getSlot(slot).configureRedstoneBridge(
-                mode, comparator, strong, inputSidesMask, outputSidesMask, inScaler, outScaler, newLabel);
+        ChipSlot cs = getSlot(slot);
+        if (cs.isOccupied() && cs.module instanceof RedstoneBridgeSlotModule rm) {
+            rm.configure(moduleHost, slot, mode, comparator, strong, inputSidesMask, outputSidesMask, inScaler, outScaler, newLabel);
+        }
     }
 
     // ---- Multi-slot container overrides ----
@@ -1748,7 +1158,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
     @Override
     protected boolean remapSlots(int[] oldToNewSlot) {
-        if (com.exotria.createbrasswire.core.port.OffsetTransformUtil.isIdentitySlotRemap(oldToNewSlot)) {
+        if (OffsetTransformUtil.isIdentitySlotRemap(oldToNewSlot)) {
             return false;
         }
         ChipSlot[] relocated = new ChipSlot[ChipGridGeometry.MAX_SLOTS];
@@ -1756,7 +1166,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             int newIdx = oldToNewSlot[oldIdx];
             ChipSlot cs = slots[oldIdx];
             cs.slotIndex = newIdx;
-            com.exotria.createbrasswire.core.port.OffsetTransformUtil.remapSameBlockSourceSlots(cs.slotConnections, oldToNewSlot);
+            OffsetTransformUtil.remapSameBlockSourceSlots(cs.slotConnections, oldToNewSlot);
             relocated[newIdx] = cs;
         }
         System.arraycopy(relocated, 0, slots, 0, ChipGridGeometry.MAX_SLOTS);
@@ -1766,12 +1176,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
     @Override
     protected boolean transformAllSlotConnections(
-            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.port.GridPos> offsetTransform,
-            java.util.function.UnaryOperator<com.exotria.createbrasswire.core.value.Vec3d> centeredVecTransform
+            UnaryOperator<GridPos> offsetTransform,
+            UnaryOperator<Vec3d> centeredVecTransform
     ) {
         boolean changed = false;
         for (ChipSlot cs : slots) {
-            if (cs.isOccupied() && com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(cs.slotConnections, offsetTransform, centeredVecTransform)) {
+            if (cs.isOccupied() && OffsetTransformUtil.transformConnectionMap(cs.slotConnections, offsetTransform, centeredVecTransform)) {
                 changed = true;
             }
         }
@@ -1785,7 +1195,8 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
 
     @Override
     public String getExtraStatusBadge(int slot) {
-        return getSlot(slot).getRedstoneBadge();
+        ChipSlot cs = getSlot(slot);
+        return cs.isOccupied() ? cs.module.extraStatusBadge(moduleHost) : "";
     }
 
     @Override
@@ -1830,32 +1241,7 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
         ChipSlot cs = slots[resolveAimedSlot(null)];
-        if (cs.getKind() == ChipSlotKind.GATE) {
-            tag.putString("GateId", cs.gateId);
-            tag.putString("Label", cs.label);
-            if (!cs.slotConstants.isEmpty()) {
-                tag.put("Constants", writeValueMapTag(cs.slotConstants));
-            }
-            return true;
-        }
-        if (cs.getKind() == ChipSlotKind.LABEL_PLATE) {
-            tag.putString("PlateIcon", cs.labelPlateIcon.id());
-            tag.putInt("PlateRgb", cs.labelPlateColorRgb);
-            tag.putString("Label", cs.label);
-            return true;
-        }
-        if (cs.getKind() == ChipSlotKind.REDSTONE_BRIDGE) {
-            tag.putString("DirMode", cs.rsDirectionMode.serializedName());
-            tag.putBoolean("Comparator", cs.rsComparatorMode);
-            tag.putBoolean("StrongPower", cs.rsStrongPower);
-            tag.putInt("InSides", cs.rsInputSidesMask);
-            tag.putInt("OutSides", cs.rsOutputSidesMask);
-            tag.put("InScaler", RedstoneBridgeBlockEntity.writeScaler(cs.rsInputScaler));
-            tag.put("OutScaler", RedstoneBridgeBlockEntity.writeScaler(cs.rsOutputScaler));
-            tag.putString("Label", cs.label);
-            return true;
-        }
-        return false;
+        return cs.isOccupied() && cs.module.writeClipboard(tag, cs.label, cs.slotConstants);
     }
 
     @Override
@@ -1867,58 +1253,8 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             boolean simulate
     ) {
         int targetSlot = resolveAimedSlot(player);
-        if (tag.contains("DirMode")) {
-            if (slots[targetSlot].getKind() != ChipSlotKind.REDSTONE_BRIDGE) {
-                return false;
-            }
-            if (simulate) {
-                return true;
-            }
-            RedstoneBridgeBlockEntity.DirectionMode mode =
-                    RedstoneBridgeBlockEntity.DirectionMode.byName(tag.getString("DirMode"));
-            configureRedstoneBridgeSlot(
-                    targetSlot,
-                    mode,
-                    tag.getBoolean("Comparator"),
-                    !tag.contains("StrongPower") || tag.getBoolean("StrongPower"),
-                    tag.contains("InSides") ? tag.getInt("InSides") : RedstoneBridgeBlockEntity.defaultInputMask(mode),
-                    tag.contains("OutSides") ? tag.getInt("OutSides") : RedstoneBridgeBlockEntity.defaultOutputMask(mode),
-                    RedstoneBridgeBlockEntity.readScaler(tag.getCompound("InScaler"), AnalogScaler.DEFAULT_RAW_EXACT),
-                    RedstoneBridgeBlockEntity.readScaler(tag.getCompound("OutScaler"), AnalogScaler.DEFAULT_RAW),
-                    tag.getString("Label")
-            );
-            return true;
-        }
-        if (tag.contains("PlateIcon")) {
-            if (slots[targetSlot].getKind() != ChipSlotKind.LABEL_PLATE) {
-                return false;
-            }
-            if (simulate) {
-                return true;
-            }
-            int rgb = tag.contains("PlateRgb")
-                    ? tag.getInt("PlateRgb")
-                    : com.exotria.createbrasswire.core.port.LabelPlateIcon.DEFAULT_COLOR_RGB;
-            configureLabelPlateSlot(targetSlot, tag.getString("PlateIcon"), rgb, tag.getString("Label"));
-            return true;
-        }
-        if (!tag.contains("GateId")) {
-            return false;
-        }
-        String id = tag.getString("GateId");
-        if (!GateRegistry.contains(id)) {
-            return false;
-        }
-        if (slots[targetSlot].getKind() != ChipSlotKind.GATE) {
-            return false;
-        }
-        if (simulate) {
-            return true;
-        }
-        Map<String, WireValue> constants = new LinkedHashMap<>();
-        readValueMapTag(tag, "Constants", constants);
-        configureSlot(targetSlot, id, constants, tag.getString("Label"));
-        return true;
+        ChipSlot cs = slots[targetSlot];
+        return cs.isOccupied() && cs.module.readClipboard(moduleHost, targetSlot, tag, player, simulate);
     }
 
     // ---- NBT persistence ----
@@ -1939,7 +1275,6 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        int maxDelay = BrasswireConfig.SERVER_SPEC.isLoaded() ? BrasswireConfig.SERVER.maxDelayTicks.get() : 200;
         for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
             slots[i].clear();
         }
@@ -1949,12 +1284,12 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
                 CompoundTag st = slotList.getCompound(i);
                 int idx = st.getInt("Slot");
                 if (idx >= 0 && idx < ChipGridGeometry.MAX_SLOTS) {
-                    slots[idx].loadFromTag(st, maxDelay);
+                    slots[idx].loadFromTag(st);
                 }
             }
         } else if (tag.contains("GateId")) {
             // Backwards compatibility with v0.1.0 worlds
-            slots[4].loadFromTag(tag, maxDelay);
+            slots[4].loadFromTag(tag);
         }
         if (getOccupiedMask() == 0) {
             slots[4].resetAs(ChipSlotKind.GATE);

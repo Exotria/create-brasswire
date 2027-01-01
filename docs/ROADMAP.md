@@ -303,7 +303,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * Upgrade `ClientWireRegistry` from a flat per-level `Set<BlockPos>` to a chunk-bucketed spatial index (`ChunkPos.asLong` → positions, plus active Sable sublevel plot buckets) with pure-Java chunk-radius helper math + JUnit coverage.
   * Update `WireLevelRenderer` (`wireVisualCutoff + maxLocalWireLength` radius) and `ChipLabelRenderer` (`chipLabelRenderDistance` radius) to iterate only candidate nearby chunks + loaded Sable sublevels instead of scanning every loaded Brasswire node across the dimension on every render frame.
 
-* [ ] **Slice 2.5-D — Polymorphic `ChipSlotModule` SPI (`WireGateBlockEntity` De-Monolith) & Generic `ModuleConfigPayload`** *(~5–6 files)*:
+* [x] **Slice 2.5-D — Polymorphic `ChipSlotModule` SPI (`WireGateBlockEntity` De-Monolith) & Generic `ModuleConfigPayload`** *(~5–6 files)*:
   * Extract `WireGateBlockEntity.ChipSlot`'s 6 union branches (`GATE`, `CONSTANT`, `BUTTON`, `INDICATOR`, `LABEL_PLATE`, `REDSTONE_BRIDGE`) into clean, self-contained `ChipSlotModule` implementations (~100–250 LOC each) hosted by `WireGateBlockEntity` (`create_brasswire:wire_gate`), keeping existing `"Slots"` NBT, `SavedChipData`, `CircuitBlueprintData`, and `ClipboardCloneable` 100% backwards-compatible.
   * Add one reusable, server-validated `ModuleConfigPayload(BlockPos pos, int slot, String moduleId, CompoundTag config)` (with Sable-aware reach, permission, and per-module schema validation) so Priority 3–5 modules don't proliferate dozens of boilerplate `*ConfigPayload` classes in `ModNetworking`.
 

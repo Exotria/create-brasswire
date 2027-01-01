@@ -7,11 +7,11 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Priority 2.5 `Slices 2.5-B & 2.5-C` COMPLETE (36/36 JUnit 5 suites + `jar` green on NeoForge `21.1.248`)!** Decoupled `onGraphOutputsUpdated()` to disk-only + lean `getUpdateTag()` + client `SlotVisual[9]` remesh diff (`2.5-B`), and upgraded `ClientWireRegistry` to pure-Java `ChunkSpatialIndex` bucketing main-world chunks and Sable 16×16×16 plot sections across `WireLevelRenderer`, `ChipLabelRenderer`, `ClientFxRenderer`, and `ClientFxParticleEngine` (`2.5-C`).
-- **Next Up:** **`Slice 2.5-D`** (`docs/ROADMAP.md` line 306 — extract polymorphic `ChipSlotModule` SPI to de-monolith `WireGateBlockEntity` + generic `ModuleConfigPayload`).
+- **Last Checkpoint:** **Priority 2.5 `Slice 2.5-D` COMPLETE (37/37 JUnit 5 suites + `compileJava` green on NeoForge `21.1.248`)!** Extracted polymorphic `ChipSlotModule` / `ChipModuleHost` SPI + 6 concrete modules (`GateSlotModule`, `ConstantSlotModule`, `ButtonSlotModule`, `IndicatorSlotModule`, `LabelPlateSlotModule`, `RedstoneBridgeSlotModule`), shrinking `WireGateBlockEntity` and adding generic server-validated `ModuleConfigPayload` (protocol `"18"`, wired into `LabelPlateScreen`) + pure-Java `ModuleConfigPolicyTest`.
+- **Next Up:** **`Slice 2.5-E`** (`docs/ROADMAP.md` line 310 — universal 3×3 panel mixing for `FX Emitter` / `Vehicle Sensor` + shared world/contraption execution via `ChipSlotModule`).
 
 ## Verified Commands
-- **Unit tests (36 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
+- **Unit tests (37 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`
 - **Client UI/render smoke tests (VERIFIED!):** Drop `blockpilot-1.13.1+1.21.1-neoforge.jar` (`Apache-2.0`) into gitignored `run/mods/` (never add to `build.gradle`), set `renderDistance:4` in `run/options.txt`, launch headless with `ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --daemon --console=plain`, and drive via `run/blockpilot/blockpilot "..."` (note: `server` commands run as console, so use `@p`/`@a`, not `@s`). `gradle.properties` is now unified on `neo_version=21.1.248`, matching Blockpilot `1.13.1`.
 - **Build mod JAR:** `./gradlew build`
 - **Run datagen:** `./gradlew runData` *(outputs to `src/generated/resources/`)*
