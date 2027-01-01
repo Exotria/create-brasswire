@@ -94,7 +94,25 @@ public class WiringToolItem extends Item {
             case WIRE -> handleWireUseOn(stack, context);
             case CHIP_PLACER -> ChipPlacerHandler.handlePlace(stack, context);
             case CONFIGURE -> handleConfigureUseOn(context);
+            case TRACE -> handleTraceUseOn(context);
         };
+    }
+
+    private InteractionResult handleTraceUseOn(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        if (level.getBlockEntity(pos) instanceof AbstractWireBlockEntity be) {
+            if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                BlockState state = level.getBlockState(pos);
+                int slot = AbstractWireBlock.resolveHitSlot(state, level, pos, context.getClickLocation());
+                if (be.isSlotOccupied(slot)) {
+                    com.exotria.createbrasswire.client.ClientScreenOpener.openTraceFlowchart(pos, slot);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        // Foreign non-Brasswire block: suppress its native GUI cleanly
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     private InteractionResult handleWireUseOn(ItemStack stack, UseOnContext context) {

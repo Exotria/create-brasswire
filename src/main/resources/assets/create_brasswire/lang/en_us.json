@@ -233,5 +233,14 @@
   "message.create_brasswire.favorite_selected": "Chip Placer: %s [%s]",
   "tooltip.create_brasswire.chip_saved_config": "Configured: %s",
   "tooltip.create_brasswire.chip_tier_badge": "Substrate: %s (%s)",
-  "tooltip.create_brasswire.wiring_tool.magazine_line": "Magazine: T1:%s | T2:%s | T3:%s"
+  "tooltip.create_brasswire.wiring_tool.magazine_line": "Magazine: T1:%s | T2:%s | T3:%s",
+
+  "toolgun.create_brasswire.mode.trace": "Trace",
+  "toolgun.create_brasswire.mode.trace.desc": "Open interactive live network flowchart & ping nodes through walls",
+  "screen.create_brasswire.trace_flowchart": "Live Network Flowchart",
+  "ui.create_brasswire.trace.loading": "Scanning bounded wire network...",
+  "ui.create_brasswire.trace.reset_view": "Center",
+  "ui.create_brasswire.trace.footer": "Click node: Re-center  •  Hover/RClick: Ping in-world  •  Drag: Pan",
+  "hud.create_brasswire.trace_title": "Trace / Inspect Mode",
+  "hud.create_brasswire.trace_action": "Right-click: Open Flowchart"
 }

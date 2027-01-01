@@ -143,4 +143,8 @@ public final class ClientScreenOpener {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.SplitPortPickerScreen(
                 pos, slot, localX, localY, localZ));
     }
+
+    public static void openTraceFlowchart(BlockPos pos, int slot) {
+        Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.TraceFlowchartScreen(pos, slot));
+    }
 }

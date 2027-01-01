@@ -204,6 +204,16 @@ public final class BrasswireHudOverlay {
                 graphics.renderOutline(px - 4, py - 4, boxW, 26, 0xCC38BDF8);
                 graphics.drawString(font, title, px, py, 0x38BDF8, false);
                 graphics.drawString(font, action, px, py + 11, 0xE2E8F0, false);
+            } else if (mode == ToolgunMode.TRACE) {
+                int px = centerX + 14;
+                int py = centerY - 14;
+                String title = Component.translatable("hud.create_brasswire.trace_title").getString();
+                String action = Component.translatable("hud.create_brasswire.trace_action").getString();
+                int boxW = Math.max(font.width(title), font.width(action)) + 12;
+                graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 22, 0xCC121418);
+                graphics.renderOutline(px - 4, py - 4, boxW, 26, 0xCCA855F7);
+                graphics.drawString(font, title, px, py, 0xFFA855F7, false);
+                graphics.drawString(font, action, px, py + 11, 0xFFE2E8F0, false);
             }
         }
 

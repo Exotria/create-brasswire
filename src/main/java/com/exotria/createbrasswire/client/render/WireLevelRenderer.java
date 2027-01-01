@@ -193,7 +193,10 @@ public final class WireLevelRenderer {
             }
         }
 
-        if (edges.isEmpty() && pending == null) {
+        com.exotria.createbrasswire.client.ClientTraceState.WorldPing activePing =
+                com.exotria.createbrasswire.client.ClientTraceState.getActivePing();
+
+        if (edges.isEmpty() && pending == null && activePing == null) {
             return;
         }
         if (edges.size() > frameCap) {
@@ -283,7 +286,43 @@ public final class WireLevelRenderer {
         if (lineConsumer != null) {
             buffers.endBatch(RenderType.lines());
         }
+
+        // Pass 3: Pulsing through-walls brass wireframe beacon for Trace Flowchart In-World Ping
+        if (activePing != null) {
+            renderWorldPing(poseStack, buffers, level, activePing);
+        }
         poseStack.popPose();
+    }
+
+    private static void renderWorldPing(
+            PoseStack poseStack,
+            MultiBufferSource.BufferSource buffers,
+            ClientLevel level,
+            com.exotria.createbrasswire.client.ClientTraceState.WorldPing ping
+    ) {
+        Vec3 center;
+        double half = 0.54;
+        if (level.isLoaded(ping.pos()) && level.getBlockEntity(ping.pos()) instanceof AbstractWireBlockEntity be) {
+            center = SableHelper.projectToGlobal(level, be.getWireAnchorWorld(ping.slot()));
+            half = be.getSlotCount() > 1 ? 0.22 : 0.54;
+        } else {
+            center = SableHelper.projectToGlobal(level, Vec3.atCenterOf(ping.pos()));
+        }
+        long now = net.minecraft.Util.getMillis();
+        float pulse = 0.55f + 0.45f * (float) Math.sin((now - ping.startMs()) * 0.012);
+        float expand = 0.04f * (1.0f - pulse);
+        double r = half + expand;
+
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        VertexConsumer vc = buffers.getBuffer(RenderType.lines());
+        LevelRenderer.renderLineBox(
+                poseStack, vc,
+                center.x - r, center.y - r, center.z - r,
+                center.x + r, center.y + r, center.z + r,
+                0.98f, 0.75f, 0.14f, 0.95f
+        );
+        buffers.endBatch(RenderType.lines());
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
     }
 
     private static List<Vec3> computePendingPreviewPoints(

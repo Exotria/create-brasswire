@@ -152,6 +152,7 @@ public final class BrasswireClient {
                 com.exotria.createbrasswire.client.render.ClientFxParticleEngine.clear();
                 com.exotria.createbrasswire.client.render.ClientFxRenderer.clear();
                 LiveInspectState.clear();
+                ClientTraceState.clearAll();
                 ClientToolgunInput.cancelGesture();
             }
         }

@@ -8,7 +8,7 @@ public final class ModNetworking {
     private ModNetworking() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("13");
+        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("14");
         registrar.playToServer(ToolPortSelectPayload.TYPE, ToolPortSelectPayload.STREAM_CODEC, ToolPortSelectPayload::handle);
         registrar.playToServer(ToolSettingsPayload.TYPE, ToolSettingsPayload.STREAM_CODEC, ToolSettingsPayload::handle);
         registrar.playToServer(ToolgunMagazinePayload.TYPE, ToolgunMagazinePayload.STREAM_CODEC, ToolgunMagazinePayload::handle);
@@ -29,5 +29,8 @@ public final class ModNetworking {
         registrar.playToServer(WireScreenConfigPayload.TYPE, WireScreenConfigPayload.STREAM_CODEC, WireScreenConfigPayload::handle);
         registrar.playToServer(InspectSubscribePayload.TYPE, InspectSubscribePayload.STREAM_CODEC, InspectSubscribePayload::handle);
         registrar.playToClient(InspectValuesPayload.TYPE, InspectValuesPayload.STREAM_CODEC, InspectValuesPayload::handle);
+        registrar.playToServer(TraceSubscribePayload.TYPE, TraceSubscribePayload.STREAM_CODEC, TraceSubscribePayload::handle);
+        registrar.playToClient(TraceTopologyPayload.TYPE, TraceTopologyPayload.STREAM_CODEC, TraceTopologyPayload::handle);
+        registrar.playToClient(TraceDeltaPayload.TYPE, TraceDeltaPayload.STREAM_CODEC, TraceDeltaPayload::handle);
     }
 }

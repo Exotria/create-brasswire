@@ -64,6 +64,7 @@ public class CreateBrasswire {
 
     private void onServerTickPost(ServerTickEvent.Post event) {
         InspectSubscriptionManager.tickServer(event.getServer());
+        com.exotria.createbrasswire.network.TraceSessionManager.tickServer(event.getServer());
     }
 
     private void onLevelUnload(LevelEvent.Unload event) {
@@ -74,5 +75,6 @@ public class CreateBrasswire {
 
     private void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         InspectSubscriptionManager.onPlayerLoggedOut(event.getEntity().getUUID());
+        com.exotria.createbrasswire.network.TraceSessionManager.onPlayerLoggedOut(event.getEntity().getUUID());
     }
 }

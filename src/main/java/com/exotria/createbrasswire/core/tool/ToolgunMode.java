@@ -12,9 +12,10 @@ import java.util.Locale;
 public enum ToolgunMode {
     WIRE("wire", 0xD97706, "W"),
     CHIP_PLACER("chip_placer", 0x22C55E, "P"),
-    CONFIGURE("configure", 0x38BDF8, "C");
+    CONFIGURE("configure", 0x38BDF8, "C"),
+    TRACE("trace", 0xA855F7, "T");
 
-    private static final List<ToolgunMode> WHEEL_ORDER = List.of(WIRE, CHIP_PLACER, CONFIGURE);
+    private static final List<ToolgunMode> WHEEL_ORDER = List.of(WIRE, CHIP_PLACER, CONFIGURE, TRACE);
 
     private final String serializedName;
     private final int accentRgb;
