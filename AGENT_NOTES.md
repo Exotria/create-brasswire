@@ -7,8 +7,8 @@
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 
 ## Current Progress / Next Up
-- **Last Checkpoint:** **Slice 3-1A — Universal Foreign Block Adapter Framework COMPLETE (local commit, 40/40 JUnit 5 suites / 199 tests + `jar` green on NeoForge `21.1.248`):** Added pure-Java `ForeignAdapterMath`, `AbstractReadOnlyForeignNode`, `UniversalCapabilityWireNode` (Energy/Fluid/Item + analog signal fallback with same-tick snapshot memoization and unsided-first lookup), and 3-tier priority `ForeignBlockAdapters` (`LOW` dedicated hook + `LOWEST` universal fallback).
-- **Next Up:** **Priority 3 — Direct Foreign Block Adapters (Slice 3-1B: Vanilla 1.21.1 Dedicated Read-Only Block Adapters)** `[Helium]` (`docs/ROADMAP.md` lines 338–351).
+- **Last Checkpoint:** **Slice 3-1B — Vanilla 1.21.1 Dedicated Read-Only Block Adapters COMPLETE (local commit, 40/40 JUnit 5 suites / 204 tests + `jar` green on NeoForge `21.1.248`):** Added `VanillaBlockAdapters` (12 dedicated adapter families: Redstone controls, Crafter, Sculk/Calibrated Sculk, Chiseled Bookshelf, Jukebox, Lectern, Furnaces, Brewing Stand, Beacon, Beehive, Trial Spawner/Vault, Respawn Anchor) wired at `EventPriority.LOW` plus pure-Java helpers & tests in `ForeignAdapterMath`.
+- **Next Up:** **Priority 3 — Direct Foreign Block Adapters (Slice 3-1C: Create 6.0 Dedicated Read-Only Block Adapters)** `[Orchestrator: Neon → Helium]` (`docs/ROADMAP.md` lines 352–364).
 
 ## Verified Commands
 - **Unit tests (40 JUnit 5 suites — fast warm daemon in cloud VM; keep `daemon=false` in `gradle.properties`):** `./gradlew test --daemon --console=plain`

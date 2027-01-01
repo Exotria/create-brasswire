@@ -13,6 +13,9 @@ import java.util.List;
  */
 public final class ForeignAdapterMath {
 
+    public static final int BREWING_DURATION_TICKS = 400;
+    public static final int MAX_BREWING_FUEL = 20;
+
     public record EnergyMetrics(int energy, int maxEnergy, double fillRatio) {}
 
     public record TankSample(String fluidId, int amount, int capacity) {}
@@ -30,6 +33,14 @@ public final class ForeignAdapterMath {
     ) {
         public static final ItemMetrics EMPTY = new ItemMetrics(0.0, 0L, 0, "", 0);
     }
+
+    public record CrafterMetrics(int filledSlots, int disabledSlots, int occupiedMask, boolean triggered) {}
+
+    public record BookshelfMetrics(int bookCount, int occupiedMask) {}
+
+    public record FurnaceMetrics(double burnTimeSeconds, double cookProgress, boolean lit) {}
+
+    public record BrewingMetrics(double brewProgress, int fuel, boolean active) {}
 
     private ForeignAdapterMath() {}
 
@@ -182,5 +193,64 @@ public final class ForeignAdapterMath {
             }
         }
         return List.copyOf(ports);
+    }
+
+    /** Computes Crafter slot counts and 9-bit occupied mask safely across {@code 0..8}. */
+    public static CrafterMetrics computeCrafterMetrics(boolean[] filled, boolean[] disabled, boolean triggered) {
+        int filledSlots = 0;
+        int disabledSlots = 0;
+        int occupiedMask = 0;
+        for (int i = 0; i < 9; i++) {
+            boolean isFilled = filled != null && i < filled.length && filled[i];
+            boolean isDisabled = disabled != null && i < disabled.length && disabled[i];
+            if (isFilled) {
+                filledSlots++;
+                occupiedMask |= (1 << i);
+            }
+            if (isDisabled) {
+                disabledSlots++;
+            }
+        }
+        return new CrafterMetrics(filledSlots, disabledSlots, occupiedMask, triggered);
+    }
+
+    /** Computes Chiseled Bookshelf book count and 6-bit occupied mask safely across {@code 0..5}. */
+    public static BookshelfMetrics computeBookshelfMetrics(boolean[] occupied) {
+        int bookCount = 0;
+        int occupiedMask = 0;
+        for (int i = 0; i < 6; i++) {
+            if (occupied != null && i < occupied.length && occupied[i]) {
+                bookCount++;
+                occupiedMask |= (1 << i);
+            }
+        }
+        return new BookshelfMetrics(bookCount, occupiedMask);
+    }
+
+    /** Computes Furnace / Blast Furnace / Smoker burn time (seconds), cook progress, and lit state. */
+    public static FurnaceMetrics computeFurnaceMetrics(int burnTicks, int cookTime, int cookTotal, boolean stateLit) {
+        double burnSeconds = Math.max(0, burnTicks) / 20.0;
+        double progress = clampRatio(cookTime, cookTotal);
+        boolean lit = stateLit || burnTicks > 0;
+        return new FurnaceMetrics(burnSeconds, progress, lit);
+    }
+
+    /** Computes Brewing Stand normalized progress (0.0 -> 1.0 as brewTime counts down from 400 -> 0). */
+    public static BrewingMetrics computeBrewingMetrics(int brewTimeTicks, int fuel) {
+        boolean active = brewTimeTicks > 0;
+        double progress = active
+                ? clampRatio(BREWING_DURATION_TICKS - Math.min(BREWING_DURATION_TICKS, brewTimeTicks), BREWING_DURATION_TICKS)
+                : 0.0;
+        int safeFuel = Math.max(0, Math.min(MAX_BREWING_FUEL, fuel));
+        return new BrewingMetrics(progress, safeFuel, active);
+    }
+
+    /** Converts a 0-based lectern page index into a 1-based page number clamped to {@code totalPages}. */
+    public static int computeLecternPage(boolean hasBook, int zeroBasedPage, int totalPages) {
+        if (!hasBook) {
+            return 0;
+        }
+        int page = Math.max(1, zeroBasedPage + 1);
+        return totalPages > 0 ? Math.min(totalPages, page) : page;
     }
 }

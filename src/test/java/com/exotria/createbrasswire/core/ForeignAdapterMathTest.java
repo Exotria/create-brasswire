@@ -1,8 +1,12 @@
 package com.exotria.createbrasswire.core;
 
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath;
+import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.BookshelfMetrics;
+import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.BrewingMetrics;
+import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.CrafterMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.EnergyMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.FluidMetrics;
+import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.FurnaceMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.ItemMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.SlotSample;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.TankSample;
@@ -177,5 +181,97 @@ class ForeignAdapterMathTest {
                 assertEquals(expectAdvanced, normSpec.advanced(), "Normalized advanced flag mismatch for mask=" + mask);
             }
         }
+    }
+
+    @Test
+    void crafterMetricsComputeCountsBitmaskAndHandleShortOrNullArrays() {
+        CrafterMetrics empty = ForeignAdapterMath.computeCrafterMetrics(null, null, false);
+        assertEquals(0, empty.filledSlots());
+        assertEquals(0, empty.disabledSlots());
+        assertEquals(0, empty.occupiedMask());
+        assertFalse(empty.triggered());
+
+        // Slots 0, 1, 6, 8 filled -> 1 + 2 + 64 + 256 = 323 (0b101000011)
+        boolean[] filled = {true, true, false, false, false, false, true, false, true};
+        boolean[] disabled = {false, false, true, true, false, true, false, false, false};
+        CrafterMetrics metrics = ForeignAdapterMath.computeCrafterMetrics(filled, disabled, true);
+        assertEquals(4, metrics.filledSlots());
+        assertEquals(3, metrics.disabledSlots());
+        assertEquals(323, metrics.occupiedMask());
+        assertTrue(metrics.triggered());
+
+        CrafterMetrics shortArr = ForeignAdapterMath.computeCrafterMetrics(new boolean[]{true}, new boolean[]{false, true}, false);
+        assertEquals(1, shortArr.filledSlots());
+        assertEquals(1, shortArr.disabledSlots());
+        assertEquals(1, shortArr.occupiedMask());
+    }
+
+    @Test
+    void bookshelfMetricsComputeCountAndSixBitMask() {
+        BookshelfMetrics empty = ForeignAdapterMath.computeBookshelfMetrics(null);
+        assertEquals(0, empty.bookCount());
+        assertEquals(0, empty.occupiedMask());
+
+        BookshelfMetrics full = ForeignAdapterMath.computeBookshelfMetrics(
+                new boolean[]{true, true, true, true, true, true});
+        assertEquals(6, full.bookCount());
+        assertEquals(63, full.occupiedMask());
+
+        // Slots 0, 2, 5 -> 1 + 4 + 32 = 37
+        BookshelfMetrics sparse = ForeignAdapterMath.computeBookshelfMetrics(
+                new boolean[]{true, false, true, false, false, true});
+        assertEquals(3, sparse.bookCount());
+        assertEquals(37, sparse.occupiedMask());
+    }
+
+    @Test
+    void furnaceMetricsConvertTicksToSecondsAndGuardZeroCookTotal() {
+        FurnaceMetrics idle = ForeignAdapterMath.computeFurnaceMetrics(0, 0, 0, false);
+        assertEquals(0.0, idle.burnTimeSeconds(), 1e-9);
+        assertEquals(0.0, idle.cookProgress(), 1e-9);
+        assertFalse(idle.lit());
+
+        FurnaceMetrics burning = ForeignAdapterMath.computeFurnaceMetrics(200, 100, 200, true);
+        assertEquals(10.0, burning.burnTimeSeconds(), 1e-9);
+        assertEquals(0.5, burning.cookProgress(), 1e-9);
+        assertTrue(burning.lit());
+
+        FurnaceMetrics burnImpliesLit = ForeignAdapterMath.computeFurnaceMetrics(40, 25, 0, false);
+        assertEquals(2.0, burnImpliesLit.burnTimeSeconds(), 1e-9);
+        assertEquals(0.0, burnImpliesLit.cookProgress(), 1e-9);
+        assertTrue(burnImpliesLit.lit());
+    }
+
+    @Test
+    void brewingMetricsInvertCountdownProgressAndClampFuel() {
+        BrewingMetrics idle = ForeignAdapterMath.computeBrewingMetrics(0, -1);
+        assertEquals(0.0, idle.brewProgress(), 1e-9);
+        assertEquals(0, idle.fuel());
+        assertFalse(idle.active());
+
+        BrewingMetrics started = ForeignAdapterMath.computeBrewingMetrics(400, 25);
+        assertEquals(0.0, started.brewProgress(), 1e-9);
+        assertEquals(20, started.fuel());
+        assertTrue(started.active());
+
+        BrewingMetrics halfway = ForeignAdapterMath.computeBrewingMetrics(200, 10);
+        assertEquals(0.5, halfway.brewProgress(), 1e-9);
+        assertEquals(10, halfway.fuel());
+        assertTrue(halfway.active());
+
+        BrewingMetrics nearlyDone = ForeignAdapterMath.computeBrewingMetrics(1, 5);
+        assertEquals(399.0 / 400.0, nearlyDone.brewProgress(), 1e-9);
+        assertEquals(5, nearlyDone.fuel());
+        assertTrue(nearlyDone.active());
+    }
+
+    @Test
+    void lecternPageConvertsZeroBasedIndexAndClampsToTotalPages() {
+        assertEquals(0, ForeignAdapterMath.computeLecternPage(false, 2, 5));
+        assertEquals(1, ForeignAdapterMath.computeLecternPage(true, 0, 5));
+        assertEquals(5, ForeignAdapterMath.computeLecternPage(true, 4, 5));
+        assertEquals(5, ForeignAdapterMath.computeLecternPage(true, 9, 5));
+        assertEquals(1, ForeignAdapterMath.computeLecternPage(true, -3, 5));
+        assertEquals(3, ForeignAdapterMath.computeLecternPage(true, 2, 0));
     }
 }

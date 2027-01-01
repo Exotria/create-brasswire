@@ -32,7 +32,8 @@ public final class ForeignBlockAdapters {
      * native or third-party {@code WIRE_NODE} providers).
      */
     public static void registerDedicatedAdapters(RegisterCapabilitiesEvent event) {
-        // Populated in Slice 3-1B (Vanilla 1.21.1) and Slice 3-1C (Create 6.0)
+        VanillaBlockAdapters.register(event);
+        // Slice 3-1C (Create 6.0 soft-dep adapters) hooks in here next
     }
 
     /**
