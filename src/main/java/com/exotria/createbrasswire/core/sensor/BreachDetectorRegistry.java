@@ -27,7 +27,7 @@ public final class BreachDetectorRegistry {
             NodeAddr addr,
             Vec3d worldPos,
             double radiusBlocks,
-            Consumer<Vec3d> onBreach
+            Consumer<List<Vec3d>> onBreaches
     ) {}
 
     private static final Map<String, Map<NodeAddr, Listener>> BY_DIMENSION = new ConcurrentHashMap<>();
@@ -48,12 +48,29 @@ public final class BreachDetectorRegistry {
             double radiusBlocks,
             Consumer<Vec3d> onBreach
     ) {
-        if (dimensionId == null || dimensionId.isEmpty() || addr == null || worldPos == null || onBreach == null) {
+        if (onBreach == null) {
+            return;
+        }
+        registerBatchOrUpdate(dimensionId, addr, worldPos, radiusBlocks, hits -> {
+            for (Vec3d hit : hits) {
+                onBreach.accept(hit);
+            }
+        });
+    }
+
+    public static void registerBatchOrUpdate(
+            String dimensionId,
+            NodeAddr addr,
+            Vec3d worldPos,
+            double radiusBlocks,
+            Consumer<List<Vec3d>> onBreaches
+    ) {
+        if (dimensionId == null || dimensionId.isEmpty() || addr == null || worldPos == null || onBreaches == null) {
             return;
         }
         BY_DIMENSION
                 .computeIfAbsent(dimensionId, k -> new ConcurrentHashMap<>())
-                .put(addr, new Listener(addr, worldPos, clampRadius(radiusBlocks), onBreach));
+                .put(addr, new Listener(addr, worldPos, clampRadius(radiusBlocks), onBreaches));
     }
 
     public static void unregister(String dimensionId, NodeAddr addr) {
@@ -67,11 +84,23 @@ public final class BreachDetectorRegistry {
     }
 
     /**
-     * Dispatches a breach at {@code breachWorldPos} to every registered detector in
+     * Dispatches a single breach at {@code breachWorldPos} to every registered detector in
      * {@code dimensionId} whose radius covers that coordinate. Returns count of notified detectors.
      */
     public static int notifyBreach(String dimensionId, Vec3d breachWorldPos) {
         if (dimensionId == null || breachWorldPos == null) {
+            return 0;
+        }
+        return notifyBreaches(dimensionId, List.of(breachWorldPos));
+    }
+
+    /**
+     * Dispatches a batch of breached block coordinates (e.g. from a multi-block explosion) to every
+     * registered detector in {@code dimensionId}, passing each detector only the subset within its
+     * radius in a single callback. Returns count of notified detectors.
+     */
+    public static int notifyBreaches(String dimensionId, java.util.Collection<Vec3d> breachWorldPositions) {
+        if (dimensionId == null || breachWorldPositions == null || breachWorldPositions.isEmpty()) {
             return 0;
         }
         Map<NodeAddr, Listener> dimMap = BY_DIMENSION.get(dimensionId);
@@ -79,24 +108,38 @@ public final class BreachDetectorRegistry {
             return 0;
         }
 
-        List<Consumer<Vec3d>> matched = null;
+        record PendingDispatch(Consumer<List<Vec3d>> callback, List<Vec3d> hits) {}
+        List<PendingDispatch> matched = null;
         for (Listener listener : dimMap.values()) {
-            double dx = breachWorldPos.x() - listener.worldPos().x();
-            double dy = breachWorldPos.y() - listener.worldPos().y();
-            double dz = breachWorldPos.z() - listener.worldPos().z();
             double r = listener.radiusBlocks();
-            if (dx * dx + dy * dy + dz * dz <= r * r) {
+            double rSq = r * r;
+            List<Vec3d> hitsForListener = null;
+            for (Vec3d breachWorldPos : breachWorldPositions) {
+                if (breachWorldPos == null) {
+                    continue;
+                }
+                double dx = breachWorldPos.x() - listener.worldPos().x();
+                double dy = breachWorldPos.y() - listener.worldPos().y();
+                double dz = breachWorldPos.z() - listener.worldPos().z();
+                if (dx * dx + dy * dy + dz * dz <= rSq) {
+                    if (hitsForListener == null) {
+                        hitsForListener = new ArrayList<>();
+                    }
+                    hitsForListener.add(breachWorldPos);
+                }
+            }
+            if (hitsForListener != null) {
                 if (matched == null) {
                     matched = new ArrayList<>();
                 }
-                matched.add(listener.onBreach());
+                matched.add(new PendingDispatch(listener.onBreaches(), hitsForListener));
             }
         }
         if (matched == null) {
             return 0;
         }
-        for (Consumer<Vec3d> cb : matched) {
-            cb.accept(breachWorldPos);
+        for (PendingDispatch pd : matched) {
+            pd.callback().accept(pd.hits());
         }
         return matched.size();
     }

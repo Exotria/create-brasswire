@@ -799,7 +799,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ## Post-Sprint Polish & Playable Showcase Upgrades
 
-* [ ] **Breach Detector + Wired Articulated Arm Auto-Repair Loop Upgrade** `[Orchestrator: Neon]`:
+* [x] **Breach Detector + Wired Articulated Arm Auto-Repair Loop Upgrade** `[Orchestrator: Neon]`:
   * **Multi-Block Breach FIFO Queue (`BreachDetectorSlotModule`)**: Store a bounded FIFO queue (e.g., `32` breached `BlockPos` entries) instead of overwriting a single `BreachPos` during multi-block explosions; expose `BreachPos` as queue head, `BreachCount` as remaining holes, and an `[Adv] PopNext` rising-edge pulse to advance to the next hole after each repair (while `Reset` continues to clear the entire alarm/queue).
   * **Container-to-Block Placement in `WiredArticulatedArmBlockEntity` (`Mode = 1` `BLOCK`)**: Allow `BLOCK` mode (`Grip = 1`) over an `IItemHandler` chest/barrel to extract 1 matching `BlockItem` (honoring `[Adv] Filter`) into `heldBlockState` and place it as a real block at the breached `TargetPos` (`WorldCoords = 1`) on `Grip = 0`, respecting `FakePlayer` / claim-mod `BlockEvent` safety—so a single supply chest + Breach Detector + Articulated Arm forms a clean survival hull auto-repair rig.
 

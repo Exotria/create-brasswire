@@ -23,7 +23,9 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +42,10 @@ import net.minecraft.world.Clearable;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -51,12 +56,15 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -121,6 +129,7 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
     private BlockState heldBlockState = null;
     @Nullable
     private CompoundTag heldBlockNbt = null;
+    private boolean clientHoldingFlag = false;
     private boolean chunkUnloaded = false;
 
     public WiredArticulatedArmBlockEntity(BlockPos pos, BlockState state) {
@@ -129,7 +138,12 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
 
     public Vec3d getActualOffset() { return actualOffset; }
     public boolean isHighSpeed() { return highSpeed; }
-    public boolean isHoldingAnything() { return !heldItem.isEmpty() || heldBlockState != null; }
+    public boolean isHoldingAnything() {
+        if (level != null && level.isClientSide) {
+            return clientHoldingFlag || getBlockState().getOptionalValue(WiredArticulatedArmBlock.HOLDING).orElse(false);
+        }
+        return !heldItem.isEmpty() || heldBlockState != null;
+    }
 
     public double currentPayloadMass() {
         if (heldBlockState != null) {
@@ -227,7 +241,14 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
             case BLOCK -> {
                 if (grab) {
                     if (!isHoldingAnything()) {
-                        blocked = !tryLiftBlockAtomic(sl, tipBlock);
+                        IItemHandler handler = sl.getCapability(Capabilities.ItemHandler.BLOCK, tipBlock, null);
+                        if (handler != null) {
+                            // Container-to-block pickup: extract 1 matching BlockItem into heldBlockState.
+                            // Never fall through to ripping up the supply container itself when out of stock.
+                            blocked = !tryExtractBlockFromContainer(sl, tipBlock, handler);
+                        } else {
+                            blocked = !tryLiftBlockAtomic(sl, tipBlock);
+                        }
                     }
                 } else if (heldBlockState != null) {
                     blocked = !tryPlaceBlockAtomic(sl, tipBlock);
@@ -243,12 +264,21 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
         syncClient();
     }
 
+    private java.util.Collection<String> extractTagIdsIfNeeded(ItemStack stack) {
+        if (itemFilter == null || !itemFilter.isTag()) {
+            return Collections.emptySet();
+        }
+        List<String> tags = new ArrayList<>(4);
+        stack.getTags().forEach(t -> tags.add(t.location().toString()));
+        return tags;
+    }
+
     private boolean matchesFilter(ItemStack stack) {
         if (itemFilter == null || itemFilter.isEmpty()) {
             return true;
         }
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        return itemFilter.matches(id, Collections.emptySet());
+        return itemFilter.matches(id, extractTagIdsIfNeeded(stack));
     }
 
     private boolean tryGrabItem(ServerLevel sl, BlockPos tipBlock, Vec3 tipWorld) {
@@ -297,6 +327,41 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
         return true;
     }
 
+    private boolean tryExtractBlockFromContainer(ServerLevel sl, BlockPos tipBlock, IItemHandler handler) {
+        List<WiredArmLogic.ContainerSlotCandidate> candidates = new ArrayList<>(handler.getSlots());
+        for (int i = 0; i < handler.getSlots(); i++) {
+            ItemStack sim = handler.extractItem(i, 1, true);
+            if (sim.isEmpty()) {
+                continue;
+            }
+            boolean placeable = false;
+            if (sim.getItem() instanceof BlockItem bi) {
+                Block blk = bi.getBlock();
+                placeable = blk != Blocks.AIR && !blk.defaultBlockState().is(ARM_IMMOVABLE_TAG);
+            }
+            String id = BuiltInRegistries.ITEM.getKey(sim.getItem()).toString();
+            candidates.add(new WiredArmLogic.ContainerSlotCandidate(i, id, placeable, extractTagIdsIfNeeded(sim)));
+        }
+        int slot = WiredArmLogic.selectBlockSupplySlot(candidates, itemFilter);
+        if (slot < 0) {
+            return false;
+        }
+        ItemStack taken = handler.extractItem(slot, 1, false);
+        if (taken.isEmpty() || !(taken.getItem() instanceof BlockItem blockItem)) {
+            return false;
+        }
+        Block block = blockItem.getBlock();
+        if (block == Blocks.AIR) {
+            return false;
+        }
+        heldBlockState = taken.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY)
+                .apply(block.defaultBlockState());
+        CustomData beData = taken.get(DataComponents.BLOCK_ENTITY_DATA);
+        heldBlockNbt = beData != null ? beData.copyTag() : null;
+        sl.playSound(null, tipBlock, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.5f, 1.1f);
+        return true;
+    }
+
     private boolean tryLiftBlockAtomic(ServerLevel sl, BlockPos tipBlock) {
         if (!sl.isLoaded(tipBlock)) return false;
         BlockState target = sl.getBlockState(tipBlock);
@@ -328,10 +393,18 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
     private boolean tryPlaceBlockAtomic(ServerLevel sl, BlockPos tipBlock) {
         if (!sl.isLoaded(tipBlock) || heldBlockState == null) return false;
         BlockState existing = sl.getBlockState(tipBlock);
-        if (!existing.canBeReplaced()) {
+        if (!existing.canBeReplaced() || !heldBlockState.canSurvive(sl, tipBlock)) {
             return false;
         }
+        // Capture pre-placement snapshot before setBlock because NeoForge EntityPlaceEvent reads
+        // placedBlock from snapshot.getCurrentState() when the actor is a Player/FakePlayer.
+        FakePlayer fp = FakePlayerFactory.getMinecraft(sl);
+        BlockSnapshot snapshot = BlockSnapshot.create(sl.dimension(), sl, tipBlock);
         if (!sl.setBlock(tipBlock, heldBlockState, Block.UPDATE_ALL)) {
+            return false;
+        }
+        if (EventHooks.onBlockPlace(fp, snapshot, Direction.UP)) {
+            snapshot.restore(Block.UPDATE_ALL);
             return false;
         }
         if (heldBlockNbt != null) {
@@ -462,14 +535,8 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
         boolean worldCoords = ctx.getInput("WorldCoords").asBoolean();
 
         Vec3d rawTarget = ctx.getInput("TargetPos").asVector();
-        if (worldCoords) {
-            rawTarget = new Vec3d(
-                    rawTarget.x() - (worldPosition.getX() + 0.5),
-                    rawTarget.y() - (worldPosition.getY() + 0.5),
-                    rawTarget.z() - (worldPosition.getZ() + 0.5)
-            );
-        }
-        Vec3d nextTarget = WiredArmLogic.clampTargetOffset(rawTarget, WiredArmLogic.maxReach(highSpeed));
+        Vec3d armCenter = new Vec3d(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5);
+        Vec3d nextTarget = WiredArmLogic.resolveTargetOffset(rawTarget, armCenter, worldCoords, highSpeed);
         if (!nextTarget.equals(targetOffset)) {
             targetOffset = nextTarget;
             atTarget = false;
@@ -573,6 +640,7 @@ public class WiredArticulatedArmBlockEntity extends BlockEntity
             actualOffset = new Vec3d(tag.getDouble("ActX"), tag.getDouble("ActY"), tag.getDouble("ActZ"));
         }
         highSpeed = tag.getBoolean("HighSpeed");
+        clientHoldingFlag = tag.getBoolean("HoldingFlag");
         inputConnections.clear(); AbstractWireBlockEntity.readConnectionsTag(tag, "Connections", inputConnections);
     }
 

@@ -307,7 +307,7 @@ public final class ChipCatalog {
         ));
         register(new ChipCatalogEntry(
                 "chip:breach_detector", "Hull / Perimeter Breach Detector",
-                "Event-driven block-break & explosion alarm (0 idle TPS; Breached, BreachPos, BreachCount, Reset)",
+                "Event-driven block-break & explosion FIFO queue (0 idle TPS, 32 holes; Breached, BreachPos, BreachCount, Reset, [Adv] PopNext)",
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "breach_detector", "", "breach_detector_armed"
         ));

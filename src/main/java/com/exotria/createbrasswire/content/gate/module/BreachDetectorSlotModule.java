@@ -7,6 +7,7 @@ import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireEvaluationContext;
 import com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry;
+import com.exotria.createbrasswire.core.sensor.BreachFifoQueue;
 import com.exotria.createbrasswire.core.tool.ChipStatePolicy;
 import com.exotria.createbrasswire.core.tool.ChipTier;
 import com.exotria.createbrasswire.core.tool.ModuleConfigPolicy;
@@ -16,6 +17,7 @@ import com.exotria.createbrasswire.registry.ModItems;
 import com.exotria.createbrasswire.world.PosUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -36,9 +38,10 @@ import java.util.Map;
  * Tier 1 3x3 {@code Hull / Perimeter Breach Detector} ({@code chip:breach_detector}).
  *
  * <p>Event-driven at {@code 0} polling TPS while stationary: listens to NeoForge block-break and
- * explosion events within {@code Radius (2..24, default 8)} and latches {@code Breached (0/1)},
- * {@code BreachPos (Vec3)}, and {@code BreachCount} until cleared by {@code Reset} rising edge
- * or a manual right-click.
+ * explosion events within {@code Radius (2..24, default 8)} and queues up to {@code 32} breached
+ * {@code BlockPos} centers in a bounded FIFO queue. Exposes {@code BreachPos} as the queue head,
+ * {@code BreachCount} as remaining holes, {@code [Adv] PopNext} rising-edge pulse to advance to
+ * the next hole after each repair, and {@code Reset} (or manual right-click) to clear the queue.
  */
 public final class BreachDetectorSlotModule implements ChipSlotModule {
 
@@ -47,17 +50,16 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
     private static final List<PortSpec> PORTS = List.of(
             PortSpec.numberInput("Reset", 0.0),
             PortSpec.numberInput("Radius", BreachDetectorRegistry.DEFAULT_RADIUS),
+            PortSpec.numberInput("PopNext", 0.0).asAdvanced(),
 
             PortSpec.numberOutput("Breached"),
             PortSpec.vectorOutput("BreachPos"),
             PortSpec.numberOutput("BreachCount")
     );
 
+    private final BreachFifoQueue breachQueue = new BreachFifoQueue();
     private double radius = BreachDetectorRegistry.DEFAULT_RADIUS;
     private boolean breached = false;
-    private Vec3d breachPos = Vec3d.ZERO;
-    private int breachCount = 0;
-    private boolean prevResetHigh = false;
     private String registeredDim = "";
 
     @Override
@@ -92,7 +94,7 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
 
     @Override
     public InteractionResult onActivate(ChipModuleHost host, int slotIndex, Player player) {
-        if (!breached && breachCount == 0) {
+        if (!breached && breachQueue.isEmpty()) {
             return InteractionResult.PASS;
         }
         if (host.hostLevel() instanceof ServerLevel sl) {
@@ -106,9 +108,8 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
 
     private void clearAlarm(ChipModuleHost host, int slotIndex) {
         boolean visualChanged = breached;
+        breachQueue.clear();
         breached = false;
-        breachCount = 0;
-        breachPos = Vec3d.ZERO;
         if (pushOutputs(host, slotIndex)) {
             host.notifySlotOutputsChanged(slotIndex);
         }
@@ -119,10 +120,12 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
     }
 
     private boolean pushOutputs(ChipModuleHost host, int slotIndex) {
+        boolean hasBreaches = !breachQueue.isEmpty();
+        Vec3d head = breachQueue.headOrZero();
         boolean changed = false;
-        changed |= host.setSlotOutput(slotIndex, "Breached", WireValue.ofBoolean(breached));
-        changed |= host.setSlotOutput(slotIndex, "BreachPos", WireValue.ofVector(breachPos.x(), breachPos.y(), breachPos.z()));
-        changed |= host.setSlotOutput(slotIndex, "BreachCount", WireValue.ofNumber(breachCount));
+        changed |= host.setSlotOutput(slotIndex, "Breached", WireValue.ofBoolean(hasBreaches));
+        changed |= host.setSlotOutput(slotIndex, "BreachPos", WireValue.ofVector(head.x(), head.y(), head.z()));
+        changed |= host.setSlotOutput(slotIndex, "BreachCount", WireValue.ofNumber(breachQueue.size()));
         return changed;
     }
 
@@ -136,23 +139,25 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
             BreachDetectorRegistry.unregister(registeredDim, addr);
         }
         Vec3 global = SableHelper.projectToGlobal(sl, Vec3.atCenterOf(host.hostPos()));
-        BreachDetectorRegistry.registerOrUpdate(
+        BreachDetectorRegistry.registerBatchOrUpdate(
                 dim, addr, new Vec3d(global.x, global.y, global.z), radius,
-                hitPos -> onBreachDetected(host, slotIndex, hitPos)
+                hits -> onBreachesDetected(host, slotIndex, hits)
         );
         registeredDim = dim;
     }
 
-    private void onBreachDetected(ChipModuleHost host, int slotIndex, Vec3d hitPos) {
-        boolean visualChanged = !breached;
-        breached = true;
-        breachPos = hitPos;
-        breachCount = Math.min(999_999, breachCount + 1);
+    private void onBreachesDetected(ChipModuleHost host, int slotIndex, List<Vec3d> hits) {
+        boolean wasBreached = breached;
+        int added = breachQueue.enqueueAll(hits);
+        if (added <= 0) {
+            return;
+        }
+        breached = !breachQueue.isEmpty();
         if (pushOutputs(host, slotIndex)) {
             host.notifySlotOutputsChanged(slotIndex);
         }
         host.markPersistenceDirty();
-        if (visualChanged) {
+        if (!wasBreached && breached) {
             host.syncVisualsThrottled();
         }
     }
@@ -193,22 +198,18 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
     @Override
     public boolean evaluate(ChipModuleHost host, int slotIndex, WireEvaluationContext context) {
         boolean resetHigh = context.getInput("Reset").asBoolean();
+        boolean popNextHigh = context.getInput("PopNext").asBoolean();
         radius = BreachDetectorRegistry.clampRadius(context.getInput("Radius").asNumber());
-
-        boolean risingReset = resetHigh && !prevResetHigh;
-        prevResetHigh = resetHigh;
 
         if (host.hostLevel() instanceof ServerLevel sl) {
             syncListener(host, slotIndex, sl);
         }
 
-        if (risingReset && (breached || breachCount > 0)) {
-            boolean visualChanged = breached;
-            breached = false;
-            breachCount = 0;
-            breachPos = Vec3d.ZERO;
+        boolean wasBreached = breached;
+        if (breachQueue.evaluateSignals(resetHigh, popNextHigh)) {
+            breached = !breachQueue.isEmpty();
             host.markPersistenceDirty();
-            if (visualChanged) {
+            if (wasBreached != breached) {
                 host.syncVisualsThrottled();
             }
         }
@@ -237,24 +238,46 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
     public void saveModuleNbt(CompoundTag tag, boolean clientSync) {
         tag.putBoolean("Breached", breached);
         if (!clientSync) {
-            tag.putInt("BreachCount", breachCount);
-            tag.putDouble("BreachX", breachPos.x());
-            tag.putDouble("BreachY", breachPos.y());
-            tag.putDouble("BreachZ", breachPos.z());
-            tag.putBoolean("PrevReset", prevResetHigh);
+            Vec3d head = breachQueue.headOrZero();
+            tag.putInt("BreachCount", breachQueue.size());
+            tag.putDouble("BreachX", head.x());
+            tag.putDouble("BreachY", head.y());
+            tag.putDouble("BreachZ", head.z());
+            ListTag queueTag = new ListTag();
+            for (Vec3d pos : breachQueue.snapshot()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putDouble("X", pos.x());
+                entry.putDouble("Y", pos.y());
+                entry.putDouble("Z", pos.z());
+                queueTag.add(entry);
+            }
+            tag.put("Queue", queueTag);
+            tag.putBoolean("PrevReset", breachQueue.isPrevResetHigh());
+            tag.putBoolean("PrevPopNext", breachQueue.isPrevPopNextHigh());
         }
     }
 
     @Override
     public void loadModuleNbt(ChipModuleHost host, int slotIndex, CompoundTag tag) {
         breached = tag.getBoolean("Breached");
-        breachCount = Math.max(0, tag.getInt("BreachCount"));
-        if (tag.contains("BreachX", Tag.TAG_DOUBLE)) {
-            breachPos = new Vec3d(tag.getDouble("BreachX"), tag.getDouble("BreachY"), tag.getDouble("BreachZ"));
-        } else {
-            breachPos = Vec3d.ZERO;
+        if (tag.contains("Queue", Tag.TAG_LIST)) {
+            breachQueue.clear();
+            ListTag queueTag = tag.getList("Queue", Tag.TAG_COMPOUND);
+            for (int i = 0; i < queueTag.size(); i++) {
+                CompoundTag entry = queueTag.getCompound(i);
+                breachQueue.enqueue(new Vec3d(entry.getDouble("X"), entry.getDouble("Y"), entry.getDouble("Z")));
+            }
+            breached = !breachQueue.isEmpty();
+            breachQueue.setEdgeState(tag.getBoolean("PrevReset"), tag.getBoolean("PrevPopNext"));
+        } else if (tag.contains("BreachX", Tag.TAG_DOUBLE)) {
+            // Backwards-compatible migration from pre-FIFO single-breach saves
+            breachQueue.clear();
+            if (breached) {
+                breachQueue.enqueue(new Vec3d(tag.getDouble("BreachX"), tag.getDouble("BreachY"), tag.getDouble("BreachZ")));
+            }
+            breached = !breachQueue.isEmpty();
+            breachQueue.setEdgeState(tag.getBoolean("PrevReset"), tag.getBoolean("PrevPopNext"));
         }
-        prevResetHigh = tag.getBoolean("PrevReset");
     }
 
     @Override
@@ -264,7 +287,9 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
         tag.remove("BreachX");
         tag.remove("BreachY");
         tag.remove("BreachZ");
+        tag.remove("Queue");
         tag.remove("PrevReset");
+        tag.remove("PrevPopNext");
     }
 
     @Override
@@ -288,9 +313,10 @@ public final class BreachDetectorSlotModule implements ChipSlotModule {
         String header = label.isEmpty() ? "Breach Detector" : "Breach (" + label + ")";
         lines.add(Component.literal(slotTag + header).withStyle(ChatFormatting.GOLD));
         if (breached) {
+            Vec3d head = breachQueue.headOrZero();
             lines.add(Component.literal(String.format(Locale.ROOT,
-                            "BREACH x%d @ (%.0f, %.0f, %.0f) [Click to reset]",
-                            breachCount, breachPos.x(), breachPos.y(), breachPos.z()))
+                            "BREACH x%d queued @ (%.0f, %.0f, %.0f) [Click to reset]",
+                            Math.max(1, breachQueue.size()), head.x(), head.y(), head.z()))
                     .withStyle(ChatFormatting.RED));
         } else {
             lines.add(Component.literal(String.format(Locale.ROOT,

@@ -203,11 +203,20 @@ public class CreateBrasswire {
         }
         var affected = event.getAffectedBlocks();
         if (!affected.isEmpty()) {
-            // Notify once at the closest/center affected block position (or explosion center) to avoid N-spam per blast
-            var center = com.exotria.createbrasswire.compat.sable.SableHelper.projectToGlobal(
-                    sl, event.getExplosion().center());
-            com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.notifyBreach(
-                    dim, new com.exotria.createbrasswire.core.value.Vec3d(center.x, center.y, center.z));
+            // Explosion#toBlow includes air & fluid cells along blast rays; filter strictly to solid destructible
+            // blocks and dispatch in one batch so BreachDetector FIFO queues record real hull holes at 1 eval/blast.
+            java.util.List<com.exotria.createbrasswire.core.value.Vec3d> breachedCenters = new java.util.ArrayList<>();
+            for (net.minecraft.core.BlockPos pos : affected) {
+                var st = sl.getBlockState(pos);
+                if (!st.isAir() && st.getFluidState().isEmpty() && st.getDestroySpeed(sl, pos) >= 0.0f) {
+                    var global = com.exotria.createbrasswire.compat.sable.SableHelper.projectToGlobal(
+                            sl, net.minecraft.world.phys.Vec3.atCenterOf(pos));
+                    breachedCenters.add(new com.exotria.createbrasswire.core.value.Vec3d(global.x, global.y, global.z));
+                }
+            }
+            if (!breachedCenters.isEmpty()) {
+                com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.notifyBreaches(dim, breachedCenters);
+            }
         }
     }
 

@@ -1,7 +1,11 @@
 package com.exotria.createbrasswire.core.arm;
 
 import com.exotria.createbrasswire.core.port.GridPos;
+import com.exotria.createbrasswire.core.value.MatchSpec;
 import com.exotria.createbrasswire.core.value.Vec3d;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Pure-Java 2-segment inverse kinematics, mass-scaled slewing, and safety math for Priority 3
@@ -56,8 +60,59 @@ public final class WiredArmLogic {
             double loadStrain
     ) {}
 
+    /** Pure-Java slot summary for {@code Mode = 1} ({@code BLOCK}) container-to-block extraction. */
+    public record ContainerSlotCandidate(
+            int slotIndex,
+            String itemId,
+            boolean placeableBlockItem,
+            java.util.Collection<String> itemTags
+    ) {
+        public ContainerSlotCandidate(int slotIndex, String itemId, boolean placeableBlockItem) {
+            this(slotIndex, itemId, placeableBlockItem, Collections.emptySet());
+        }
+    }
+
     public static double maxReach(boolean highSpeed) {
         return highSpeed ? HIGH_SPEED_MAX_REACH : BASE_MAX_REACH;
+    }
+
+    /**
+     * Converts a raw {@code TargetPos} (either arm-local or world-space when {@code worldCoords} is
+     * enabled, e.g. from {@code BreachPos}) into a reach-clamped arm-local offset.
+     */
+    public static Vec3d resolveTargetOffset(Vec3d rawTarget, Vec3d armCenterWorld, boolean worldCoords, boolean highSpeed) {
+        Vec3d local = rawTarget;
+        if (worldCoords && rawTarget != null && armCenterWorld != null) {
+            local = new Vec3d(
+                    rawTarget.x() - armCenterWorld.x(),
+                    rawTarget.y() - armCenterWorld.y(),
+                    rawTarget.z() - armCenterWorld.z()
+            );
+        }
+        return clampTargetOffset(local, maxReach(highSpeed));
+    }
+
+    /**
+     * Selects the first container slot holding a placeable {@code BlockItem} that matches
+     * {@code filter} (or any placeable {@code BlockItem} when {@code filter} is null/empty).
+     * Returns {@code -1} when no valid replacement block is stocked so the arm asserts
+     * {@code Blocked = 1} instead of lifting the supply container block itself.
+     */
+    public static int selectBlockSupplySlot(List<ContainerSlotCandidate> slots, MatchSpec filter) {
+        if (slots == null || slots.isEmpty()) {
+            return -1;
+        }
+        for (ContainerSlotCandidate cand : slots) {
+            if (cand == null || !cand.placeableBlockItem() || cand.itemId() == null || cand.itemId().isEmpty()) {
+                continue;
+            }
+            if (filter == null || filter.isEmpty() || filter.matches(
+                    cand.itemId(),
+                    cand.itemTags() != null ? cand.itemTags() : Collections.emptySet())) {
+                return cand.slotIndex();
+            }
+        }
+        return -1;
     }
 
     public static Vec3d clampTargetOffset(Vec3d desiredOffset, double maxReach) {
