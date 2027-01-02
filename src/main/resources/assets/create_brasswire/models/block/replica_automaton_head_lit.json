@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "create_brasswire:block/replica_automaton_head_side",
+    "front": "create_brasswire:block/replica_automaton_head_front_lit",
+    "side": "create_brasswire:block/replica_automaton_head_side"
+  }
+}

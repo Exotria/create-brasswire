@@ -120,6 +120,8 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("sculk_stasis_jar", ModItems.SCULK_STASIS_JAR.get());
         items.put("warden_heart_jar", ModItems.WARDEN_HEART_JAR.get());
         items.put("sonic_charge", ModItems.SONIC_CHARGE.get());
+        items.put("automaton_head", ModItems.AUTOMATON_HEAD.get());
+        items.put("replica_automaton_head", ModItems.REPLICA_AUTOMATON_HEAD.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

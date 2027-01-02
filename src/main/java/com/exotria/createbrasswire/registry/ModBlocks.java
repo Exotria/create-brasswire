@@ -653,6 +653,30 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.companion.AutomatonHeadBlock> AUTOMATON_HEAD =
+            BLOCKS.register("automaton_head", () ->
+                    new com.exotria.createbrasswire.content.companion.AutomatonHeadBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 8.0f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(s -> s.getValue(com.exotria.createbrasswire.content.companion.AutomatonHeadBlock.LIT) ? 8 : 0)
+                                    .noOcclusion(),
+                            false
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.companion.AutomatonHeadBlock> REPLICA_AUTOMATON_HEAD =
+            BLOCKS.register("replica_automaton_head", () ->
+                    new com.exotria.createbrasswire.content.companion.AutomatonHeadBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(s -> s.getValue(com.exotria.createbrasswire.content.companion.AutomatonHeadBlock.LIT) ? 8 : 0)
+                                    .noOcclusion(),
+                            true
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

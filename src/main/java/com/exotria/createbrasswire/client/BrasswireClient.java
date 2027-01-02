@@ -354,7 +354,9 @@ public final class BrasswireClient {
                         || "makers_cache".equals(path)
                         || "harmonic_vault".equals(path)
                         || "sculk_stasis_jar".equals(path)
-                        || "warden_heart_jar".equals(path)) {
+                        || "warden_heart_jar".equals(path)
+                        || "automaton_head".equals(path)
+                        || "replica_automaton_head".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

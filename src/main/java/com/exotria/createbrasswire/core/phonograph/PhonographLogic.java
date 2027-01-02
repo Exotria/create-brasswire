@@ -143,11 +143,17 @@ public final class PhonographLogic {
         if (key.endsWith(":5") || key.contains("music_disc_5")) {
             return 24.0 + 8.0 * Math.sin(elapsedSeconds * 1.8) + 3.0 * Math.cos(elapsedSeconds * 5.4);
         }
+        if (key.contains("otherside")) {
+            return 28.0 + 6.5 * Math.sin(elapsedSeconds * 2.0) + 2.0 * Math.cos(elapsedSeconds * 6.0);
+        }
         if (key.contains("relic")) {
             return 32.0 + 6.0 * Math.sin(elapsedSeconds * 2.2) + 2.0 * Math.sin(elapsedSeconds * 6.6);
         }
         if (key.contains("creator")) {
             return 40.0 + 7.0 * Math.cos(elapsedSeconds * 2.5) + 2.5 * Math.sin(elapsedSeconds * 7.5);
+        }
+        if (key.contains("precipice")) {
+            return 44.0 + 7.5 * Math.sin(elapsedSeconds * 2.8) + 2.0 * Math.cos(elapsedSeconds * 8.4);
         }
         if (key.contains("pigstep")) {
             return 48.0 + 9.0 * Math.sin(elapsedSeconds * 3.1);

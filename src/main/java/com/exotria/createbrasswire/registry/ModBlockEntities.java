@@ -449,6 +449,14 @@ public final class ModBlockEntities {
                             ModBlocks.WARDEN_HEART_JAR.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.companion.AutomatonHeadBlockEntity>> AUTOMATON_HEAD =
+            BLOCK_ENTITIES.register("automaton_head", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.companion.AutomatonHeadBlockEntity::new,
+                            ModBlocks.AUTOMATON_HEAD.get(),
+                            ModBlocks.REPLICA_AUTOMATON_HEAD.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "ERE",
+    "BCB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "G": {
+      "item": "minecraft:tinted_glass"
+    },
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_core"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:replica_automaton_head",
+    "count": 1
+  }
+}

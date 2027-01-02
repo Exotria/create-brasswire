@@ -469,6 +469,16 @@ public final class ModItems {
             ITEMS.register("sonic_charge", () ->
                     new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties().stacksTo(16), true));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> AUTOMATON_HEAD =
+            ITEMS.register("automaton_head", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.AUTOMATON_HEAD.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> REPLICA_AUTOMATON_HEAD =
+            ITEMS.register("replica_automaton_head", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.REPLICA_AUTOMATON_HEAD.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

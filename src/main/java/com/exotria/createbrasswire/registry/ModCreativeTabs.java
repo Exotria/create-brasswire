@@ -115,6 +115,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SCULK_STASIS_JAR.get());
                         output.accept(ModItems.WARDEN_HEART_JAR.get());
                         output.accept(ModItems.SONIC_CHARGE.get());
+                        output.accept(ModItems.AUTOMATON_HEAD.get());
+                        output.accept(ModItems.REPLICA_AUTOMATON_HEAD.get());
                     })
                     .build());
 

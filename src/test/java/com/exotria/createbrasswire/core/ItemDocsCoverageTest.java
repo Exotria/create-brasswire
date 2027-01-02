@@ -99,7 +99,8 @@ class ItemDocsCoverageTest {
             "wired_articulated_arm",
             "resonant_dish",
             "seismic_thumper",
-            "sculk_stasis_jar"
+            "sculk_stasis_jar",
+            "replica_automaton_head"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(
@@ -110,7 +111,8 @@ class ItemDocsCoverageTest {
             "wire_chunkloader",
             "makers_cache",
             "harmonic_vault",
-            "warden_heart_jar"
+            "warden_heart_jar",
+            "automaton_head"
     );
 
     @Test
