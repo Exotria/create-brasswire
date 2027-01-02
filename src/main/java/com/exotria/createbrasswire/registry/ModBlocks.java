@@ -631,6 +631,28 @@ public final class ModBlocks {
                                     .sound(SoundType.COPPER)
                     ));
 
+    // Priority 5B: Two-Stage Warden Acoustic Containment & 1x1 Warden Heart Jar
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.SculkStasisJarBlock> SCULK_STASIS_JAR =
+            BLOCKS.register("sculk_stasis_jar", () ->
+                    new com.exotria.createbrasswire.content.resonance.SculkStasisJarBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_CYAN)
+                                    .strength(3.0f, 8.0f)
+                                    .sound(SoundType.GLASS)
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.WardenHeartJarBlock> WARDEN_HEART_JAR =
+            BLOCKS.register("warden_heart_jar", () ->
+                    new com.exotria.createbrasswire.content.resonance.WardenHeartJarBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_CYAN)
+                                    .strength(4.0f, 12.0f)
+                                    .sound(SoundType.SCULK_CATALYST)
+                                    .lightLevel(s -> s.getValue(com.exotria.createbrasswire.content.resonance.WardenHeartJarBlock.PULSING) ? 10 : 4)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

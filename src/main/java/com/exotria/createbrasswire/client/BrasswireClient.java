@@ -352,7 +352,9 @@ public final class BrasswireClient {
                         || "resonant_dish".equals(path)
                         || "seismic_thumper".equals(path)
                         || "makers_cache".equals(path)
-                        || "harmonic_vault".equals(path)) {
+                        || "harmonic_vault".equals(path)
+                        || "sculk_stasis_jar".equals(path)
+                        || "warden_heart_jar".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

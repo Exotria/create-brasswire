@@ -50,6 +50,8 @@
     "create_brasswire:resonant_dish",
     "create_brasswire:seismic_thumper",
     "create_brasswire:makers_cache",
-    "create_brasswire:harmonic_vault"
+    "create_brasswire:harmonic_vault",
+    "create_brasswire:sculk_stasis_jar",
+    "create_brasswire:warden_heart_jar"
   ]
 }

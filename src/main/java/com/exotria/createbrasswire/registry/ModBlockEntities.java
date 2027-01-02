@@ -435,6 +435,20 @@ public final class ModBlockEntities {
                             ModBlocks.HARMONIC_VAULT.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.SculkStasisJarBlockEntity>> SCULK_STASIS_JAR =
+            BLOCK_ENTITIES.register("sculk_stasis_jar", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.SculkStasisJarBlockEntity::new,
+                            ModBlocks.SCULK_STASIS_JAR.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.WardenHeartJarBlockEntity>> WARDEN_HEART_JAR =
+            BLOCK_ENTITIES.register("warden_heart_jar", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.WardenHeartJarBlockEntity::new,
+                            ModBlocks.WARDEN_HEART_JAR.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -239,6 +239,10 @@
 ### Priority 5B — `Makers Supply Caches` (`makers_cache`) & `Harmonic Vaults` (`harmonic_vault`)
 - **Zero-Craft Exploration Puzzle Blocks & Diegetic Breadcrumb Rewards:** Placed `makers_cache` and `harmonic_vault` in `CREATIVE_ONLY_ITEMS` (full JEI/tooltip docs, zero survival crafting recipes) so they remain true discovery/adventure puzzle blocks. Solving a `MakersCacheBlock` drops the diegetic `"Creeper Repel (28kHz)"` stamped Punchcard alongside Electron Chips and Resonant Dust, while resonating open a `HarmonicVaultBlock` via `AcousticFieldRegistry` drops a Makers Archive Punchcard hinting at 12 Hz Warden pacification and permanently silences its 128m sector beacon in `ResonanceSavedData` (0 idle tick cost once unlocked).
 
+### Priority 5B — `Two-Stage Warden Acoustic Containment` (`sculk_stasis_jar`), `1×1 Warden Heart Jar` (`warden_heart_jar`) & `Sonic Charge` (`sonic_charge`)
+- **Zero-Idle Unprimed Stasis Vessel & Non-Craftable Bio-Acoustic Reward:** `SculkStasisJarBlockEntity` spends `0` server tick work until primed with either `bottled_storm_charge` or `sonic_charge`. Sustaining an uncancelled `12 Hz` infrasonic `WireSpeaker` wave within `10m` of a Warden smoothly pacifies it (`Slowness + Weakness` trance) and after 4 seconds replaces the jar in-place with a compact `1×1 Warden Heart Jar` (`CREATIVE_ONLY_ITEMS` — zero survival crafting recipe, strictly earned through containment) while removing the Warden cleanly without boss-cheese drops.
+- **Passive Through-Wall Seismic Radar (`16m`) & Directed Bio-Acoustic Transducer:** `WardenHeartJarBlockEntity` scans nearby moving entities at `4 Hz` through solid walls (`VibrationLevel` + `NearestPos` `Vec3` directly wireable into `HoloProjector` / `WireScreen`), emits calibrated bio-acoustic fields into `AcousticFieldRegistry` when `Emit = 1`, and yields `sonic_charge` items on controlled `Provoke` pulses.
+
 
 
 

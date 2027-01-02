@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "GSG",
+    "BRB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "G": {
+      "item": "minecraft:tinted_glass"
+    },
+    "S": {
+      "item": "minecraft:sculk_catalyst"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_core"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:sculk_stasis_jar",
+    "count": 1
+  }
+}

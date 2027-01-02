@@ -455,6 +455,20 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.HARMONIC_VAULT.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> SCULK_STASIS_JAR =
+            ITEMS.register("sculk_stasis_jar", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.SCULK_STASIS_JAR.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WARDEN_HEART_JAR =
+            ITEMS.register("warden_heart_jar", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WARDEN_HEART_JAR.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> SONIC_CHARGE =
+            ITEMS.register("sonic_charge", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties().stacksTo(16), true));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

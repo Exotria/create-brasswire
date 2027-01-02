@@ -1159,5 +1159,21 @@
   "tooltip.create_brasswire.harmonic_vault.summary": "Sealed Tier 2-3 brass vault door locked by a drifting ultrasonic harmonic chord.",
   "tooltip.create_brasswire.harmonic_vault.usage": "Read TargetFreqHz and sustain the matching ultrasonic wave on a nearby Wire Speaker for 5 seconds to resonate the vault open for Blank Precision Chips, Pristine Resonant Shards, and Makers Archive Punchcards.",
   "tooltip.create_brasswire.harmonic_vault.ports": "Out: TargetFreqHz, ResonanceMatch, HoldProgress, Unlocked",
-  "tooltip.create_brasswire.harmonic_vault.tip": "Active Noise Cancellation (180-degree opposite speaker) will block lockpicking—ensure a clean uncancelled field!"
+  "tooltip.create_brasswire.harmonic_vault.tip": "Active Noise Cancellation (180-degree opposite speaker) will block lockpicking—ensure a clean uncancelled field!",
+  "block.create_brasswire.sculk_stasis_jar": "Sculk-Stasis Bell Jar",
+  "block.create_brasswire.warden_heart_jar": "Warden Heart Jar",
+  "item.create_brasswire.sonic_charge": "Sonic Charge",
+  "message.create_brasswire.stasis_jar_primed": "Sculk-Stasis Bell Jar primed — apply a 12 Hz infrasonic Speaker wave near a Warden.",
+  "tooltip.create_brasswire.sculk_stasis_jar.summary": "Stage-2 Warden acoustic containment vessel — pacifies a Warden with a 12 Hz infrasonic wave and collapses it into a 1×1 Warden Heart Jar.",
+  "tooltip.create_brasswire.sculk_stasis_jar.usage": "Right-click with a Bottled Storm-Charge or Sonic Charge to prime, then sustain a 12 Hz Brass Speaker wave near a Warden for 4 seconds to encapsulate it — or pulse Provoke to harvest Sonic Charges.",
+  "tooltip.create_brasswire.sculk_stasis_jar.ports": "IN: Provoke | OUT: Primed, WardenNearby, Pacified, TranceProgress",
+  "tooltip.create_brasswire.sculk_stasis_jar.tip": "Uses zero idle CPU while unprimed; collapses safely into a portable Warden Heart Jar without fighting the Warden.",
+  "tooltip.create_brasswire.warden_heart_jar.summary": "Compact 1×1 bio-acoustic transducer and through-wall seismic radar obtained by containing a Warden in a Sculk-Stasis Bell Jar.",
+  "tooltip.create_brasswire.warden_heart_jar.usage": "Passively tracks footsteps and entity vibrations through walls (16m) and feeds Holo-Table seismic overlays; wire PulseFreq + Emit to project calibrated bio-acoustic fields or harvest Sonic Charges.",
+  "tooltip.create_brasswire.warden_heart_jar.ports": "IN: PulseFreq, Emit | OUT: VibrationLevel, NearestPos, Heartbeat, Active",
+  "tooltip.create_brasswire.warden_heart_jar.tip": "Cannot be crafted directly — capture a Warden with a primed Sculk-Stasis Bell Jar and a 12 Hz Brass Speaker.",
+  "tooltip.create_brasswire.sonic_charge.summary": "Bottled bio-acoustic sonic pulse harvested from a pacified Warden or active Warden Heart Jar.",
+  "tooltip.create_brasswire.sonic_charge.usage": "Primes Sculk-Stasis Bell Jars and fuels high-energy acoustic containment and harmonic apparatus.",
+  "tooltip.create_brasswire.sonic_charge.ports": "Harvested from Sculk-Stasis Bell Jar (Provoke pulse) or Warden Heart Jar",
+  "tooltip.create_brasswire.sonic_charge.tip": "Store in vaults or pipe directly into Priority 5B resonance containment rigs."
 }

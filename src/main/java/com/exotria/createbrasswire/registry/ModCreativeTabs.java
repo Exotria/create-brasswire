@@ -112,6 +112,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SEISMIC_THUMPER.get());
                         output.accept(ModItems.MAKERS_CACHE.get());
                         output.accept(ModItems.HARMONIC_VAULT.get());
+                        output.accept(ModItems.SCULK_STASIS_JAR.get());
+                        output.accept(ModItems.WARDEN_HEART_JAR.get());
+                        output.accept(ModItems.SONIC_CHARGE.get());
                     })
                     .build());
 

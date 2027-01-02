@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "pulsing=false": {
+      "model": "create_brasswire:block/warden_heart_jar"
+    },
+    "pulsing=true": {
+      "model": "create_brasswire:block/warden_heart_jar_pulsing"
+    }
+  }
+}

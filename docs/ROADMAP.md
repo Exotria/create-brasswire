@@ -717,7 +717,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * Intangible phase-shifted mobs visible as amber wireframes via `Periscope` / `WireHUD` / `Holo-Table` and injecting static into nearby `Oscilloscope`s; matching their frequency via `WireSpeaker` snaps them into physical space for **Harmonic Filaments / Phase Shards**.
   * 3-tier breadcrumb trail: Camera/HUD ghosts + Corrupted Punchcards → Synchronized Spikes & Oscilloscope Transits → Holo-Table Shadow + automatic Black-Box transit bookmarks.
 
-* [ ] **Two-Stage Warden Acoustic Containment & 1×1 `Warden Heart Jar`** `[Orchestrator: Neon]`:
+* [x] **Two-Stage Warden Acoustic Containment & 1×1 `Warden Heart Jar`** `[Orchestrator: Neon]`:
   * *Stage 1*: Infrasonic masking wave locks a Warden in a docile trance for transport/containment; `WireSculkSensor` tracks `HeartbeatFreq` + `Agitation` to provoke directed Sonic Booms into a **Resonant Collector** for **Sonic Charges**.
   * *Stage 2*: Craft a **Sculk-Stasis Bell Jar** (jump-started by Sonic Charges / **Bottled Storm-Charge**) to collapse a sedated Warden into a compact **1×1 `Warden Heart Jar`**—acting as a wired Bio-Acoustic Transducer, a **passive through-wall motion sensor** (`VibrationLevel`), and a `Holo-Table` seismic entity radar upgrade.
 

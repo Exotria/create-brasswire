@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "primed=false": {
+      "model": "create_brasswire:block/sculk_stasis_jar"
+    },
+    "primed=true": {
+      "model": "create_brasswire:block/sculk_stasis_jar_primed"
+    }
+  }
+}
