@@ -156,6 +156,7 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case APPLY_ANG_FORCE -> "apply_ang_force";
                         case KEEP_UPRIGHT -> "keep_upright";
                         case SABLE_DIRECTORY -> "sable_directory";
+                        case MEMORY_BANK -> "memory_bank";
                     };
                 }
             }

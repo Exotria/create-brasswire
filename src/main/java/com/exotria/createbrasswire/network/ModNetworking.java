@@ -24,6 +24,7 @@ public final class ModNetworking {
         registrar.playToClient(MassInspectorOverlayPayload.TYPE, MassInspectorOverlayPayload.STREAM_CODEC, MassInspectorOverlayPayload::handle);
         registrar.playToClient(OpenLabelEditorPayload.TYPE, OpenLabelEditorPayload.STREAM_CODEC, OpenLabelEditorPayload::handle);
         registrar.playToClient(BlackBoxOpenPayload.TYPE, BlackBoxOpenPayload.STREAM_CODEC, BlackBoxOpenPayload::handle);
+        registrar.playToClient(MemoryBankOpenPayload.TYPE, MemoryBankOpenPayload.STREAM_CODEC, MemoryBankOpenPayload::handle);
         registrar.playToClient(BlockReaderOpenPayload.TYPE, BlockReaderOpenPayload.STREAM_CODEC, BlockReaderOpenPayload::handle);
         registrar.playToClient(PodControlStatePayload.TYPE, PodControlStatePayload.STREAM_CODEC, PodControlStatePayload::handle);
         registrar.playToServer(PodPilotInputPayload.TYPE, PodPilotInputPayload.STREAM_CODEC, PodPilotInputPayload::handle);

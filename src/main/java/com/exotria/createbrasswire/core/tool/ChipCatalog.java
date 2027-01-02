@@ -353,6 +353,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "sable_directory", "", "sable_directory_active", true
         ));
+        register(new ChipCatalogEntry(
+                "chip:memory_bank", "High-Speed Memory (RAM / ROM)",
+                "Indexed 64-256 typed cell storage chip with dual-port read, ROM lock, GUI table editor & Clipboard Copy/Paste",
+                ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "memory_bank", "", "memory_bank_ram"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -479,7 +485,8 @@ public final class ChipCatalog {
                 || "wireless_transceiver".equalsIgnoreCase(slotKindName)
                 || "zone_census".equalsIgnoreCase(slotKindName)
                 || "sublevel_proximity".equalsIgnoreCase(slotKindName)
-                || "ultrasonic_rangefinder".equalsIgnoreCase(slotKindName)) {
+                || "ultrasonic_rangefinder".equalsIgnoreCase(slotKindName)
+                || "memory_bank".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

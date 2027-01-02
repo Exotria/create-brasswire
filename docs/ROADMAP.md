@@ -662,7 +662,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ## Priority 5A — Core Comms, Telemetry & Visuals
 
-* [ ] **High-Speed Memory (RAM / ROM Chip)** `[Helium]`: Single 3×3 indexed storage chip (64–256 typed cells) with GUI table editor & Clipboard support.
+* [x] **High-Speed Memory (RAM / ROM Chip)** `[Helium]`: Single 3×3 indexed storage chip (64–256 typed cells) with GUI table editor & Clipboard support.
 
 * [ ] **Handheld Field Tools** `[Helium]`:
   * **Handheld Wireless Signal Radio**: `4× Buttons`, `2× Sliders`, `1× Status Text Field`, event-driven.

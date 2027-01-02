@@ -78,6 +78,7 @@ public interface ChipSlotModule {
             case APPLY_ANG_FORCE -> new ApplyAngForceSlotModule();
             case KEEP_UPRIGHT -> new KeepUprightSlotModule();
             case SABLE_DIRECTORY -> new SableDirectorySlotModule();
+            case MEMORY_BANK -> new MemoryBankSlotModule();
         };
     }
 

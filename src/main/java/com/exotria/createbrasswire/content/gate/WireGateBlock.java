@@ -192,6 +192,24 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case MEMORY_BANK -> {
+                if (!level.isClientSide
+                        && player instanceof net.minecraft.server.level.ServerPlayer sp
+                        && boardBe.getSlot(slot).getModule() instanceof com.exotria.createbrasswire.content.gate.module.MemoryBankSlotModule mem) {
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                            sp,
+                            new com.exotria.createbrasswire.network.MemoryBankOpenPayload(
+                                    pos,
+                                    slot,
+                                    boardBe.getSlot(slot).getLabel(),
+                                    mem.getCapacity(),
+                                    mem.isReadOnly(),
+                                    mem.formatTableText()
+                            )
+                    );
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
         }
         return InteractionResult.PASS;
     }

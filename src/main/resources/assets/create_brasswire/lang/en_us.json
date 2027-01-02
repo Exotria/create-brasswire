@@ -982,5 +982,22 @@
   "tooltip.create_brasswire.wire_chunkloader.summary": "Creative/OP NeoForge TicketController chunkloader with strict server radius and per-dimension caps (no survival recipe).",
   "tooltip.create_brasswire.wire_chunkloader.usage": "Wire Enable=1 and Radius (0=1x1, 1=3x3) to force chunks cleanly; automatically releases all tickets when disabled, broken, or unloaded.",
   "tooltip.create_brasswire.wire_chunkloader.ports": "In: Enable (0/1), Radius (0-3) | Out: Active, LoadedChunks, Fault, FaultReason.",
-  "tooltip.create_brasswire.wire_chunkloader.tip": "Powers showcase drones and remote factory brains cleanly without leaking chunk tickets."
+  "tooltip.create_brasswire.wire_chunkloader.tip": "Powers showcase drones and remote factory brains cleanly without leaking chunk tickets.",
+  "item.create_brasswire.memory_bank": "High-Speed Memory (RAM / ROM)",
+  "screen.create_brasswire.memory_bank": "High-Speed Memory Bank",
+  "ui.create_brasswire.memory.mode_ram": "Mode: RAM",
+  "ui.create_brasswire.memory.mode_rom": "Mode: ROM",
+  "ui.create_brasswire.memory.capacity": "Cap: %s",
+  "ui.create_brasswire.memory.copy": "Copy",
+  "ui.create_brasswire.memory.paste": "Paste",
+  "ui.create_brasswire.memory.clear": "Clear",
+  "ui.create_brasswire.memory.copied": "Copied %s cells",
+  "ui.create_brasswire.memory.pasted": "Loaded %s cells",
+  "ui.create_brasswire.memory.addr": "Addr",
+  "ui.create_brasswire.memory.value": "Value",
+  "ui.create_brasswire.memory.value_hint": "42.5, \"Text\", or (x,y,z)",
+  "ui.create_brasswire.memory.set": "Set",
+  "ui.create_brasswire.memory.del": "Del",
+  "ui.create_brasswire.memory.save": "Save Table",
+  "ui.create_brasswire.memory.empty": "Empty bank — enter Addr & Value below, or click Paste."
 }

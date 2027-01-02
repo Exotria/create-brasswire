@@ -99,6 +99,7 @@ public class ChipBlockItem extends BlockItem {
                 case APPLY_ANG_FORCE -> "item.create_brasswire.apply_ang_force";
                 case KEEP_UPRIGHT -> "item.create_brasswire.keep_upright";
                 case SABLE_DIRECTORY -> "item.create_brasswire.sable_directory";
+                case MEMORY_BANK -> "item.create_brasswire.memory_bank";
             };
         }
         return super.getDescriptionId();

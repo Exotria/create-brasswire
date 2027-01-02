@@ -120,6 +120,7 @@ public final class ContraptionWireNode implements WireNode {
         APPLY_ANG_FORCE,
         KEEP_UPRIGHT,
         SABLE_DIRECTORY,
+        MEMORY_BANK,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -526,6 +527,7 @@ public final class ContraptionWireNode implements WireNode {
             case APPLY_ANG_FORCE -> NodeKind.APPLY_ANG_FORCE;
             case KEEP_UPRIGHT -> NodeKind.KEEP_UPRIGHT;
             case SABLE_DIRECTORY -> NodeKind.SABLE_DIRECTORY;
+            case MEMORY_BANK -> NodeKind.MEMORY_BANK;
             default -> NodeKind.GATE;
         };
     }
