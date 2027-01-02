@@ -128,6 +128,11 @@
 - **Zero-Mixin Create Coupling & Contraption Support:** Uses Create 6.0's public `CapabilityMinecartController.getIfPresent(level, uuid)` + `MinecartController#decouple()` for `[Adv] Uncouple` and inspects `AbstractContraptionEntity` passengers to report `CartType = "create:contraption"` with zero Mixins.
 - **Safe Non-Suffocating Directional Eject & Electronic Switch Points:** `Eject` checks `!level.getBlockState(dest).isSuffocating(...)` before teleporting a dismounted rider onto `EjectSide (-1 Left / 0 Above / +1 Right)` so players never clip into station walls, while wiring `Turn (-1/0/+1)` updates both `getRailDirection` and the visible `SHAPE` blockstate for immediate switch-track feedback.
 
+### Priority 4 — Full-Block `Ranger + Laser 2.0` (`brass_ranger`, Slice A)
+- **Quantized Volumetric Laser 2.0 BER & Frustum Safety:** `BrassRangerBlockEntity` quantizes beam-length client syncs to `0.05m` deadbands (0 packets on steady targets) and `BrassRangerRenderer` draws dual orthogonal core + halo quads (`RenderType.debugQuads`) plus a crisp impact diamond, overriding `getRenderBoundingBox(...)` along `FACING * beamLength` so 128-block beams never vanish when the base block leaves the camera frustum.
+- **Shared Static Optical Raycast Helper:** Extracted `BrassRangerBlockEntity.performRaycast(...)` and `BrassRangerRenderer.drawLaserBeam(...)` as public reusable primitives so the socketed `Brass Gimbal Aimer` (Slice B) shares 100% identical beam rendering and entity/block raycast semantics.
+
+
 
 
 

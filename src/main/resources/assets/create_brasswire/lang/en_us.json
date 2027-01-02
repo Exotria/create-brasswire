@@ -954,5 +954,10 @@
   "tooltip.create_brasswire.wired_brass_rail.summary": "Redstone-silent bidirectional smart track sensing carts/passengers and actuating Hold, Throttle, Turn switches, Eject, Board, and Create Uncouple.",
   "tooltip.create_brasswire.wired_brass_rail.usage": "Acts as a free-rolling passive cart/passenger sensor when unwired (0 idle TPS). Wire Hold=1 to magnetically park carts, Throttle (-1..1) to launch along the brass arrow, Turn (-1/0/+1) to flip switch curves, Eject/EjectSide to unload riders onto platforms, Board to seat riders, or [Adv] Uncouple to split Create coupled trains.",
   "tooltip.create_brasswire.wired_brass_rail.ports": "In: Hold, Throttle, Turn, Eject, Board, HoldTicks [, EjectSide, Uncouple, ClearLatch] | Out: CartPresent, Cart, CartType, Speed, HasPassenger, Passenger, PassengerName, PassengerType, IsPlayer, IsHostile [, Velocity, FillRatio].",
-  "tooltip.create_brasswire.wired_brass_rail.tip": "Because it never emits Redstone power, place it right beside Powered Rails, Activator Rails, or Hoppers without interference!"
+  "tooltip.create_brasswire.wired_brass_rail.tip": "Because it never emits Redstone power, place it right beside Powered Rails, Activator Rails, or Hoppers without interference!",
+  "block.create_brasswire.brass_ranger": "Ranger + Laser 2.0",
+  "tooltip.create_brasswire.brass_ranger.summary": "Observer-upgraded long-range (up to 128m) optical & entity raycast sensor with visible colored Laser 2.0 beam.",
+  "tooltip.create_brasswire.brass_ranger.usage": "Place standalone along any of 6 directions (hold Shift to face away), or right-click it directly into a Brass Gimbal Aimer socket for articulated 2-axis tracking.",
+  "tooltip.create_brasswire.brass_ranger.ports": "In: MaxRange (1-128), LaserOn, LaserColor (0-7) [, DetectEntities, DetectFluids] | Out: Distance, Hit, HitPos, HitNormal, HitTarget, HitBlock.",
+  "tooltip.create_brasswire.brass_ranger.tip": "Wire HitTarget into an O(1) Target Inspector to read the exact entity name, health, velocity, and hostility at 128m!"
 }

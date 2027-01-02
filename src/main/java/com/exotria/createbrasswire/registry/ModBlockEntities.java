@@ -218,6 +218,13 @@ public final class ModBlockEntities {
                             ModBlocks.WIRED_BRASS_RAIL.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.sensor.BrassRangerBlockEntity>> BRASS_RANGER =
+            BLOCK_ENTITIES.register("brass_ranger", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.sensor.BrassRangerBlockEntity::new,
+                            ModBlocks.BRASS_RANGER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

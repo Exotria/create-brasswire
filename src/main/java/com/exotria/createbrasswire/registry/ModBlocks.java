@@ -288,6 +288,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.BrassRangerBlock> BRASS_RANGER =
+            BLOCKS.register("brass_ranger", () ->
+                    new com.exotria.createbrasswire.content.sensor.BrassRangerBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 5.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

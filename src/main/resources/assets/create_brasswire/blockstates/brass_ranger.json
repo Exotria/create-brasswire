@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,laser_active=false": {
+      "model": "create_brasswire:block/brass_ranger"
+    },
+    "facing=north,laser_active=true": {
+      "model": "create_brasswire:block/brass_ranger_on"
+    },
+    "facing=south,laser_active=false": {
+      "model": "create_brasswire:block/brass_ranger",
+      "y": 180
+    },
+    "facing=south,laser_active=true": {
+      "model": "create_brasswire:block/brass_ranger_on",
+      "y": 180
+    },
+    "facing=west,laser_active=false": {
+      "model": "create_brasswire:block/brass_ranger",
+      "y": 270
+    },
+    "facing=west,laser_active=true": {
+      "model": "create_brasswire:block/brass_ranger_on",
+      "y": 270
+    },
+    "facing=east,laser_active=false": {
+      "model": "create_brasswire:block/brass_ranger",
+      "y": 90
+    },
+    "facing=east,laser_active=true": {
+      "model": "create_brasswire:block/brass_ranger_on",
+      "y": 90
+    },
+    "facing=up,laser_active=false": {
+      "model": "create_brasswire:block/brass_ranger",
+      "x": 270
+    },
+    "facing=up,laser_active=true": {
+      "model": "create_brasswire:block/brass_ranger_on",
+      "x": 270
+    },
+    "facing=down,laser_active=false": {
+      "model": "create_brasswire:block/brass_ranger",
+      "x": 90
+    },
+    "facing=down,laser_active=true": {
+      "model": "create_brasswire:block/brass_ranger_on",
+      "x": 90
+    }
+  }
+}

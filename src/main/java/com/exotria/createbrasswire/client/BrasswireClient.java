@@ -130,6 +130,10 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.client.render.BrassPhonographRenderer::new
             );
             event.registerBlockEntityRenderer(
+                    ModBlockEntities.BRASS_RANGER.get(),
+                    com.exotria.createbrasswire.client.render.BrassRangerRenderer::new
+            );
+            event.registerBlockEntityRenderer(
                     com.exotria.createbrasswire.registry.ModBlockEntities.WIRE_TOUCHSCREEN.get(),
                     com.exotria.createbrasswire.client.render.WireTouchscreenRenderer::new
             );
@@ -247,7 +251,8 @@ public final class BrasswireClient {
                         || "brass_pressure_plate".equals(path)
                         || "brass_tripwire_hook".equals(path)
                         || "spun_brass_wire".equals(path)
-                        || "wired_brass_rail".equals(path)) {
+                        || "wired_brass_rail".equals(path)
+                        || "brass_ranger".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel
