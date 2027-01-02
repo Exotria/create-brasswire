@@ -669,6 +669,11 @@ public interface WireCompatModule {
   - ***Create Propulsion: Simulated***: Linear Thrusters (1×1 / 2×2×2 / 3×3×3 liquid, Ion FE, Creative), RCS Thrusters, and **Vector / Liquid Vector / Creative Vector Thrusters** (`Throttle`, `Vector (Vec3)`, `Pitch`, `Yaw` inputs → `FuelRatio`, `Oxidizer`, `Thrusting` telemetry), plus read-only `Lidar` & `Hydropump` adapters.
   - ***Create: Simulated Thrusters***, ***Create: Linked Thrusters***, and ***Aeronautics: Calibrated***: Direct writable `IWireNode` adapters where public APIs expose thrust/power setters (falling back cleanly to Brasswire's native `Analog Redstone Bridge` / `Redstone Link Bridge` for strictly redstone-driven thruster blocks).
 
+### 10.4 Writable Foreign `BlockEntity` Storage (`DataAttachment`) & Fault-Tolerant Quarantine
+
+- **Zero-Mixin Writable Foreign Storage:** Incoming `WireConnection` maps on writable third-party `BlockEntity`s are persisted via a NeoForge `1.21.1` `AttachmentType<ForeignWireInputData>` attached directly to `BlockEntity` (riding along automatically in `BlockEntity` NBT across Create Contraptions, Schematics, and Sable sublevels) and synced to tracking clients via a lightweight chunk-watch/delta S2C payload for `WireLevelRenderer` cables and 3D surface-snapped brass lugs.
+- **Runtime Circuit Breaker & Dormant Stubs:** Every optional `WireCompatModule` wraps startup, capability resolution, `poll()`, and `onInputChanged()` in a per-module `LinkageError` / runtime fault guard (plus server config `disabledCompatModules`). On fault, the module logs once and transitions to **Quarantined**: `LevelWireGraphHost` resolves blocks matching that mod's namespace to a **Dormant Stub `IWireNode`** (preserving wires on disk without pruning unless mined to air, outputting safe `0`/empty defaults, freezing downstream PIDs/integrators, and showing `COMPAT OFFLINE` badges), while notifying players at most once per client session on login (`notifyDegradedCompatOnJoin` + `/brasswire compat`).
+
 ---
 
 ## 11. Rendering, Visibility, Networking & Server Anti-Pollution
