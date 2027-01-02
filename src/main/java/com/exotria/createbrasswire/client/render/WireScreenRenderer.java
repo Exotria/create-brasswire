@@ -644,7 +644,13 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             drawFlatRect(buffers, mat, padX + 1.0f, barY0 + 1.0f, padX + 1.0f + fillW, barY0 + barH - 1.0f, Z_FILL, barFillColor);
         }
         String summaryTxt = board.completedRows() + "/" + board.totalRows() + " (" + pct + "%)";
-        drawCentered(font, summaryTxt, canvasW * 0.5f, barY0 + 1.7f, maxBarW, 0.65f, 0xFFF8FAFC, poseStack, buffers, light);
+        float rawSummaryW = Math.max(1.0f, font.width(summaryTxt));
+        float effSummaryScale = Math.min(0.65f, maxBarW / rawSummaryW);
+        float pillHalfW = Math.min(maxBarW * 0.5f, (rawSummaryW * effSummaryScale) * 0.5f + 2.5f);
+        float barCenterX = canvasW * 0.5f;
+        drawFlatRect(buffers, mat, barCenterX - pillHalfW, barY0 + 1.1f, barCenterX + pillHalfW, barY0 + barH - 1.1f,
+                Z_FILL + 0.012f, 0xE6090F1A);
+        drawCentered(font, summaryTxt, barCenterX, barY0 + 1.7f, maxBarW, 0.65f, 0xFFF8FAFC, poseStack, buffers, light);
 
         WireScreenManifestBoard.BoardGridMetrics m = WireScreenManifestBoard.computeGridMetrics(
                 canvasW, canvasH, hasTopBar, board.rows().size()
