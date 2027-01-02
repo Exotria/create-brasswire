@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WireScreenLayoutTest {
@@ -148,5 +149,137 @@ class WireScreenLayoutTest {
         double normalFloor = com.exotria.createbrasswire.core.port.WireCurveMath.computeVerticalBend(0.3, 1.0f, true);
         assertTrue(slightFloor < 0.0 && normalFloor < slightFloor * 2.0);
         assertEquals(6, com.exotria.createbrasswire.core.port.WireCurveMath.chooseSegmentSubdivisions(0.3, 1.0f, 4.0, true, false));
+    }
+
+    @Test
+    void legacyPortMigrationAndChannelParsing() {
+        assertEquals("In_1", WireScreenLayout.migrateLegacyPortId("ValA"));
+        assertEquals("In_2", WireScreenLayout.migrateLegacyPortId("ValB"));
+        assertEquals("In_3", WireScreenLayout.migrateLegacyPortId("ValC"));
+        assertEquals("In_4", WireScreenLayout.migrateLegacyPortId("ValD"));
+        assertEquals("Text", WireScreenLayout.migrateLegacyPortId("Text"));
+        assertEquals("In_12", WireScreenLayout.migrateLegacyPortId("In_12"));
+
+        assertEquals(1, WireScreenLayout.parseInputChannelIndex("ValA"));
+        assertEquals(4, WireScreenLayout.parseInputChannelIndex("ValD"));
+        assertEquals(16, WireScreenLayout.parseInputChannelIndex("In_16"));
+        assertEquals(-1, WireScreenLayout.parseInputChannelIndex("In_17"));
+        assertEquals(-1, WireScreenLayout.parseInputChannelIndex("Text"));
+    }
+
+    @Test
+    void progressiveSixteenInputPortsRevealAndAliasLabels() {
+        WireScreenLayout.ScreenConfig base = WireScreenLayout.ScreenConfig.DEFAULT;
+        var p0 = WireScreenLayout.buildPorts(base, java.util.Set.of(), java.util.Set.of());
+        assertEquals(18, p0.size()); // In_1..In_16 + Text + Color
+        long simple0 = p0.stream().filter(p -> p.id().startsWith("In_") && !p.advanced()).count();
+        assertEquals(4, simple0);
+
+        var p4 = WireScreenLayout.buildPorts(base, java.util.Set.of("In_4"), java.util.Set.of());
+        long simple4 = p4.stream().filter(p -> p.id().startsWith("In_") && !p.advanced()).count();
+        assertEquals(5, simple4);
+
+        var p15 = WireScreenLayout.buildPorts(base, java.util.Set.of("In_15"), java.util.Set.of());
+        long simple15 = p15.stream().filter(p -> p.id().startsWith("In_") && !p.advanced()).count();
+        assertEquals(16, simple15);
+
+        WireScreenLayout.ScreenConfig multi = new WireScreenLayout.ScreenConfig(
+                WireScreenLayout.ScreenMode.MULTI_GRID, WireScreenLayout.PhosphorTheme.CYAN, "",
+                java.util.List.of("RPM", "SU", "", "", "", "Temp"),
+                1, 0, 100, true, java.util.List.of(),
+                true, 8, 6, WireScreenLayout.DisplayScaleMode.SCALE_UP,
+                "", 0.0, 0, false, 75.0, 90.0, false
+        );
+        var pMulti = WireScreenLayout.buildPorts(multi, java.util.Set.of(), java.util.Set.of());
+        long simpleMulti = pMulti.stream().filter(p -> p.id().startsWith("In_") && !p.advanced()).count();
+        assertEquals(8, simpleMulti);
+        assertEquals("In_1 [RPM]", pMulti.get(0).displayName());
+        assertEquals("In_6 [Temp]", pMulti.get(5).displayName());
+    }
+
+    @Test
+    void autoModeAdaptsAndAutoBindUnloadedFlagsWork() {
+        assertEquals(WireScreenLayout.ScreenMode.SINGLE_VALUE, WireScreenLayout.resolveAutoMode(0));
+        assertEquals(WireScreenLayout.ScreenMode.SINGLE_VALUE, WireScreenLayout.resolveAutoMode(1));
+        assertEquals(WireScreenLayout.ScreenMode.DUAL_VALUE, WireScreenLayout.resolveAutoMode(2));
+        assertEquals(WireScreenLayout.ScreenMode.QUAD_TELEMETRY, WireScreenLayout.resolveAutoMode(3));
+        assertEquals(WireScreenLayout.ScreenMode.QUAD_TELEMETRY, WireScreenLayout.resolveAutoMode(4));
+        assertEquals(WireScreenLayout.ScreenMode.MULTI_GRID, WireScreenLayout.resolveAutoMode(5));
+        assertEquals(WireScreenLayout.ScreenMode.MULTI_GRID, WireScreenLayout.resolveAutoMode(16));
+
+        WireValue[] vals = new WireValue[16];
+        boolean[] mask = new boolean[16];
+        String[] autoLabels = new String[16];
+        for (int i = 0; i < 6; i++) {
+            vals[i] = WireValue.ofNumber((i + 1) * 10);
+            mask[i] = true;
+            autoLabels[i] = "P" + (i + 1);
+        }
+        WireScreenLayout.ScreenSnapshot autoSnap = WireScreenLayout.compute(
+                WireScreenLayout.ScreenConfig.DEFAULT, vals, mask, autoLabels, "Reactor", true, false,
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+        );
+        assertEquals(WireScreenLayout.ScreenMode.MULTI_GRID, autoSnap.resolvedMode());
+        assertEquals("Reactor", autoSnap.header());
+        assertTrue(autoSnap.autoBound());
+        assertFalse(autoSnap.staleUnloaded());
+        assertEquals(6, autoSnap.gridLines().size());
+        assertEquals("P1: 10.00", autoSnap.gridLines().get(0));
+        assertEquals("P6: 60.00", autoSnap.gridLines().get(5));
+
+        WireScreenLayout.ScreenSnapshot unloadedSnap = WireScreenLayout.compute(
+                WireScreenLayout.ScreenConfig.DEFAULT, vals, mask, autoLabels, "Reactor", true, true,
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+        );
+        assertTrue(unloadedSnap.staleUnloaded());
+        assertFalse(autoSnap.visuallyEquals(unloadedSnap));
+        int dimmedRed = WireScreenLayout.desaturateForUnloaded(0xFF0000);
+        assertNotEquals(0xFF0000, dimmedRed);
+        assertTrue(((dimmedRed >> 16) & 0xFF) < 0xFF);
+        assertTrue((dimmedRed & 0xFF) > 0);
+    }
+
+    @Test
+    void customFormatsQuantizationAndThresholdColoringWork() {
+        assertEquals("50.0%", WireScreenLayout.formatValue(WireValue.ofNumber(0.5), 2, 0.0, "0.0%"));
+        assertEquals("01:05", WireScreenLayout.formatValue(WireValue.ofNumber(65), 0, 0.0, "mm:ss"));
+        assertEquals("-02:00", WireScreenLayout.formatValue(WireValue.ofNumber(-120), 0, 0.0, "mm:ss"));
+        assertEquals("1:01:01", WireScreenLayout.formatValue(WireValue.ofNumber(3661), 0, 0.0, "mm:ss"));
+        assertEquals("2.50k", WireScreenLayout.formatValue(WireValue.ofNumber(2500), 2, 0.0, "si"));
+        assertEquals("1.50M", WireScreenLayout.formatValue(WireValue.ofNumber(1_500_000), 2, 0.0, "si"));
+        assertEquals("0xFF", WireScreenLayout.formatValue(WireValue.ofNumber(255), 0, 0.0, "hex"));
+        assertEquals("64.5 RPM", WireScreenLayout.formatValue(WireValue.ofNumber(64.48), 2, 0.0, "0.0 RPM"));
+        assertEquals("120 SU", WireScreenLayout.formatValue(WireValue.ofNumber(120.2), 0, 0.0, "{v} SU"));
+        assertEquals("12.5", WireScreenLayout.formatValue(WireValue.ofNumber(12.37), 1, 0.5, ""));
+
+        assertEquals(12.5, WireScreenLayout.quantize(12.37, 0.5), 1e-9);
+        assertEquals(0.0, WireScreenLayout.quantize(Double.NaN, 0.5), 1e-9);
+
+        WireScreenLayout.ScreenConfig highThr = new WireScreenLayout.ScreenConfig(
+                WireScreenLayout.ScreenMode.SINGLE_VALUE, WireScreenLayout.PhosphorTheme.GREEN, "",
+                java.util.List.of(), 1, 0, 100, false, java.util.List.of(),
+                true, 8, 6, WireScreenLayout.DisplayScaleMode.SCALE_UP,
+                "", 0.0, 0, true, 75.0, 90.0, false
+        );
+        assertTrue(highThr.hasNonDefaultAdvancedSettings());
+        assertEquals(WireScreenLayout.PhosphorTheme.GREEN.primaryRgb(),
+                WireScreenLayout.resolveAccentColor(highThr, 50.0, false, WireValue.ZERO));
+        assertEquals(WireScreenLayout.PhosphorTheme.AMBER.primaryRgb(),
+                WireScreenLayout.resolveAccentColor(highThr, 80.0, false, WireValue.ZERO));
+        assertEquals(WireScreenLayout.PhosphorTheme.RED.primaryRgb(),
+                WireScreenLayout.resolveAccentColor(highThr, 95.0, false, WireValue.ZERO));
+
+        WireScreenLayout.ScreenConfig lowThr = new WireScreenLayout.ScreenConfig(
+                WireScreenLayout.ScreenMode.SINGLE_VALUE, WireScreenLayout.PhosphorTheme.GREEN, "",
+                java.util.List.of(), 1, 0, 100, false, java.util.List.of(),
+                true, 8, 6, WireScreenLayout.DisplayScaleMode.SCALE_UP,
+                "", 0.0, 0, true, 25.0, 10.0, true
+        );
+        assertEquals(WireScreenLayout.PhosphorTheme.GREEN.primaryRgb(),
+                WireScreenLayout.resolveAccentColor(lowThr, 50.0, false, WireValue.ZERO));
+        assertEquals(WireScreenLayout.PhosphorTheme.AMBER.primaryRgb(),
+                WireScreenLayout.resolveAccentColor(lowThr, 20.0, false, WireValue.ZERO));
+        assertEquals(WireScreenLayout.PhosphorTheme.RED.primaryRgb(),
+                WireScreenLayout.resolveAccentColor(lowThr, 5.0, false, WireValue.ZERO));
     }
 }

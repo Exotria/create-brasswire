@@ -14,6 +14,14 @@ public interface ISpannableScreen {
 
     boolean isAutoSpanEnabled();
 
+    default int getMaxSpanWidth() {
+        return com.exotria.createbrasswire.core.screen.ScreenSpanLayout.MAX_SPAN_WIDTH;
+    }
+
+    default int getMaxSpanHeight() {
+        return com.exotria.createbrasswire.core.screen.ScreenSpanLayout.MAX_SPAN_HEIGHT;
+    }
+
     boolean isWiredForSpanning();
 
     boolean isUserConfiguredForSpanning();

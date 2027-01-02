@@ -105,7 +105,9 @@ public final class ScreenSpanManager {
                         panel.isTouchscreenPanel(),
                         panel.isWiredForSpanning(),
                         panel.isUserConfiguredForSpanning(),
-                        panel.isAutoSpanEnabled()
+                        panel.isAutoSpanEnabled(),
+                        panel.getMaxSpanWidth(),
+                        panel.getMaxSpanHeight()
                 ));
 
                 for (int[] dir : CARDINAL_2D) {
@@ -164,6 +166,31 @@ public final class ScreenSpanManager {
             BlockPos neighborPos = removedPos.offset(d[0], d[1], d[2]);
             if (level.isLoaded(neighborPos) && level.getBlockEntity(neighborPos) instanceof ISpannableScreen) {
                 recomputeCluster(level, neighborPos);
+            }
+        }
+    }
+
+    /**
+     * Schedules a deferred cluster recompute for loaded coplanar neighbors in adjacent chunks
+     * when a panel unloads across a chunk border (never force-loads chunks).
+     */
+    public static void scheduleChunkUnloadNeighborSplit(ServerLevel level, BlockPos unloadingPos, BlockState unloadingState) {
+        if (level == null || unloadingPos == null || !hasOrientationProps(unloadingState)) {
+            return;
+        }
+        PlaneBasis basis = PlaneBasis.forOrientation(
+                WireTouchscreenBlock.toMountFace(unloadingState.getValue(AbstractWireBlock.FACE)),
+                WireTouchscreenBlock.toMountFacing(unloadingState.getValue(AbstractWireBlock.FACING))
+        );
+        int selfCx = unloadingPos.getX() >> 4;
+        int selfCz = unloadingPos.getZ() >> 4;
+        for (int[] dir : CARDINAL_2D) {
+            int[] d = basis.offsetBlocks(dir[0], dir[1]);
+            BlockPos neighborPos = unloadingPos.offset(d[0], d[1], d[2]);
+            if (((neighborPos.getX() >> 4) != selfCx || (neighborPos.getZ() >> 4) != selfCz)
+                    && level.isLoaded(neighborPos)) {
+                com.exotria.createbrasswire.world.LevelWireGraphHost.get(level)
+                        .scheduleDeferredSpanRecompute(neighborPos);
             }
         }
     }

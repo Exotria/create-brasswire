@@ -81,6 +81,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
             new NetworkSnapshotCache<>(STORAGE_SNAPSHOT_TTL_TICKS);
     private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
     private final Set<BlockPos> deferredVisualSyncs = new LinkedHashSet<>();
+    private final Set<BlockPos> deferredSpanRecomputes = new LinkedHashSet<>();
 
     private LevelWireGraphHost(ServerLevel level) {
         this.level = level;
@@ -171,6 +172,12 @@ public final class LevelWireGraphHost implements WireGraphHost {
         }
     }
 
+    public void scheduleDeferredSpanRecompute(BlockPos pos) {
+        if (pos != null) {
+            deferredSpanRecomputes.add(pos.immutable());
+        }
+    }
+
     public int getPendingScreenSyncCount() {
         return deferredScreenSyncs.size();
     }
@@ -185,6 +192,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
         engine.tick();
         flushDeferredScreenSyncs();
         flushDeferredVisualSyncs();
+        flushDeferredSpanRecomputes();
         if (now % SWEEP_INTERVAL_TICKS == 0) {
             engine.sweepStaleEntries(SWEEP_SLICE_LIMIT);
             storageSnapshots.evictExpired(now);
@@ -259,6 +267,21 @@ public final class LevelWireGraphHost implements WireGraphHost {
                 }
             } else {
                 it.remove();
+            }
+        }
+    }
+
+    private void flushDeferredSpanRecomputes() {
+        if (deferredSpanRecomputes.isEmpty()) {
+            return;
+        }
+        Iterator<BlockPos> it = deferredSpanRecomputes.iterator();
+        while (it.hasNext()) {
+            BlockPos pos = it.next();
+            it.remove();
+            if (level.isLoaded(pos)
+                    && level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.ISpannableScreen) {
+                com.exotria.createbrasswire.content.screen.ScreenSpanManager.recomputeCluster(level, pos);
             }
         }
     }

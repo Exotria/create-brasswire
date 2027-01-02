@@ -1031,6 +1031,14 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
     }
 
     @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.scheduleChunkUnloadNeighborSplit(sl, worldPosition, getBlockState());
+        }
+    }
+
+    @Override
     protected void onConnectionsMutated() {
         if (level instanceof ServerLevel sl) {
             ScreenSpanManager.recomputeCluster(sl, worldPosition);

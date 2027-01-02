@@ -275,4 +275,35 @@ class ScreenSpanningTest {
         assertTrue(lang.contains("\"screen.create_brasswire.touchscreen.auto_span_btn\""));
         assertTrue(lang.contains("\"screen.create_brasswire.touchscreen.scale_btn\""));
     }
+
+    @Test
+    void perPanelMaxSpanCapsAndWireScreenLangKeysWork() throws Exception {
+        // 4x2 wall where wired master at (0,0) caps itself to maxW=2, maxH=1
+        List<PanelCell> cells = new ArrayList<>();
+        for (int r = 0; r < 2; r++) {
+            for (int c = 0; c < 4; c++) {
+                if (c == 0 && r == 0) {
+                    cells.add(new PanelCell(c, r, false, true, true, true, 2, 1));
+                } else {
+                    cells.add(new PanelCell(c, r, false, false, false, true));
+                }
+            }
+        }
+        Map<Long, SolvedTile> solved = ScreenSpanLayout.solve(cells, 8, 6);
+        SolvedTile master = solved.get(ScreenSpanLayout.packKey(0, 0));
+        assertFalse(master.slave());
+        assertEquals(2, master.spanWidth());
+        assertEquals(1, master.spanHeight());
+        assertTrue(solved.get(ScreenSpanLayout.packKey(1, 0)).slave());
+        assertEquals(0, solved.get(ScreenSpanLayout.packKey(1, 0)).masterCol());
+        assertFalse(solved.get(ScreenSpanLayout.packKey(2, 0)).slave());
+        assertEquals(2, solved.get(ScreenSpanLayout.packKey(2, 0)).spanWidth());
+        assertEquals(2, solved.get(ScreenSpanLayout.packKey(2, 0)).spanHeight());
+
+        String lang = Files.readString(Path.of("src/main/resources/assets/create_brasswire/lang/en_us.json"));
+        assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.auto_bind_on\""));
+        assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.max_w_btn\""));
+        assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.backing_ports_label\""));
+        assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.thr_high\""));
+    }
 }

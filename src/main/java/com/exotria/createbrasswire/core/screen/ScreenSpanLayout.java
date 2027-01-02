@@ -114,8 +114,19 @@ public final class ScreenSpanLayout {
             boolean touchscreen,
             boolean wired,
             boolean configured,
-            boolean autoSpan
+            boolean autoSpan,
+            int maxW,
+            int maxH
     ) {
+        public PanelCell {
+            maxW = BentoCanvasLayout.clampInt(maxW, 1, MAX_SPAN_WIDTH);
+            maxH = BentoCanvasLayout.clampInt(maxH, 1, MAX_SPAN_HEIGHT);
+        }
+
+        public PanelCell(int col, int row, boolean touchscreen, boolean wired, boolean configured, boolean autoSpan) {
+            this(col, row, touchscreen, wired, configured, autoSpan, MAX_SPAN_WIDTH, MAX_SPAN_HEIGHT);
+        }
+
         public boolean isHardMaster() {
             return wired || configured;
         }
@@ -256,9 +267,11 @@ public final class ScreenSpanLayout {
     ) {
         int mc = master.col();
         int mr = master.row();
+        int effMaxW = Math.max(1, Math.min(maxW, master.maxW()));
+        int effMaxH = Math.max(1, Math.min(maxH, master.maxH()));
 
-        // Precompute the largest horizontal valid bounds on each row within [mr - maxH + 1 .. mr + maxH - 1]
-        // relative to mc so expanding a rectangle is fast and bounded by maxW * maxH.
+        // Precompute the largest horizontal valid bounds on each row within [mr - effMaxH + 1 .. mr + effMaxH - 1]
+        // relative to mc so expanding a rectangle is fast and bounded by effMaxW * effMaxH.
         int bestMinC = mc;
         int bestMaxC = mc;
         int bestMinR = mr;
@@ -266,8 +279,8 @@ public final class ScreenSpanLayout {
         int bestArea = 1;
         int bestAspectDiff = 0;
 
-        for (int minR = mr - maxH + 1; minR <= mr; minR++) {
-            int maxRAllowed = Math.min(mr + maxH - 1, minR + maxH - 1);
+        for (int minR = mr - effMaxH + 1; minR <= mr; minR++) {
+            int maxRAllowed = Math.min(mr + effMaxH - 1, minR + effMaxH - 1);
             // Only start a row band if the column of the master is absorbable across [minR..mr]
             if (!canAbsorbColumn(master, mc, minR, mr, cellMap, claimed)) {
                 continue;
@@ -279,19 +292,19 @@ public final class ScreenSpanLayout {
                 int h = maxR - minR + 1;
 
                 int leftLimit = mc;
-                while (leftLimit - 1 >= mc - maxW + 1
+                while (leftLimit - 1 >= mc - effMaxW + 1
                         && canAbsorbColumn(master, leftLimit - 1, minR, maxR, cellMap, claimed)) {
                     leftLimit--;
                 }
                 int rightLimit = mc;
-                while (rightLimit + 1 <= mc + maxW - 1
+                while (rightLimit + 1 <= mc + effMaxW - 1
                         && canAbsorbColumn(master, rightLimit + 1, minR, maxR, cellMap, claimed)) {
                     rightLimit++;
                 }
 
-                // Evaluate all widths fitting inside [leftLimit..rightLimit] capped by maxW
+                // Evaluate all widths fitting inside [leftLimit..rightLimit] capped by effMaxW
                 int spanAvailable = rightLimit - leftLimit + 1;
-                if (spanAvailable <= maxW) {
+                if (spanAvailable <= effMaxW) {
                     int w = spanAvailable;
                     int area = w * h;
                     int aspectDiff = Math.abs(w - h);
@@ -304,11 +317,11 @@ public final class ScreenSpanLayout {
                         bestMaxR = maxR;
                     }
                 } else {
-                    int minStart = Math.max(leftLimit, mc - maxW + 1);
-                    int maxStart = Math.min(mc, rightLimit - maxW + 1);
+                    int minStart = Math.max(leftLimit, mc - effMaxW + 1);
+                    int maxStart = Math.min(mc, rightLimit - effMaxW + 1);
                     for (int minC = minStart; minC <= maxStart; minC++) {
-                        int maxC = minC + maxW - 1;
-                        int w = maxW;
+                        int maxC = minC + effMaxW - 1;
+                        int w = effMaxW;
                         int area = w * h;
                         int aspectDiff = Math.abs(w - h);
                         if (isBetterRect(area, aspectDiff, minR, minC, bestArea, bestAspectDiff, bestMinR, bestMinC)) {

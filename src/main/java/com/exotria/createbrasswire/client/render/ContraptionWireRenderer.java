@@ -93,17 +93,17 @@ public final class ContraptionWireRenderer {
                     : 32.0;
             if (actorCamDistSqr <= screenDist * screenDist && WireScreenRenderer.tryConsumeFrameBudget()) {
                 CompoundTag nbt = context.blockEntityData;
-                com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode screenMode =
-                        com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenMode.byName(nbt.getString("ScreenMode"));
                 com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme theme =
                         com.exotria.createbrasswire.core.screen.WireScreenLayout.PhosphorTheme.byName(nbt.getString("Theme"));
+                com.exotria.createbrasswire.core.screen.WireScreenLayout.DisplayScaleMode scaleMode =
+                        com.exotria.createbrasswire.core.screen.WireScreenLayout.DisplayScaleMode.byName(nbt.getString("ScaleMode"));
                 com.exotria.createbrasswire.core.screen.WireScreenLayout.ScreenSnapshot snap =
                         com.exotria.createbrasswire.content.screen.WireScreenBlockEntity.readSnapshotTag(nbt, theme.primaryRgb());
 
                 PoseStack mvpScreen = matrices.getModelViewProjection();
                 mvpScreen.pushPose();
                 mvpScreen.translate(context.localPos.getX(), context.localPos.getY(), context.localPos.getZ());
-                WireScreenRenderer.renderFaceContent(mc.font, context.state, screenMode, snap, mvpScreen, buffer);
+                WireScreenRenderer.renderFaceContent(mc.font, context.state, snap.resolvedMode(), snap, 1, 1, 0, 0, scaleMode, mvpScreen, buffer);
                 mvpScreen.popPose();
             }
         }

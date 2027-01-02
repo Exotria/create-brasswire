@@ -150,6 +150,23 @@ public class WireScreenBlock extends AbstractWireBlock {
     }
 
     @Override
+    protected void neighborChanged(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Block neighborBlock,
+            BlockPos fromPos,
+            boolean movedByPiston
+    ) {
+        super.neighborChanged(state, level, pos, neighborBlock, fromPos, movedByPiston);
+        if (!level.isClientSide && fromPos.equals(pos.relative(WireScreenBlockEntity.getSupportDirection(state)))) {
+            if (level.getBlockEntity(pos) instanceof WireScreenBlockEntity screenBe) {
+                screenBe.onBackingBlockNeighborChanged();
+            }
+        }
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);
         if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel sl) {

@@ -225,16 +225,7 @@ public final class ContraptionWireNode implements WireNode {
     private ContraptionLinkEndpoint linkEndpoint;
 
     // Wire screen state (full-panel block)
-    private WireScreenLayout.ScreenMode screenMode = WireScreenLayout.ScreenMode.SINGLE_VALUE;
-    private WireScreenLayout.PhosphorTheme screenTheme = WireScreenLayout.PhosphorTheme.WHITE;
-    private String screenTitle = "";
-    private String screenLabelA = "A";
-    private String screenLabelB = "B";
-    private String screenLabelC = "C";
-    private String screenLabelD = "D";
-    private int screenDecimals = 2;
-    private double screenBarMin = 0.0;
-    private double screenBarMax = 100.0;
+    private WireScreenLayout.ScreenConfig screenConfig = WireScreenLayout.ScreenConfig.DEFAULT;
     private WireScreenLayout.ScreenSnapshot screenSnapshot = WireScreenLayout.ScreenSnapshot.EMPTY;
 
     // Wire RGB lamp state (full-block hardware)
@@ -399,17 +390,9 @@ public final class ContraptionWireNode implements WireNode {
                     null
             );
             node.loadCommonSlotTag(nbt);
-            node.screenMode = WireScreenLayout.ScreenMode.byName(nbt.getString("ScreenMode"));
-            node.screenTheme = WireScreenLayout.PhosphorTheme.byName(nbt.getString("Theme"));
-            node.screenTitle = nbt.getString("Label");
-            node.screenLabelA = nbt.contains("LabelA") ? nbt.getString("LabelA") : "A";
-            node.screenLabelB = nbt.contains("LabelB") ? nbt.getString("LabelB") : "B";
-            node.screenLabelC = nbt.contains("LabelC") ? nbt.getString("LabelC") : "C";
-            node.screenLabelD = nbt.contains("LabelD") ? nbt.getString("LabelD") : "D";
-            node.screenDecimals = nbt.contains("Decimals") ? Math.max(0, Math.min(4, nbt.getInt("Decimals"))) : 2;
-            node.screenBarMin = nbt.contains("BarMin") ? nbt.getDouble("BarMin") : 0.0;
-            node.screenBarMax = nbt.contains("BarMax") ? nbt.getDouble("BarMax") : 100.0;
-            node.screenSnapshot = WireScreenBlockEntity.readSnapshotTag(nbt, node.screenTheme.primaryRgb());
+            WireScreenBlockEntity.migrateLegacyPortMaps(node.connections, node.cachedInputs, node.constants);
+            node.screenConfig = WireScreenBlockEntity.readConfigTag(nbt, nbt.getString("Label"));
+            node.screenSnapshot = WireScreenBlockEntity.readSnapshotTag(nbt, node.screenConfig.theme().primaryRgb());
             result.add(node);
             return result;
         }
@@ -775,7 +758,7 @@ public final class ContraptionWireNode implements WireNode {
             case DISPLAY_SOURCE -> DISPLAY_SOURCE_PORTS;
             case DISPLAY_TARGET -> DISPLAY_TARGET_PORTS;
             case LOGISTICS_BRIDGE -> LOGISTICS_PORTS;
-            case WIRE_SCREEN -> WireScreenBlockEntity.PORTS;
+            case WIRE_SCREEN -> WireScreenLayout.buildPorts(screenConfig, connections.keySet(), constants.keySet());
             case WIRE_RGB_LAMP -> WireRgbLampBlockEntity.PORTS;
             default -> List.of();
         };
@@ -857,21 +840,21 @@ public final class ContraptionWireNode implements WireNode {
                 yield c1 || c2;
             }
             case WIRE_SCREEN -> {
+                WireValue[] vals = new WireValue[WireScreenLayout.MAX_INPUT_CHANNELS];
+                boolean[] active = new boolean[WireScreenLayout.MAX_INPUT_CHANNELS];
+                for (int ch = 1; ch <= WireScreenLayout.MAX_INPUT_CHANNELS; ch++) {
+                    String pid = WireScreenLayout.inputPortId(ch);
+                    vals[ch - 1] = context.getInput(pid);
+                    active[ch - 1] = context.isConnected(pid);
+                }
                 WireScreenLayout.ScreenSnapshot next = WireScreenLayout.compute(
-                        screenMode,
-                        screenTheme,
-                        screenTitle,
-                        screenLabelA,
-                        screenLabelB,
-                        screenLabelC,
-                        screenLabelD,
-                        screenDecimals,
-                        screenBarMin,
-                        screenBarMax,
-                        context.getInput("ValA"),
-                        context.getInput("ValB"),
-                        context.getInput("ValC"),
-                        context.getInput("ValD"),
+                        screenConfig,
+                        vals,
+                        active,
+                        null,
+                        "",
+                        false,
+                        context.hasAnyUnloadedInput(),
                         context.getInput("Text"),
                         context.isConnected("Text"),
                         context.isConnected("Color"),
