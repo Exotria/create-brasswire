@@ -326,6 +326,147 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
                 drawCentered(font, line1, cx, cy - 6.0f, ww - 4, 0.72f, view.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B, poseStack, buffers);
                 drawCentered(font, "FOCUS", cx, cy + 2.0f, ww - 4, 0.62f, 0xFF94A3B8, poseStack, buffers);
             }
+            case LEDGER -> drawLedger(font, view, x0, y0, ww, wh, rgb, argb, poseStack, buffers, mat);
+        }
+    }
+
+    private static void drawLedger(
+            Font font,
+            BentoRenderAccess view,
+            float x0,
+            float y0,
+            float ww,
+            float wh,
+            int rgb,
+            int argb,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            Matrix4f mat
+    ) {
+        var ledger = view.getDocument().ledger();
+        var snap = view.getLedgerSnapshot();
+        var vp = com.exotria.createbrasswire.core.screen.WireScreenLedger.computeViewport(
+                ww, wh, ledger.cols(), ledger.rows(), ledger.showHeaders(),
+                view.getLedgerScrollCol(), view.getLedgerScrollRow()
+        );
+
+        float gridX0 = x0 + vp.headerColW();
+        float gridY0 = y0 + vp.headerRowH();
+        float gridW = vp.visibleCols() * vp.cellW();
+        float gridH = vp.visibleRows() * vp.cellH();
+        int selCol = snap.selectedCol1Based() - 1;
+        int selRow = snap.selectedRow1Based() - 1;
+
+        if (vp.showHeaders()) {
+            drawRect(buffers, mat, x0, y0, x0 + vp.headerColW() + gridW, gridY0, Z_TRACK, 0xDD1E293B);
+            drawRect(buffers, mat, x0, gridY0, gridX0, gridY0 + gridH, Z_TRACK, 0xDD1E293B);
+            drawCentered(font, "#", x0 + vp.headerColW() * 0.5f, y0 + 2.0f, vp.headerColW() - 2.0f, 0.55f, 0xFF64748B, poseStack, buffers);
+            for (int vc = 0; vc < vp.visibleCols(); vc++) {
+                int col = vp.scrollCol() + vc;
+                float cx0 = gridX0 + vc * vp.cellW();
+                int colColor = (col == selCol) ? argb : 0xFFCBD5E1;
+                drawCentered(font, com.exotria.createbrasswire.core.screen.WireScreenLedger.CellRef.colName(col),
+                        cx0 + vp.cellW() * 0.5f, y0 + 2.0f, vp.cellW() - 2.0f, 0.58f, colColor, poseStack, buffers);
+            }
+            for (int vr = 0; vr < vp.visibleRows(); vr++) {
+                int row = vp.scrollRow() + vr;
+                float cy0 = gridY0 + vr * vp.cellH();
+                int rowColor = (row == selRow) ? argb : 0xFF94A3B8;
+                float rowScale = Math.min(0.55f, Math.max(0.32f, (vp.cellH() - 2.0f) / 9.0f));
+                drawCentered(font, Integer.toString(row + 1),
+                        x0 + vp.headerColW() * 0.5f, cy0 + (vp.cellH() - 7.0f * rowScale) * 0.5f,
+                        vp.headerColW() - 2.0f, rowScale, rowColor, poseStack, buffers);
+            }
+        }
+
+        // Gridlines & cell backgrounds/content
+        for (int vr = 0; vr < vp.visibleRows(); vr++) {
+            int row = vp.scrollRow() + vr;
+            float cy0 = gridY0 + vr * vp.cellH();
+            float cy1 = cy0 + vp.cellH();
+            for (int vc = 0; vc < vp.visibleCols(); vc++) {
+                int col = vp.scrollCol() + vc;
+                float cx0 = gridX0 + vc * vp.cellW();
+                float cx1 = cx0 + vp.cellW();
+                var cell = snap.cell(col, row);
+                boolean selected = (col == selCol && row == selRow);
+
+                int cellBg;
+                if (cell.error() != com.exotria.createbrasswire.core.screen.WireScreenLedger.CellError.NONE) {
+                    cellBg = 0x77450A0A;
+                } else if (selected) {
+                    cellBg = (0x44 << 24) | rgb;
+                } else {
+                    cellBg = (row % 2 == 0) ? 0x440F172A : 0x221E293B;
+                }
+                drawRect(buffers, mat, cx0 + 0.3f, cy0 + 0.3f, cx1 - 0.3f, cy1 - 0.3f, Z_TRACK, cellBg);
+                drawOutline(buffers, mat, cx0, cy0, cx1, cy1, 0.35f, Z_BORDER, 0x66334155);
+
+                if (selected) {
+                    drawOutline(buffers, mat, cx0 + 0.3f, cy0 + 0.3f, cx1 - 0.3f, cy1 - 0.3f, 0.85f, Z_KNOB, 0xFFFDE68A);
+                }
+
+                if (cell.checkbox()) {
+                    float boxSz = Math.max(3.5f, Math.min(7.0f, Math.min(vp.cellW(), vp.cellH()) - 3.0f));
+                    float bx0 = (cx0 + cx1 - boxSz) * 0.5f;
+                    float by0 = (cy0 + cy1 - boxSz) * 0.5f;
+                    drawOutline(buffers, mat, bx0, by0, bx0 + boxSz, by0 + boxSz, 0.65f, Z_FILL, argb);
+                    if (cell.checked()) {
+                        drawRect(buffers, mat, bx0 + 0.7f, by0 + 0.7f, bx0 + boxSz - 0.7f, by0 + boxSz - 0.7f, Z_FILL, argb);
+                        float xScale = Math.min(0.60f, Math.max(0.30f, (boxSz - 1.0f) / 8.0f));
+                        drawCentered(font, "X", (cx0 + cx1) * 0.5f, by0 + (boxSz - 7.0f * xScale) * 0.5f,
+                                boxSz, xScale, 0xFF090D16, poseStack, buffers);
+                    }
+                } else if (!cell.displayText().isEmpty()) {
+                    int txtColor = cell.error() != com.exotria.createbrasswire.core.screen.WireScreenLedger.CellError.NONE
+                            ? 0xFFF87171
+                            : (cell.formula() ? argb : 0xFFF1F5F9);
+                    float maxScale = Math.min(0.62f, Math.max(0.30f, (vp.cellH() - 2.5f) / 9.0f));
+                    drawCentered(font, cell.displayText(), (cx0 + cx1) * 0.5f,
+                            cy0 + (vp.cellH() - 7.5f * maxScale) * 0.5f,
+                            Math.max(4.0f, vp.cellW() - 2.5f), maxScale, txtColor, poseStack, buffers);
+                }
+
+                if (cell.boundOutChannel() > 0) {
+                    drawRect(buffers, mat, cx1 - 2.6f, cy0 + 0.8f, cx1 - 0.8f, cy0 + 2.6f, Z_KNOB, 0xFFF59E0B);
+                }
+            }
+        }
+
+        // Vertical scrollbar on right strip
+        if (vp.needsVScroll()) {
+            float sx0 = gridX0 + gridW + 0.5f;
+            float sx1 = sx0 + vp.vScrollW() - 1.0f;
+            float sy0 = gridY0;
+            float sy1 = gridY0 + gridH;
+            drawRect(buffers, mat, sx0, sy0, sx1, sy1, Z_TRACK, 0xAA1E293B);
+            float trackTop = sy0 + 6.0f;
+            float trackBot = Math.max(trackTop + 4.0f, sy1 - 6.0f);
+            float trackH = trackBot - trackTop;
+            float thumbH = Math.max(4.0f, trackH * ((float) vp.visibleRows() / vp.totalRows()));
+            float maxSr = Math.max(1.0f, vp.totalRows() - vp.visibleRows());
+            float thumbTop = trackTop + (trackH - thumbH) * (vp.scrollRow() / maxSr);
+            drawRect(buffers, mat, sx0 + 0.8f, thumbTop, sx1 - 0.8f, thumbTop + thumbH, Z_FILL, argb);
+            drawCentered(font, "^", (sx0 + sx1) * 0.5f, sy0 + 0.8f, vp.vScrollW(), 0.48f, 0xFFCBD5E1, poseStack, buffers);
+            drawCentered(font, "v", (sx0 + sx1) * 0.5f, sy1 - 5.2f, vp.vScrollW(), 0.48f, 0xFFCBD5E1, poseStack, buffers);
+        }
+
+        // Horizontal scrollbar on bottom strip
+        if (vp.needsHScroll()) {
+            float sx0 = gridX0;
+            float sx1 = gridX0 + gridW;
+            float sy0 = gridY0 + gridH + 0.5f;
+            float sy1 = sy0 + vp.hScrollH() - 1.0f;
+            drawRect(buffers, mat, sx0, sy0, sx1, sy1, Z_TRACK, 0xAA1E293B);
+            float trackLeft = sx0 + 6.0f;
+            float trackRight = Math.max(trackLeft + 4.0f, sx1 - 6.0f);
+            float trackW = trackRight - trackLeft;
+            float thumbW = Math.max(4.0f, trackW * ((float) vp.visibleCols() / vp.totalCols()));
+            float maxSc = Math.max(1.0f, vp.totalCols() - vp.visibleCols());
+            float thumbLeft = trackLeft + (trackW - thumbW) * (vp.scrollCol() / maxSc);
+            drawRect(buffers, mat, thumbLeft, sy0 + 0.8f, thumbLeft + thumbW, sy1 - 0.8f, Z_FILL, argb);
+            drawCentered(font, "<", sx0 + 3.0f, sy0 + 0.8f, 5.5f, 0.48f, 0xFFCBD5E1, poseStack, buffers);
+            drawCentered(font, ">", sx1 - 3.0f, sy0 + 0.8f, 5.5f, 0.48f, 0xFFCBD5E1, poseStack, buffers);
         }
     }
 

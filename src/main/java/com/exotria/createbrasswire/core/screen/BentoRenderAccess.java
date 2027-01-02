@@ -48,4 +48,16 @@ public interface BentoRenderAccess {
     default int getSpanTileRow() {
         return 0;
     }
+
+    default WireScreenLedger.LedgerSnapshot getLedgerSnapshot() {
+        return WireScreenLedger.evaluate(getDocument().ledger(), null, -1, -1);
+    }
+
+    default int getLedgerScrollCol() {
+        return 0;
+    }
+
+    default int getLedgerScrollRow() {
+        return 0;
+    }
 }

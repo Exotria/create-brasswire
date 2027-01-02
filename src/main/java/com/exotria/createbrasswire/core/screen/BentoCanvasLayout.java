@@ -152,7 +152,8 @@ public final class BentoCanvasLayout {
         LAMP("lamp", "Lamp", false),
         TERMINAL("terminal", "Terminal", true),
         TEXT_BOX("text_box", "Text Box", false),
-        CAMERA_LINK("camera", "Camera", false);
+        CAMERA_LINK("camera", "Camera", false),
+        LEDGER("ledger", "Ledger", true);
 
         private final String serialized;
         private final String display;
@@ -358,7 +359,8 @@ public final class BentoCanvasLayout {
             String title,
             List<BentoPage> pages,
             boolean autoSpan,
-            ScreenSpanLayout.ScaleMode scaleMode
+            ScreenSpanLayout.ScaleMode scaleMode,
+            WireScreenLedger.LedgerDocument ledger
     ) {
         public CanvasDocument(
                 int schemaVersion,
@@ -372,7 +374,24 @@ public final class BentoCanvasLayout {
                 List<BentoPage> pages
         ) {
             this(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages,
-                    true, ScreenSpanLayout.ScaleMode.STRETCH);
+                    true, ScreenSpanLayout.ScaleMode.STRETCH, WireScreenLedger.LedgerDocument.DEFAULT);
+        }
+
+        public CanvasDocument(
+                int schemaVersion,
+                PanelStyle style,
+                PlacementDepth depth,
+                WireScreenLayout.PhosphorTheme theme,
+                int glassTintRgb,
+                int glassOpacityPct,
+                boolean lockPageToWire,
+                String title,
+                List<BentoPage> pages,
+                boolean autoSpan,
+                ScreenSpanLayout.ScaleMode scaleMode
+        ) {
+            this(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages,
+                    autoSpan, scaleMode, WireScreenLedger.LedgerDocument.DEFAULT);
         }
 
         public CanvasDocument {
@@ -384,6 +403,7 @@ public final class BentoCanvasLayout {
             glassOpacityPct = clampInt(glassOpacityPct, 0, MAX_GLASS_OPACITY_PCT);
             title = sanitize(title, MAX_LABEL_LEN);
             scaleMode = scaleMode == null ? ScreenSpanLayout.ScaleMode.STRETCH : scaleMode;
+            ledger = ledger == null ? WireScreenLedger.LedgerDocument.DEFAULT : ledger;
 
             List<BentoPage> normalized = new ArrayList<>(MAX_PAGES);
             for (int i = 0; i < MAX_PAGES; i++) {
@@ -413,56 +433,85 @@ public final class BentoCanvasLayout {
             List<BentoPage> copy = new ArrayList<>(pages);
             copy.set(updated.index(), updated);
             return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, title, copy, autoSpan, scaleMode);
+                    lockPageToWire, title, copy, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withStyle(PanelStyle newStyle) {
             return new CanvasDocument(schemaVersion, newStyle, depth, theme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, title, pages, autoSpan, scaleMode);
+                    lockPageToWire, title, pages, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withDepth(PlacementDepth newDepth) {
             return new CanvasDocument(schemaVersion, style, newDepth, theme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, title, pages, autoSpan, scaleMode);
+                    lockPageToWire, title, pages, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withTheme(WireScreenLayout.PhosphorTheme newTheme) {
             return new CanvasDocument(schemaVersion, style, depth, newTheme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, title, pages, autoSpan, scaleMode);
+                    lockPageToWire, title, pages, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withTint(int rgb, int opacityPct) {
             return new CanvasDocument(schemaVersion, style, depth, theme, rgb, opacityPct,
-                    lockPageToWire, title, pages, autoSpan, scaleMode);
+                    lockPageToWire, title, pages, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withLockPageToWire(boolean lock) {
             return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
-                    lock, title, pages, autoSpan, scaleMode);
+                    lock, title, pages, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withTitle(String newTitle) {
             return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, newTitle, pages, autoSpan, scaleMode);
+                    lockPageToWire, newTitle, pages, autoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withAutoSpan(boolean newAutoSpan) {
             return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, title, pages, newAutoSpan, scaleMode);
+                    lockPageToWire, title, pages, newAutoSpan, scaleMode, ledger);
         }
 
         public CanvasDocument withScaleMode(ScreenSpanLayout.ScaleMode newScaleMode) {
             return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
-                    lockPageToWire, title, pages, autoSpan, newScaleMode);
+                    lockPageToWire, title, pages, autoSpan, newScaleMode, ledger);
+        }
+
+        public CanvasDocument withLedger(WireScreenLedger.LedgerDocument newLedger) {
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, pages, autoSpan, scaleMode, newLedger);
+        }
+
+        public boolean hasWidgetOfKind(WidgetKind targetKind) {
+            if (targetKind == null) {
+                return false;
+            }
+            for (BentoPage p : pages) {
+                for (BentoWidget w : p.widgets()) {
+                    if (w.kind() == targetKind) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         /** Looks up the first widget label bound to an output/input channel across all pages. */
         public String findChannelLabel(int channel, boolean output) {
+            if (output && ledger != null) {
+                WireScreenLedger.CellRef bound = ledger.outputBinding(channel);
+                if (bound != null) {
+                    return "Ledger " + bound.format();
+                }
+            }
             for (BentoPage p : pages) {
                 for (BentoWidget w : p.widgets()) {
+                    if (w.kind() == WidgetKind.LEDGER) {
+                        continue;
+                    }
                     if (w.channel() == channel && !w.label().isEmpty()) {
                         boolean matches = output
-                                ? w.kind().isInteractiveWireOutput()
+                                ? (w.kind().isInteractiveWireOutput()
+                                        && !(w.kind() == WidgetKind.BUTTON && w.action() == ButtonAction.GO_TO_PAGE))
                                 : (w.kind() == WidgetKind.READOUT || w.kind() == WidgetKind.BARGRAPH
                                         || w.kind() == WidgetKind.LAMP || w.kind() == WidgetKind.TERMINAL
                                         || w.kind() == WidgetKind.TEXT_BOX
@@ -551,6 +600,32 @@ public final class BentoCanvasLayout {
                 new BentoWidget(6, WidgetKind.BUTTON, 8, 9, 4, 3, "Page 2", 3, ButtonAction.GO_TO_PAGE, 1, 0, 1, 0xF59E0B)
         );
         return buildPresetDocument("Terminal", WireScreenLayout.PhosphorTheme.GREEN, p0);
+    }
+
+    public static CanvasDocument presetLedgerSheet() {
+        List<BentoWidget> p0 = List.of(
+                new BentoWidget(1, WidgetKind.READOUT, 0, 0, 10, 2, "Ledger", 1, ButtonAction.MOMENTARY, 0, 0, 100, 0),
+                new BentoWidget(2, WidgetKind.FOCUS_BUTTON, 10, 0, 2, 2, "Focus", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0),
+                new BentoWidget(3, WidgetKind.LEDGER, 0, 2, 12, 10, "Sheet", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0)
+        );
+        WireScreenLedger.LedgerDocument starter = WireScreenLedger.LedgerDocument.DEFAULT
+                .withDimensions(4, 8)
+                .withDecimals(2)
+                .withShowHeaders(true)
+                .withCellEdit(0, 0, "In 1")
+                .withCellEdit(1, 0, "=IN1")
+                .withCellEdit(2, 0, "Gate")
+                .withCellEdit(3, 0, "[X]")
+                .withCellEdit(0, 1, "In 2")
+                .withCellEdit(1, 1, "=IN2")
+                .withCellEdit(2, 1, "Gain")
+                .withCellEdit(3, 1, "1")
+                .withCellEdit(0, 2, "Sum")
+                .withCellEdit(1, 2, "=SUM(B1:B2)")
+                .withCellEdit(0, 3, "Out 1")
+                .withCellEdit(1, 3, "=IF(D1, B3 * D2, 0)")
+                .withOutputBinding(1, new WireScreenLedger.CellRef(1, 3));
+        return buildPresetDocument("Ledger", WireScreenLayout.PhosphorTheme.AMBER, p0).withLedger(starter);
     }
 
     private static CanvasDocument buildPresetDocument(
@@ -876,12 +951,14 @@ public final class BentoCanvasLayout {
             return true;
         }
         return switch (bank) {
-            case DISPLAY -> portId.startsWith("In_") || portId.equals("Page")
+            case DISPLAY -> portId.startsWith("In_") || portId.equals("Page") || portId.equals("RowWindow")
                     || portId.equals("ScreenFeed") || portId.equals("CameraRef") || portId.equals("Color");
             case CONTROLS -> portId.startsWith("Out_") || portId.equals("TouchX")
-                    || portId.equals("TouchY") || portId.equals("Touched") || portId.equals("ActivePage");
+                    || portId.equals("TouchY") || portId.equals("Touched") || portId.equals("ActivePage")
+                    || portId.equals("SelectedRow") || portId.equals("SelectedCol") || portId.equals("SelectedValue");
             case BUS -> portId.equals("ScreenFeed") || portId.equals("TouchEvent")
-                    || portId.equals("Page") || portId.equals("ActivePage") || portId.equals("CameraRef");
+                    || portId.equals("Page") || portId.equals("RowWindow") || portId.equals("ActivePage")
+                    || portId.equals("CameraRef") || portId.equals("SelectedValue");
             case ALL -> true;
         };
     }
@@ -892,11 +969,13 @@ public final class BentoCanvasLayout {
             return PortBank.ALL;
         }
         if (portId.equals("ScreenFeed") || portId.equals("TouchEvent")
-                || portId.equals("Page") || portId.equals("ActivePage") || portId.equals("CameraRef")) {
+                || portId.equals("Page") || portId.equals("RowWindow")
+                || portId.equals("ActivePage") || portId.equals("CameraRef")) {
             return PortBank.BUS;
         }
         if (portId.startsWith("Out_") || portId.equals("TouchX")
-                || portId.equals("TouchY") || portId.equals("Touched")) {
+                || portId.equals("TouchY") || portId.equals("Touched")
+                || portId.equals("SelectedRow") || portId.equals("SelectedCol") || portId.equals("SelectedValue")) {
             return PortBank.CONTROLS;
         }
         if (portId.startsWith("In_") || portId.equals("Color")) {

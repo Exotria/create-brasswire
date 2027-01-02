@@ -29,7 +29,8 @@ class TouchscreenCanvasTest {
                 BentoCanvasLayout.presetFourButtons(),
                 BentoCanvasLayout.presetRadarAndControls(),
                 BentoCanvasLayout.presetTelemetryConsole(),
-                BentoCanvasLayout.presetCompanionTerminal()
+                BentoCanvasLayout.presetCompanionTerminal(),
+                BentoCanvasLayout.presetLedgerSheet()
         );
         for (CanvasDocument doc : presets) {
             assertEquals(BentoCanvasLayout.MAX_PAGES, doc.pages().size());
@@ -333,6 +334,42 @@ class TouchscreenCanvasTest {
         assertEquals(45, updated.glassOpacityPct());
         assertTrue(updated.lockPageToWire());
         assertEquals(base.pages(), updated.pages());
+    }
+
+    @Test
+    void ledgerPresetPortBanksAndOutputAliasingWork() {
+        assertEquals(WidgetKind.LEDGER, WidgetKind.byName("ledger"));
+
+        CanvasDocument preset = BentoCanvasLayout.presetLedgerSheet();
+        assertTrue(preset.hasWidgetOfKind(WidgetKind.LEDGER));
+        assertFalse(BentoCanvasLayout.presetFourButtons().hasWidgetOfKind(WidgetKind.LEDGER));
+        assertEquals("Ledger B4", preset.findChannelLabel(1, true));
+
+        com.exotria.createbrasswire.core.value.WireValue[] inputs = new com.exotria.createbrasswire.core.value.WireValue[16];
+        inputs[0] = com.exotria.createbrasswire.core.value.WireValue.ofNumber(12.0);
+        inputs[1] = com.exotria.createbrasswire.core.value.WireValue.ofNumber(8.0);
+        var snap = com.exotria.createbrasswire.core.screen.WireScreenLedger.evaluate(preset.ledger(), inputs, 1, 3);
+        assertTrue(snap.hasOutputBinding(1));
+        assertEquals(20.0, snap.boundOutputValue(1).asNumber(), 1e-9);
+        assertEquals(20.0, snap.selectedValue().asNumber(), 1e-9);
+
+        // Toggling Gate checkbox D1 (col=3, row=0) off drops Out_1 to 0.0
+        var toggled = preset.ledger().toggleCheckboxAt(3, 0);
+        var snapOff = com.exotria.createbrasswire.core.screen.WireScreenLedger.evaluate(toggled, inputs, 1, 3);
+        assertEquals(0.0, snapOff.boundOutputValue(1).asNumber(), 1e-9);
+
+        // Ledger port bank membership and primary cable grouping
+        assertTrue(BentoCanvasLayout.portBelongsToBank("RowWindow", PortBank.DISPLAY));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("RowWindow", PortBank.BUS));
+        assertEquals(PortBank.BUS, BentoCanvasLayout.primaryBankForPort("RowWindow"));
+
+        assertTrue(BentoCanvasLayout.portBelongsToBank("SelectedRow", PortBank.CONTROLS));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("SelectedCol", PortBank.CONTROLS));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("SelectedValue", PortBank.CONTROLS));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("SelectedValue", PortBank.BUS));
+        assertEquals(PortBank.CONTROLS, BentoCanvasLayout.primaryBankForPort("SelectedRow"));
+        assertEquals(PortBank.CONTROLS, BentoCanvasLayout.primaryBankForPort("SelectedCol"));
+        assertEquals(PortBank.CONTROLS, BentoCanvasLayout.primaryBankForPort("SelectedValue"));
     }
 }
 

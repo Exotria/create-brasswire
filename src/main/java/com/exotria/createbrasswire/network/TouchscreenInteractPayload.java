@@ -86,7 +86,7 @@ public record TouchscreenInteractPayload(
                 return;
             }
             if (level.getBlockEntity(payload.pos()) instanceof WireTouchscreenBlockEntity touchBe) {
-                touchBe.handleWidgetInteraction(payload.page(), payload.widgetId(), payload.localU(), payload.localV(), sp);
+                touchBe.handleWidgetInteraction(payload.page(), payload.widgetId(), payload.localU(), payload.localV(), sp, true);
             }
         });
     }

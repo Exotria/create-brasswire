@@ -9,6 +9,7 @@ import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PanelStyle;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PlacementDepth;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind;
 import com.exotria.createbrasswire.core.screen.WireScreenLayout;
+import com.exotria.createbrasswire.core.screen.WireScreenLedger;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -38,6 +39,9 @@ public final class BentoCanvasNbt {
         tag.putString("Title", safe.title());
         tag.putBoolean("AutoSpan", safe.autoSpan());
         tag.putString("Scale", safe.scaleMode().serializedName());
+        if (!safe.ledger().equals(WireScreenLedger.LedgerDocument.DEFAULT)) {
+            tag.putString("Ledger", WireScreenLedger.encodeCompact(safe.ledger()));
+        }
 
         ListTag pageList = new ListTag();
         for (int i = 0; i < BentoCanvasLayout.MAX_PAGES; i++) {
@@ -89,6 +93,9 @@ public final class BentoCanvasNbt {
         boolean autoSpan = !tag.contains("AutoSpan") || tag.getBoolean("AutoSpan");
         com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode scaleMode =
                 com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode.byName(tag.getString("Scale"));
+        WireScreenLedger.LedgerDocument ledger = tag.contains("Ledger", Tag.TAG_STRING)
+                ? WireScreenLedger.decodeCompact(tag.getString("Ledger"))
+                : WireScreenLedger.LedgerDocument.DEFAULT;
 
         List<BentoPage> pages = new ArrayList<>(BentoCanvasLayout.MAX_PAGES);
         ListTag pageList = tag.getList("Pages", Tag.TAG_COMPOUND);
@@ -133,9 +140,10 @@ public final class BentoCanvasNbt {
                     .withLockPageToWire(lockPage)
                     .withTitle(title)
                     .withAutoSpan(autoSpan)
-                    .withScaleMode(scaleMode);
+                    .withScaleMode(scaleMode)
+                    .withLedger(ledger);
         }
 
-        return new CanvasDocument(schema, style, depth, theme, tint, opacity, lockPage, title, pages, autoSpan, scaleMode);
+        return new CanvasDocument(schema, style, depth, theme, tint, opacity, lockPage, title, pages, autoSpan, scaleMode, ledger);
     }
 }

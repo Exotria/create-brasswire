@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.network;
 import com.exotria.createbrasswire.CreateBrasswire;
 import com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout;
+import com.exotria.createbrasswire.core.screen.WireScreenLedger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,9 +17,9 @@ import java.util.Arrays;
 /**
  * Lightweight S2C delta packet for {@link WireTouchscreenBlockEntity} runtime telemetry.
  *
- * <p>Transmits only live channel numbers, touch state, active page, and (only when dirty) text
- * feeds—avoiding re-serializing the static 4-page {@code CanvasDocument} widget tree or triggering
- * chunk updates on 5 Hz numeric ticks.
+ * <p>Transmits only live channel numbers, touch state, active page, packed Ledger cursor/scroll
+ * state, and (only when dirty) text feeds—avoiding re-serializing the static 4-page
+ * {@code CanvasDocument} widget tree or triggering chunk updates on 5 Hz numeric ticks.
  */
 public record TouchscreenStatePayload(
         BlockPos pos,
@@ -34,13 +35,35 @@ public record TouchscreenStatePayload(
         String[] inText,
         String screenFeed,
         int[] scrollKeys,
-        int[] scrollValues
+        int[] scrollValues,
+        int ledgerPacked
 ) implements CustomPacketPayload {
 
     private static final int MAX_SCROLL_ENTRIES = 48;
 
     public static final Type<TouchscreenStatePayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "touchscreen_state"));
+
+    public TouchscreenStatePayload(
+            BlockPos pos,
+            int activePage,
+            int accentRgb,
+            boolean cameraLinked,
+            double touchX,
+            double touchY,
+            boolean touchPulsing,
+            double[] outValues,
+            double[] inNumbers,
+            boolean includeStrings,
+            String[] inText,
+            String screenFeed,
+            int[] scrollKeys,
+            int[] scrollValues
+    ) {
+        this(pos, activePage, accentRgb, cameraLinked, touchX, touchY, touchPulsing,
+                outValues, inNumbers, includeStrings, inText, screenFeed, scrollKeys, scrollValues,
+                packLedgerState(-1, -1, 0, 0));
+    }
 
     public TouchscreenStatePayload {
         pos = pos == null ? BlockPos.ZERO : pos.immutable();
@@ -72,6 +95,32 @@ public record TouchscreenStatePayload(
                 : Math.min(MAX_SCROLL_ENTRIES, Math.min(scrollKeys.length, scrollValues.length));
         scrollKeys = scrollLen == 0 ? new int[0] : Arrays.copyOf(scrollKeys, scrollLen);
         scrollValues = scrollLen == 0 ? new int[0] : Arrays.copyOf(scrollValues, scrollLen);
+    }
+
+    public static int packLedgerState(int selectedCol, int selectedRow, int scrollCol, int scrollRow) {
+        int sc = BentoCanvasLayout.clampInt(selectedCol + 1, 0, WireScreenLedger.MAX_COLS);
+        int sr = BentoCanvasLayout.clampInt(selectedRow + 1, 0, WireScreenLedger.MAX_ROWS);
+        int vc = BentoCanvasLayout.clampInt(scrollCol, 0, WireScreenLedger.MAX_COLS - 1);
+        int vr = BentoCanvasLayout.clampInt(scrollRow, 0, WireScreenLedger.MAX_ROWS - 1);
+        return (sc & 0xFF) | ((sr & 0xFF) << 8) | ((vc & 0xFF) << 16) | ((vr & 0xFF) << 24);
+    }
+
+    public int ledgerSelectedCol() {
+        int raw = ledgerPacked & 0xFF;
+        return (raw >= 1 && raw <= WireScreenLedger.MAX_COLS) ? (raw - 1) : -1;
+    }
+
+    public int ledgerSelectedRow() {
+        int raw = (ledgerPacked >>> 8) & 0xFF;
+        return (raw >= 1 && raw <= WireScreenLedger.MAX_ROWS) ? (raw - 1) : -1;
+    }
+
+    public int ledgerScrollCol() {
+        return BentoCanvasLayout.clampInt((ledgerPacked >>> 16) & 0xFF, 0, WireScreenLedger.MAX_COLS - 1);
+    }
+
+    public int ledgerScrollRow() {
+        return BentoCanvasLayout.clampInt((ledgerPacked >>> 24) & 0xFF, 0, WireScreenLedger.MAX_ROWS - 1);
     }
 
     private static double[] copyFixedDoubles(double[] src, int len) {
@@ -118,9 +167,10 @@ public record TouchscreenStatePayload(
                 sKeys[i] = buf.readVarInt();
                 sVals[i] = Math.max(0, buf.readVarInt());
             }
+            int ledgerPacked = buf.readInt();
             return new TouchscreenStatePayload(
                     pos, activePage, accentRgb, cam, tx, ty, pulsing,
-                    outs, ins, includeStrings, texts, feed, sKeys, sVals
+                    outs, ins, includeStrings, texts, feed, sKeys, sVals, ledgerPacked
             );
         }
 
@@ -153,6 +203,7 @@ public record TouchscreenStatePayload(
                 buf.writeVarInt(p.scrollKeys()[i]);
                 buf.writeVarInt(p.scrollValues()[i]);
             }
+            buf.writeInt(p.ledgerPacked());
         }
     };
 

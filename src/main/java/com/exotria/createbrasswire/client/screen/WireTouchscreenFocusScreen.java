@@ -242,7 +242,121 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
                         : Component.translatable("screen.create_brasswire.touchscreen.cam_none").getString();
                 g.drawCenteredString(font, txt, cx, cy - 4, be.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B);
             }
+            case LEDGER -> renderLedger2D(g, w, x0, y0, x1, y1, rgb, argb);
         }
+    }
+
+    private void renderLedger2D(
+            GuiGraphics g,
+            BentoWidget w,
+            int x0,
+            int y0,
+            int x1,
+            int y1,
+            int rgb,
+            int argb
+    ) {
+        var vp = be.computeLedgerViewport(w);
+        var snap = be.getLedgerSnapshot();
+        float totalVW = Math.max(1.0f, vp.headerColW() + vp.visibleCols() * vp.cellW() + vp.vScrollW());
+        float totalVH = Math.max(1.0f, vp.headerRowH() + vp.visibleRows() * vp.cellH() + vp.hScrollH());
+        float sx = (x1 - x0) / totalVW;
+        float sy = (y1 - y0) / totalVH;
+
+        int gridX0 = x0 + Math.round(vp.headerColW() * sx);
+        int gridY0 = y0 + Math.round(vp.headerRowH() * sy);
+        int gridX1 = x0 + Math.round((vp.headerColW() + vp.visibleCols() * vp.cellW()) * sx);
+        int gridY1 = y0 + Math.round((vp.headerRowH() + vp.visibleRows() * vp.cellH()) * sy);
+        int selCol = snap.selectedCol1Based() - 1;
+        int selRow = snap.selectedRow1Based() - 1;
+
+        g.enableScissor(x0 + 1, y0 + 1, x1 - 1, y1 - 1);
+        if (vp.showHeaders()) {
+            g.fill(x0, y0, gridX1, gridY0, 0xFF1E293B);
+            g.fill(x0, gridY0, gridX0, gridY1, 0xFF1E293B);
+            g.drawCenteredString(font, "#", (x0 + gridX0) / 2, y0 + Math.max(1, (gridY0 - y0 - 8) / 2), 0xFF64748B);
+            for (int vc = 0; vc < vp.visibleCols(); vc++) {
+                int col = vp.scrollCol() + vc;
+                int cx0 = x0 + Math.round((vp.headerColW() + vc * vp.cellW()) * sx);
+                int cx1 = x0 + Math.round((vp.headerColW() + (vc + 1) * vp.cellW()) * sx);
+                int colColor = (col == selCol) ? argb : 0xFFCBD5E1;
+                g.drawCenteredString(font, com.exotria.createbrasswire.core.screen.WireScreenLedger.CellRef.colName(col),
+                        (cx0 + cx1) / 2, y0 + Math.max(1, (gridY0 - y0 - 8) / 2), colColor);
+            }
+            for (int vr = 0; vr < vp.visibleRows(); vr++) {
+                int row = vp.scrollRow() + vr;
+                int cy0 = y0 + Math.round((vp.headerRowH() + vr * vp.cellH()) * sy);
+                int cy1 = y0 + Math.round((vp.headerRowH() + (vr + 1) * vp.cellH()) * sy);
+                int rowColor = (row == selRow) ? argb : 0xFF94A3B8;
+                g.drawCenteredString(font, Integer.toString(row + 1),
+                        (x0 + gridX0) / 2, cy0 + Math.max(1, (cy1 - cy0 - 8) / 2), rowColor);
+            }
+        }
+
+        for (int vr = 0; vr < vp.visibleRows(); vr++) {
+            int row = vp.scrollRow() + vr;
+            int cy0 = y0 + Math.round((vp.headerRowH() + vr * vp.cellH()) * sy);
+            int cy1 = y0 + Math.round((vp.headerRowH() + (vr + 1) * vp.cellH()) * sy);
+            for (int vc = 0; vc < vp.visibleCols(); vc++) {
+                int col = vp.scrollCol() + vc;
+                int cx0 = x0 + Math.round((vp.headerColW() + vc * vp.cellW()) * sx);
+                int cx1 = x0 + Math.round((vp.headerColW() + (vc + 1) * vp.cellW()) * sx);
+                int cw = Math.max(2, cx1 - cx0);
+                int ch = Math.max(2, cy1 - cy0);
+                var cell = snap.cell(col, row);
+                boolean selected = (col == selCol && row == selRow);
+
+                int cellBg;
+                if (cell.error() != com.exotria.createbrasswire.core.screen.WireScreenLedger.CellError.NONE) {
+                    cellBg = 0xFF450A0A;
+                } else if (selected) {
+                    cellBg = (0x55 << 24) | rgb;
+                } else {
+                    cellBg = (row % 2 == 0) ? 0xFF0F172A : 0xFF162032;
+                }
+                g.fill(cx0, cy0, cx1, cy1, cellBg);
+                g.renderOutline(cx0, cy0, cw, ch, selected ? 0xFFFDE68A : 0xFF334155);
+
+                if (cell.checkbox()) {
+                    int boxSz = Math.max(6, Math.min(10, Math.min(cw, ch) - 4));
+                    int bx0 = cx0 + (cw - boxSz) / 2;
+                    int by0 = cy0 + (ch - boxSz) / 2;
+                    g.renderOutline(bx0, by0, boxSz, boxSz, argb);
+                    if (cell.checked()) {
+                        g.fill(bx0 + 1, by0 + 1, bx0 + boxSz - 1, by0 + boxSz - 1, argb);
+                        g.drawCenteredString(font, "X", cx0 + cw / 2, cy0 + (ch - 8) / 2, 0xFF090D16);
+                    }
+                } else if (!cell.displayText().isEmpty()) {
+                    int txtColor = cell.error() != com.exotria.createbrasswire.core.screen.WireScreenLedger.CellError.NONE
+                            ? 0xFFF87171
+                            : (cell.formula() ? argb : 0xFFF1F5F9);
+                    String txt = font.plainSubstrByWidth(cell.displayText(), Math.max(4, cw - 4));
+                    g.drawCenteredString(font, txt, cx0 + cw / 2, cy0 + (ch - 8) / 2, txtColor);
+                }
+
+                if (cell.boundOutChannel() > 0) {
+                    g.fill(cx1 - 4, cy0 + 1, cx1 - 1, cy0 + 4, 0xFFF59E0B);
+                }
+            }
+        }
+
+        if (vp.needsVScroll()) {
+            g.fill(gridX1 + 1, gridY0, x1 - 1, gridY1, 0xFF1E293B);
+            int trackH = Math.max(6, gridY1 - gridY0 - 4);
+            int thumbH = Math.max(6, Math.round(trackH * ((float) vp.visibleRows() / vp.totalRows())));
+            float maxSr = Math.max(1.0f, vp.totalRows() - vp.visibleRows());
+            int thumbTop = gridY0 + 2 + Math.round((trackH - thumbH) * (vp.scrollRow() / maxSr));
+            g.fill(gridX1 + 2, thumbTop, x1 - 2, thumbTop + thumbH, argb);
+        }
+        if (vp.needsHScroll()) {
+            g.fill(gridX0, gridY1 + 1, gridX1, y1 - 1, 0xFF1E293B);
+            int trackW = Math.max(6, gridX1 - gridX0 - 4);
+            int thumbW = Math.max(6, Math.round(trackW * ((float) vp.visibleCols() / vp.totalCols())));
+            float maxSc = Math.max(1.0f, vp.totalCols() - vp.visibleCols());
+            int thumbLeft = gridX0 + 2 + Math.round((trackW - thumbW) * (vp.scrollCol() / maxSc));
+            g.fill(thumbLeft, gridY1 + 2, thumbLeft + thumbW, y1 - 2, argb);
+        }
+        g.disableScissor();
     }
 
     private int scrollKey(int page, int widgetId) {
@@ -327,6 +441,21 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             if (hr != null && (hr.widget().kind() == WidgetKind.TEXT_BOX || hr.widget().kind() == WidgetKind.TERMINAL)) {
                 int delta = scrollY > 0 ? -1 : 1;
                 scrollLocalBy(hr.widget(), delta);
+                return true;
+            }
+            if (hr != null && hr.widget().kind() == WidgetKind.LEDGER) {
+                var vp = be.computeLedgerViewport(hr.widget());
+                if ((hasShiftDown() || Math.abs(scrollX) > Math.abs(scrollY)) && vp.needsHScroll()) {
+                    double targetU = (scrollX > 0 || scrollY > 0) ? 0.20 : 0.80;
+                    PacketDistributor.sendToServer(new TouchscreenInteractPayload(
+                            be.getBlockPos(), localPage, hr.widget().id(), targetU, 0.99
+                    ));
+                } else if (vp.needsVScroll()) {
+                    double targetV = scrollY > 0 ? 0.20 : 0.80;
+                    PacketDistributor.sendToServer(new TouchscreenInteractPayload(
+                            be.getBlockPos(), localPage, hr.widget().id(), 0.99, targetV
+                    ));
+                }
                 return true;
             }
         }

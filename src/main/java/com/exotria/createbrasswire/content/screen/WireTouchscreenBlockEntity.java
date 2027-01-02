@@ -97,6 +97,17 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
     // Per-widget vertical scroll offsets keyed by (pageIndex << 8) | (widgetId & 0xFF)
     private final Map<Integer, Integer> widgetScrollOffsets = new LinkedHashMap<>();
 
+    // Ledger / Sheet Mode runtime state (0-based cursor; -1 = unselected)
+    private int ledgerSelectedCol = -1;
+    private int ledgerSelectedRow = -1;
+    private int ledgerScrollCol = 0;
+    private int ledgerScrollRow = 0;
+    private int lastWiredRowWindow = Integer.MIN_VALUE;
+    private final com.exotria.createbrasswire.core.screen.WireScreenLedger.ReactiveSheetState reactiveLedger =
+            new com.exotria.createbrasswire.core.screen.WireScreenLedger.ReactiveSheetState();
+    private final WireValue[] ledgerInputScratch =
+            new WireValue[com.exotria.createbrasswire.core.screen.WireScreenLedger.MAX_INPUT_CHANNELS];
+
     private long lastSyncTick = Long.MIN_VALUE;
     private boolean pendingDeferredSync = false;
     private boolean pendingTextSync = false;
@@ -104,6 +115,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
     public WireTouchscreenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRE_TOUCHSCREEN.get(), pos, state);
         Arrays.fill(inText, "");
+        Arrays.fill(ledgerInputScratch, WireValue.ZERO);
         reconcileDocumentFromState(state);
         seedDefaultOutputs();
     }
@@ -128,6 +140,51 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         );
     }
 
+    private WireValue[] buildLedgerInputs() {
+        for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
+            ledgerInputScratch[i] = (inText[i] != null && !inText[i].isEmpty())
+                    ? WireValue.ofString(inText[i])
+                    : WireValue.ofNumber(inNumbers[i]);
+        }
+        for (int i = BentoCanvasLayout.MAX_CHANNELS; i < ledgerInputScratch.length; i++) {
+            ledgerInputScratch[i] = WireValue.ZERO;
+        }
+        return ledgerInputScratch;
+    }
+
+    private boolean syncLedgerOutputsToPorts(com.exotria.createbrasswire.core.screen.WireScreenLedger.LedgerSnapshot snap) {
+        boolean changed = false;
+        WireValue rowVal = WireValue.ofNumber(snap.selectedRow1Based());
+        if (!rowVal.equals(getOutputValue("SelectedRow"))) {
+            setOutputValue("SelectedRow", rowVal);
+            changed = true;
+        }
+        WireValue colVal = WireValue.ofNumber(snap.selectedCol1Based());
+        if (!colVal.equals(getOutputValue("SelectedCol"))) {
+            setOutputValue("SelectedCol", colVal);
+            changed = true;
+        }
+        WireValue selVal = snap.selectedValue();
+        if (!selVal.equals(getOutputValue("SelectedValue"))) {
+            setOutputValue("SelectedValue", selVal);
+            changed = true;
+        }
+        for (int ch = 1; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
+            if (!snap.hasOutputBinding(ch)) {
+                continue;
+            }
+            double nextNum = snap.boundOutputValue(ch).asNumber();
+            WireValue nextVal = WireValue.ofNumber(nextNum);
+            if (Math.abs(outValues[ch - 1] - nextNum) > 1e-9 || !nextVal.equals(getOutputValue("Out_" + ch))) {
+                outValues[ch - 1] = nextNum;
+                momentaryTicks[ch - 1] = 0;
+                setOutputValue("Out_" + ch, nextVal);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     private void seedDefaultOutputs() {
         for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
             setOutputValue("Out_" + (i + 1), WireValue.ofNumber(outValues[i]));
@@ -137,25 +194,36 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         setOutputValue("Touched", WireValue.ofNumber(touchPulseTicks > 0 ? 1.0 : 0.0));
         setOutputValue("ActivePage", WireValue.ofNumber(activePage));
         setOutputValue("TouchEvent", WireValue.ofString(lastTouchEvent));
+        setOutputValue("SelectedRow", WireValue.ZERO);
+        setOutputValue("SelectedCol", WireValue.ZERO);
+        setOutputValue("SelectedValue", WireValue.ZERO);
+        syncLedgerOutputsToPorts(getLedgerSnapshot());
     }
 
     private static List<PortSpec> buildPorts(CanvasDocument doc) {
-        List<PortSpec> list = new ArrayList<>(24);
-        // Simple inputs: In_1..In_4, Page, ScreenFeed
+        boolean hasLedger = doc.hasWidgetOfKind(WidgetKind.LEDGER);
+        List<PortSpec> list = new ArrayList<>(28);
+        // Simple inputs: In_1..In_4, Page, (RowWindow if Ledger), ScreenFeed
         for (int ch = 1; ch <= 4; ch++) {
             list.add(aliasedPort("In_" + ch, doc.findChannelLabel(ch, false), PortDirection.INPUT, PortType.ANY, WireValue.ZERO, false));
         }
         list.add(PortSpec.numberInput("Page", 0.0));
+        if (hasLedger) {
+            list.add(PortSpec.numberInput("RowWindow", 0.0));
+        }
         list.add(PortSpec.stringInput("ScreenFeed"));
 
-        // Advanced inputs: In_5..In_8, CameraRef, Color
+        // Advanced inputs: In_5..In_8, (RowWindow if non-Ledger), CameraRef, Color
         for (int ch = 5; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
             list.add(aliasedPort("In_" + ch, doc.findChannelLabel(ch, false), PortDirection.INPUT, PortType.ANY, WireValue.ZERO, true));
+        }
+        if (!hasLedger) {
+            list.add(PortSpec.numberInput("RowWindow", 0.0).asAdvanced());
         }
         list.add(PortSpec.targetInput("CameraRef").asAdvanced());
         list.add(PortSpec.numberInput("Color", doc.theme().primaryRgb()).asAdvanced());
 
-        // Simple outputs: Out_1..Out_4, TouchX, TouchY, Touched, ActivePage, TouchEvent
+        // Simple outputs: Out_1..Out_4, TouchX, TouchY, Touched, ActivePage, TouchEvent, (Selected* if Ledger)
         for (int ch = 1; ch <= 4; ch++) {
             list.add(aliasedPort("Out_" + ch, doc.findChannelLabel(ch, true), PortDirection.OUTPUT, PortType.NUMBER, WireValue.ZERO, false));
         }
@@ -164,10 +232,20 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         list.add(PortSpec.numberOutput("Touched"));
         list.add(PortSpec.numberOutput("ActivePage"));
         list.add(PortSpec.stringOutput("TouchEvent"));
+        if (hasLedger) {
+            list.add(PortSpec.numberOutput("SelectedRow"));
+            list.add(PortSpec.numberOutput("SelectedCol"));
+            list.add(PortSpec.anyOutput("SelectedValue"));
+        }
 
-        // Advanced outputs: Out_5..Out_8
+        // Advanced outputs: Out_5..Out_8, (Selected* if non-Ledger)
         for (int ch = 5; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
             list.add(aliasedPort("Out_" + ch, doc.findChannelLabel(ch, true), PortDirection.OUTPUT, PortType.NUMBER, WireValue.ZERO, true));
+        }
+        if (!hasLedger) {
+            list.add(PortSpec.numberOutput("SelectedRow").asAdvanced());
+            list.add(PortSpec.numberOutput("SelectedCol").asAdvanced());
+            list.add(PortSpec.anyOutput("SelectedValue").asAdvanced());
         }
         return List.copyOf(list);
     }
@@ -294,6 +372,61 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
     }
 
     @Override
+    public com.exotria.createbrasswire.core.screen.WireScreenLedger.LedgerSnapshot getLedgerSnapshot() {
+        return reactiveLedger.evaluateIfDirty(document.ledger(), buildLedgerInputs(), ledgerSelectedCol, ledgerSelectedRow);
+    }
+
+    @Override
+    public int getLedgerScrollCol() {
+        return ledgerScrollCol;
+    }
+
+    @Override
+    public int getLedgerScrollRow() {
+        return ledgerScrollRow;
+    }
+
+    public int getLedgerSelectedCol() {
+        return ledgerSelectedCol;
+    }
+
+    public int getLedgerSelectedRow() {
+        return ledgerSelectedRow;
+    }
+
+    public com.exotria.createbrasswire.core.screen.WireScreenLedger.LedgerViewportMetrics computeLedgerViewport(BentoWidget widget) {
+        com.exotria.createbrasswire.core.screen.ScreenSpanLayout.VirtualCanvasRect rect =
+                com.exotria.createbrasswire.core.screen.ScreenSpanLayout.computeVirtualCanvasRect(
+                        spanWidth, spanHeight, 0, 0, document.scaleMode()
+                );
+        float cellW = rect.activeW() / BentoCanvasLayout.GRID_SIZE;
+        float cellH = rect.activeH() / BentoCanvasLayout.GRID_SIZE;
+        float ww = Math.max(4.0f, widget.w() * cellW - 2.0f);
+        float wh = Math.max(4.0f, widget.h() * cellH - 2.0f);
+        com.exotria.createbrasswire.core.screen.WireScreenLedger.LedgerDocument ledger = document.ledger();
+        return com.exotria.createbrasswire.core.screen.WireScreenLedger.computeViewport(
+                ww, wh, ledger.cols(), ledger.rows(), ledger.showHeaders(), ledgerScrollCol, ledgerScrollRow
+        );
+    }
+
+    @Nullable
+    private BentoWidget findFirstLedgerWidget() {
+        for (BentoWidget w : document.page(activePage).widgets()) {
+            if (w.kind() == WidgetKind.LEDGER) {
+                return w;
+            }
+        }
+        for (BentoPage p : document.pages()) {
+            for (BentoWidget w : p.widgets()) {
+                if (w.kind() == WidgetKind.LEDGER) {
+                    return w;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Override
     public List<PortSpec> getPorts() {
         return cachedPorts;
     }
@@ -335,6 +468,17 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
     }
 
     public void handleWidgetInteraction(int pageIndex, int widgetId, double localU, double localV, @Nullable Player player) {
+        handleWidgetInteraction(pageIndex, widgetId, localU, localV, player, false);
+    }
+
+    public void handleWidgetInteraction(
+            int pageIndex,
+            int widgetId,
+            double localU,
+            double localV,
+            @Nullable Player player,
+            boolean fromFocus
+    ) {
         if (level == null || level.isClientSide) {
             return;
         }
@@ -354,6 +498,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         int chIdx = widget.channel() - 1;
         double eventValue = 1.0;
         boolean outputsChanged = false;
+        boolean docMutated = false;
 
         switch (widget.kind()) {
             case BUTTON -> {
@@ -433,6 +578,50 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
                 }
                 return;
             }
+            case LEDGER -> {
+                var vp = computeLedgerViewport(widget);
+                var hit = com.exotria.createbrasswire.core.screen.WireScreenLedger.hitTestTouch(vp, u, v);
+                switch (hit.kind()) {
+                    case SCROLL_UP, SCROLL_DOWN -> {
+                        int delta = hit.kind() == com.exotria.createbrasswire.core.screen.WireScreenLedger.TouchHitKind.SCROLL_UP ? -1 : 1;
+                        ledgerScrollRow = BentoCanvasLayout.clampInt(
+                                vp.scrollRow() + delta, 0, Math.max(0, vp.totalRows() - vp.visibleRows()));
+                        if (player != null) {
+                            level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.25f, 1.15f);
+                        }
+                        setChanged();
+                        sendLiveSyncImmediate(false);
+                        return;
+                    }
+                    case SCROLL_LEFT, SCROLL_RIGHT -> {
+                        int delta = hit.kind() == com.exotria.createbrasswire.core.screen.WireScreenLedger.TouchHitKind.SCROLL_LEFT ? -1 : 1;
+                        ledgerScrollCol = BentoCanvasLayout.clampInt(
+                                vp.scrollCol() + delta, 0, Math.max(0, vp.totalCols() - vp.visibleCols()));
+                        if (player != null) {
+                            level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.25f, 1.15f);
+                        }
+                        setChanged();
+                        sendLiveSyncImmediate(false);
+                        return;
+                    }
+                    case HEADER_OR_NONE -> {
+                        return;
+                    }
+                    case CELL -> {
+                        boolean wasSelected = (hit.col() == ledgerSelectedCol && hit.row() == ledgerSelectedRow);
+                        ledgerSelectedCol = hit.col();
+                        ledgerSelectedRow = hit.row();
+                        if (document.ledger().cellSpec(hit.col(), hit.row()).checkbox() && (!fromFocus || wasSelected)) {
+                            this.document = document.withLedger(document.ledger().toggleCheckboxAt(hit.col(), hit.row()));
+                            this.userConfigured = true;
+                            docMutated = true;
+                        }
+                        var snap = getLedgerSnapshot();
+                        outputsChanged = syncLedgerOutputsToPorts(snap);
+                        eventValue = snap.selectedValue().asNumber();
+                    }
+                }
+            }
             default -> {
                 // Display widgets emit only TouchX/TouchY/Touched/TouchEvent below
                 eventValue = 0.0;
@@ -454,7 +643,11 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
 
         requestActiveTick();
         markDirtyAndSchedule(0);
-        sendLiveSyncImmediate(false);
+        if (docMutated) {
+            syncLayoutImmediate();
+        } else {
+            sendLiveSyncImmediate(false);
+        }
     }
 
     @Override
@@ -593,11 +786,37 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
             pageOutputChanged = true;
         }
 
+        boolean hasLedger = document.hasWidgetOfKind(WidgetKind.LEDGER);
+        if (hasLedger) {
+            boolean rwConn = context.isConnected("RowWindow");
+            double rwVal = rwConn && context.getInput("RowWindow") != null
+                    ? context.getInput("RowWindow").asNumber()
+                    : 0.0;
+            BentoWidget ledgerWidget = findFirstLedgerWidget();
+            int visRows = ledgerWidget != null ? computeLedgerViewport(ledgerWidget).visibleRows() : document.ledger().rows();
+            int nextScrollRow = com.exotria.createbrasswire.core.screen.WireScreenLedger.resolveRowWindow(
+                    ledgerScrollRow, rwConn, rwVal, lastWiredRowWindow, document.ledger().rows(), visRows
+            );
+            lastWiredRowWindow = rwConn ? (int) Math.floor(rwVal + 0.5) : Integer.MIN_VALUE;
+            if (nextScrollRow != ledgerScrollRow) {
+                ledgerScrollRow = nextScrollRow;
+                visualChanged = true;
+            }
+        }
+
+        boolean ledgerOutChanged = false;
+        if (hasLedger || !document.ledger().equals(com.exotria.createbrasswire.core.screen.WireScreenLedger.LedgerDocument.DEFAULT)) {
+            ledgerOutChanged = syncLedgerOutputsToPorts(getLedgerSnapshot());
+            if (ledgerOutChanged) {
+                visualChanged = true;
+            }
+        }
+
         if (visualChanged) {
             setChanged();
             requestRateLimitedLiveSync(stringsChanged);
         }
-        return pageOutputChanged;
+        return pageOutputChanged || ledgerOutChanged;
     }
 
     /**
@@ -678,6 +897,16 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         this.cachedPorts = buildPorts(nextDoc);
         this.accentRgb = nextDoc.theme().primaryRgb();
         this.widgetScrollOffsets.clear();
+        var nextLedger = nextDoc.ledger();
+        if (ledgerSelectedCol >= nextLedger.cols()) {
+            ledgerSelectedCol = -1;
+        }
+        if (ledgerSelectedRow >= nextLedger.rows()) {
+            ledgerSelectedRow = -1;
+        }
+        ledgerScrollCol = BentoCanvasLayout.clampInt(ledgerScrollCol, 0, Math.max(0, nextLedger.cols() - 1));
+        ledgerScrollRow = BentoCanvasLayout.clampInt(ledgerScrollRow, 0, Math.max(0, nextLedger.rows() - 1));
+        syncLedgerOutputsToPorts(getLedgerSnapshot());
         invalidateWireCapability();
 
         boolean depthChanged = nextDoc.depth() != oldDepth;
@@ -752,6 +981,10 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
                 this.widgetScrollOffsets.put(sKeys[i], sVals[i]);
             }
         }
+        this.ledgerSelectedCol = payload.ledgerSelectedCol();
+        this.ledgerSelectedRow = payload.ledgerSelectedRow();
+        this.ledgerScrollCol = payload.ledgerScrollCol();
+        this.ledgerScrollRow = payload.ledgerScrollRow();
     }
 
     // ---- Port Banks & Anchors ----
@@ -1116,7 +1349,8 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
                 includeStrings ? inText : null,
                 includeStrings ? screenFeed : "",
                 sKeys,
-                sVals
+                sVals,
+                TouchscreenStatePayload.packLedgerState(ledgerSelectedCol, ledgerSelectedRow, ledgerScrollCol, ledgerScrollRow)
         );
         PacketDistributor.sendToPlayersTrackingChunk(sl, new ChunkPos(worldPosition), payload);
     }
@@ -1169,12 +1403,17 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         tag.putInt("TouchPulse", touchPulseTicks);
         tag.putInt("AccentRgb", accentRgb & 0xFFFFFF);
         tag.putBoolean("CamLinked", cameraLinked);
+        if (ledgerSelectedCol >= 0) tag.putInt("LedgerSelC", ledgerSelectedCol);
+        if (ledgerSelectedRow >= 0) tag.putInt("LedgerSelR", ledgerSelectedRow);
+        if (ledgerScrollCol > 0) tag.putInt("LedgerScrC", ledgerScrollCol);
+        if (ledgerScrollRow > 0) tag.putInt("LedgerScrR", ledgerScrollRow);
         if (userConfigured) {
             tag.putBoolean("UserCfg", true);
         }
         ScreenSpanManager.writeSpanNbt(tag, spanSlave, spanWidth, spanHeight, spanTileCol, spanTileRow, spanMasterOffset);
         if (!isWritingClientUpdateTag()) {
             tag.putInt("LastWiredPage", lastWiredPage);
+            tag.putInt("LastWiredRowWin", lastWiredRowWindow);
             tag.putString("LastEvt", lastTouchEvent);
         }
         if (!screenFeed.isEmpty()) {
@@ -1215,6 +1454,19 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         cachedPorts = buildPorts(document);
         activePage = BentoCanvasLayout.clampInt(tag.getInt("ActivePage"), 0, BentoCanvasLayout.MAX_PAGES - 1);
         lastWiredPage = tag.contains("LastWiredPage") ? tag.getInt("LastWiredPage") : Integer.MIN_VALUE;
+        lastWiredRowWindow = tag.contains("LastWiredRowWin") ? tag.getInt("LastWiredRowWin") : Integer.MIN_VALUE;
+        ledgerSelectedCol = tag.contains("LedgerSelC")
+                ? BentoCanvasLayout.clampInt(tag.getInt("LedgerSelC"), -1, document.ledger().cols() - 1)
+                : -1;
+        ledgerSelectedRow = tag.contains("LedgerSelR")
+                ? BentoCanvasLayout.clampInt(tag.getInt("LedgerSelR"), -1, document.ledger().rows() - 1)
+                : -1;
+        ledgerScrollCol = tag.contains("LedgerScrC")
+                ? BentoCanvasLayout.clampInt(tag.getInt("LedgerScrC"), 0, Math.max(0, document.ledger().cols() - 1))
+                : 0;
+        ledgerScrollRow = tag.contains("LedgerScrR")
+                ? BentoCanvasLayout.clampInt(tag.getInt("LedgerScrR"), 0, Math.max(0, document.ledger().rows() - 1))
+                : 0;
         touchX = tag.contains("TouchX") ? BentoCanvasLayout.clamp01(tag.getDouble("TouchX")) : 0.5;
         touchY = tag.contains("TouchY") ? BentoCanvasLayout.clamp01(tag.getDouble("TouchY")) : 0.5;
         touchPulseTicks = Math.max(0, tag.getInt("TouchPulse"));
