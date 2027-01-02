@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "card_present=false,facing=north": {
+      "model": "create_brasswire:block/brass_punchcard_carousel"
+    },
+    "card_present=true,facing=north": {
+      "model": "create_brasswire:block/brass_punchcard_carousel_active"
+    },
+    "card_present=false,facing=east": {
+      "model": "create_brasswire:block/brass_punchcard_carousel",
+      "y": 90
+    },
+    "card_present=true,facing=east": {
+      "model": "create_brasswire:block/brass_punchcard_carousel_active",
+      "y": 90
+    },
+    "card_present=false,facing=south": {
+      "model": "create_brasswire:block/brass_punchcard_carousel",
+      "y": 180
+    },
+    "card_present=true,facing=south": {
+      "model": "create_brasswire:block/brass_punchcard_carousel_active",
+      "y": 180
+    },
+    "card_present=false,facing=west": {
+      "model": "create_brasswire:block/brass_punchcard_carousel",
+      "y": 270
+    },
+    "card_present=true,facing=west": {
+      "model": "create_brasswire:block/brass_punchcard_carousel_active",
+      "y": 270
+    }
+  }
+}

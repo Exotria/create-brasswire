@@ -95,6 +95,9 @@ public record ModuleConfigPayload(
             } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.punchcard.BrassCardDeckBlockEntity deckBe
                     && "card_deck".equals(payload.moduleId())) {
                 deckBe.applyClientConfig(payload.config(), sp);
+            } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.punchcard.BrassPunchcardCarouselBlockEntity carouselBe
+                    && "card_carousel".equals(payload.moduleId())) {
+                carouselBe.applyClientConfig(payload.config(), sp);
             }
         });
     }

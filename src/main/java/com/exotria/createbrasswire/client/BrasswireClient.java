@@ -73,6 +73,10 @@ public final class BrasswireClient {
                                 com.exotria.createbrasswire.client.render.BrasswirePartialModels.RESONANT_MILL_COG))
                         .skipVanillaRender(be -> true)
                         .apply();
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.BRASS_PUNCHCARD_CAROUSEL.get())
+                        .factory(com.exotria.createbrasswire.client.render.PunchcardCarouselVisual::new)
+                        .skipVanillaRender(be -> true)
+                        .apply();
             });
         }
 
@@ -108,6 +112,10 @@ public final class BrasswireClient {
             event.registerBlockEntityRenderer(
                     ModBlockEntities.RESONANT_MILL.get(),
                     com.exotria.createbrasswire.client.render.ResonantMillRenderer::new
+            );
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.BRASS_PUNCHCARD_CAROUSEL.get(),
+                    com.exotria.createbrasswire.client.render.PunchcardCarouselRenderer::new
             );
             event.registerEntityRenderer(
                     com.exotria.createbrasswire.registry.ModEntities.BRASSWIRE_SEAT.get(),
@@ -214,7 +222,8 @@ public final class BrasswireClient {
                         || "harmonic_dynamo".equals(path)
                         || "resonant_crystal_cluster".equals(path)
                         || "resonant_mill".equals(path)
-                        || "brass_card_deck".equals(path)) {
+                        || "brass_card_deck".equals(path)
+                        || "brass_punchcard_carousel".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

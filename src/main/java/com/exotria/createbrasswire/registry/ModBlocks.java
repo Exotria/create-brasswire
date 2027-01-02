@@ -196,6 +196,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.punchcard.BrassPunchcardCarouselBlock> BRASS_PUNCHCARD_CAROUSEL =
+            BLOCKS.register("brass_punchcard_carousel", () ->
+                    new com.exotria.createbrasswire.content.punchcard.BrassPunchcardCarouselBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 4.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "create_brasswire:block/brass_punchcard_carousel",
+  "textures": {
+    "readhead": "create_brasswire:block/punchcard/card_deck_front"
+  }
+}

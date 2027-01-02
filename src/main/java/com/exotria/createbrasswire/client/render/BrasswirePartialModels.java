@@ -26,6 +26,10 @@ public final class BrasswirePartialModels {
             ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/resonant_mill_cog")
     );
 
+    public static final PartialModel PUNCHCARD_CAROUSEL_DRUM = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/punchcard_carousel_drum")
+    );
+
     private BrasswirePartialModels() {}
 
     /**

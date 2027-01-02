@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "BDB",
+    "ECE",
+    " G "
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "D": {
+      "item": "create_brasswire:brass_card_deck"
+    },
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "G": {
+      "item": "create:cogwheel"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_punchcard_carousel",
+    "count": 1
+  }
+}

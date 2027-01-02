@@ -56,7 +56,8 @@ class ItemDocsCoverageTest {
             "resonant_dust",
             "brass_punchcard",
             "high_density_punchcard",
-            "brass_card_deck"
+            "brass_card_deck",
+            "brass_punchcard_carousel"
     );
 
     @Test

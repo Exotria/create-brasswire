@@ -203,6 +203,11 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.BRASS_CARD_DECK.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_PUNCHCARD_CAROUSEL =
+            ITEMS.register("brass_punchcard_carousel", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_PUNCHCARD_CAROUSEL.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

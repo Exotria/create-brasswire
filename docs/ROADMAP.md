@@ -415,7 +415,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Modulo-Timed "Window Harvesting"**: Growing **Resonant Crystal Clusters** (or atmospheric collectors) hit peak harmonic alignment during a narrow, repeating window (e.g., `WorldTime % 2400` between `0` and `60`). Manual breaking or dumb timers yield standard shards; wiring `WorldTime` → `Modulo` → `Comparator` to trigger a harvester or `WireSpeaker` *only* inside the alignment window yields **Pristine / Charged Shards** (2× value or required for higher-tier chips).
   * **Dynamic Ore-Resonance Matching**: A Resonant Ore chunk entering a tuned Create mill/crusher outputs a per-item `OreFreq` float. Wiring a 2-gate formula (`Clamp(OreFreq * 2 + 16, 32, 128)`) into the mill's `Wired Speed Regulator` dynamically adjusts RPM per chunk for guaranteed **bonus Resonant Dust** and a chance at intact Resonant Crystals.
 
-* [ ] **Brass Punchcard System (Universal Physical Read-Only Memory — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **Brass Punchcard System (Universal Physical Read-Only Memory — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * **`Brass Punchcard` Item (Blank, Punched, Corrupted & Tier 3 High-Density)**:
     * Craft **Blank Brass Punchcards** by pressing Brass Sheets (standard Create Mechanical Press recipe, plus a vanilla fallback).
     * Once stamped, a **Punched Card** stores an immutable bundle of `4–8` typed `WireValue` slots (`Number`, `String`, `Vec3`, `ItemFilter`—any mix on one card) in `DataComponents`, plus an optional custom `CardName` and dyeable edge stripe (with a generated hole-pattern sprite).

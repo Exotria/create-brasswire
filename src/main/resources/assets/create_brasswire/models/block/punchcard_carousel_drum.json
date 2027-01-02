@@ -1,0 +1,147 @@
+{
+  "textures": {
+    "particle": "create_brasswire:block/punchcard/carousel_drum",
+    "drum": "create_brasswire:block/punchcard/carousel_drum",
+    "top": "create_brasswire:block/punchcard/carousel_top"
+  },
+  "elements": [
+    {
+      "name": "drum_core_a",
+      "from": [
+        3.5,
+        4,
+        5
+      ],
+      "to": [
+        12.5,
+        12,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            4,
+            13,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "south": {
+          "uv": [
+            3,
+            4,
+            13,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "west": {
+          "uv": [
+            5,
+            4,
+            11,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "east": {
+          "uv": [
+            5,
+            4,
+            11,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "up": {
+          "uv": [
+            3,
+            5,
+            13,
+            11
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            3,
+            5,
+            13,
+            11
+          ],
+          "texture": "#top"
+        }
+      }
+    },
+    {
+      "name": "drum_core_b",
+      "from": [
+        5,
+        4,
+        3.5
+      ],
+      "to": [
+        11,
+        12,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4,
+            11,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "south": {
+          "uv": [
+            5,
+            4,
+            11,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "west": {
+          "uv": [
+            3,
+            4,
+            13,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "east": {
+          "uv": [
+            3,
+            4,
+            13,
+            12
+          ],
+          "texture": "#drum"
+        },
+        "up": {
+          "uv": [
+            5,
+            3,
+            11,
+            13
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            5,
+            3,
+            11,
+            13
+          ],
+          "texture": "#top"
+        }
+      }
+    }
+  ]
+}

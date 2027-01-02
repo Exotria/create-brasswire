@@ -161,6 +161,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_CARD_DECK.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.punchcard.BrassPunchcardCarouselBlockEntity>> BRASS_PUNCHCARD_CAROUSEL =
+            BLOCK_ENTITIES.register("brass_punchcard_carousel", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.punchcard.BrassPunchcardCarouselBlockEntity::new,
+                            ModBlocks.BRASS_PUNCHCARD_CAROUSEL.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -642,5 +642,12 @@
   "ui.create_brasswire.card_deck.stamp_live": "Live Stamp",
   "ui.create_brasswire.card_deck.extract": "Extract",
   "message.create_brasswire.card_deck_stamped": "Stamped %s slot(s) onto Punchcard.",
-  "message.create_brasswire.card_deck_readonly": "This Punchcard is already stamped (read-only ROM)."
+  "message.create_brasswire.card_deck_readonly": "This Punchcard is already stamped (read-only ROM).",
+
+  "block.create_brasswire.brass_punchcard_carousel": "Brass Punchcard Carousel",
+  "tooltip.create_brasswire.brass_punchcard_carousel.summary": "16-slot indexed rotary drum holding Brass Punchcards for speed-dialing and cyclic banks.",
+  "tooltip.create_brasswire.brass_punchcard_carousel.usage": "Right-click with a Punchcard to load into the active/next empty slot; Shift+Right-click to extract; Right-click to open the 4×4 drum console. Wire SelectIndex, SelectName, Next, or Prev to index live.",
+  "tooltip.create_brasswire.brass_punchcard_carousel.ports": "In: SelectIndex (0..15), SelectName (String), Next, Prev [, Step] | Out: CardPresent, ActiveIndex, CardName, Out_1..Out_8 [, LoadedCount].",
+  "tooltip.create_brasswire.brass_punchcard_carousel.tip": "Wire a Timer into Next with Skip Empty ON to cycle a perimeter preset bank automatically, or use SelectName as a mechanical outpost speed-dial!",
+  "message.create_brasswire.carousel_inserted": "Loaded Punchcard into Carousel slot #%s."
 }
