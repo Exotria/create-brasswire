@@ -173,46 +173,61 @@ public final class ShowcaseCatalog {
 
         // Entrance exhibits
         map.get(AisleId.ENTRANCE).add(new ExhibitSpec("brass_tripwire_hook", "Welcome Tripwire", AisleId.ENTRANCE));
+        map.get(AisleId.ENTRANCE).add(new ExhibitSpec("spun_brass_wire", "Spun Brass Wire", AisleId.ENTRANCE));
         map.get(AisleId.ENTRANCE).add(new ExhibitSpec("brass_pressure_plate", "Welcome Pressure Plate", AisleId.ENTRANCE));
         map.get(AisleId.ENTRANCE).add(new ExhibitSpec("brass_drone_dock", "Tour Drone Recall Pad", AisleId.ENTRANCE));
+        map.get(AisleId.ENTRANCE).add(new ExhibitSpec("wire_screen", "Welcome Marquee", AisleId.ENTRANCE));
+        map.get(AisleId.ENTRANCE).add(new ExhibitSpec("wire_chunkloader", "Entrance Link Loader", AisleId.ENTRANCE));
 
-        // Aisle 2: Sequencing, Physical Media & Compression
+        // Aisle 1: 3x3 Chip Gallery & Live Logic Lab
+        map.get(AisleId.AISLE_1_CHIPS).add(new ExhibitSpec("wire_gate", "3x3 Circuit Panel", AisleId.AISLE_1_CHIPS));
+        map.get(AisleId.AISLE_1_CHIPS).add(new ExhibitSpec("wire_rgb_lamp", "Wire RGB Lamp", AisleId.AISLE_1_CHIPS));
+
+        // Aisle 2: Sequencing, Physical Media & Optical Bus
         for (String id : List.of("brass_phonograph", "brass_card_deck", "brass_punchcard_carousel",
                 "optical_brass_conduit", "precision_etcher")) {
             map.get(AisleId.AISLE_2_MEDIA).add(new ExhibitSpec(id, id, AisleId.AISLE_2_MEDIA));
         }
 
-        // Aisle 3: Screens, Vector Canvas & Diagnostics
+        // Aisle 3: Screens, Vector Canvas, Holo & Diagnostics
         for (String id : List.of("wire_screen", "wire_touchscreen", "holo_projector", "wire_camera", "hud_transmitter")) {
             map.get(AisleId.AISLE_3_SCREENS).add(new ExhibitSpec(id, id, AisleId.AISLE_3_SCREENS));
         }
 
-        // Aisle 4: Create Kinetics, Logistics & Dynamo Bus
-        for (String id : List.of("harmonic_dynamo", "resonant_mill", "resonant_calibrator",
-                "wired_speed_regulator", "wired_stepper", "precision_servo",
-                "network_stock_link", "wired_filter_coupler", "wired_articulated_arm",
+        // Aisle 4: Create Kinetics, Bridges, Logistics, Dynamo & Hull Auto-Repair Arm
+        for (String id : List.of("harmonic_dynamo", "resonant_crystal_cluster", "resonant_mill", "resonant_calibrator",
+                "wired_speed_regulator", "wired_stepper", "precision_servo", "wired_linear_controller",
+                "wire_display_target", "wire_display_source", "wire_redstone_link", "wire_logistics_bridge",
+                "network_stock_link", "wired_articulated_arm",
                 "brass_launch_mortar", "brass_recall_pod", "lightning_harvester")) {
             map.get(AisleId.AISLE_4_KINETICS).add(new ExhibitSpec(id, id, AisleId.AISLE_4_KINETICS));
         }
 
-        // Aisle 5: Sensors, Wired Brass Rail, Quaternion Gimbal, Shipyard & Frank the Volunteer
+        // Aisle 5: Sensors, Wired Brass Rail, Quaternion Gimbal, Shipyard, Thrusters & Frank the Volunteer
         for (String id : List.of("wired_brass_rail", "brass_gimbal_aimer", "brass_ranger",
-                "wired_shipyard_glue_nozzle", "phase_block", "electromagnetic_docking_coupler",
-                "wired_brass_winch", "wire_sculk_sensor")) {
+                "wired_shipyard_nozzle", "phase_block", "electromagnetic_docking_coupler",
+                "wired_brass_winch", "wire_sculk_sensor",
+                "brass_linear_thruster", "brass_vector_thruster", "brass_flywheel_gyro")) {
             map.get(AisleId.AISLE_5_FRANK).add(new ExhibitSpec(id, id, AisleId.AISLE_5_FRANK));
         }
 
-        // Aisle 6: Cockpit, Acoustics, Wireless & Narrative Resonance
-        for (String id : List.of("wire_speaker", "interdimensional_radio_relay", "multiplexed_radio_mast",
-                "personal_transceiver", "resonant_dish", "seismic_thumper", "computer_interface",
+        // Aisle 6: Cockpit, Seats, Acoustics, Wireless, Computer & Narrative Resonance
+        for (String id : List.of("aviator_captain_chair", "bucket_seat", "brass_containment_pod", "clawfoot_bathtub",
+                "brass_throttle_lever", "brass_panel_slider", "cockpit_button",
+                "wire_speaker", "interdimensional_radio_relay", "multiplexed_radio_mast",
+                "personal_transceiver", "computer_interface", "resonant_dish", "seismic_thumper",
                 "makers_cache", "harmonic_vault", "sculk_stasis_jar", "warden_heart_jar",
                 "automaton_head", "replica_automaton_head", "phase_stabilizer")) {
             map.get(AisleId.AISLE_6_ACOUSTICS).add(new ExhibitSpec(id, id, AisleId.AISLE_6_ACOUSTICS));
         }
 
-        // Aisle 7: Grand Finale Drone Brain Room
+        // Aisle 7: Grand Finale Drone Brain Room + Labeled Creative/Admin Alcove
         map.get(AisleId.AISLE_7_BRAIN).add(new ExhibitSpec("wire_chunkloader", "Showcase Brain Loader", AisleId.AISLE_7_BRAIN));
         map.get(AisleId.AISLE_7_BRAIN).add(new ExhibitSpec("brass_punchcard_carousel", "4-Card Personality Caddy", AisleId.AISLE_7_BRAIN));
+        map.get(AisleId.AISLE_7_BRAIN).add(new ExhibitSpec("brass_card_deck", "Card Deck Reader", AisleId.AISLE_7_BRAIN));
+        for (String id : List.of("creative_linear_thruster", "creative_vector_thruster", "creative_hoverball", "wire_portal")) {
+            map.get(AisleId.AISLE_7_BRAIN).add(new ExhibitSpec(id, id, AisleId.AISLE_7_BRAIN));
+        }
 
         // Automatically exhibit EVERY registered ChipCatalog entry in Aisle 1 (or matching specialty aisle)
         for (ChipCatalogEntry entry : ChipCatalog.all()) {
@@ -223,7 +238,7 @@ public final class ShowcaseCatalog {
         return Collections.unmodifiableMap(map);
     }
 
-    private static AisleId classifyChipAisle(ChipCatalogEntry entry) {
+    public static AisleId classifyChipAisle(ChipCatalogEntry entry) {
         String id = entry.id();
         if (id.contains("sequencer") || id.contains("brass_ic") || id.contains("memory")) {
             return AisleId.AISLE_2_MEDIA;

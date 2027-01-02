@@ -156,6 +156,40 @@ class ShowcaseCoverageTest {
         }
     }
 
+    @Test
+    void everyPlayableModBlockIsExhibitedInShowcaseCatalogAndBuilder() throws Exception {
+        String modBlocksSrc = Files.readString(
+                Path.of("src/main/java/com/exotria/createbrasswire/registry/ModBlocks.java"));
+        String builderSrc = Files.readString(
+                Path.of("src/main/java/com/exotria/createbrasswire/world/ShowcaseMuseumBuilder.java"));
+
+        // Fluids and pre-unified standalone 3x3 duplicates (covered via ChipCatalog specimen boards)
+        Set<String> excluded = Set.of(
+                "liquid_slime",
+                "constant_value", "wire_button", "wire_indicator",
+                "redstone_bridge", "sable_vehicle_sensor", "fx_emitter"
+        );
+
+        Set<String> exhibited = ShowcaseCatalog.allExhibitedIds();
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("BLOCKS\\.register\\(\"([a-z0-9_]+)\"")
+                .matcher(modBlocksSrc);
+        int checked = 0;
+        while (m.find()) {
+            String blockId = m.group(1);
+            if (excluded.contains(blockId)) {
+                continue;
+            }
+            checked++;
+            assertTrue(exhibited.contains(blockId),
+                    "ModBlocks entry missing from ShowcaseCatalog: " + blockId);
+            String enumName = "ModBlocks." + blockId.toUpperCase(java.util.Locale.ROOT);
+            assertTrue(builderSrc.contains(enumName),
+                    "ModBlocks entry not physically placed in ShowcaseMuseumBuilder.java: " + enumName);
+        }
+        assertTrue(checked >= 55, "Expected at least 55 playable blocks in ModBlocks.java, got " + checked);
+    }
+
     private static void assertGatePorts(String gateId, List<String> expectedInputs, List<String> expectedOutputs) {
         WireGateOp op = GateRegistry.get(gateId);
         assertNotNull(op, "Missing GateRegistry op: " + gateId);
