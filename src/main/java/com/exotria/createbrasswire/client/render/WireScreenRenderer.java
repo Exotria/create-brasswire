@@ -421,6 +421,89 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             case ANNUNCIATOR_GRID -> renderAnnunciatorGrid(font, snap.annunciator(), theme,
                     hasHeader || badgeReserve > 0.0f, snap.staleUnloaded(), gameTime,
                     canvasW, canvasH, padX, poseStack, bufferSource, mat, fullBright);
+            case EVENT_LOG, BOOK_MANUAL -> {
+                float y = hasHeader || badgeReserve > 0.0f ? 24.0f : 10.0f;
+                int rowIdx = 0;
+                for (String ln : snap.gridLines()) {
+                    if (y > canvasH - 10.0f) break;
+                    int col = ln.startsWith("[CRIT]") ? 0xFFF87171
+                            : (ln.startsWith("[WARN]") ? 0xFFFBBF24 : (rowIdx == 0 ? accent : 0xFFE2E8F0));
+                    drawFittedLeft(font, ln, padX, y, contentW, 0.85f, col, poseStack, bufferSource, fullBright);
+                    y += 14.0f;
+                    rowIdx++;
+                }
+            }
+            case BARGRAPH_BANK -> {
+                List<String> bars = snap.gridLines();
+                int count = Math.max(1, bars.size());
+                float topY = hasHeader || badgeReserve > 0.0f ? 24.0f : 10.0f;
+                float botY = canvasH - 16.0f;
+                float slotW = contentW / count;
+                for (int i = 0; i < bars.size(); i++) {
+                    String[] parts = bars.get(i).split("\\|", 2);
+                    String lbl = parts.length > 0 ? parts[0] : ("B" + (i + 1));
+                    float frac = 0.0f;
+                    try {
+                        if (parts.length > 1) frac = Float.parseFloat(parts[1]);
+                    } catch (NumberFormatException ignored) {}
+                    float bx0 = padX + i * slotW + 2.0f;
+                    float bx1 = bx0 + Math.max(4.0f, slotW - 4.0f);
+                    drawFlatRect(bufferSource, mat, bx0, topY, bx1, botY, Z_FRAME, 0xFF1E293B);
+                    float fh = Math.max(1.0f, (botY - topY - 2.0f) * Math.max(0.0f, Math.min(1.0f, frac)));
+                    drawFlatRect(bufferSource, mat, bx0 + 1.0f, botY - 1.0f - fh, bx1 - 1.0f, botY - 1.0f, Z_FILL, accent);
+                    drawCentered(font, lbl, (bx0 + bx1) * 0.5f, botY + 3.0f, slotW, 0.7f, 0xFFCBD5E1, poseStack, bufferSource, fullBright);
+                }
+            }
+            case PRIMARY_FLIGHT -> {
+                float topY = hasHeader || badgeReserve > 0.0f ? 24.0f : 10.0f;
+                float boxBot = canvasH - 28.0f;
+                float horizonY = topY + (float) ((boxBot - topY) * Math.max(0.1, Math.min(0.9, snap.barFraction())));
+                drawFlatRect(bufferSource, mat, padX, topY, canvasW - padX, horizonY, Z_FRAME, 0xFF0C4A6E);
+                drawFlatRect(bufferSource, mat, padX, horizonY, canvasW - padX, boxBot, Z_FRAME, 0xFF5C3A1E);
+                drawFlatRect(bufferSource, mat, padX, horizonY - 0.8f, canvasW - padX, horizonY + 0.8f, Z_FILL, 0xFFFFFFFF);
+                drawCentered(font, snap.line1(), centerX, topY + 6.0f, contentW, 0.9f, accent, poseStack, bufferSource, fullBright);
+                drawCentered(font, snap.line2(), centerX, boxBot + 4.0f, contentW, 0.85f, 0xFFE2E8F0, poseStack, bufferSource, fullBright);
+                drawCentered(font, snap.line3(), centerX, boxBot + 15.0f, contentW, 0.8f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
+            }
+            case TACTICAL_RADAR -> {
+                float topY = hasHeader || badgeReserve > 0.0f ? 24.0f : 10.0f;
+                float botY = canvasH - 10.0f;
+                float rW = canvasW - padX * 2.0f;
+                float rH = Math.max(20.0f, botY - topY);
+                drawFlatRect(bufferSource, mat, padX, topY, canvasW - padX, botY, Z_FRAME, 0xFF0B1F1A);
+                drawFlatRect(bufferSource, mat, padX, topY + rH * 0.5f - 0.4f, canvasW - padX, topY + rH * 0.5f + 0.4f, Z_FILL, 0xFF1E3A32);
+                drawFlatRect(bufferSource, mat, padX + rW * 0.5f - 0.4f, topY, padX + rW * 0.5f + 0.4f, botY, Z_FILL, 0xFF1E3A32);
+                for (String raw : snap.gridLines()) {
+                    String[] parts = raw.split("\\|", 6);
+                    if (parts.length < 5) continue;
+                    try {
+                        float px = padX + Float.parseFloat(parts[1]) * rW;
+                        float py = topY + Float.parseFloat(parts[2]) * rH;
+                        drawFlatRect(bufferSource, mat, px - 2.0f, py - 2.0f, px + 2.0f, py + 2.0f, Z_FILL, accent);
+                        if (parts.length >= 6 && !parts[5].isEmpty()) {
+                            drawFittedLeft(font, parts[5], px + 3.0f, py - 3.0f, 36.0f, 0.65f, 0xFFE2E8F0, poseStack, bufferSource, fullBright);
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+            case PIXEL_MATRIX -> {
+                float topY = hasHeader || badgeReserve > 0.0f ? 24.0f : 10.0f;
+                float side = Math.min(contentW, canvasH - topY - 8.0f);
+                float startX = centerX - side * 0.5f;
+                float cell = side / 8.0f;
+                List<String> rows = snap.gridLines();
+                for (int r = 0; r < 8 && r < rows.size(); r++) {
+                    int mask = 0;
+                    try { mask = Integer.parseInt(rows.get(r)); } catch (NumberFormatException ignored) {}
+                    for (int c = 0; c < 8; c++) {
+                        boolean lit = ((mask >> (7 - c)) & 1) != 0;
+                        float x0 = startX + c * cell + 0.8f;
+                        float y0 = topY + r * cell + 0.8f;
+                        drawFlatRect(bufferSource, mat, x0, y0, x0 + cell - 1.6f, y0 + cell - 1.6f,
+                                lit ? Z_FILL : Z_FRAME, lit ? accent : 0xFF1A1E26);
+                    }
+                }
+            }
         }
 
         poseStack.popPose();

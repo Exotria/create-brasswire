@@ -84,7 +84,13 @@ public final class WireScreenLayout {
         ANALOG_BAR("bar", "Analog Gauge"),
         OSCILLOSCOPE("scope", "Oscilloscope"),
         MANIFEST_BOARD("manifest", "Manifest Board"),
-        ANNUNCIATOR_GRID("annunciator", "Annunciator Grid");
+        ANNUNCIATOR_GRID("annunciator", "Annunciator Grid"),
+        EVENT_LOG("log", "Event Log / Black-Box"),
+        BARGRAPH_BANK("bars", "Bargraph / Tank Bank"),
+        PRIMARY_FLIGHT("pfd", "Primary Flight Display"),
+        TACTICAL_RADAR("radar", "Tactical Radar & Vector"),
+        PIXEL_MATRIX("matrix", "8×8 Pixel Matrix"),
+        BOOK_MANUAL("book", "Manual / Book Page");
 
         private final String serializedName;
         private final String displayName;
@@ -801,6 +807,72 @@ public final class WireScreenLayout {
                         ScreenMode.ANNUNCIATOR_GRID, autoBound, staleUnloaded, List.of(),
                         WireScreenOscilloscope.ScopeSample.EMPTY,
                         WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "", ann);
+            }
+            case EVENT_LOG -> {
+                int maskBits = WireScreenPhase2Modes.toBitmask(activeMask);
+                var logSnap = WireScreenPhase2Modes.extractEventLog(safeVals, maskBits);
+                List<String> lines = new ArrayList<>();
+                for (var row : logSnap.rows()) {
+                    String prefix = row.severity() >= 2 ? "[CRIT] " : (row.severity() == 1 ? "[WARN] " : "[INFO] ");
+                    lines.add(sanitize(prefix + row.text(), MAX_LINE_LEN));
+                }
+                if (lines.isEmpty()) lines.add("No log entries");
+                yield new ScreenSnapshot(header, lines.get(0), "", "", "", 0.0, accent,
+                        ScreenMode.EVENT_LOG, autoBound, staleUnloaded, List.copyOf(lines));
+            }
+            case BARGRAPH_BANK -> {
+                int maskBits = WireScreenPhase2Modes.toBitmask(activeMask);
+                var bank = WireScreenPhase2Modes.extractBargraphBank(
+                        safeVals, maskBits, effLabels, safeCfg.barMin(), safeCfg.barMax());
+                List<String> encoded = new ArrayList<>();
+                for (var bar : bank.bars()) {
+                    encoded.add(sanitize(bar.label(), 6) + "|" + String.format(Locale.ROOT, "%.3f", bar.normalized()));
+                }
+                yield new ScreenSnapshot(header, encoded.size() + " Channels", "", "", "", barFrac, accent,
+                        ScreenMode.BARGRAPH_BANK, autoBound, staleUnloaded, List.copyOf(encoded));
+            }
+            case PRIMARY_FLIGHT -> {
+                var pfd = WireScreenPhase2Modes.extractPrimaryFlightDisplay(safeVals);
+                String att = String.format(Locale.ROOT, "P:%+.0f°  R:%+.0f°", pfd.pitchDeg(), pfd.rollDeg());
+                String altSpd = String.format(Locale.ROOT, "ALT %.0f  SPD %.1f", pfd.altitude(), pfd.speed());
+                String hdg = String.format(Locale.ROOT, "HDG %03.0f°", pfd.headingDeg());
+                double pitchFrac = Math.max(0.0, Math.min(1.0, 0.5 + (pfd.pitchDeg() / 90.0) * 0.5));
+                yield new ScreenSnapshot(header, att, altSpd, hdg, String.format(Locale.ROOT, "%.2f", pfd.rollDeg()),
+                        pitchFrac, accent, ScreenMode.PRIMARY_FLIGHT, autoBound, staleUnloaded, List.of());
+            }
+            case TACTICAL_RADAR -> {
+                int maskBits = WireScreenPhase2Modes.toBitmask(activeMask);
+                String textStr = safeText != null ? safeText.asString() : "";
+                var radar = WireScreenPhase2Modes.extractTacticalRadar(safeVals, maskBits, textStr);
+                List<String> primLines = new ArrayList<>();
+                for (var p : radar.primitives()) {
+                    primLines.add(String.format(Locale.ROOT, "%s|%.3f|%.3f|%.3f|%.3f|%s",
+                            p.kind().name(), p.x1(), p.y1(), p.x2(), p.y2(), sanitize(p.label(), 8)));
+                }
+                yield new ScreenSnapshot(header, radar.primitives().size() + " Contacts", "", "", "", 0.0, accent,
+                        ScreenMode.TACTICAL_RADAR, autoBound, staleUnloaded, List.copyOf(primLines));
+            }
+            case PIXEL_MATRIX -> {
+                String textStr = safeText != null ? safeText.asString() : "";
+                var mat = WireScreenPhase2Modes.extractPixelMatrix8x8(safeVals, textStr);
+                List<String> rowHex = new ArrayList<>(8);
+                for (int r = 0; r < 8; r++) {
+                    rowHex.add(Integer.toString(mat.rowMasks()[r] & 0xFF));
+                }
+                yield new ScreenSnapshot(header, "8x8 Matrix", "", "", "", 0.0, accent,
+                        ScreenMode.PIXEL_MATRIX, autoBound, staleUnloaded, List.copyOf(rowHex));
+            }
+            case BOOK_MANUAL -> {
+                int reqPage = safeVals.length > 1 && safeVals[1] != null ? (int) Math.round(safeVals[1].asNumber()) : 1;
+                String textStr = safeText != null ? safeText.asString() : "";
+                String bookText = textConnected && !textStr.isBlank() ? textStr
+                        : (safeVals.length > 0 && safeVals[0] != null ? safeVals[0].asString() : "");
+                var book = WireScreenPhase2Modes.extractManualBook(bookText, reqPage, 22, 6);
+                String pageHdr = "Page " + book.currentPage() + "/" + book.totalPages();
+                List<String> outLines = book.wrappedLines().isEmpty() ? List.of("(Empty Manual)") : book.wrappedLines();
+                yield new ScreenSnapshot(header.isEmpty() ? pageHdr : header, pageHdr, "", "", "",
+                        (double) book.currentPage() / book.totalPages(), accent,
+                        ScreenMode.BOOK_MANUAL, autoBound, staleUnloaded, outLines);
             }
         };
     }

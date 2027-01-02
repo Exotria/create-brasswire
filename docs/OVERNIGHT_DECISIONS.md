@@ -273,6 +273,9 @@
 ### Priority 5C — `Create Ponder Scenes (3 Short Tutorials)`
 - **Native Ponder `1.0.82` Plugin + Programmatic Baseplate Schematics:** Registered `BrasswirePonderPlugin` directly via `PonderIndex.addPlugin` inside `BrasswireClient#onClientSetup` with 3 concise storyboards (`panels_dynamo_basics`, `cockpit_flight_loop`, `master_screen_spanning`) and 3 verified gzipped Minecraft structure `.nbt` checkered baseplates (`DataVersion: 3955`) that animate real Brasswire blocks (`WireGate`, `HarmonicDynamo`, `BucketSeat`, `BrassLinearThruster`, `WireTouchscreen`) and glowing Ponder wire overlays, guarded by `PonderScenesTest`.
 
+### Priority 3 — `Wire Screen` Phase 2 Display Modes (All 6 Remaining Modes Complete!)
+- **Backwards-Compatible `ScreenSnapshot` Encoding & Declarative 32-Primitive Cap:** Implemented `EVENT_LOG`, `BARGRAPH_BANK`, `PRIMARY_FLIGHT`, `TACTICAL_RADAR`, `PIXEL_MATRIX`, and `BOOK_MANUAL` inside pure-Java `WireScreenPhase2Modes`, keeping existing `ScreenSnapshot` constructors and legacy NBT `ScreenMode.byName` defaults 100% intact. `TACTICAL_RADAR` hard-caps `OverlayFeed` commands (`DOT`/`BOX`/`RING`/`LINE`/`ARROW` + `In_1..In_4` `Vec3` contacts) at 32 primitives for guaranteed 60+ FPS, and `PIXEL_MATRIX` accepts either 8 numeric row bitmasks (`0..255`) or a 16-hex-char string.
+
 
 
 
