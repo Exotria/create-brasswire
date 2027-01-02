@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "brasswire_anchor_version": 1,
+  "entries": [
+    {
+      "block": "minecraft:lectern",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.125, 0.0], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.125, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0, 0.125, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [1.0, 0.125, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "minecraft:brewing_stand",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.09375, 0.0625], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.5, 0.09375, 0.9375], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.0625, 0.09375, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 },
+        { "offset": [0.9375, 0.09375, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 }
+      ]
+    },
+    {
+      "block": "minecraft:enchanting_table",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.375, 0.0], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.375, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0, 0.375, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [1.0, 0.375, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "minecraft:bell",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.0, 0.5, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.125 },
+        { "offset": [1.0, 0.5, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.125 }
+      ]
+    }
+  ]
+}

@@ -55,6 +55,8 @@ public class CreateBrasswire {
                 com.exotria.createbrasswire.content.foreign.ForeignBlockAdapters::registerUniversalFallbacks);
 
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
+        NeoForge.EVENT_BUS.addListener(this::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
         NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
@@ -65,6 +67,18 @@ public class CreateBrasswire {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         BrasswireCommand.register(event.getDispatcher());
+    }
+
+    private void onAddReloadListeners(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
+        event.addListener(new com.exotria.createbrasswire.content.foreign.AnchorOverrideRegistry());
+    }
+
+    private void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        var payload = new com.exotria.createbrasswire.network.AnchorOverrideSyncPayload(
+                com.exotria.createbrasswire.content.foreign.AnchorOverrideRegistry.getServerSpecs()
+        );
+        event.getRelevantPlayers().forEach(player ->
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload));
     }
 
     private void onLevelTickPost(LevelTickEvent.Post event) {

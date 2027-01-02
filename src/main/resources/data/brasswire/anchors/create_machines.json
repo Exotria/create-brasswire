@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "brasswire_anchor_version": 1,
+  "entries": [
+    {
+      "block": "create:schematicannon",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.1875, 0.0], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.1875, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0, 0.1875, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [1.0, 0.1875, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "create:mechanical_arm",
+      "priority": 0,
+      "when": { "ceiling": "false" },
+      "anchors": [
+        { "offset": [0.5, 0.125, 0.0625], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.5, 0.125, 0.9375], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.0625, 0.125, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 },
+        { "offset": [0.9375, 0.125, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 }
+      ]
+    },
+    {
+      "block": "create:mechanical_arm",
+      "priority": 0,
+      "when": { "ceiling": "true" },
+      "anchors": [
+        { "offset": [0.5, 0.875, 0.0625], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.5, 0.875, 0.9375], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.0625, 0.875, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 },
+        { "offset": [0.9375, 0.875, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 }
+      ]
+    },
+    {
+      "block": "create:deployer",
+      "priority": 0,
+      "rotate_with_property": "facing",
+      "anchors": [
+        { "offset": [0.5, 0.5, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0, 0.5, 0.6875], "normal": [-1.0, 0.0, 0.0], "rail_axis": "y", "rail_half_span": 0.25 },
+        { "offset": [1.0, 0.5, 0.6875], "normal": [1.0, 0.0, 0.0], "rail_axis": "y", "rail_half_span": 0.25 },
+        { "offset": [0.5, 1.0, 0.6875], "normal": [0.0, 1.0, 0.0], "rail_axis": "x", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "create:steam_engine",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.1875, 0.0], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.5, 0.1875, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.1875 },
+        { "offset": [0.0, 0.1875, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 },
+        { "offset": [1.0, 0.1875, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.1875 }
+      ]
+    },
+    {
+      "block": "create:mechanical_bearing",
+      "priority": 0,
+      "rotate_with_property": "facing",
+      "anchors": [
+        { "offset": [0.5, 0.5, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0, 0.5, 0.75], "normal": [-1.0, 0.0, 0.0], "rail_axis": "y", "rail_half_span": 0.25 },
+        { "offset": [1.0, 0.5, 0.75], "normal": [1.0, 0.0, 0.0], "rail_axis": "y", "rail_half_span": 0.25 },
+        { "offset": [0.5, 1.0, 0.75], "normal": [0.0, 1.0, 0.0], "rail_axis": "x", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "create:clockwork_bearing",
+      "priority": 0,
+      "rotate_with_property": "facing",
+      "anchors": [
+        { "offset": [0.5, 0.5, 1.0], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0, 0.5, 0.75], "normal": [-1.0, 0.0, 0.0], "rail_axis": "y", "rail_half_span": 0.25 },
+        { "offset": [1.0, 0.5, 0.75], "normal": [1.0, 0.0, 0.0], "rail_axis": "y", "rail_half_span": 0.25 },
+        { "offset": [0.5, 1.0, 0.75], "normal": [0.0, 1.0, 0.0], "rail_axis": "x", "rail_half_span": 0.25 }
+      ]
+    }
+  ]
+}

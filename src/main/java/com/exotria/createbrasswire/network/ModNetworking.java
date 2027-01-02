@@ -8,7 +8,8 @@ public final class ModNetworking {
     private ModNetworking() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("26");
+        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("27");
+        registrar.playToClient(AnchorOverrideSyncPayload.TYPE, AnchorOverrideSyncPayload.STREAM_CODEC, AnchorOverrideSyncPayload::handle);
         registrar.playToServer(ModuleConfigPayload.TYPE, ModuleConfigPayload.STREAM_CODEC, ModuleConfigPayload::handle);
         registrar.playToServer(TouchscreenInteractPayload.TYPE, TouchscreenInteractPayload.STREAM_CODEC, TouchscreenInteractPayload::handle);
         registrar.playToClient(TouchscreenStatePayload.TYPE, TouchscreenStatePayload.STREAM_CODEC, TouchscreenStatePayload::handle);

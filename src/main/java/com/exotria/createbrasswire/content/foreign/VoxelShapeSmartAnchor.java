@@ -53,6 +53,10 @@ public final class VoxelShapeSmartAnchor {
             Vec3d targetRelToBlock,
             List<Vec3d> existingAnchors
     ) {
+        SurfaceHit override = AnchorOverrideRegistry.resolveForBlock(level, pos, targetRelToBlock, existingAnchors);
+        if (override != null) {
+            return override;
+        }
         return SmartSurfaceAnchor.snapToBoxes(extractBoxes(level, pos), targetRelToBlock, existingAnchors);
     }
 
@@ -73,6 +77,10 @@ public final class VoxelShapeSmartAnchor {
         // Flush 3x3 micro-chips & screens manage their own perimeter/bezel pins without full-block lugs
         if (level.getBlockState(pos).getBlock() instanceof AbstractWireBlock) {
             return null;
+        }
+        Vec3d overrideNormal = AnchorOverrideRegistry.inferNormalForBlock(level, pos, localAnchor);
+        if (overrideNormal != null) {
+            return overrideNormal;
         }
         return SmartSurfaceAnchor.inferSurfaceNormal(extractBoxes(level, pos), localAnchor);
     }
