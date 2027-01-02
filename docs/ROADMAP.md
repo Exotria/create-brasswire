@@ -627,7 +627,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * Listens to Minecraft vibrations, audible sounds, and **inaudible Infrasound (`< 20 Hz`) / Ultrasound (`> 20,000 Hz`)** emissions, respecting Wool occlusion.
   * Multi-slot overlapping outputs (4 concurrent slots) with frequency/category filter (`Active`, `SoundName`, `Position`, `Distance`, `Frequency`, `Source`, plus Warden `HeartbeatFreq` / `Agitation`).
 
-* [ ] **Ranger + Laser 2.0, 3×3 Ultrasonic Rangefinder & Socketed `Brass Gimbal Aimer`** `[High TPS]` `[Orchestrator: Neon]`:
+* [x] **Ranger + Laser 2.0, 3×3 Ultrasonic Rangefinder & Socketed `Brass Gimbal Aimer`** `[High TPS]` `[Orchestrator: Neon]`:
   * **3×3 Compact Ultrasonic Rangefinder**: Micro-module short-range (`8–16` block) fixed-axis acoustic ping flashed onto a **Tier 2 `Blank Electron Chip`**, sharing `Ranger`'s staggered `level.clip()` raycast for compact drone wall-avoidance and auto-landing gear.
   * **Full-Block `Ranger + Laser 2.0` (`Observer`-Upgraded Recipe)**: Long-range (`64–128` block) optical raycast sensor crafted from a Vanilla **`Observer` + `Brass Casing` + `Electron Tube` + `Quartz / Lens`** (`Distance`, `HitPos`, `HitNormal`, `HitTarget`, `HitBlock`, `Hit`, `LaserOn`, default `4–5 Hz`) with optional visible colored **Laser 2.0** beam. Works standalone as a simple fixed 6-way block—**or** snaps right into a **`Brass Gimbal Aimer`**.
   * **`Brass Gimbal Aimer` (1-Block Articulated Pantograph & 2-Axis Wrist Mount)**:

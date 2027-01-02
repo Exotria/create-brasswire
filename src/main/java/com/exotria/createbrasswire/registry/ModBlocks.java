@@ -298,6 +298,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.BrassGimbalAimerBlock> BRASS_GIMBAL_AIMER =
+            BLOCKS.register("brass_gimbal_aimer", () ->
+                    new com.exotria.createbrasswire.content.sensor.BrassGimbalAimerBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.8f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

@@ -132,6 +132,11 @@
 - **Quantized Volumetric Laser 2.0 BER & Frustum Safety:** `BrassRangerBlockEntity` quantizes beam-length client syncs to `0.05m` deadbands (0 packets on steady targets) and `BrassRangerRenderer` draws dual orthogonal core + halo quads (`RenderType.debugQuads`) plus a crisp impact diamond, overriding `getRenderBoundingBox(...)` along `FACING * beamLength` so 128-block beams never vanish when the base block leaves the camera frustum.
 - **Shared Static Optical Raycast Helper:** Extracted `BrassRangerBlockEntity.performRaycast(...)` and `BrassRangerRenderer.drawLaserBeam(...)` as public reusable primitives so the socketed `Brass Gimbal Aimer` (Slice B) shares 100% identical beam rendering and entity/block raycast semantics.
 
+### Priority 4 — Socketed `Brass Gimbal Aimer` (`brass_gimbal_aimer`, Slice B)
+- **Single-`BlockPos` Dynamic Socketed Ports + Create Schematic Parity:** Snapping a `Ranger + Laser 2.0` into `BrassGimbalAimerBlock` appends `RANGER_PORTS` onto the static baseplate's `IWireNode` schema and calls `level.invalidateCapabilities(pos)` so the Toolgun sees the combined ports immediately with zero extra entities, while implementing Create 6.0's `SpecialBlockItemRequirement` so Schematics tally both mount + socketed head.
+- **Mount-Local Aiming & Quaternion Teaching Anchor:** Deliberately consumes mount-local `Yaw`/`Pitch`/`Roll` (or 1-wire `AnglesIn (Vec3)`) + `Offset (Vec3)` (`[-0.45, +0.45]³` + `+0.5` open-face peek), while exposing `WorldOrigin` and `MountAngles` and calling out `world_to_local`, `quat_compose`, and `quat_angle_delta` in tooltips and Create Goggles.
+
+
 
 
 

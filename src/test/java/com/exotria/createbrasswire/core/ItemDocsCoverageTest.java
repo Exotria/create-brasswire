@@ -67,7 +67,8 @@ class ItemDocsCoverageTest {
             "brass_tripwire_hook",
             "spun_brass_wire",
             "wired_brass_rail",
-            "brass_ranger"
+            "brass_ranger",
+            "brass_gimbal_aimer"
     );
 
     @Test

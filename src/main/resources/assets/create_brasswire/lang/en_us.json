@@ -959,5 +959,12 @@
   "tooltip.create_brasswire.brass_ranger.summary": "Observer-upgraded long-range (up to 128m) optical & entity raycast sensor with visible colored Laser 2.0 beam.",
   "tooltip.create_brasswire.brass_ranger.usage": "Place standalone along any of 6 directions (hold Shift to face away), or right-click it directly into a Brass Gimbal Aimer socket for articulated 2-axis tracking.",
   "tooltip.create_brasswire.brass_ranger.ports": "In: MaxRange (1-128), LaserOn, LaserColor (0-7) [, DetectEntities, DetectFluids] | Out: Distance, Hit, HitPos, HitNormal, HitTarget, HitBlock.",
-  "tooltip.create_brasswire.brass_ranger.tip": "Wire HitTarget into an O(1) Target Inspector to read the exact entity name, health, velocity, and hostility at 128m!"
+  "tooltip.create_brasswire.brass_ranger.tip": "Wire HitTarget into an O(1) Target Inspector to read the exact entity name, health, velocity, and hostility at 128m!",
+  "block.create_brasswire.brass_gimbal_aimer": "Brass Gimbal Aimer",
+  "tooltip.create_brasswire.brass_gimbal_aimer.summary": "1-block articulated brass pantograph & 2-axis ball-gimbal mount that aims a socketed Ranger + Laser 2.0 (or future cameras/barrels) with sub-block Offset.",
+  "tooltip.create_brasswire.brass_gimbal_aimer.usage": "Right-click a Ranger + Laser 2.0 directly into the head socket (Wrench or Shift+Click pops it back off). All payload ports appear right on the static baseplate.",
+  "tooltip.create_brasswire.brass_gimbal_aimer.ports": "In: Yaw (-180..180°), Pitch (-90..90°) [, Roll, AnglesIn (Vec3), Offset (Vec3)] + Socketed Payload | Out: WorldOrigin, MountAngles, CurrentAngles, OnTarget, HasPayload + Payload.",
+  "tooltip.create_brasswire.brass_gimbal_aimer.tip": "Takes mount-local angles—pair WorldOrigin & MountAngles with Brasswire Quaternion Chips (world_to_local, quat_compose, quat_angle_delta) so airship roll & ±90° pitch never drift!",
+  "message.create_brasswire.gimbal_payload_socketed": "Socketed %s into Brass Gimbal Aimer.",
+  "message.create_brasswire.gimbal_payload_removed": "Removed payload from Brass Gimbal Aimer."
 }

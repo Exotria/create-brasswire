@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "create_brasswire:block/brass_gimbal_aimer"
+    },
+    "facing=down": {
+      "model": "create_brasswire:block/brass_gimbal_aimer",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "create_brasswire:block/brass_gimbal_aimer",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "create_brasswire:block/brass_gimbal_aimer",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "create_brasswire:block/brass_gimbal_aimer",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "create_brasswire:block/brass_gimbal_aimer",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

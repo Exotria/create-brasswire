@@ -225,6 +225,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_RANGER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.sensor.BrassGimbalAimerBlockEntity>> BRASS_GIMBAL_AIMER =
+            BLOCK_ENTITIES.register("brass_gimbal_aimer", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.sensor.BrassGimbalAimerBlockEntity::new,
+                            ModBlocks.BRASS_GIMBAL_AIMER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
