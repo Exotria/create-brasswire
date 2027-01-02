@@ -227,4 +227,8 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.ManifestChipScreen(be, slot));
         }
     }
+
+    public static void openBlockReader(com.exotria.createbrasswire.network.BlockReaderOpenPayload payload) {
+        Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.BlockReaderScreen(payload));
+    }
 }

@@ -99,6 +99,7 @@ public final class ContraptionWireNode implements WireNode {
         PACKAGER_ROUTER,
         SCHEMATICANNON_CONTROLLER,
         MANIFEST_CHIP,
+        BLOCK_READER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -499,6 +500,7 @@ public final class ContraptionWireNode implements WireNode {
             case PACKAGER_ROUTER -> NodeKind.PACKAGER_ROUTER;
             case SCHEMATICANNON_CONTROLLER -> NodeKind.SCHEMATICANNON_CONTROLLER;
             case MANIFEST_CHIP -> NodeKind.MANIFEST_CHIP;
+            case BLOCK_READER -> NodeKind.BLOCK_READER;
             default -> NodeKind.GATE;
         };
     }

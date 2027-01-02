@@ -78,6 +78,7 @@ public class ChipBlockItem extends BlockItem {
                 case PACKAGER_ROUTER -> "item.create_brasswire.packager_router";
                 case SCHEMATICANNON_CONTROLLER -> "item.create_brasswire.schematicannon_controller";
                 case MANIFEST_CHIP -> "item.create_brasswire.manifest_chip";
+                case BLOCK_READER -> "item.create_brasswire.block_reader";
             };
         }
         return super.getDescriptionId();

@@ -443,7 +443,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Compile & Lock**: Freezes the resolved tree into a flat, immutable list of `{MatchSpec, TargetCount}` pairs in `DataComponents` (never touches `RecipeManager` at runtime).
     * **Outputs**: `Progress (0.0–1.0)`, `Complete (0/1)`, plus structured manifest feed for `WireScreen` and `Wired Stock Requester`.
 
-* [ ] **Universal Block / NBT / ItemStack Reader Chip (`WireBlockReader`)** `[High TPS]` `[Orchestrator: Neon]`:
+* [x] **Universal Block / NBT / ItemStack Reader Chip (`WireBlockReader`)** `[High TPS]` `[Orchestrator: Neon]`:
   * Outputs `AttachedPos`, `Comparator`, `BlockName`/`BlockId`, NeoForge Capabilities, Wire-Indexed Inventory Inspection (`Slot`), and a rate-limited Live NBT & BlockState Field Picker GUI (`FieldA..D`, default 4–5 Hz).
 
 * [ ] **Interactive Wire Touchscreen (`WireTouchscreen`)** `[Orchestrator: Neon]`:

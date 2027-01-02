@@ -226,6 +226,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "manifest_chip", "", "manifest_ready"
         ));
+        register(new ChipCatalogEntry(
+                "chip:block_reader", "Block / NBT Reader",
+                "Universal BlockState, NBT field picker (FieldA..D), Capability & Slot Item reader",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "block_reader", "", "block_reader_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {

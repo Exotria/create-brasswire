@@ -699,5 +699,22 @@
   "screen.create_brasswire.manifest_chip.edit_empty": "Add an item/#tag above, Seed Hand, or drop from JEI.",
   "message.create_brasswire.manifest_linked": "Manifest Chip linked to Stock Link at (%s, %s, %s).",
   "message.create_brasswire.manifest_not_stock_link": "Target block is not a Network Stock Link.",
-  "message.create_brasswire.manifest_seeded": "Seeded %s row(s) into Manifest draft."
+  "message.create_brasswire.manifest_seeded": "Seeded %s row(s) into Manifest draft.",
+
+  "item.create_brasswire.block_reader": "Universal Block / NBT Reader",
+  "screen.create_brasswire.block_reader": "Block / NBT Reader",
+  "screen.create_brasswire.block_reader.target": "Target: %s %s",
+  "screen.create_brasswire.block_reader.rate_5hz": "5 Hz (4t)",
+  "screen.create_brasswire.block_reader.rate_2hz": "2 Hz (10t)",
+  "screen.create_brasswire.block_reader.rate_1hz": "1 Hz (20t)",
+  "screen.create_brasswire.block_reader.path_hint": "state:prop or nbt:Path[0].Val",
+  "screen.create_brasswire.block_reader.search_hint": "Filter live fields or values...",
+  "screen.create_brasswire.block_reader.clear": "Clear",
+  "screen.create_brasswire.block_reader.apply": "Apply",
+  "screen.create_brasswire.block_reader.unlink": "Unlink",
+  "screen.create_brasswire.block_reader.cancel": "Cancel",
+  "screen.create_brasswire.block_reader.no_fields": "No matching BlockState or NBT fields.",
+  "screen.create_brasswire.block_reader.footer_hint": "Click a row to bind it to the selected Field channel (A-D).",
+  "message.create_brasswire.block_reader_linked": "Block Reader linked to (%s, %s, %s).",
+  "message.create_brasswire.block_reader_unlinked": "Block Reader reset to attached block."
 }

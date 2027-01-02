@@ -28,7 +28,8 @@ public enum ChipSlotKind {
     POD_CONTROLLER("pod_controller"),
     PACKAGER_ROUTER("packager_router"),
     SCHEMATICANNON_CONTROLLER("schematicannon_controller"),
-    MANIFEST_CHIP("manifest_chip");
+    MANIFEST_CHIP("manifest_chip"),
+    BLOCK_READER("block_reader");
 
     private final String serializedName;
 
