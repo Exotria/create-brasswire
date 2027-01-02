@@ -77,4 +77,42 @@ public final class BrasswireJeiPlugin implements IModPlugin {
             );
         }
     }
+
+    @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        registration.addGhostIngredientHandler(
+                com.exotria.createbrasswire.client.screen.ManifestChipScreen.class,
+                new mezz.jei.api.gui.handlers.IGhostIngredientHandler<>() {
+                    @Override
+                    public <I> java.util.List<Target<I>> getTargetsTyped(
+                            com.exotria.createbrasswire.client.screen.ManifestChipScreen screen,
+                            mezz.jei.api.ingredients.ITypedIngredient<I> ingredient,
+                            boolean doStart
+                    ) {
+                        if (ingredient.getType() != VanillaTypes.ITEM_STACK) {
+                            return java.util.List.of();
+                        }
+                        ItemStack stack = ingredient.getCastIngredient(VanillaTypes.ITEM_STACK);
+                        if (stack == null || stack.isEmpty()) {
+                            return java.util.List.of();
+                        }
+                        net.minecraft.client.renderer.Rect2i area = screen.getJeiSeedTargetArea();
+                        return java.util.List.of(new Target<>() {
+                            @Override
+                            public net.minecraft.client.renderer.Rect2i getArea() {
+                                return area;
+                            }
+
+                            @Override
+                            public void accept(I value) {
+                                screen.acceptJeiSeedItem(stack.copy());
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onComplete() {}
+                }
+        );
+    }
 }

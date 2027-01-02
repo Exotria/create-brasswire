@@ -80,6 +80,11 @@ public final class ModDataComponents {
                     .persistent(com.exotria.createbrasswire.content.punchcard.PunchcardDataNbt.CODEC)
                     .networkSynchronized(com.exotria.createbrasswire.content.punchcard.PunchcardDataNbt.STREAM_CODEC));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.exotria.createbrasswire.core.logistics.CompiledManifestData>> COMPILED_MANIFEST =
+            DATA_COMPONENTS.registerComponentType("compiled_manifest", builder -> builder
+                    .persistent(com.exotria.createbrasswire.content.logistics.CompiledManifestDataNbt.CODEC)
+                    .networkSynchronized(com.exotria.createbrasswire.content.logistics.CompiledManifestDataNbt.STREAM_CODEC));
+
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);
     }

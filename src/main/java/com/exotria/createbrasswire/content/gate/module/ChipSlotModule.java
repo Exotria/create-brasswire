@@ -56,6 +56,7 @@ public interface ChipSlotModule {
             case POD_CONTROLLER -> new PodControllerSlotModule();
             case PACKAGER_ROUTER -> new PackagerRouterSlotModule();
             case SCHEMATICANNON_CONTROLLER -> new SchematicannonControllerSlotModule();
+            case MANIFEST_CHIP -> new ManifestChipSlotModule();
         };
     }
 

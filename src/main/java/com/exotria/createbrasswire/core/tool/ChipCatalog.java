@@ -220,6 +220,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "schematicannon_controller", "", "schematicannon_running"
         ));
+        register(new ChipCatalogEntry(
+                "chip:manifest_chip", "Manifest / Recipe Chip",
+                "Decomposes recipes/blueprints into a compiled shopping list for Network Stock Links",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "manifest_chip", "", "manifest_ready"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {

@@ -130,8 +130,9 @@ class ChipCatalogAndMagazineTest {
         assertEquals(ChipTier.TIER_3, t3Matches.get(0).tier());
 
         List<ChipCatalogEntry> bridges = ChipCatalog.filter(ChipCategory.BRIDGES_SENSORS, "stock");
-        assertEquals(1, bridges.size());
-        assertEquals("block:wire_logistics_bridge", bridges.get(0).id());
+        assertEquals(2, bridges.size());
+        assertTrue(bridges.stream().anyMatch(e -> "block:wire_logistics_bridge".equals(e.id())));
+        assertTrue(bridges.stream().anyMatch(e -> "chip:manifest_chip".equals(e.id())));
     }
 
     @Test

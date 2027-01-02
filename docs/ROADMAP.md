@@ -432,7 +432,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Outputs**: `CardPresent (0/1)`, `ActiveIndex (Number)`, `CardName (String)`, and `Out_1`..`Out_8`.
     * **Emergent Synergies**: Wiring a `Timer` into `Next` turns a single `Wave Generator` + `WireSpeaker` into a **time-sliced multi-band perimeter** (cycling Creeper → Phantom → Silverfish bands) or broadcasts **coded 3-tone radio handshakes**; wiring a Carousel's string output into a `Wireless Transceiver`, `Subterranean Telegraph`, or `Recall Anchor`'s `Channel / NetworkKey` pin turns it into a tactile **mechanical speed-dial** between outposts.
 
-* [ ] **Quick Manifest & `Network Stock Link` System ("Anti-Level Emitter" — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **Quick Manifest & `Network Stock Link` System ("Anti-Level Emitter" — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * **`Network Stock Link` (Read-Only Storage Bridge)**:
     * Attaches to an AE2 cable/interface, Refined Storage 2 network, Create Stock Link, or standard NeoForge `ItemHandler` vault.
     * Accepts a dynamic `Query (ItemFilter / ItemStack)` wire input and outputs `InStock (Number)`, `Craftable (0/1)`, and `Crafting (0/1)`—replacing bulky one-item-per-block Level Emitters.

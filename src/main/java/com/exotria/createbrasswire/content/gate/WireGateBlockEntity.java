@@ -476,6 +476,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
                 if (saved != null && !saved.isEmpty()) {
                     ItemStack preserved = new ItemStack(module.dropItem());
                     preserved.set(ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+                    if (module instanceof com.exotria.createbrasswire.content.gate.module.ManifestChipSlotModule mm
+                            && !mm.getCompiledManifest().isEmpty()) {
+                        preserved.set(ModDataComponents.COMPILED_MANIFEST.get(), mm.getCompiledManifest());
+                    }
                     return preserved;
                 }
                 return new ItemStack(com.exotria.createbrasswire.content.tool.ToolgunMagazine.blankChipItem(module.chipTier()));
@@ -484,6 +488,10 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
             SavedChipData saved = createSavedChipData();
             if (saved != null && !saved.isEmpty()) {
                 stack.set(ModDataComponents.SAVED_CHIP_CONFIG.get(), saved);
+            }
+            if (module instanceof com.exotria.createbrasswire.content.gate.module.ManifestChipSlotModule mm
+                    && !mm.getCompiledManifest().isEmpty()) {
+                stack.set(ModDataComponents.COMPILED_MANIFEST.get(), mm.getCompiledManifest());
             }
             return stack;
         }

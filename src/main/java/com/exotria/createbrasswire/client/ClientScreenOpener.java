@@ -220,4 +220,11 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.NetworkStockLinkScreen(be));
         }
     }
+
+    public static void openManifestChip(BlockPos pos, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireGateBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.ManifestChipScreen(be, slot));
+        }
+    }
 }

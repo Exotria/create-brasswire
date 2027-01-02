@@ -98,6 +98,7 @@ public final class ContraptionWireNode implements WireNode {
         POD_CONTROLLER,
         PACKAGER_ROUTER,
         SCHEMATICANNON_CONTROLLER,
+        MANIFEST_CHIP,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -497,6 +498,7 @@ public final class ContraptionWireNode implements WireNode {
             case POD_CONTROLLER -> NodeKind.POD_CONTROLLER;
             case PACKAGER_ROUTER -> NodeKind.PACKAGER_ROUTER;
             case SCHEMATICANNON_CONTROLLER -> NodeKind.SCHEMATICANNON_CONTROLLER;
+            case MANIFEST_CHIP -> NodeKind.MANIFEST_CHIP;
             default -> NodeKind.GATE;
         };
     }
