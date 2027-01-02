@@ -9,6 +9,7 @@ import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.CanvasDocument;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.HitResult;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind;
 import com.exotria.createbrasswire.network.TouchscreenInteractPayload;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
@@ -26,7 +27,8 @@ import java.util.Map;
  * clicking a {@link WidgetKind#FOCUS_BUTTON} or {@link WidgetKind#CAMERA_LINK} widget.
  *
  * <p>Only the clicking player enters focus mode; other players are unaffected and no wire fires
- * when opening or closing this screen. Clicking widgets sends {@link TouchscreenInteractPayload}.
+ * when opening or closing this screen. Supports smooth cursor dragging on {@code SLIDER} and
+ * {@code XY_PAD} widgets plus player-local text scrolling via mouse wheel or tap.
  */
 public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
 
@@ -34,6 +36,7 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     private static final int PANEL_H = 224;
     private static final int CANVAS_SIZE = 192;
     private static final int CELL_PX = CANVAS_SIZE / BentoCanvasLayout.GRID_SIZE; // 16px
+    private static final long DRAG_PACKET_INTERVAL_MS = 50L; // <= 20 Hz while dragging
 
     private final WireTouchscreenBlockEntity be;
     private final Map<Integer, Integer> localScrollOffsets = new HashMap<>();
@@ -42,6 +45,15 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     private int canvasX;
     private int canvasY;
     private int localPage;
+
+    // Smooth cursor drag state for SLIDER / XY_PAD
+    private int activeDragWidgetId = -1;
+    private long lastDragSendMs = 0L;
+    private int previewSliderWidgetId = -1;
+    private double previewSliderValue = 0.0;
+    private boolean hasPreviewXY = false;
+    private double previewTouchX = 0.5;
+    private double previewTouchY = 0.5;
 
     public WireTouchscreenFocusScreen(WireTouchscreenBlockEntity be) {
         super(Component.translatable("screen.create_brasswire.touchscreen.focus_title"));
@@ -96,7 +108,8 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             int wy0 = canvasY + w.y() * CELL_PX + 1;
             int wx1 = canvasX + (w.x() + w.w()) * CELL_PX - 1;
             int wy1 = canvasY + (w.y() + w.h()) * CELL_PX - 1;
-            boolean hovered = mouseX >= wx0 && mouseX < wx1 && mouseY >= wy0 && mouseY < wy1;
+            boolean hovered = (activeDragWidgetId == w.id())
+                    || (mouseX >= wx0 && mouseX < wx1 && mouseY >= wy0 && mouseY < wy1);
             renderWidget2D(graphics, w, wx0, wy0, wx1, wy1, themeRgb, hovered);
         }
 
@@ -132,7 +145,8 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
                 g.drawCenteredString(font, "×", cx, cy - 4, 0xFFE0F2FE);
             }
             case SLIDER -> {
-                double norm = w.valueToNorm(be.getOutputChannel(w.channel()));
+                double val = (previewSliderWidgetId == w.id()) ? previewSliderValue : be.getOutputChannel(w.channel());
+                double norm = w.valueToNorm(val);
                 if (w.w() >= w.h()) {
                     int ty0 = cy - 3;
                     int ty1 = cy + 3;
@@ -155,8 +169,10 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             case XY_PAD -> {
                 g.fill(x0 + 4, cy, x1 - 4, cy + 1, 0x66475569);
                 g.fill(cx, y0 + 4, cx + 1, y1 - 4, 0x66475569);
-                int px = (int) (x0 + 4 + (ww - 8) * BentoCanvasLayout.clamp01(be.getTouchX()));
-                int py = (int) (y0 + 4 + (wh - 8) * BentoCanvasLayout.clamp01(1.0 - be.getTouchY()));
+                double tx = hasPreviewXY ? previewTouchX : be.getTouchX();
+                double ty = hasPreviewXY ? previewTouchY : be.getTouchY();
+                int px = (int) (x0 + 4 + (ww - 8) * BentoCanvasLayout.clamp01(tx));
+                int py = (int) (y0 + 4 + (wh - 8) * BentoCanvasLayout.clamp01(1.0 - ty));
                 g.fill(px - 3, py - 3, px + 3, py + 3, argb);
                 if (!w.label().isEmpty()) {
                     g.drawString(font, w.label(), x0 + 4, y0 + 3, 0xFF94A3B8, false);
@@ -324,26 +340,105 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         if (w.kind() == WidgetKind.CAMERA_LINK) {
             return true; // Placeholder host for Priority 5A Periscope focus overlay
         }
+        // Keep Focus-mode reading & scrolling strictly player-local (never pulses Touched or disturbs other readers)
         if (w.kind() == WidgetKind.TEXT_BOX) {
             int delta = BentoCanvasLayout.classifyTextBoxScrollDelta(hr.localU(), hr.localV());
             if (delta != 0) {
                 scrollLocalBy(w, delta * 2);
+                playLocalClick(1.15f);
             }
-        } else if (w.kind() == WidgetKind.TERMINAL) {
+            return true;
+        }
+        if (w.kind() == WidgetKind.TERMINAL) {
             int delta = BentoCanvasLayout.classifyTerminalScrollDelta(hr.localU(), hr.localV());
             if (delta != 0) {
                 scrollLocalBy(w, delta * 2);
+                playLocalClick(1.15f);
+                return true;
             }
         }
         if (w.kind() == WidgetKind.BUTTON && w.action() == ButtonAction.GO_TO_PAGE) {
             localPage = BentoCanvasLayout.clampInt(w.targetPage(), 0, BentoCanvasLayout.MAX_PAGES - 1);
+            activeDragWidgetId = -1;
+            previewSliderWidgetId = -1;
+            hasPreviewXY = false;
+        } else if (w.kind() == WidgetKind.SLIDER || w.kind() == WidgetKind.XY_PAD) {
+            activeDragWidgetId = w.id();
+            lastDragSendMs = Util.getMillis();
+            updateDragPreview(w, hr.localU(), hr.localV());
         }
+
         PacketDistributor.sendToServer(new TouchscreenInteractPayload(
                 be.getBlockPos(), localPage, w.id(), hr.localU(), hr.localV()
         ));
-        if (minecraft != null && minecraft.player != null) {
-            minecraft.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.25f);
-        }
+        playLocalClick(1.25f);
         return true;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && activeDragWidgetId > 0) {
+            BentoWidget w = be.getDocument().page(localPage).findById(activeDragWidgetId);
+            if (w != null && (w.kind() == WidgetKind.SLIDER || w.kind() == WidgetKind.XY_PAD)) {
+                double[] luv = computeClampedWidgetUv(w, mouseX, mouseY);
+                updateDragPreview(w, luv[0], luv[1]);
+                long now = Util.getMillis();
+                if (now - lastDragSendMs >= DRAG_PACKET_INTERVAL_MS) {
+                    lastDragSendMs = now;
+                    PacketDistributor.sendToServer(new TouchscreenInteractPayload(
+                            be.getBlockPos(), localPage, w.id(), luv[0], luv[1]
+                    ));
+                }
+                return true;
+            }
+            activeDragWidgetId = -1;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && activeDragWidgetId > 0) {
+            BentoWidget w = be.getDocument().page(localPage).findById(activeDragWidgetId);
+            activeDragWidgetId = -1;
+            previewSliderWidgetId = -1;
+            hasPreviewXY = false;
+            if (w != null && (w.kind() == WidgetKind.SLIDER || w.kind() == WidgetKind.XY_PAD)) {
+                double[] luv = computeClampedWidgetUv(w, mouseX, mouseY);
+                PacketDistributor.sendToServer(new TouchscreenInteractPayload(
+                        be.getBlockPos(), localPage, w.id(), luv[0], luv[1]
+                ));
+                return true;
+            }
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    private double[] computeClampedWidgetUv(BentoWidget w, double mouseX, double mouseY) {
+        double wx0 = canvasX + w.x() * CELL_PX;
+        double wy0 = canvasY + w.y() * CELL_PX;
+        double ww = Math.max(1.0, w.w() * CELL_PX);
+        double wh = Math.max(1.0, w.h() * CELL_PX);
+        return new double[]{
+                BentoCanvasLayout.clamp01((mouseX - wx0) / ww),
+                BentoCanvasLayout.clamp01((mouseY - wy0) / wh)
+        };
+    }
+
+    private void updateDragPreview(BentoWidget w, double localU, double localV) {
+        if (w.kind() == WidgetKind.SLIDER) {
+            previewSliderWidgetId = w.id();
+            previewSliderValue = BentoCanvasLayout.computeSliderValue(w, localU, localV);
+        } else if (w.kind() == WidgetKind.XY_PAD) {
+            hasPreviewXY = true;
+            previewTouchX = localU;
+            previewTouchY = 1.0 - localV;
+        }
+    }
+
+    private void playLocalClick(float pitch) {
+        if (minecraft != null && minecraft.player != null) {
+            minecraft.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.3f, pitch);
+        }
     }
 }

@@ -1,0 +1,35 @@
+package com.exotria.createbrasswire.core.screen;
+
+/**
+ * Pure-Java read-only render contract for any {@code 12 × 12} Bento canvas host
+ * ({@code WireTouchscreenBlockEntity}, future upgraded {@code WireScreenBlockEntity},
+ * and moving Create contraption screen actors).
+ */
+public interface BentoRenderAccess {
+
+    BentoCanvasLayout.CanvasDocument getDocument();
+
+    int getActivePage();
+
+    int getAccentRgb();
+
+    boolean isCameraLinked();
+
+    double getTouchX();
+
+    double getTouchY();
+
+    boolean isTouchPulsing();
+
+    double getOutputChannel(int channel1Based);
+
+    double getInputNumber(int channel1Based);
+
+    String getCompactInputText(int channel1Based);
+
+    String resolveTextBoxContent(BentoCanvasLayout.BentoWidget widget);
+
+    String getScreenFeed();
+
+    int getWidgetScrollOffset(int pageIndex, int widgetId);
+}

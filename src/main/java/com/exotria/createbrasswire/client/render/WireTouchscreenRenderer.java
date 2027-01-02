@@ -10,6 +10,7 @@ import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoWidget;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.ButtonAction;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.CanvasDocument;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PanelStyle;
+import com.exotria.createbrasswire.core.screen.BentoRenderAccess;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -27,16 +28,25 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Low-overhead {@link BlockEntityRenderer} for {@link WireTouchscreenBlockEntity}.
+ * Low-overhead {@link BlockEntityRenderer} for {@link WireTouchscreenBlockEntity} and shared
+ * {@link BentoRenderAccess} canvas renderer for upgraded screens and contraption actors.
  *
- * <p>Shares {@link WireScreenRenderer#tryConsumeFrameBudget()} and
- * {@link WireScreenRenderer#alignToScreenFace}, performs Sable-aware distance & back-face culling,
- * offsets to the panel's {@code PlacementDepth}, and draws all 9 Bento widget kinds inside a
- * {@code 120 × 120} virtual canvas.
+ * <p>Uses generous virtual Z-layer spacing (~1.5 mm world-space delta per layer, total stack
+ * {@code < 0.01} blocks) so stacked {@link RenderType#textBackground()} quads never Z-fight at
+ * 15–32 blocks while staying strictly inside the touchscreen's own block boundary.
  */
 public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTouchscreenBlockEntity> {
 
     private static final float CELL_PX = 120.0f / BentoCanvasLayout.GRID_SIZE; // 10.0f
+
+    // Generous virtual Z layers (multiplied by scale = 0.00729 => ~1.46 mm world gap per layer)
+    private static final float Z_BACKDROP = 0.05f;
+    private static final float Z_WIDGET_BG = 0.25f;
+    private static final float Z_TRACK = 0.45f;
+    private static final float Z_BORDER = 0.65f;
+    private static final float Z_FILL = 0.85f;
+    private static final float Z_KNOB = 1.05f;
+    private static final float Z_TEXT = 1.30f;
 
     private final Font font;
 
@@ -85,22 +95,29 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         if (!WireScreenRenderer.tryConsumeFrameBudget()) {
             return;
         }
-        renderFace(font, state, be, poseStack, bufferSource);
+        renderCanvasFace(font, state, be, poseStack, bufferSource);
     }
 
-    private static void renderFace(
+    /**
+     * Block-entity-agnostic Bento {@code 12 × 12} face renderer shared across stationary
+     * {@code WireTouchscreen}, upgraded {@code WireScreen}, and contraption actors.
+     */
+    public static void renderCanvasFace(
             Font font,
             BlockState state,
-            WireTouchscreenBlockEntity be,
+            BentoRenderAccess view,
             PoseStack poseStack,
             MultiBufferSource buffers
     ) {
+        if (font == null || state == null || view == null) {
+            return;
+        }
         if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
             return;
         }
-        CanvasDocument doc = be.getDocument();
-        BentoPage page = doc.page(be.getActivePage());
-        int themeRgb = be.getAccentRgb() & 0xFFFFFF;
+        CanvasDocument doc = view.getDocument();
+        BentoPage page = doc.page(view.getActivePage());
+        int themeRgb = view.getAccentRgb() & 0xFFFFFF;
         boolean glass = doc.style() == PanelStyle.HUD_GLASS;
 
         poseStack.pushPose();
@@ -118,14 +135,14 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         if (glass) {
             int alpha = Math.round((doc.glassOpacityPct() / 100.0f) * 255.0f);
             if (alpha > 0) {
-                drawRect(buffers, mat, 0, 0, 120, 120, 0.005f, (alpha << 24) | (doc.glassTintRgb() & 0xFFFFFF));
+                drawRect(buffers, mat, 0, 0, 120, 120, Z_BACKDROP, (alpha << 24) | (doc.glassTintRgb() & 0xFFFFFF));
             }
         } else {
-            drawRect(buffers, mat, 0, 0, 120, 120, 0.005f, 0xFF0A0F18);
+            drawRect(buffers, mat, 0, 0, 120, 120, Z_BACKDROP, 0xFF0A0F18);
         }
 
         for (BentoWidget w : page.widgets()) {
-            drawWidget(font, be, w, themeRgb, glass, poseStack, buffers, mat);
+            drawWidget(font, view, w, themeRgb, glass, poseStack, buffers, mat);
         }
 
         poseStack.popPose();
@@ -133,7 +150,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
 
     private static void drawWidget(
             Font font,
-            WireTouchscreenBlockEntity be,
+            BentoRenderAccess view,
             BentoWidget w,
             int themeRgb,
             boolean glass,
@@ -156,60 +173,60 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         int bg = (bgAlpha << 24) | 0x111827;
         int border = (glass ? 0xBB000000 : 0xFF000000) | dimRgb(rgb, 175);
 
-        drawRect(buffers, mat, x0, y0, x1, y1, 0.015f, bg);
-        drawOutline(buffers, mat, x0, y0, x1, y1, 0.8f, 0.02f, border);
+        drawRect(buffers, mat, x0, y0, x1, y1, Z_WIDGET_BG, bg);
+        drawOutline(buffers, mat, x0, y0, x1, y1, 0.8f, Z_BORDER, border);
 
         switch (w.kind()) {
             case BUTTON -> {
                 boolean active = w.action() != ButtonAction.GO_TO_PAGE
-                        && be.getOutputChannel(w.channel()) >= (w.minValue() + w.maxValue()) * 0.5;
+                        && view.getOutputChannel(w.channel()) >= (w.minValue() + w.maxValue()) * 0.5;
                 if (active) {
-                    drawRect(buffers, mat, x0 + 1.2f, y0 + 1.2f, x1 - 1.2f, y1 - 1.2f, 0.022f, (0xAA << 24) | rgb);
+                    drawRect(buffers, mat, x0 + 1.2f, y0 + 1.2f, x1 - 1.2f, y1 - 1.2f, Z_FILL, (0xAA << 24) | rgb);
                 }
                 String txt = w.label().isEmpty() ? ("B" + w.channel()) : w.label();
                 drawCentered(font, txt, cx, cy - 3.5f, ww - 4.0f, 0.85f, active ? 0xFF090D16 : 0xFFF8FAFC, poseStack, buffers);
             }
             case FOCUS_BUTTON -> {
-                drawRect(buffers, mat, x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0.022f, (0x77 << 24) | 0x38BDF8);
+                drawRect(buffers, mat, x0 + 1, y0 + 1, x1 - 1, y1 - 1, Z_FILL, (0x77 << 24) | 0x38BDF8);
                 drawCentered(font, "[+]", cx, cy - 3.5f, ww - 2.0f, 0.9f, 0xFFE0F2FE, poseStack, buffers);
             }
             case SLIDER -> {
-                double norm = w.valueToNorm(be.getOutputChannel(w.channel()));
+                double norm = w.valueToNorm(view.getOutputChannel(w.channel()));
                 boolean horiz = w.w() >= w.h();
                 if (horiz) {
                     float trackY0 = cy - 2.5f;
                     float trackY1 = cy + 2.5f;
-                    drawRect(buffers, mat, x0 + 4, trackY0, x1 - 4, trackY1, 0.02f, 0xCC1E293B);
+                    drawRect(buffers, mat, x0 + 4, trackY0, x1 - 4, trackY1, Z_TRACK, 0xCC1E293B);
                     float knobX = (float) (x0 + 4 + (ww - 8) * norm);
-                    drawRect(buffers, mat, x0 + 4, trackY0, knobX, trackY1, 0.024f, argb);
-                    drawRect(buffers, mat, knobX - 1.5f, trackY0 - 2.5f, knobX + 1.5f, trackY1 + 2.5f, 0.028f, 0xFFF8FAFC);
+                    drawRect(buffers, mat, x0 + 4, trackY0, knobX, trackY1, Z_FILL, argb);
+                    drawRect(buffers, mat, knobX - 1.5f, trackY0 - 2.5f, knobX + 1.5f, trackY1 + 2.5f, Z_KNOB, 0xFFF8FAFC);
                 } else {
                     float trackX0 = cx - 2.5f;
                     float trackX1 = cx + 2.5f;
-                    drawRect(buffers, mat, trackX0, y0 + 4, trackX1, y1 - 4, 0.02f, 0xCC1E293B);
+                    drawRect(buffers, mat, trackX0, y0 + 4, trackX1, y1 - 4, Z_TRACK, 0xCC1E293B);
                     float knobY = (float) (y1 - 4 - (wh - 8) * norm);
-                    drawRect(buffers, mat, trackX0, knobY, trackX1, y1 - 4, 0.024f, argb);
-                    drawRect(buffers, mat, trackX0 - 2.5f, knobY - 1.5f, trackX1 + 2.5f, knobY + 1.5f, 0.028f, 0xFFF8FAFC);
+                    drawRect(buffers, mat, trackX0, knobY, trackX1, y1 - 4, Z_FILL, argb);
+                    drawRect(buffers, mat, trackX0 - 2.5f, knobY - 1.5f, trackX1 + 2.5f, knobY + 1.5f, Z_KNOB, 0xFFF8FAFC);
                 }
                 if (!w.label().isEmpty() && wh >= 16.0f) {
                     drawCentered(font, w.label(), cx, y0 + 2.0f, ww - 4.0f, 0.65f, 0xFFCBD5E1, poseStack, buffers);
                 }
             }
             case XY_PAD -> {
-                drawRect(buffers, mat, x0 + 3, cy - 0.35f, x1 - 3, cy + 0.35f, 0.02f, 0x66475569);
-                drawRect(buffers, mat, cx - 0.35f, y0 + 3, cx + 0.35f, y1 - 3, 0.02f, 0x66475569);
-                float px = (float) (x0 + 3 + (ww - 6) * BentoCanvasLayout.clamp01(be.getTouchX()));
-                float py = (float) (y0 + 3 + (wh - 6) * BentoCanvasLayout.clamp01(1.0 - be.getTouchY()));
-                drawRect(buffers, mat, px - 2.0f, py - 2.0f, px + 2.0f, py + 2.0f, 0.03f, argb);
+                drawRect(buffers, mat, x0 + 3, cy - 0.35f, x1 - 3, cy + 0.35f, Z_TRACK, 0x66475569);
+                drawRect(buffers, mat, cx - 0.35f, y0 + 3, cx + 0.35f, y1 - 3, Z_TRACK, 0x66475569);
+                float px = (float) (x0 + 3 + (ww - 6) * BentoCanvasLayout.clamp01(view.getTouchX()));
+                float py = (float) (y0 + 3 + (wh - 6) * BentoCanvasLayout.clamp01(1.0 - view.getTouchY()));
+                drawRect(buffers, mat, px - 2.0f, py - 2.0f, px + 2.0f, py + 2.0f, Z_KNOB, argb);
                 if (!w.label().isEmpty()) {
                     drawLeft(font, w.label(), x0 + 3, y0 + 2, ww - 6, 0.65f, 0xFF94A3B8, poseStack, buffers);
                 }
             }
             case READOUT -> {
                 String lbl = w.label().isEmpty() ? ("IN " + w.channel()) : w.label();
-                String val = be.getCompactInputText(w.channel());
+                String val = view.getCompactInputText(w.channel());
                 if (val.isEmpty()) {
-                    val = String.format(Locale.ROOT, "%.1f", be.getInputNumber(w.channel()));
+                    val = String.format(Locale.ROOT, "%.1f", view.getInputNumber(w.channel()));
                 }
                 if (wh >= 18.0f) {
                     drawLeft(font, lbl, x0 + 3, y0 + 2, ww - 6, 0.62f, 0xFF94A3B8, poseStack, buffers);
@@ -219,42 +236,42 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
                 }
             }
             case BARGRAPH -> {
-                double norm = w.valueToNorm(be.getInputNumber(w.channel()));
-                drawRect(buffers, mat, x0 + 3, y0 + 3, x1 - 3, y1 - 3, 0.02f, 0xCC1E293B);
+                double norm = w.valueToNorm(view.getInputNumber(w.channel()));
+                drawRect(buffers, mat, x0 + 3, y0 + 3, x1 - 3, y1 - 3, Z_TRACK, 0xCC1E293B);
                 if (w.w() >= w.h()) {
                     float fx = (float) (x0 + 3 + (ww - 6) * norm);
-                    drawRect(buffers, mat, x0 + 3, y0 + 3, fx, y1 - 3, 0.025f, argb);
+                    drawRect(buffers, mat, x0 + 3, y0 + 3, fx, y1 - 3, Z_FILL, argb);
                 } else {
                     float fy = (float) (y1 - 3 - (wh - 6) * norm);
-                    drawRect(buffers, mat, x0 + 3, fy, x1 - 3, y1 - 3, 0.025f, argb);
+                    drawRect(buffers, mat, x0 + 3, fy, x1 - 3, y1 - 3, Z_FILL, argb);
                 }
                 if (!w.label().isEmpty()) {
                     drawCentered(font, w.label(), cx, cy - 3.0f, ww - 6, 0.68f, 0xFFF8FAFC, poseStack, buffers);
                 }
             }
             case LAMP -> {
-                boolean lit = be.getInputNumber(w.channel()) > 0.5;
+                boolean lit = view.getInputNumber(w.channel()) > 0.5;
                 int lampColor = lit ? argb : (0xCC000000 | dimRgb(rgb, 55));
-                drawRect(buffers, mat, x0 + 2.5f, y0 + 2.5f, x1 - 2.5f, y1 - 2.5f, 0.024f, lampColor);
+                drawRect(buffers, mat, x0 + 2.5f, y0 + 2.5f, x1 - 2.5f, y1 - 2.5f, Z_FILL, lampColor);
                 if (!w.label().isEmpty()) {
                     drawCentered(font, w.label(), cx, cy - 3.0f, ww - 6, 0.65f, lit ? 0xFF090D16 : 0xFFCBD5E1, poseStack, buffers);
                 }
             }
             case TERMINAL -> drawWrappedScrollText(
-                    font, be, w, be.getScreenFeed(),
+                    font, view, w, view.getScreenFeed(),
                     w.label().isEmpty() ? "TERMINAL" : w.label(),
                     "TERMINAL EMPTY",
                     x0, y0, x1, y1, ww, wh, argb, poseStack, buffers, mat
             );
             case TEXT_BOX -> drawWrappedScrollText(
-                    font, be, w, be.resolveTextBoxContent(w),
+                    font, view, w, view.resolveTextBoxContent(w),
                     w.label(),
                     "TEXT IN " + w.channel(),
                     x0, y0, x1, y1, ww, wh, argb, poseStack, buffers, mat
             );
             case CAMERA_LINK -> {
-                String line1 = be.isCameraLinked() ? "CAM LINKED" : "NO CAM";
-                drawCentered(font, line1, cx, cy - 6.0f, ww - 4, 0.72f, be.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B, poseStack, buffers);
+                String line1 = view.isCameraLinked() ? "CAM LINKED" : "NO CAM";
+                drawCentered(font, line1, cx, cy - 6.0f, ww - 4, 0.72f, view.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B, poseStack, buffers);
                 drawCentered(font, "FOCUS", cx, cy + 2.0f, ww - 4, 0.62f, 0xFF94A3B8, poseStack, buffers);
             }
         }
@@ -262,7 +279,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
 
     private static void drawWrappedScrollText(
             Font font,
-            WireTouchscreenBlockEntity be,
+            BentoRenderAccess view,
             BentoWidget w,
             String rawContent,
             String header,
@@ -277,7 +294,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         float textTop = y0 + (hasHeader ? 10.5f : 2.5f);
         if (hasHeader) {
             drawLeft(font, header, x0 + 3, y0 + 2, ww - 6, 0.58f, 0xFF94A3B8, poseStack, buffers);
-            drawRect(buffers, mat, x0 + 2, y0 + 8.5f, x1 - 2, y0 + 9.2f, 0.021f, 0x88475569);
+            drawRect(buffers, mat, x0 + 2, y0 + 8.5f, x1 - 2, y0 + 9.2f, Z_TRACK, 0x88475569);
         }
 
         int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
@@ -289,7 +306,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         }
 
         int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
-        int scroll = BentoCanvasLayout.clampScrollOffset(be.getWidgetScrollOffset(be.getActivePage(), w.id()), wrapped.size(), visible);
+        int scroll = BentoCanvasLayout.clampScrollOffset(view.getWidgetScrollOffset(view.getActivePage(), w.id()), wrapped.size(), visible);
         boolean overflow = wrapped.size() > visible;
         float lineMaxW = ww - (overflow ? 10.0f : 6.0f);
 
@@ -306,11 +323,11 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             float trackTop = textTop;
             float trackBot = y1 - 2.0f;
             float trackH = Math.max(4.0f, trackBot - trackTop);
-            drawRect(buffers, mat, x1 - 3.5f, trackTop, x1 - 1.5f, trackBot, 0.022f, 0x881E293B);
+            drawRect(buffers, mat, x1 - 3.5f, trackTop, x1 - 1.5f, trackBot, Z_TRACK, 0x881E293B);
             float thumbH = Math.max(4.0f, trackH * ((float) visible / wrapped.size()));
             float maxScroll = Math.max(1.0f, wrapped.size() - visible);
             float thumbTop = trackTop + (trackH - thumbH) * (scroll / maxScroll);
-            drawRect(buffers, mat, x1 - 3.5f, thumbTop, x1 - 1.5f, thumbTop + thumbH, 0.026f, argb);
+            drawRect(buffers, mat, x1 - 3.5f, thumbTop, x1 - 1.5f, thumbTop + thumbH, Z_FILL, argb);
         }
     }
 
@@ -322,7 +339,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         int w = Math.max(1, font.width(text));
         float scale = Math.min(maxScale, Math.max(0.25f, maxW / w));
         poseStack.pushPose();
-        poseStack.translate(cx, y, 0.05f);
+        poseStack.translate(cx, y, Z_TEXT);
         poseStack.scale(scale, scale, 1.0f);
         font.drawInBatch(text, -w * 0.5f, 0, argb, false, poseStack.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
@@ -337,7 +354,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         int w = Math.max(1, font.width(text));
         float scale = Math.min(maxScale, Math.max(0.25f, maxW / w));
         poseStack.pushPose();
-        poseStack.translate(x, y, 0.05f);
+        poseStack.translate(x, y, Z_TEXT);
         poseStack.scale(scale, scale, 1.0f);
         font.drawInBatch(text, 0, 0, argb, false, poseStack.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);

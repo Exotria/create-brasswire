@@ -91,6 +91,15 @@ public interface IWireNode extends WireNode {
         return null;
     }
 
+    /**
+     * Optional short human-readable label of the physical port bank hit at {@code (localX, localY, localZ)}
+     * (e.g., {@code "Display"}, {@code "Controls"}, {@code "Bus"}), or {@code null} when unfiltered.
+     */
+    @Nullable
+    default String getHitPortBankLabel(int slot, double localX, double localY, double localZ) {
+        return null;
+    }
+
     /** Block-local {@code [0..1]^3} anchor for default wire attachment on {@code slot}. */
     default Vec3 getWireAnchorLocal(int slot) {
         return new Vec3(0.5, 0.5, 0.5);
@@ -123,6 +132,20 @@ public interface IWireNode extends WireNode {
             return new Vec3d(0.5, dy >= 0.0 ? 1.0 : 0.0, 0.5);
         }
         return new Vec3d(0.5, 0.5, dz >= 0.0 ? 1.0 : 0.0);
+    }
+
+    /**
+     * Port-aware overload of {@link #computeSmartEdgeAnchor(int, Vec3d, List)} allowing blocks with
+     * dedicated physical connector banks (such as {@code WireTouchscreen}'s {@code Display},
+     * {@code Controls}, and {@code Bus} strips) to route wires directly into their subsystem bank.
+     */
+    default Vec3d computeSmartEdgeAnchor(
+            int slot,
+            String portId,
+            Vec3d targetRelToBlock,
+            List<Vec3d> existingAnchors
+    ) {
+        return computeSmartEdgeAnchor(slot, targetRelToBlock, existingAnchors);
     }
 
     default void setConnection(int slot, String inputPortId, WireConnection connection) {

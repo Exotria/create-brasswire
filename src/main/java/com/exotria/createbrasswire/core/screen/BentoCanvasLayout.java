@@ -83,7 +83,7 @@ public final class BentoCanvasLayout {
     public enum PlacementDepth {
         BACK("back", "Back (0-2px)", 0, 2, -0.371f),
         MIDDLE("middle", "Middle (7-9px)", 7, 9, 0.066f),
-        FRONT("front", "Front (14-16px)", 14, 16, 0.502f);
+        FRONT("front", "Front (14-16px)", 14, 16, 0.4895f);
 
         private final String serialized;
         private final String display;
@@ -782,9 +782,10 @@ public final class BentoCanvasLayout {
         if (!Double.isFinite(u) || !Double.isFinite(v)) {
             return PortBank.ALL;
         }
-        if (u <= 0.14) return PortBank.DISPLAY;
-        if (u >= 0.86) return PortBank.CONTROLS;
-        if (v >= 0.86) return PortBank.BUS;
+        // Bottom center strip (x_tex 4..11, y_tex 13..14 -> u in [0.20..0.80], v >= 0.80)
+        if (v >= 0.80 && u > 0.20 && u < 0.80) return PortBank.BUS;
+        if (u <= 0.20) return PortBank.DISPLAY;
+        if (u >= 0.80) return PortBank.CONTROLS;
         return PortBank.ALL;
     }
 
@@ -801,6 +802,191 @@ public final class BentoCanvasLayout {
                     || portId.equals("Page") || portId.equals("ActivePage") || portId.equals("CameraRef");
             case ALL -> true;
         };
+    }
+
+    /** Primary physical rear/edge connector bank for clean Smart-Mode cable grouping. */
+    public static PortBank primaryBankForPort(String portId) {
+        if (portId == null || portId.isEmpty()) {
+            return PortBank.ALL;
+        }
+        if (portId.equals("ScreenFeed") || portId.equals("TouchEvent")
+                || portId.equals("Page") || portId.equals("ActivePage") || portId.equals("CameraRef")) {
+            return PortBank.BUS;
+        }
+        if (portId.startsWith("Out_") || portId.equals("TouchX")
+                || portId.equals("TouchY") || portId.equals("Touched")) {
+            return PortBank.CONTROLS;
+        }
+        if (portId.startsWith("In_") || portId.equals("Color")) {
+            return PortBank.DISPLAY;
+        }
+        return PortBank.ALL;
+    }
+
+    /**
+     * Inverse of {@link #projectHitToFaceUv}: maps full-face {@code [0..1]^2} {@code (faceU, faceV)}
+     * and signed outward-normal offset {@code normalZFromCenter} (in {@code [-0.5..+0.5]}) back into
+     * block-local {@code [0..1]^3} coordinates across all 12 {@code (FACE, FACING)} orientations.
+     */
+    public static com.exotria.createbrasswire.core.value.Vec3d unprojectFaceUvToLocal(
+            MountFace face,
+            MountFacing facing,
+            double faceU,
+            double faceV,
+            double normalZFromCenter
+    ) {
+        if (face == null || facing == null) {
+            return new com.exotria.createbrasswire.core.value.Vec3d(0.5, 0.5, 0.5);
+        }
+        double screenX = clamp01(faceU) - 0.5;
+        double screenY = 0.5 - clamp01(faceV);
+        double nz = Math.max(-0.5, Math.min(0.5, normalZFromCenter));
+
+        double dx;
+        double dy;
+        double dz;
+
+        switch (face) {
+            case FLOOR -> {
+                double yRot = switch (facing) {
+                    case SOUTH -> Math.PI;
+                    case WEST -> Math.PI * 0.5;
+                    case EAST -> -Math.PI * 0.5;
+                    default -> 0.0;
+                };
+                double c = Math.cos(yRot);
+                double s = Math.sin(yRot);
+                dx = screenX * c - screenY * s;
+                dy = nz;
+                dz = -screenX * s - screenY * c;
+            }
+            case CEILING -> {
+                double yRot = switch (facing) {
+                    case SOUTH -> 0.0;
+                    case WEST -> -Math.PI * 0.5;
+                    case EAST -> Math.PI * 0.5;
+                    default -> Math.PI;
+                };
+                double c = Math.cos(yRot);
+                double s = Math.sin(yRot);
+                dx = screenX * c + screenY * s;
+                dy = -nz;
+                dz = -screenX * s + screenY * c;
+            }
+            case WALL -> {
+                double yRot = switch (facing) {
+                    case NORTH -> Math.PI;
+                    case WEST -> -Math.PI * 0.5;
+                    case EAST -> Math.PI * 0.5;
+                    default -> 0.0; // SOUTH
+                };
+                double c = Math.cos(yRot);
+                double s = Math.sin(yRot);
+                dx = screenX * c + nz * s;
+                dy = screenY;
+                dz = -screenX * s + nz * c;
+            }
+            default -> {
+                return new com.exotria.createbrasswire.core.value.Vec3d(0.5, 0.5, 0.5);
+            }
+        }
+        return new com.exotria.createbrasswire.core.value.Vec3d(
+                clamp01(0.5 + dx),
+                clamp01(0.5 + dy),
+                clamp01(0.5 + dz)
+        );
+    }
+
+    /**
+     * Computes a block-local {@code [0..1]^3} wire terminal anchor on the physical rear/edge
+     * connector strip for {@code bank} ({@code Display} = cyan strip, {@code Controls} = amber strip,
+     * {@code Bus} = emerald bottom strip), selecting the unoccupied pin closest to
+     * {@code targetRelToBlock} so cables fan neatly without crowding.
+     */
+    public static com.exotria.createbrasswire.core.value.Vec3d computePortBankAnchor(
+            MountFace face,
+            MountFacing facing,
+            PlacementDepth depth,
+            PortBank bank,
+            com.exotria.createbrasswire.core.value.Vec3d targetRelToBlock,
+            List<com.exotria.createbrasswire.core.value.Vec3d> existingAnchors
+    ) {
+        PlacementDepth safeDepth = depth == null ? PlacementDepth.BACK : depth;
+        // Place terminal pin 0.35px from the rear face of the 2px slab (inside the block)
+        double backPx = (safeDepth == PlacementDepth.FRONT ? 13.8 : safeDepth.minPx()) + 0.35;
+        double nz = (backPx / 16.0) - 0.5;
+
+        double[] candidateUs;
+        double[] candidateVs;
+        if (bank == PortBank.DISPLAY) {
+            candidateUs = new double[]{1.5 / 16.0, 2.35 / 16.0};
+            candidateVs = new double[]{
+                    3.5 / 16.0, 4.75 / 16.0, 6.0 / 16.0, 7.25 / 16.0, 8.5 / 16.0, 9.75 / 16.0, 11.0 / 16.0
+            };
+        } else if (bank == PortBank.CONTROLS) {
+            candidateUs = new double[]{14.5 / 16.0, 13.65 / 16.0};
+            candidateVs = new double[]{
+                    3.5 / 16.0, 4.75 / 16.0, 6.0 / 16.0, 7.25 / 16.0, 8.5 / 16.0, 9.75 / 16.0, 11.0 / 16.0
+            };
+        } else {
+            candidateUs = new double[]{
+                    4.5 / 16.0, 5.75 / 16.0, 7.0 / 16.0, 8.25 / 16.0, 9.5 / 16.0, 10.75 / 16.0, 11.5 / 16.0
+            };
+            candidateVs = new double[]{13.75 / 16.0, 13.0 / 16.0};
+        }
+
+        double tx = targetRelToBlock != null ? targetRelToBlock.x() : 0.5;
+        double ty = targetRelToBlock != null ? targetRelToBlock.y() : 0.5;
+        double tz = targetRelToBlock != null ? targetRelToBlock.z() : 0.5;
+        double minPinSepSq = (0.75 / 16.0) * (0.75 / 16.0);
+
+        com.exotria.createbrasswire.core.value.Vec3d bestFree = null;
+        double bestFreeDistSq = Double.POSITIVE_INFINITY;
+        com.exotria.createbrasswire.core.value.Vec3d fallback = null;
+
+        boolean outerU = (bank == PortBank.DISPLAY || bank == PortBank.CONTROLS);
+        int outerLen = outerU ? candidateUs.length : candidateVs.length;
+        int innerLen = outerU ? candidateVs.length : candidateUs.length;
+
+        for (int o = 0; o < outerLen; o++) {
+            for (int i = 0; i < innerLen; i++) {
+                double cu = outerU ? candidateUs[o] : candidateUs[i];
+                double cv = outerU ? candidateVs[i] : candidateVs[o];
+                com.exotria.createbrasswire.core.value.Vec3d pt = unprojectFaceUvToLocal(face, facing, cu, cv, nz);
+                if (fallback == null) {
+                    fallback = pt;
+                }
+                boolean occupied = false;
+                if (existingAnchors != null) {
+                    for (com.exotria.createbrasswire.core.value.Vec3d ex : existingAnchors) {
+                        if (ex != null) {
+                            double ddx = pt.x() - ex.x();
+                            double ddy = pt.y() - ex.y();
+                            double ddz = pt.z() - ex.z();
+                            if (ddx * ddx + ddy * ddy + ddz * ddz < minPinSepSq) {
+                                occupied = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!occupied) {
+                    double ddx = pt.x() - tx;
+                    double ddy = pt.y() - ty;
+                    double ddz = pt.z() - tz;
+                    double distSq = ddx * ddx + ddy * ddy + ddz * ddz;
+                    if (distSq < bestFreeDistSq) {
+                        bestFreeDistSq = distSq;
+                        bestFree = pt;
+                    }
+                }
+            }
+            // Prefer filling the primary outer pin rail before spilling onto the inner rail
+            if (bestFree != null) {
+                return bestFree;
+            }
+        }
+        return bestFree != null ? bestFree : fallback;
     }
 
     public static String formatTouchEvent(int page, BentoWidget widget, double value, double localU, double localV) {

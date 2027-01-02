@@ -37,7 +37,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
 
+import com.exotria.createbrasswire.core.screen.BentoRenderAccess;
 import com.exotria.createbrasswire.core.value.LogBuffer;
+import com.exotria.createbrasswire.network.TouchscreenStatePayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.network.PacketDistributor;
+
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -50,9 +56,10 @@ import java.util.Map;
  *
  * <p>Uses the shared {@link BentoCanvasLayout} {@code 12 × 12} grid with 4 pages, dynamic port
  * aliasing ({@code Out_1 [Launch]}), 3 labeled edge/rear port banks ({@code Display},
- * {@code Controls}, {@code Bus}), zero idle {@code BlockEntityTicker}, and rate-limited 5 Hz sync.
+ * {@code Controls}, {@code Bus}) with bank-aware cable snapping, zero idle {@code BlockEntityTicker},
+ * and lightweight 5 Hz delta sync via {@link TouchscreenStatePayload}.
  */
-public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable, BentoRenderAccess {
 
     private static final int MAX_PERSISTED_SCROLLS = 48;
 
@@ -82,6 +89,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
 
     private long lastSyncTick = Long.MIN_VALUE;
     private boolean pendingDeferredSync = false;
+    private boolean pendingTextSync = false;
 
     public WireTouchscreenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRE_TOUCHSCREEN.get(), pos, state);
@@ -345,29 +353,37 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
             case TERMINAL -> {
                 int scrollDelta = BentoCanvasLayout.classifyTerminalScrollDelta(u, v);
                 if (scrollDelta != 0) {
-                    eventValue = scrollWidgetBy(safePage, widget, getScreenFeed(), scrollDelta * 2);
-                    outputsChanged = true;
-                } else {
-                    int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58);
-                    List<String> wrapped = BentoCanvasLayout.wrapText(getScreenFeed(), cols);
-                    boolean hasHeader = !widget.label().isEmpty() && widget.h() >= 2;
-                    int visibleLines = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8);
-                    int scroll = getWidgetScrollOffset(safePage, widget.id());
-                    int row = BentoCanvasLayout.computeTerminalRow(v, scroll, visibleLines, Math.max(1, wrapped.size()));
-                    outValues[chIdx] = row;
-                    setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(row));
-                    eventValue = row;
-                    outputsChanged = true;
+                    scrollWidgetBy(safePage, widget, getScreenFeed(), scrollDelta * 2);
+                    if (player != null) {
+                        level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.25f, 1.15f);
+                    }
+                    setChanged();
+                    sendLiveSyncImmediate(false);
+                    return;
                 }
+                int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58);
+                List<String> wrapped = BentoCanvasLayout.wrapText(getScreenFeed(), cols);
+                boolean hasHeader = !widget.label().isEmpty() && widget.h() >= 2;
+                int visibleLines = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8);
+                int scroll = getWidgetScrollOffset(safePage, widget.id());
+                int row = BentoCanvasLayout.computeTerminalRow(v, scroll, visibleLines, Math.max(1, wrapped.size()));
+                outValues[chIdx] = row;
+                setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(row));
+                eventValue = row;
+                outputsChanged = true;
             }
             case TEXT_BOX -> {
+                // Read-only display scroll: never fires Touched=1 or overwrites TouchX/TouchY on the control bus
                 int delta = BentoCanvasLayout.classifyTextBoxScrollDelta(u, v);
                 if (delta != 0) {
-                    eventValue = scrollWidgetBy(safePage, widget, resolveTextBoxContent(widget), delta * 2);
-                    outputsChanged = true;
-                } else {
-                    eventValue = getWidgetScrollOffset(safePage, widget.id());
+                    scrollWidgetBy(safePage, widget, resolveTextBoxContent(widget), delta * 2);
+                    if (player != null) {
+                        level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.25f, 1.15f);
+                    }
+                    setChanged();
+                    sendLiveSyncImmediate(false);
                 }
+                return;
             }
             default -> {
                 // Display widgets emit only TouchX/TouchY/Touched/TouchEvent below
@@ -390,7 +406,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
 
         requestActiveTick();
         markDirtyAndSchedule(0);
-        syncImmediate();
+        sendLiveSyncImmediate(false);
     }
 
     @Override
@@ -427,16 +443,14 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
 
         if (changed) {
             markDirtyAndSchedule(0);
-            requestRateLimitedSync();
+            requestRateLimitedLiveSync(false);
         }
 
         if (pendingDeferredSync) {
             int minInterval = minSyncIntervalTicks();
             long now = level.getGameTime();
             if (lastSyncTick == Long.MIN_VALUE || now - lastSyncTick >= minInterval) {
-                pendingDeferredSync = false;
-                lastSyncTick = now;
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+                flushLiveSyncPacket(now, pendingTextSync);
             } else {
                 keepTicking = true;
             }
@@ -461,15 +475,20 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     @Override
     public boolean evaluate(WireEvaluationContext context) {
         boolean visualChanged = false;
+        boolean stringsChanged = false;
         boolean pageOutputChanged = false;
 
         for (int ch = 1; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
             WireValue v = context.getInput("In_" + ch);
             double num = v == null ? 0.0 : v.asNumber();
             String str = extractChannelDisplayText(v);
-            if (Math.abs(inNumbers[ch - 1] - num) > 1e-6 || !str.equals(inText[ch - 1])) {
+            boolean textDiff = !str.equals(inText[ch - 1]);
+            if (Math.abs(inNumbers[ch - 1] - num) > 1e-6 || textDiff) {
                 inNumbers[ch - 1] = num;
-                inText[ch - 1] = str;
+                if (textDiff) {
+                    inText[ch - 1] = str;
+                    stringsChanged = true;
+                }
                 visualChanged = true;
             }
         }
@@ -483,6 +502,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         }
         if (!feed.equals(screenFeed)) {
             screenFeed = feed;
+            stringsChanged = true;
             visualChanged = true;
         }
 
@@ -527,13 +547,18 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
 
         if (visualChanged) {
             setChanged();
-            requestRateLimitedSync();
+            requestRateLimitedLiveSync(stringsChanged);
         }
         return pageOutputChanged;
     }
 
+    /**
+     * Extracts non-numeric channel text for {@code READOUT} and {@code TEXT_BOX}.
+     * Pure {@link PortType#NUMBER} values stay empty here because {@code inNumbers[ch]} is already
+     * synced as a primitive {@code double}—avoiding per-tick UTF-8 string churn on numeric telemetry.
+     */
     private static String extractChannelDisplayText(@Nullable WireValue v) {
-        if (v == null) {
+        if (v == null || v.type() == PortType.NUMBER) {
             return "";
         }
         if (v.type() == PortType.STRING) {
@@ -591,7 +616,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
             }
         }
         markDirtyAndSchedule(0);
-        syncImmediate();
+        syncLayoutImmediate();
     }
 
     public void applyClientConfig(CompoundTag tag, ServerPlayer player) {
@@ -599,24 +624,62 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         applyDocument(nextDoc);
     }
 
+    public void applyClientLiveState(TouchscreenStatePayload payload) {
+        if (payload == null) {
+            return;
+        }
+        this.activePage = BentoCanvasLayout.clampInt(payload.activePage(), 0, BentoCanvasLayout.MAX_PAGES - 1);
+        this.accentRgb = payload.accentRgb() & 0xFFFFFF;
+        this.cameraLinked = payload.cameraLinked();
+        this.touchX = BentoCanvasLayout.clamp01(payload.touchX());
+        this.touchY = BentoCanvasLayout.clamp01(payload.touchY());
+        this.touchPulseTicks = payload.touchPulsing() ? 1 : 0;
+        System.arraycopy(payload.outValues(), 0, this.outValues, 0, BentoCanvasLayout.MAX_CHANNELS);
+        System.arraycopy(payload.inNumbers(), 0, this.inNumbers, 0, BentoCanvasLayout.MAX_CHANNELS);
+        if (payload.includeStrings()) {
+            String[] pt = payload.inText();
+            for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
+                this.inText[i] = (pt != null && i < pt.length && pt[i] != null) ? pt[i] : "";
+            }
+            this.screenFeed = payload.screenFeed() == null ? "" : payload.screenFeed();
+        }
+        this.widgetScrollOffsets.clear();
+        int[] sKeys = payload.scrollKeys();
+        int[] sVals = payload.scrollValues();
+        int count = Math.min(sKeys.length, sVals.length);
+        for (int i = 0; i < count; i++) {
+            if (sVals[i] > 0) {
+                this.widgetScrollOffsets.put(sKeys[i], sVals[i]);
+            }
+        }
+    }
+
     // ---- Port Banks & Anchors ----
 
-    @Nullable
-    @Override
-    public List<PortSpec> filterPortsForHitLocation(int slot, double localX, double localY, double localZ) {
+    private PortBank resolveHitPortBank(double localX, double localY, double localZ) {
         BlockState state = getBlockState();
         if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
-            return null;
+            return PortBank.ALL;
         }
         double[] uv = BentoCanvasLayout.projectHitToFaceUv(
                 WireTouchscreenBlock.toMountFace(state.getValue(AbstractWireBlock.FACE)),
                 WireTouchscreenBlock.toMountFacing(state.getValue(AbstractWireBlock.FACING)),
                 localX, localY, localZ
         );
-        if (uv == null) {
-            return null;
-        }
-        PortBank bank = BentoCanvasLayout.classifyPortBank(uv[0], uv[1]);
+        return uv == null ? PortBank.ALL : BentoCanvasLayout.classifyPortBank(uv[0], uv[1]);
+    }
+
+    @Nullable
+    @Override
+    public String getHitPortBankLabel(int slot, double localX, double localY, double localZ) {
+        PortBank bank = resolveHitPortBank(localX, localY, localZ);
+        return bank == PortBank.ALL ? null : bank.displayName();
+    }
+
+    @Nullable
+    @Override
+    public List<PortSpec> filterPortsForHitLocation(int slot, double localX, double localY, double localZ) {
+        PortBank bank = resolveHitPortBank(localX, localY, localZ);
         if (bank == PortBank.ALL) {
             return null;
         }
@@ -645,6 +708,30 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
             case WEST -> new Vec3(1.0 - d, 0.5, 0.5);
             default -> new Vec3(d, 0.5, 0.5);
         };
+    }
+
+    @Override
+    public Vec3d computeSmartEdgeAnchor(
+            int slot,
+            String portId,
+            Vec3d targetRelToBlock,
+            List<Vec3d> existingAnchors
+    ) {
+        BlockState state = getBlockState();
+        if (state.hasProperty(AbstractWireBlock.FACE) && state.hasProperty(AbstractWireBlock.FACING)) {
+            PortBank bank = BentoCanvasLayout.primaryBankForPort(portId);
+            if (bank != PortBank.ALL) {
+                return BentoCanvasLayout.computePortBankAnchor(
+                        WireTouchscreenBlock.toMountFace(state.getValue(AbstractWireBlock.FACE)),
+                        WireTouchscreenBlock.toMountFacing(state.getValue(AbstractWireBlock.FACING)),
+                        document.depth(),
+                        bank,
+                        targetRelToBlock,
+                        existingAnchors
+                );
+            }
+        }
+        return computeSmartEdgeAnchor(slot, targetRelToBlock, existingAnchors);
     }
 
     @Override
@@ -707,23 +794,67 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
                 : 4;
     }
 
-    private void requestRateLimitedSync() {
+    private void requestRateLimitedLiveSync(boolean stringsChanged) {
         if (level == null || level.isClientSide) {
             return;
         }
+        pendingTextSync |= stringsChanged;
         long now = level.getGameTime();
         if (lastSyncTick == Long.MIN_VALUE || now - lastSyncTick >= minSyncIntervalTicks()) {
-            pendingDeferredSync = false;
-            lastSyncTick = now;
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            flushLiveSyncPacket(now, pendingTextSync);
         } else if (!pendingDeferredSync) {
             pendingDeferredSync = true;
             requestActiveTick();
         }
     }
 
-    private void syncImmediate() {
+    private void sendLiveSyncImmediate(boolean includeStrings) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        flushLiveSyncPacket(level.getGameTime(), includeStrings || pendingTextSync);
+    }
+
+    private void flushLiveSyncPacket(long now, boolean includeStrings) {
         pendingDeferredSync = false;
+        pendingTextSync = false;
+        lastSyncTick = now;
+        if (!(level instanceof ServerLevel sl)) {
+            return;
+        }
+        int scrollSize = Math.min(MAX_PERSISTED_SCROLLS, widgetScrollOffsets.size());
+        int[] sKeys = new int[scrollSize];
+        int[] sVals = new int[scrollSize];
+        int idx = 0;
+        for (Map.Entry<Integer, Integer> e : widgetScrollOffsets.entrySet()) {
+            if (idx >= scrollSize) break;
+            sKeys[idx] = e.getKey();
+            sVals[idx] = e.getValue();
+            idx++;
+        }
+        TouchscreenStatePayload payload = new TouchscreenStatePayload(
+                worldPosition,
+                activePage,
+                accentRgb,
+                cameraLinked,
+                touchX,
+                touchY,
+                touchPulseTicks > 0,
+                outValues,
+                inNumbers,
+                includeStrings,
+                includeStrings ? inText : null,
+                includeStrings ? screenFeed : "",
+                sKeys,
+                sVals
+        );
+        PacketDistributor.sendToPlayersTrackingChunk(sl, new ChunkPos(worldPosition), payload);
+    }
+
+    /** Full block-entity NBT sync reserved strictly for initial chunk load and layout/style/tint changes. */
+    private void syncLayoutImmediate() {
+        pendingDeferredSync = false;
+        pendingTextSync = false;
         setChanged();
         if (level != null && !level.isClientSide) {
             lastSyncTick = level.getGameTime();
@@ -762,20 +893,22 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         super.saveAdditional(tag, registries);
         tag.put("Canvas", BentoCanvasNbt.writeDocument(document));
         tag.putInt("ActivePage", activePage);
-        tag.putInt("LastWiredPage", lastWiredPage);
         tag.putDouble("TouchX", touchX);
         tag.putDouble("TouchY", touchY);
         tag.putInt("TouchPulse", touchPulseTicks);
-        tag.putString("LastEvt", lastTouchEvent);
         tag.putInt("AccentRgb", accentRgb & 0xFFFFFF);
         tag.putBoolean("CamLinked", cameraLinked);
+        if (!isWritingClientUpdateTag()) {
+            tag.putInt("LastWiredPage", lastWiredPage);
+            tag.putString("LastEvt", lastTouchEvent);
+        }
         if (!screenFeed.isEmpty()) {
             tag.putString("Feed", screenFeed);
         }
         CompoundTag chTag = new CompoundTag();
         for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
             if (Math.abs(outValues[i]) > 1e-9) chTag.putDouble("O" + i, outValues[i]);
-            if (momentaryTicks[i] > 0) chTag.putInt("M" + i, momentaryTicks[i]);
+            if (!isWritingClientUpdateTag() && momentaryTicks[i] > 0) chTag.putInt("M" + i, momentaryTicks[i]);
             if (Math.abs(inNumbers[i]) > 1e-9) chTag.putDouble("I" + i, inNumbers[i]);
             if (inText[i] != null && !inText[i].isEmpty()) chTag.putString("T" + i, inText[i]);
         }
@@ -798,8 +931,6 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        PanelStyle prevStyle = document.style();
-        int prevTint = document.glassTintRgb();
         document = tag.contains("Canvas", CompoundTag.TAG_COMPOUND)
                 ? BentoCanvasNbt.readDocument(tag.getCompound("Canvas"))
                 : BentoCanvasLayout.defaultDocument();
@@ -848,10 +979,5 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
             }
         }
         seedDefaultOutputs();
-        if (level != null && level.isClientSide
-                && (document.style() != prevStyle || document.glassTintRgb() != prevTint)) {
-            requestModelDataUpdate();
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
     }
 }

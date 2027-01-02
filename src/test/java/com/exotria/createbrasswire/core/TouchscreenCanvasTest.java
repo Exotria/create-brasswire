@@ -175,8 +175,12 @@ class TouchscreenCanvasTest {
             if (name.contains("_glass_")) {
                 assertTrue(json.contains("\"minecraft:translucent\""), name + " must use translucent render_type");
                 assertTrue(json.contains("\"tintindex\": 0"), name + " must declare tintindex: 0");
+                assertTrue(json.contains("touchscreen_glass_back_ports"), name + " must include rear port micro-tabs");
             }
         }
+        // Front depth + topmost BER text layer (1.30 * (14/16)/120 = 0.00948) must remain strictly inside 0.5
+        float maxFrontZ = BentoCanvasLayout.PlacementDepth.FRONT.frontSurfaceZ() + (1.30f * (14.0f / 16.0f) / 120.0f);
+        assertTrue(maxFrontZ < 0.5f, "Front depth BER text layer must not overhang block boundary: " + maxFrontZ);
     }
 
     @Test
@@ -229,5 +233,44 @@ class TouchscreenCanvasTest {
         CanvasDocument doc = BentoCanvasLayout.defaultDocument().withPage(p0);
         assertEquals("Log", doc.findChannelLabel(2, false));
         assertEquals("", doc.findChannelLabel(2, true));
+    }
+
+    @Test
+    void portBankAnchorsRoundTripAcrossAllTwelveOrientationsAndFanOutCleanly() {
+        assertEquals(PortBank.DISPLAY, BentoCanvasLayout.primaryBankForPort("In_1"));
+        assertEquals(PortBank.DISPLAY, BentoCanvasLayout.primaryBankForPort("Color"));
+        assertEquals(PortBank.CONTROLS, BentoCanvasLayout.primaryBankForPort("Out_3"));
+        assertEquals(PortBank.CONTROLS, BentoCanvasLayout.primaryBankForPort("TouchX"));
+        assertEquals(PortBank.BUS, BentoCanvasLayout.primaryBankForPort("ScreenFeed"));
+        assertEquals(PortBank.BUS, BentoCanvasLayout.primaryBankForPort("TouchEvent"));
+        assertEquals(PortBank.BUS, BentoCanvasLayout.primaryBankForPort("Page"));
+
+        com.exotria.createbrasswire.core.value.Vec3d target = new com.exotria.createbrasswire.core.value.Vec3d(0.5, 1.5, 0.5);
+        for (MountFace face : MountFace.values()) {
+            for (MountFacing facing : MountFacing.values()) {
+                for (BentoCanvasLayout.PlacementDepth depth : BentoCanvasLayout.PlacementDepth.values()) {
+                    for (PortBank bank : new PortBank[]{PortBank.DISPLAY, PortBank.CONTROLS, PortBank.BUS}) {
+                        List<com.exotria.createbrasswire.core.value.Vec3d> existing = new ArrayList<>();
+                        for (int k = 0; k < 5; k++) {
+                            com.exotria.createbrasswire.core.value.Vec3d anchor =
+                                    BentoCanvasLayout.computePortBankAnchor(face, facing, depth, bank, target, existing);
+                            assertNotNull(anchor);
+                            double[] uv = BentoCanvasLayout.projectHitToFaceUv(face, facing, anchor.x(), anchor.y(), anchor.z());
+                            assertNotNull(uv);
+                            assertEquals(bank, BentoCanvasLayout.classifyPortBank(uv[0], uv[1]),
+                                    "Anchor for " + bank + " on " + face + "/" + facing + "/" + depth + " landed in wrong bank");
+                            for (com.exotria.createbrasswire.core.value.Vec3d prev : existing) {
+                                double dx = anchor.x() - prev.x();
+                                double dy = anchor.y() - prev.y();
+                                double dz = anchor.z() - prev.z();
+                                assertTrue(Math.sqrt(dx * dx + dy * dy + dz * dz) >= 0.74 / 16.0,
+                                        "Pins crowded on " + bank + " " + face + "/" + facing);
+                            }
+                            existing.add(anchor);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -188,10 +188,12 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
 
         WireNode modelNode = node;
         this.portBankFiltered = false;
+        String bankLabel = null;
         if (!showAllPorts) {
             List<PortSpec> bankPorts = endpoint.filterPortsForHitLocation(targetSlot, localX, localY, localZ);
             if (bankPorts != null && !bankPorts.isEmpty() && bankPorts.size() < node.getPorts().size()) {
                 this.portBankFiltered = true;
+                bankLabel = endpoint.getHitPortBankLabel(targetSlot, localX, localY, localZ);
                 final WireNode baseNode = node;
                 final List<PortSpec> filteredCopy = List.copyOf(bankPorts);
                 modelNode = new WireNode() {
@@ -204,6 +206,9 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
                     @Override public boolean evaluate(com.exotria.createbrasswire.core.port.WireEvaluationContext ctx) { return false; }
                 };
             }
+        }
+        if (bankLabel != null && !bankLabel.isBlank()) {
+            this.nodeTitle = Component.translatable("ui.create_brasswire.port_picker.bank_title", this.nodeTitle, bankLabel).getString();
         }
 
         boolean adv = isAdvancedMode(advMemoryKey);
