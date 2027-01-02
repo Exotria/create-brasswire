@@ -132,6 +132,9 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case PACKAGER_ROUTER, SCHEMATICANNON_CONTROLLER -> {
+                return boardBe.activateSlotModule(slot, player);
+            }
             case BLACK_BOX_LOGGER -> {
                 if (!level.isClientSide
                         && player instanceof net.minecraft.server.level.ServerPlayer sp

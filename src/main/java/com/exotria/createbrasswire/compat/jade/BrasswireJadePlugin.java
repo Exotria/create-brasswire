@@ -132,6 +132,8 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case ANNUNCIATOR_LAMP -> "annunciator_lamp";
                         case ANNUNCIATOR_CHIME -> "annunciator_chime";
                         case POD_CONTROLLER -> "pod_controller";
+                        case PACKAGER_ROUTER -> "packager_router";
+                        case SCHEMATICANNON_CONTROLLER -> "schematicannon_controller";
                     };
                 }
             }

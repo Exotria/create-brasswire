@@ -149,6 +149,24 @@ public final class CreateBlockAdapters {
             PortSpec.numberOutput("Satisfied")
     );
 
+    private static final List<PortSpec> SCHEMATICANNON_PORTS = List.of(
+            PortSpec.stringOutput("Status"),
+            PortSpec.stringOutput("StatusDetail"),
+            PortSpec.numberOutput("Progress"),
+            PortSpec.stringOutput("MissingItem"),
+            PortSpec.numberOutput("FuelLevel"),
+            PortSpec.numberOutput("BlocksPlaced"),
+            PortSpec.numberOutput("BlocksToPlace"),
+            PortSpec.numberOutput("Running")
+    );
+
+    private static final List<PortSpec> PACKAGER_PORTS = List.of(
+            PortSpec.stringOutput("Address"),
+            PortSpec.numberOutput("Busy"),
+            PortSpec.numberOutput("QueuedPackages"),
+            PortSpec.numberOutput("TotalStock")
+    );
+
     private CreateBlockAdapters() {}
 
     public static void register(RegisterCapabilitiesEvent event) {
@@ -171,9 +189,12 @@ public final class CreateBlockAdapters {
         registerTrackObserver(event);
         registerFactoryPanel(event);
         registerPackagerLink(event);
+        registerSchematicannon(event);
+        registerPackager(event, AllBlockEntityTypes.PACKAGER.get());
+        registerPackager(event, AllBlockEntityTypes.REPACKAGER.get());
 
         CreateBrasswire.LOGGER.info(
-                "[Brasswire] Registered Create 6.0 dedicated read-only IWireNode adapters (14 block entity families)"
+                "[Brasswire] Registered Create 6.0 dedicated read-only IWireNode adapters (16 block entity families)"
         );
     }
 
@@ -800,5 +821,106 @@ public final class CreateBlockAdapters {
             cachedTick = tick;
             return cachedItem;
         }
+    }
+
+    private static void registerSchematicannon(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                AllBlockEntityTypes.SCHEMATICANNON.get(),
+                (be, side) -> {
+                    Level level = be.getLevel();
+                    if (level == null || be.isRemoved()) {
+                        return null;
+                    }
+                    return AbstractReadOnlyForeignNode.of(
+                            level,
+                            be.getBlockPos(),
+                            blockTitle(level, be.getBlockPos()),
+                            SCHEMATICANNON_PORTS,
+                            AbstractReadOnlyForeignNode.POLL_STANDARD_TICKS,
+                            portId -> readSchematicannonPort(be, portId)
+                    );
+                }
+        );
+    }
+
+    private static WireValue readSchematicannonPort(
+            com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity be,
+            String portId
+    ) {
+        if (be.isRemoved()) {
+            return null;
+        }
+        return switch (portId) {
+            case "Status" -> WireValue.ofString(
+                    com.exotria.createbrasswire.core.logistics.CreateBridgeLogic.formatSchematicannonStatus(
+                            be.state != null ? be.state.name() : "STOPPED"
+                    )
+            );
+            case "StatusDetail" -> WireValue.ofString(be.statusMsg == null ? "" : be.statusMsg);
+            case "Progress" -> WireValue.ofNumber(
+                    com.exotria.createbrasswire.core.logistics.CreateBridgeLogic.clampProgress(be.schematicProgress)
+            );
+            case "MissingItem" -> {
+                if (be.missingItem == null || be.missingItem.isEmpty()) {
+                    yield WireValue.EMPTY_STRING;
+                }
+                yield WireValue.ofString(BuiltInRegistries.ITEM.getKey(be.missingItem.getItem()).toString());
+            }
+            case "FuelLevel" -> WireValue.ofNumber(be.remainingFuel);
+            case "BlocksPlaced" -> WireValue.ofNumber(be.blocksPlaced);
+            case "BlocksToPlace" -> WireValue.ofNumber(be.blocksToPlace);
+            case "Running" -> WireValue.ofBoolean(
+                    be.state == com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity.State.RUNNING
+            );
+            default -> null;
+        };
+    }
+
+    private static <T extends com.simibubi.create.content.logistics.packager.PackagerBlockEntity> void registerPackager(
+            RegisterCapabilitiesEvent event,
+            BlockEntityType<T> type
+    ) {
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                type,
+                (be, side) -> {
+                    Level level = be.getLevel();
+                    if (level == null || be.isRemoved()) {
+                        return null;
+                    }
+                    return AbstractReadOnlyForeignNode.of(
+                            level,
+                            be.getBlockPos(),
+                            blockTitle(level, be.getBlockPos()),
+                            PACKAGER_PORTS,
+                            AbstractReadOnlyForeignNode.POLL_STANDARD_TICKS,
+                            portId -> readPackagerPort(be, portId)
+                    );
+                }
+        );
+    }
+
+    private static WireValue readPackagerPort(
+            com.simibubi.create.content.logistics.packager.PackagerBlockEntity be,
+            String portId
+    ) {
+        if (be.isRemoved()) {
+            return null;
+        }
+        return switch (portId) {
+            case "Address" -> WireValue.ofString(be.signBasedAddress == null ? "" : be.signBasedAddress);
+            case "Busy" -> WireValue.ofBoolean(
+                    be.animationTicks > 0 || (be.heldBox != null && !be.heldBox.isEmpty())
+            );
+            case "QueuedPackages" -> WireValue.ofNumber(
+                    be.queuedExitingPackages == null ? 0 : be.queuedExitingPackages.size()
+            );
+            case "TotalStock" -> {
+                InventorySummary summary = be.getAvailableItems();
+                yield WireValue.ofNumber(summary == null ? 0 : summary.getTotalCount());
+            }
+            default -> null;
+        };
     }
 }

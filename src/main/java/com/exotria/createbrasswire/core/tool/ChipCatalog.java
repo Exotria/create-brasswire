@@ -208,6 +208,18 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "pod_controller", "", "pod_linked"
         ));
+        register(new ChipCatalogEntry(
+                "chip:packager_router", "Packager Route Writer",
+                "Sets package address & triggers Create Packagers/Repackagers (adjacent or linked)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "packager_router", "", "packager_active"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:schematicannon_controller", "Schematicannon Controller",
+                "Controls Run/Pause/Stop & monitors progress/fuel on Create Schematicannons",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "schematicannon_controller", "", "schematicannon_running"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -314,7 +326,9 @@ public final class ChipCatalog {
         if ("fx_emitter".equalsIgnoreCase(slotKindName)
                 || "sable_vehicle_sensor".equalsIgnoreCase(slotKindName)
                 || "black_box_logger".equalsIgnoreCase(slotKindName)
-                || "pod_controller".equalsIgnoreCase(slotKindName)) {
+                || "pod_controller".equalsIgnoreCase(slotKindName)
+                || "packager_router".equalsIgnoreCase(slotKindName)
+                || "schematicannon_controller".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

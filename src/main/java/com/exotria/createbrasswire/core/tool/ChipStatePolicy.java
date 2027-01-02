@@ -250,4 +250,9 @@ public final class ChipStatePolicy {
         }
         return Math.abs(aimRange - com.exotria.createbrasswire.core.seat.PodControllerLogic.DEFAULT_AIM_RANGE) > 1e-6;
     }
+
+    /** A Create machine bridge chip is preserved if labeled or explicitly linked to a remote offset. */
+    public static boolean isCreateMachineBridgeStateful(String label, boolean hasExplicitLink) {
+        return hasCustomLabel(label) || hasExplicitLink;
+    }
 }

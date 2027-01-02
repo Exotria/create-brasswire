@@ -534,5 +534,14 @@
   "message.create_brasswire.pod_double_tap_shift": "Double-tap Shift to dismount",
   "message.create_brasswire.pod_mount_locked": "Seat is locked by Pod Controller.",
   "message.create_brasswire.pod_not_seat": "Target block is not a Create or Brasswire seat.",
-  "message.create_brasswire.pod_too_far": "Seat is outside the 64-block link range (or different dimension)."
+  "message.create_brasswire.pod_too_far": "Seat is outside the 64-block link range (or different dimension).",
+
+  "item.create_brasswire.packager_router": "Packager Route Writer",
+  "item.create_brasswire.schematicannon_controller": "Schematicannon Controller",
+  "message.create_brasswire.bridge_link_cleared": "Cleared remote link (reverted to adjacent mount target).",
+  "message.create_brasswire.bridge_too_far": "Target is outside the 32-block link range (or different dimension).",
+  "message.create_brasswire.packager_not_target": "Target block is not a Create Packager or Repackager.",
+  "message.create_brasswire.packager_status": "Packager [%s] | Addr: %s | %s",
+  "message.create_brasswire.schematicannon_not_target": "Target block is not a Create Schematicannon.",
+  "message.create_brasswire.schematicannon_status": "Schematicannon [%s] | %s%% | Fuel: %s"
 }

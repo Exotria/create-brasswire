@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.content.create;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
 import com.exotria.createbrasswire.content.base.ChipGridGeometry;
 import com.exotria.createbrasswire.content.base.SlotVisual;
+import com.exotria.createbrasswire.core.logistics.CreateBridgeLogic;
 import com.exotria.createbrasswire.core.logistics.StockPollGuard;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -10,31 +11,41 @@ import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireEvaluationContext;
 import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.value.MatchSpec;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.registry.ModBlockEntities;
 import com.exotria.createbrasswire.registry.ModItems;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
+import com.simibubi.create.Create;
 import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.packager.InventorySummary;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import com.simibubi.create.content.logistics.packagerLink.LogisticsManager;
+import com.simibubi.create.content.logistics.packagerLink.LogisticsNetwork;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,13 +61,17 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
 
     public static final int POLL_INTERVAL_TICKS = 20;
     public static final int MIN_REQUEST_COOLDOWN_TICKS = 20;
-    public static final int MAX_REQUEST_COUNT = 256;
+    public static final int MAX_REQUEST_COUNT = CreateBridgeLogic.MAX_REQUEST_COUNT;
 
     private static final List<PortSpec> PORTS = List.of(
+            PortSpec.itemFilterInput("ItemFilter"),
             PortSpec.numberInput("RequestCount", 0.0),
             PortSpec.stringInput("Address"),
+            PortSpec.stringInput("Manifest").asAdvanced(),
             PortSpec.numberInput("Trigger", 0.0),
             PortSpec.numberOutput("Count"),
+            PortSpec.numberOutput("Available"),
+            PortSpec.numberOutput("Requested"),
             PortSpec.numberOutput("NetworkReady"),
             PortSpec.numberOutput("ContributingLinks")
     );
@@ -66,12 +81,17 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         private boolean occupied = false;
         private String label = "";
         private UUID networkId = null;
+        @Nullable
+        private UUID ownerUuid = null;
         private ItemStack filterItem = ItemStack.EMPTY;
+        private MatchSpec lastWiredFilter = MatchSpec.EMPTY;
         private String defaultAddress = "";
         private int defaultRequestCount = 1;
 
         private int lastKnownCount = 0;
+        private int lastRequestedCount = 0;
         private boolean networkReady = false;
+        private boolean networkLockedDenied = false;
         private int lastContributingLinks = 0;
         private boolean prevTriggerHigh = false;
         private long lastRequestTick = Long.MIN_VALUE;
@@ -88,12 +108,19 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         public boolean isOccupied() { return occupied; }
         public String getLabel() { return label; }
         public UUID getNetworkId() { return networkId; }
+        @Nullable public UUID getOwnerUuid() { return ownerUuid; }
         public ItemStack getFilterItem() { return filterItem; }
         public String getDefaultAddress() { return defaultAddress; }
         public int getDefaultRequestCount() { return defaultRequestCount; }
         public int getLastKnownCount() { return lastKnownCount; }
+        public int getLastRequestedCount() { return lastRequestedCount; }
         public boolean isNetworkReady() { return networkReady; }
         public int getLastContributingLinks() { return lastContributingLinks; }
+
+        void setOwnerUuid(@Nullable UUID id) {
+            this.ownerUuid = id;
+            setChanged();
+        }
 
         void reset(UUID tunedNetwork) {
             clear();
@@ -105,11 +132,15 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
             occupied = false;
             label = "";
             networkId = null;
+            ownerUuid = null;
             filterItem = ItemStack.EMPTY;
+            lastWiredFilter = MatchSpec.EMPTY;
             defaultAddress = "";
             defaultRequestCount = 1;
             lastKnownCount = 0;
+            lastRequestedCount = 0;
             networkReady = false;
+            networkLockedDenied = false;
             lastContributingLinks = 0;
             prevTriggerHigh = false;
             lastRequestTick = Long.MIN_VALUE;
@@ -154,8 +185,30 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
                 applyPollResult(StockPollGuard.resolve(lastKnownCount, 0, 0));
                 return;
             }
-            int rawCount = filterItem.isEmpty() ? summary.getTotalCount() : summary.getCountOf(filterItem);
+            int rawCount = countMatching(summary, lastWiredFilter, filterItem);
             applyPollResult(StockPollGuard.resolve(lastKnownCount, rawCount, summary.contributingLinks));
+        }
+
+        private int countMatching(InventorySummary summary, MatchSpec spec, ItemStack fallbackItem) {
+            if (spec != null && !spec.isEmpty()) {
+                ResourceLocation rl = ResourceLocation.tryParse(spec.id());
+                if (rl == null) {
+                    return 0;
+                }
+                if (spec.kind() == MatchSpec.Kind.ITEM) {
+                    return BuiltInRegistries.ITEM.getOptional(rl)
+                            .map(item -> summary.getCountOf(new ItemStack(item)))
+                            .orElse(0);
+                }
+                if (spec.kind() == MatchSpec.Kind.TAG) {
+                    TagKey<Item> tag = TagKey.create(Registries.ITEM, rl);
+                    return summary.getTotalOfMatching(s -> s.is(tag));
+                }
+            }
+            if (fallbackItem != null && !fallbackItem.isEmpty()) {
+                return summary.getCountOf(fallbackItem);
+            }
+            return summary.getTotalCount();
         }
 
         private void applyPollResult(StockPollGuard.StockPollResult res) {
@@ -166,6 +219,7 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
 
             boolean changed = false;
             changed |= setOut("Count", WireValue.ofNumber(lastKnownCount));
+            changed |= setOut("Available", WireValue.ofNumber(lastKnownCount));
             changed |= setOut("NetworkReady", WireValue.ofBoolean(networkReady));
             changed |= setOut("ContributingLinks", WireValue.ofNumber(lastContributingLinks));
             if (changed || readyChanged) {
@@ -196,6 +250,13 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
 
         @Override
         public boolean evaluate(WireEvaluationContext context) {
+            MatchSpec wiredFilter = context.getInput("ItemFilter").asItemFilter();
+            if (!Objects.equals(wiredFilter, lastWiredFilter)) {
+                lastWiredFilter = wiredFilter == null ? MatchSpec.EMPTY : wiredFilter;
+                if (level != null && !level.isClientSide) {
+                    pollSummary();
+                }
+            }
             boolean triggerHigh = context.getInput("Trigger").asBoolean();
             boolean risingEdge = triggerHigh && !prevTriggerHigh;
             prevTriggerHigh = triggerHigh;
@@ -206,17 +267,56 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         }
 
         private void tryDispatchPackageRequest(WireEvaluationContext context) {
-            if (networkId == null || filterItem.isEmpty()) return;
+            if (networkId == null) return;
             long now = level.getGameTime();
             if (lastRequestTick != Long.MIN_VALUE && now - lastRequestTick < MIN_REQUEST_COOLDOWN_TICKS) return;
-            int requested = (int) Math.round(context.getInput("RequestCount").asNumber());
-            if (requested <= 0) requested = defaultRequestCount;
-            requested = Math.max(1, Math.min(MAX_REQUEST_COUNT, requested));
+
+            LogisticsNetwork net = Create.LOGISTICS.logisticsNetworks.get(networkId);
+            boolean locked = net != null && net.locked;
+            UUID netOwner = net != null ? net.owner : null;
+            if (!CreateBridgeLogic.isLockedNetworkAuthorized(locked, netOwner, ownerUuid)) {
+                boolean wasDenied = networkLockedDenied;
+                networkLockedDenied = true;
+                lastRequestedCount = 0;
+                if (setOut("Requested", WireValue.ZERO)) {
+                    notifyOutputsChanged(slotIndex);
+                }
+                if (!wasDenied) {
+                    syncVisualThrottled();
+                }
+                return;
+            }
+            if (networkLockedDenied) {
+                networkLockedDenied = false;
+                syncVisualThrottled();
+            }
+
             String address = context.getInput("Address").asString().trim();
             if (address.isEmpty()) address = defaultAddress;
 
-            BigItemStack orderStack = new BigItemStack(filterItem.copyWithCount(1), requested);
-            PackageOrderWithCrafts order = PackageOrderWithCrafts.simple(List.of(orderStack));
+            InventorySummary summary = LogisticsManager.getSummaryOfNetwork(networkId, false);
+            List<BigItemStack> orderStacks = new ArrayList<>();
+
+            String manifestRaw = context.getInput("Manifest").asString();
+            if (manifestRaw != null && !manifestRaw.isBlank()) {
+                for (CreateBridgeLogic.ManifestEntry entry : CreateBridgeLogic.parseManifest(manifestRaw)) {
+                    appendOrderStacks(orderStacks, summary, entry.spec(), ItemStack.EMPTY, entry.count());
+                }
+            } else {
+                MatchSpec activeSpec = (lastWiredFilter != null && !lastWiredFilter.isEmpty()) ? lastWiredFilter : MatchSpec.EMPTY;
+                int requested = (int) Math.round(context.getInput("RequestCount").asNumber());
+                if (requested <= 0) {
+                    requested = activeSpec.count() > 0 ? activeSpec.count() : defaultRequestCount;
+                }
+                requested = Math.max(1, Math.min(MAX_REQUEST_COUNT, requested));
+                appendOrderStacks(orderStacks, summary, activeSpec, filterItem, requested);
+            }
+
+            if (orderStacks.isEmpty()) {
+                return;
+            }
+
+            PackageOrderWithCrafts order = PackageOrderWithCrafts.simple(orderStacks);
             LogisticsManager.broadcastPackageRequest(
                     networkId,
                     LogisticallyLinkedBehaviour.RequestType.REDSTONE,
@@ -227,8 +327,51 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
             if (level instanceof ServerLevel sl) {
                 LevelWireGraphHost.get(sl).invalidateStorageSnapshot(networkId);
             }
+            int totalDispatched = 0;
+            for (BigItemStack bis : orderStacks) {
+                totalDispatched += Math.max(0, bis.count);
+            }
+            lastRequestedCount = totalDispatched;
+            if (setOut("Requested", WireValue.ofNumber(lastRequestedCount))) {
+                notifyOutputsChanged(slotIndex);
+            }
             lastRequestTick = now;
             setChanged();
+        }
+
+        private void appendOrderStacks(
+                List<BigItemStack> out,
+                @Nullable InventorySummary summary,
+                MatchSpec spec,
+                ItemStack fallbackItem,
+                int targetCount
+        ) {
+            int remaining = Math.max(1, Math.min(MAX_REQUEST_COUNT, targetCount));
+            if (spec != null && !spec.isEmpty()) {
+                ResourceLocation rl = ResourceLocation.tryParse(spec.id());
+                if (rl == null) return;
+                if (spec.kind() == MatchSpec.Kind.ITEM) {
+                    BuiltInRegistries.ITEM.getOptional(rl)
+                            .ifPresent(item -> out.add(new BigItemStack(new ItemStack(item), remaining)));
+                    return;
+                }
+                if (spec.kind() == MatchSpec.Kind.TAG && summary != null) {
+                    TagKey<Item> tag = TagKey.create(Registries.ITEM, rl);
+                    int left = remaining;
+                    for (BigItemStack stock : summary.getStacksByCount()) {
+                        if (left <= 0) break;
+                        if (stock.stack.is(tag) && stock.count > 0) {
+                            int take = Math.min(left, stock.count);
+                            out.add(new BigItemStack(stock.stack.copyWithCount(1), take));
+                            left -= take;
+                        }
+                    }
+                    return;
+                }
+            }
+            if (fallbackItem != null && !fallbackItem.isEmpty()) {
+                out.add(new BigItemStack(fallbackItem.copyWithCount(1), remaining));
+            }
         }
 
         void setConnection(String inPort, WireConnection conn) {
@@ -265,6 +408,7 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         }
 
         String getBadge() {
+            if (networkLockedDenied) return "Locked";
             if (networkId == null) return "Unbound";
             if (!networkReady) return "No Links";
             return "";
@@ -286,10 +430,12 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
             t.putInt("Slot", slotIndex);
             if (!label.isEmpty()) t.putString("Label", label);
             if (networkId != null) t.putUUID("Freq", networkId);
+            if (ownerUuid != null) t.putUUID("OwnerUuid", ownerUuid);
             if (!filterItem.isEmpty()) t.put("Filter", filterItem.save(registries));
             if (!defaultAddress.isEmpty()) t.putString("DefaultAddress", defaultAddress);
             t.putInt("DefaultCount", defaultRequestCount);
             t.putInt("LastCount", lastKnownCount);
+            t.putInt("LastRequested", lastRequestedCount);
             t.putBoolean("NetworkReady", networkReady);
             t.putInt("ContributingLinks", lastContributingLinks);
             if (!conns.isEmpty()) t.put("Connections", writeConnectionsTag(conns));
@@ -304,10 +450,12 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
             occupied = true;
             label = t.getString("Label");
             networkId = t.hasUUID("Freq") ? t.getUUID("Freq") : null;
+            ownerUuid = t.hasUUID("OwnerUuid") ? t.getUUID("OwnerUuid") : null;
             filterItem = t.contains("Filter") ? ItemStack.parseOptional(registries, t.getCompound("Filter")) : ItemStack.EMPTY;
             defaultAddress = t.getString("DefaultAddress");
             defaultRequestCount = t.contains("DefaultCount") ? Math.max(1, Math.min(MAX_REQUEST_COUNT, t.getInt("DefaultCount"))) : 1;
             lastKnownCount = Math.max(0, t.getInt("LastCount"));
+            lastRequestedCount = Math.max(0, t.getInt("LastRequested"));
             networkReady = t.getBoolean("NetworkReady");
             lastContributingLinks = Math.max(0, t.getInt("ContributingLinks"));
             readConnectionsTag(t, "Connections", conns);
@@ -365,6 +513,11 @@ public class WireLogisticsBridgeBlockEntity extends AbstractWireBlockEntity impl
         refreshPollSchedule();
         syncToClientsImmediate();
         return new ItemStack(ModItems.WIRE_LOGISTICS_BRIDGE.get());
+    }
+
+    public void setSlotOwner(int slot, @Nullable UUID owner) {
+        LogisticsSlot ls = getSlot(slot);
+        if (ls.isOccupied()) ls.setOwnerUuid(owner);
     }
 
     public void setFilterItem(int slot, ItemStack filter) {

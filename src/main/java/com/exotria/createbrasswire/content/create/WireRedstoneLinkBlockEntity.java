@@ -69,6 +69,8 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
         private int pendingTransmit = 0;
         private boolean hasPendingTransmit = false;
         private boolean registeredInNetwork = false;
+        private boolean pendingGraceZero = false;
+        private boolean receivedByNetworkInGrace = false;
         private final TransitionRateLimiter rateLimiter = new TransitionRateLimiter();
 
         private final Map<String, WireConnection> conns = new LinkedHashMap<>();
@@ -107,6 +109,8 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
             transmittedStrength = 0;
             pendingTransmit = 0;
             hasPendingTransmit = false;
+            pendingGraceZero = false;
+            receivedByNetworkInGrace = false;
             conns.clear();
             cached.clear();
             consts.clear();
@@ -174,11 +178,29 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
         }
 
         boolean tickSlot() {
-            if (occupied && hasPendingTransmit && !receiving && level != null && !level.isClientSide) {
-                tryCommitTransmit(pendingTransmit);
-                return hasPendingTransmit;
+            if (!occupied || level == null || level.isClientSide) {
+                return false;
             }
-            return false;
+            boolean keepActive = false;
+            if (hasPendingTransmit && !receiving) {
+                tryCommitTransmit(pendingTransmit);
+                keepActive |= hasPendingTransmit;
+            }
+            if (pendingGraceZero && receiving) {
+                if (com.exotria.createbrasswire.core.logistics.CreateBridgeLogic.isInGracePeriod(
+                        loadedAtGameTime, level.getGameTime())) {
+                    keepActive = true;
+                } else {
+                    pendingGraceZero = false;
+                    int prevStr = receivedStrength;
+                    receivedByNetworkInGrace = false;
+                    Create.REDSTONE_LINK_NETWORK_HANDLER.updateNetworkOf(level, this);
+                    if (!receivedByNetworkInGrace && prevStr > 0) {
+                        updateReceiveOutputs(0);
+                    }
+                }
+            }
+            return keepActive;
         }
 
         private void tryCommitTransmit(int target) {
@@ -227,7 +249,23 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
         // ---- IRedstoneLinkable ----
 
         @Override public int getTransmittedStrength() { return (occupied && !receiving) ? transmittedStrength : 0; }
-        @Override public void setReceivedStrength(int power) { if (occupied && receiving && level != null && !level.isClientSide) updateReceiveOutputs(power); }
+        @Override
+        public void setReceivedStrength(int power) {
+            if (!occupied || !receiving || level == null || level.isClientSide) {
+                return;
+            }
+            if (power == 0
+                    && receivedStrength > 0
+                    && com.exotria.createbrasswire.core.logistics.CreateBridgeLogic.isInGracePeriod(
+                    loadedAtGameTime, level.getGameTime())) {
+                pendingGraceZero = true;
+                requestActiveTick();
+                return;
+            }
+            pendingGraceZero = false;
+            receivedByNetworkInGrace = true;
+            updateReceiveOutputs(power);
+        }
         @Override public boolean isListening() { return occupied && receiving; }
         @Override public boolean isAlive() { return occupied && !isRemoved() && level != null && level.isLoaded(worldPosition); }
 
@@ -239,7 +277,14 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
             );
         }
 
-        @Override public BlockPos getLocation() { return worldPosition; }
+        @Override
+        public BlockPos getLocation() {
+            if (level == null) {
+                return worldPosition;
+            }
+            return BlockPos.containing(
+                    com.exotria.createbrasswire.compat.sable.SableHelper.projectToGlobal(level, worldPosition));
+        }
 
         // ---- WireNode ----
 
@@ -361,6 +406,7 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
     }
 
     private final LinkSlot[] slots = new LinkSlot[ChipGridGeometry.MAX_SLOTS];
+    private long loadedAtGameTime = -1L;
 
     public WireRedstoneLinkBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRE_REDSTONE_LINK.get(), pos, state);
@@ -461,7 +507,19 @@ public class WireRedstoneLinkBlockEntity extends AbstractWireBlockEntity impleme
     @Override
     public void onLoad() {
         super.onLoad();
-        for (LinkSlot ls : slots) ls.addToLinkNetwork();
+        if (level != null && !level.isClientSide) {
+            loadedAtGameTime = level.getGameTime();
+        }
+        boolean anyHeld = false;
+        for (LinkSlot ls : slots) {
+            ls.addToLinkNetwork();
+            if (ls.isOccupied() && ls.isReceivingMode() && ls.receivedStrength > 0) {
+                anyHeld = true;
+            }
+        }
+        if (anyHeld && level != null && !level.isClientSide) {
+            requestActiveTick();
+        }
     }
 
     @Override

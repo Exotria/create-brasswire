@@ -66,6 +66,9 @@ public record LogisticsBridgeConfigPayload(
             }
             if (level.isLoaded(payload.pos())
                     && level.getBlockEntity(payload.pos()) instanceof WireLogisticsBridgeBlockEntity be) {
+                if (be.getSlot(payload.slot()).getOwnerUuid() == null) {
+                    be.setSlotOwner(payload.slot(), sp.getUUID());
+                }
                 be.configureSlot(payload.slot(), payload.defaultAddress(), payload.defaultRequestCount(), payload.clearFilter(), payload.label());
             }
         });

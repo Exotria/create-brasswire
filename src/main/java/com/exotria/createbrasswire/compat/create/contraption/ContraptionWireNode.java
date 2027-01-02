@@ -96,6 +96,8 @@ public final class ContraptionWireNode implements WireNode {
         ANNUNCIATOR_LAMP,
         ANNUNCIATOR_CHIME,
         POD_CONTROLLER,
+        PACKAGER_ROUTER,
+        SCHEMATICANNON_CONTROLLER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -493,6 +495,8 @@ public final class ContraptionWireNode implements WireNode {
             case ANNUNCIATOR_LAMP -> NodeKind.ANNUNCIATOR_LAMP;
             case ANNUNCIATOR_CHIME -> NodeKind.ANNUNCIATOR_CHIME;
             case POD_CONTROLLER -> NodeKind.POD_CONTROLLER;
+            case PACKAGER_ROUTER -> NodeKind.PACKAGER_ROUTER;
+            case SCHEMATICANNON_CONTROLLER -> NodeKind.SCHEMATICANNON_CONTROLLER;
             default -> NodeKind.GATE;
         };
     }

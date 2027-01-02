@@ -25,7 +25,9 @@ public enum ChipSlotKind {
     MICRO_SCOPE("micro_scope"),
     ANNUNCIATOR_LAMP("annunciator_lamp"),
     ANNUNCIATOR_CHIME("annunciator_chime"),
-    POD_CONTROLLER("pod_controller");
+    POD_CONTROLLER("pod_controller"),
+    PACKAGER_ROUTER("packager_router"),
+    SCHEMATICANNON_CONTROLLER("schematicannon_controller");
 
     private final String serializedName;
 

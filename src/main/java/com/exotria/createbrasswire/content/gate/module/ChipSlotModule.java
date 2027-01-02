@@ -54,6 +54,8 @@ public interface ChipSlotModule {
             case ANNUNCIATOR_LAMP -> new AnnunciatorLampSlotModule();
             case ANNUNCIATOR_CHIME -> new AnnunciatorChimeSlotModule();
             case POD_CONTROLLER -> new PodControllerSlotModule();
+            case PACKAGER_ROUTER -> new PackagerRouterSlotModule();
+            case SCHEMATICANNON_CONTROLLER -> new SchematicannonControllerSlotModule();
         };
     }
 

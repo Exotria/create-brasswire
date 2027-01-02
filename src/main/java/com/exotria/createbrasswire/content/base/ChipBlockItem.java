@@ -75,6 +75,8 @@ public class ChipBlockItem extends BlockItem {
                 case ANNUNCIATOR_LAMP -> "item.create_brasswire.annunciator_lamp";
                 case ANNUNCIATOR_CHIME -> "item.create_brasswire.annunciator_chime";
                 case POD_CONTROLLER -> "item.create_brasswire.pod_controller";
+                case PACKAGER_ROUTER -> "item.create_brasswire.packager_router";
+                case SCHEMATICANNON_CONTROLLER -> "item.create_brasswire.schematicannon_controller";
             };
         }
         return super.getDescriptionId();

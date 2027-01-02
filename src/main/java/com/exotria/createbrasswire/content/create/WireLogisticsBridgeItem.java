@@ -79,6 +79,9 @@ public class WireLogisticsBridgeItem extends LogisticallyLinkedBlockItem {
                 );
                 if (slot < 0) slot = 4;
                 logBe.initInitialSlot(slot, context.getItemInHand());
+                if (context.getPlayer() != null) {
+                    logBe.setSlotOwner(slot, context.getPlayer().getUUID());
+                }
             }
         }
         return placed;
@@ -107,6 +110,9 @@ public class WireLogisticsBridgeItem extends LogisticallyLinkedBlockItem {
         if (emptySlot < 0) return false;
         if (!level.isClientSide) {
             if (!logBe.addChipSlot(emptySlot, stack)) return false;
+            if (player != null) {
+                logBe.setSlotOwner(emptySlot, player.getUUID());
+            }
             if (player == null || !player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
