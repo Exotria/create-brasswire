@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=south,attached=false,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook",
+      "y": 0
+    },
+    "facing=south,attached=false,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 0
+    },
+    "facing=south,attached=true,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook_attached",
+      "y": 0
+    },
+    "facing=south,attached=true,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 0
+    },
+    "facing=west,attached=false,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook",
+      "y": 90
+    },
+    "facing=west,attached=false,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 90
+    },
+    "facing=west,attached=true,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook_attached",
+      "y": 90
+    },
+    "facing=west,attached=true,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 90
+    },
+    "facing=north,attached=false,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook",
+      "y": 180
+    },
+    "facing=north,attached=false,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 180
+    },
+    "facing=north,attached=true,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook_attached",
+      "y": 180
+    },
+    "facing=north,attached=true,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 180
+    },
+    "facing=east,attached=false,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook",
+      "y": 270
+    },
+    "facing=east,attached=false,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 270
+    },
+    "facing=east,attached=true,powered=false": {
+      "model": "create_brasswire:block/brass_tripwire_hook_attached",
+      "y": 270
+    },
+    "facing=east,attached=true,powered=true": {
+      "model": "create_brasswire:block/brass_tripwire_hook_powered",
+      "y": 270
+    }
+  }
+}

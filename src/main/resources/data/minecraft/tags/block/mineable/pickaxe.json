@@ -16,6 +16,8 @@
     "create_brasswire:brass_punchcard_carousel",
     "create_brasswire:brass_phonograph",
     "create_brasswire:network_stock_link",
-    "create_brasswire:wire_touchscreen"
+    "create_brasswire:wire_touchscreen",
+    "create_brasswire:brass_pressure_plate",
+    "create_brasswire:brass_tripwire_hook"
   ]
 }

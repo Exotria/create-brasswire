@@ -234,6 +234,22 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.NETWORK_STOCK_LINK.get(), new Item.Properties()));
 
+    // Priority 4: Redstone-Silent Contact & Perimeter Sensors
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_PRESSURE_PLATE =
+            ITEMS.register("brass_pressure_plate", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_PRESSURE_PLATE.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_TRIPWIRE_HOOK =
+            ITEMS.register("brass_tripwire_hook", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_TRIPWIRE_HOOK.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> SPUN_BRASS_WIRE =
+            ITEMS.register("spun_brass_wire", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.SPUN_BRASS_WIRE.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

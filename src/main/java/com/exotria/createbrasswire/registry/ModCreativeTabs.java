@@ -67,6 +67,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RESURFACED_VINYL_DISC.get());
                         output.accept(ModItems.BRASS_PHONOGRAPH.get());
                         output.accept(ModItems.NETWORK_STOCK_LINK.get());
+                        output.accept(ModItems.BRASS_PRESSURE_PLATE.get());
+                        output.accept(ModItems.BRASS_TRIPWIRE_HOOK.get());
+                        output.accept(ModItems.SPUN_BRASS_WIRE.get());
                     })
                     .build());
 

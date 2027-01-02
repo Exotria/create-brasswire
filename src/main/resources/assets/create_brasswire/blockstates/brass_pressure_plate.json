@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "create_brasswire:block/brass_pressure_plate"
+    },
+    "powered=true": {
+      "model": "create_brasswire:block/brass_pressure_plate_down"
+    }
+  }
+}

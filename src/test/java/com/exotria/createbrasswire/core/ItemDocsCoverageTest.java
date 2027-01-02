@@ -62,7 +62,10 @@ class ItemDocsCoverageTest {
             "resurfaced_vinyl_disc",
             "brass_phonograph",
             "network_stock_link",
-            "wire_touchscreen"
+            "wire_touchscreen",
+            "brass_pressure_plate",
+            "brass_tripwire_hook",
+            "spun_brass_wire"
     );
 
     @Test

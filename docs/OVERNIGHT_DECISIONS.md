@@ -120,5 +120,10 @@
 - **Unified Sable SubLevel + Create Contraption Detection:** `SublevelProximitySlotModule` queries `SableCompanion.INSTANCE.getAllIntersecting(level, BoundingBox3d)` (filtering out its own containing sublevel via `SubLevelAccess#getUniqueId()`) alongside Create's `AbstractContraptionEntity` (hard-capped at `32`), outputting `RelativePos` transformed back into the sensor's local frame via `SableHelper.projectGlobalToLocal` for direct docking alignment.
 - **Zero-Self-Hit Ultrasonic Ray Origin:** `UltrasonicRangefinderSlotModule` starts its `1..16m` acoustic ray `0.52` blocks out along the board's mounting face normal (rotated by `SableHelper.localDirToGlobal`), guaranteeing it never clips its own circuit board while returning `Distance = MaxRange` when unobstructed so PID landing-gear flare curves stay continuous.
 
+### Priority 4 — Redstone-Silent `Brass Pressure Plate`, `Brass Tripwire Hook` & `Spun Brass Wire` (Slice A)
+- **Strictly Redstone-Silent (`isSignalSource == false`, `getSignal == 0`, `getDirectSignal == 0`):** Both `BrassPressurePlateBlock` and `BrassTripwireHookBlock` never emit vanilla Redstone power, allowing placement directly adjacent to doors, hoppers, and rails without unwanted activation. Scheduled ticks run *only* while an entity is standing on the plate or while `HoldTicks` (`100t / 5s` default) is counting down, then stop completely (`0.000 ms` idle TPS).
+- **1-Click Auto-Stringing on `Brass Tripwire Hook`:** Right-clicking a mounted hook while holding `Spun Brass Wire` scans up to `24` blocks for a facing partner hook and strings the entire unobstructed gap in one click (consuming the exact wire count in Survival), while placing/breaking any segment immediately updates `Intact (0/1)` on both endpoints for tamper alarms.
+
+
 
 

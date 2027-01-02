@@ -243,6 +243,40 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 4: Redstone-Silent Contact & Perimeter Sensors
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.BrassPressurePlateBlock> BRASS_PRESSURE_PLATE =
+            BLOCKS.register("brass_pressure_plate", () ->
+                    new com.exotria.createbrasswire.content.sensor.BrassPressurePlateBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(1.0f, 3.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noCollission()
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.BrassTripwireHookBlock> BRASS_TRIPWIRE_HOOK =
+            BLOCKS.register("brass_tripwire_hook", () ->
+                    new com.exotria.createbrasswire.content.sensor.BrassTripwireHookBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(1.0f, 3.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noCollission()
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.SpunBrassWireBlock> SPUN_BRASS_WIRE =
+            BLOCKS.register("spun_brass_wire", () ->
+                    new com.exotria.createbrasswire.content.sensor.SpunBrassWireBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .instabreak()
+                                    .sound(SoundType.CHAIN)
+                                    .noCollission()
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

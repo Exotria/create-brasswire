@@ -72,6 +72,9 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("resurfaced_vinyl_disc", ModItems.RESURFACED_VINYL_DISC.get());
         items.put("brass_phonograph", ModItems.BRASS_PHONOGRAPH.get());
         items.put("network_stock_link", ModItems.NETWORK_STOCK_LINK.get());
+        items.put("brass_pressure_plate", ModItems.BRASS_PRESSURE_PLATE.get());
+        items.put("brass_tripwire_hook", ModItems.BRASS_TRIPWIRE_HOOK.get());
+        items.put("spun_brass_wire", ModItems.SPUN_BRASS_WIRE.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

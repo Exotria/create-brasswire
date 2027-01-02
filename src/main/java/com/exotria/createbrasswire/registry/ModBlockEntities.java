@@ -197,6 +197,20 @@ public final class ModBlockEntities {
                             ModBlocks.NETWORK_STOCK_LINK.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.sensor.BrassPressurePlateBlockEntity>> BRASS_PRESSURE_PLATE =
+            BLOCK_ENTITIES.register("brass_pressure_plate", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.sensor.BrassPressurePlateBlockEntity::new,
+                            ModBlocks.BRASS_PRESSURE_PLATE.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.sensor.BrassTripwireHookBlockEntity>> BRASS_TRIPWIRE_HOOK =
+            BLOCK_ENTITIES.register("brass_tripwire_hook", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.sensor.BrassTripwireHookBlockEntity::new,
+                            ModBlocks.BRASS_TRIPWIRE_HOOK.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

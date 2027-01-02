@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "axis=x,attached=false": {
+      "model": "create_brasswire:block/spun_brass_wire",
+      "y": 90
+    },
+    "axis=x,attached=true": {
+      "model": "create_brasswire:block/spun_brass_wire_attached",
+      "y": 90
+    },
+    "axis=z,attached=false": {
+      "model": "create_brasswire:block/spun_brass_wire"
+    },
+    "axis=z,attached=true": {
+      "model": "create_brasswire:block/spun_brass_wire_attached"
+    }
+  }
+}
