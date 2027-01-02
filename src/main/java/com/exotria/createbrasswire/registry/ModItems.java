@@ -147,6 +147,15 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.PRECISION_SERVO.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> HARMONIC_DYNAMO =
+            ITEMS.register("harmonic_dynamo", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.HARMONIC_DYNAMO.get(), new Item.Properties()));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantCapacitorItem> RESONANT_CAPACITOR =
+            ITEMS.register("resonant_capacitor", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantCapacitorItem(new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

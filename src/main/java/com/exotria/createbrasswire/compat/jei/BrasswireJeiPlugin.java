@@ -55,6 +55,8 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("wired_speed_regulator", ModItems.WIRED_SPEED_REGULATOR.get());
         items.put("wired_stepper", ModItems.WIRED_STEPPER.get());
         items.put("precision_servo", ModItems.PRECISION_SERVO.get());
+        items.put("harmonic_dynamo", ModItems.HARMONIC_DYNAMO.get());
+        items.put("resonant_capacitor", ModItems.RESONANT_CAPACITOR.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

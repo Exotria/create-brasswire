@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "create_brasswire:block/kinetic/harmonic_dynamo_side",
+    "front": "create_brasswire:block/kinetic/harmonic_dynamo_front_off",
+    "side": "create_brasswire:block/kinetic/harmonic_dynamo_side",
+    "top": "create_brasswire:block/kinetic/harmonic_dynamo_top",
+    "back": "create_brasswire:block/kinetic/harmonic_dynamo_back",
+    "coil": "create_brasswire:block/kinetic/harmonic_dynamo_coil"
+  },
+  "elements": [
+    {
+      "name": "base_plinth",
+      "from": [0, 0, 0],
+      "to": [16, 3, 16],
+      "faces": {
+        "north": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 13, 16, 16], "texture": "#back" },
+        "west": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "east": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#top" }
+      }
+    },
+    {
+      "name": "front_faceplate",
+      "from": [1, 3, 1],
+      "to": [15, 15, 4],
+      "faces": {
+        "north": { "uv": [1, 1, 15, 15], "texture": "#front" },
+        "south": { "uv": [1, 1, 15, 15], "texture": "#side" },
+        "west": { "uv": [1, 1, 4, 13], "texture": "#side" },
+        "east": { "uv": [12, 1, 15, 13], "texture": "#side" },
+        "up": { "uv": [1, 1, 15, 4], "texture": "#top" }
+      }
+    },
+    {
+      "name": "rear_bulkhead",
+      "from": [1, 3, 12],
+      "to": [15, 15, 15],
+      "faces": {
+        "north": { "uv": [1, 1, 15, 13], "texture": "#side" },
+        "south": { "uv": [1, 1, 15, 13], "texture": "#back" },
+        "west": { "uv": [12, 1, 15, 13], "texture": "#side" },
+        "east": { "uv": [1, 1, 4, 13], "texture": "#side" },
+        "up": { "uv": [1, 12, 15, 15], "texture": "#top" }
+      }
+    },
+    {
+      "name": "top_bridge",
+      "from": [2, 13, 4],
+      "to": [14, 16, 12],
+      "faces": {
+        "north": { "uv": [2, 0, 14, 3], "texture": "#top" },
+        "south": { "uv": [2, 0, 14, 3], "texture": "#top" },
+        "west": { "uv": [4, 0, 12, 3], "texture": "#side" },
+        "east": { "uv": [4, 0, 12, 3], "texture": "#side" },
+        "up": { "uv": [2, 4, 14, 12], "texture": "#top" },
+        "down": { "uv": [2, 4, 14, 12], "texture": "#side" }
+      }
+    },
+    {
+      "name": "left_stator_cheek",
+      "from": [1, 3, 4],
+      "to": [3, 12, 12],
+      "faces": {
+        "west": { "uv": [4, 4, 12, 13], "texture": "#side" },
+        "east": { "uv": [4, 4, 12, 13], "texture": "#coil" },
+        "up": { "uv": [1, 4, 3, 12], "texture": "#top" }
+      }
+    },
+    {
+      "name": "right_stator_cheek",
+      "from": [13, 3, 4],
+      "to": [15, 12, 12],
+      "faces": {
+        "west": { "uv": [4, 4, 12, 13], "texture": "#coil" },
+        "east": { "uv": [4, 4, 12, 13], "texture": "#side" },
+        "up": { "uv": [13, 4, 15, 12], "texture": "#top" }
+      }
+    },
+    {
+      "name": "bezel_left",
+      "from": [2, 6, 0],
+      "to": [3, 13, 1],
+      "faces": {
+        "north": { "uv": [2, 3, 3, 10], "texture": "#top" },
+        "west": { "uv": [0, 3, 1, 10], "texture": "#top" },
+        "east": { "uv": [0, 3, 1, 10], "texture": "#top" },
+        "up": { "uv": [2, 0, 3, 1], "texture": "#top" },
+        "down": { "uv": [2, 0, 3, 1], "texture": "#top" }
+      }
+    },
+    {
+      "name": "bezel_right",
+      "from": [13, 6, 0],
+      "to": [14, 13, 1],
+      "faces": {
+        "north": { "uv": [13, 3, 14, 10], "texture": "#top" },
+        "west": { "uv": [0, 3, 1, 10], "texture": "#top" },
+        "east": { "uv": [0, 3, 1, 10], "texture": "#top" },
+        "up": { "uv": [13, 0, 14, 1], "texture": "#top" },
+        "down": { "uv": [13, 0, 14, 1], "texture": "#top" }
+      }
+    },
+    {
+      "name": "bezel_top",
+      "from": [3, 12, 0],
+      "to": [13, 13, 1],
+      "faces": {
+        "north": { "uv": [3, 3, 13, 4], "texture": "#top" },
+        "up": { "uv": [3, 0, 13, 1], "texture": "#top" },
+        "down": { "uv": [3, 0, 13, 1], "texture": "#top" }
+      }
+    },
+    {
+      "name": "bezel_bot",
+      "from": [3, 6, 0],
+      "to": [13, 7, 1],
+      "faces": {
+        "north": { "uv": [3, 9, 13, 10], "texture": "#top" },
+        "up": { "uv": [3, 0, 13, 1], "texture": "#top" },
+        "down": { "uv": [3, 0, 13, 1], "texture": "#top" }
+      }
+    }
+  ]
+}

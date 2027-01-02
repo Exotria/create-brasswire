@@ -152,6 +152,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.HarmonicDynamoBlock> HARMONIC_DYNAMO =
+            BLOCKS.register("harmonic_dynamo", () ->
+                    new com.exotria.createbrasswire.content.create.HarmonicDynamoBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                                    .lightLevel(com.exotria.createbrasswire.content.create.HarmonicDynamoBlock::lightLevelForState)
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

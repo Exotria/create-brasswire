@@ -54,7 +54,9 @@ public final class BrasswireItemDocs {
             "bucket_seat",
             "wired_speed_regulator",
             "wired_stepper",
-            "precision_servo"
+            "precision_servo",
+            "harmonic_dynamo",
+            "resonant_capacitor"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

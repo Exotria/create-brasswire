@@ -133,6 +133,13 @@ public final class ModBlockEntities {
                             ModBlocks.PRECISION_SERVO.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.HarmonicDynamoBlockEntity>> HARMONIC_DYNAMO =
+            BLOCK_ENTITIES.register("harmonic_dynamo", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.HarmonicDynamoBlockEntity::new,
+                            ModBlocks.HARMONIC_DYNAMO.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

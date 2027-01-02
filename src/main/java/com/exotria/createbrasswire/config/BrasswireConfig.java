@@ -66,6 +66,8 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxDelayTicks;
         public final ModConfigSpec.BooleanValue fxAllowAllParticlesInSurvival;
         public final ModConfigSpec.DoubleValue fxMaxEffectRadius;
+        public final ModConfigSpec.DoubleValue dynamoBusRadius;
+        public final ModConfigSpec.DoubleValue dynamoStressImpact;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -126,6 +128,15 @@ public final class BrasswireConfig {
             fxMaxEffectRadius = b
                     .comment("Maximum distance (in blocks) from an FX Emitter chip where its particles, trails, or Tesla arcs may project.")
                     .defineInRange("fxMaxEffectRadius", 32.0, 4.0, 96.0);
+            b.pop();
+
+            b.push("dynamo");
+            dynamoBusRadius = b
+                    .comment("Maximum Euclidean bus radius (in blocks) over which Harmonic Dynamo links and field consumers operate.")
+                    .defineInRange("dynamoBusRadius", 8.0, 2.0, 32.0);
+            dynamoStressImpact = b
+                    .comment("Base Create rotational stress impact (SU per RPM) of the Harmonic Dynamo.")
+                    .defineInRange("dynamoStressImpact", 4.0, 0.0, 64.0);
             b.pop();
         }
     }

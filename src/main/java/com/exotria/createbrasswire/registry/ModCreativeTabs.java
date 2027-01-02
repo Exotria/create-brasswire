@@ -50,6 +50,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRED_SPEED_REGULATOR.get());
                         output.accept(ModItems.WIRED_STEPPER.get());
                         output.accept(ModItems.PRECISION_SERVO.get());
+                        output.accept(ModItems.HARMONIC_DYNAMO.get());
+                        output.accept(ModItems.RESONANT_CAPACITOR.get());
                     })
                     .build());
 

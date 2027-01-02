@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north,field_state=off":    { "model": "create_brasswire:block/harmonic_dynamo" },
+    "facing=east,field_state=off":     { "model": "create_brasswire:block/harmonic_dynamo", "y": 90 },
+    "facing=south,field_state=off":    { "model": "create_brasswire:block/harmonic_dynamo", "y": 180 },
+    "facing=west,field_state=off":     { "model": "create_brasswire:block/harmonic_dynamo", "y": 270 },
+    "facing=north,field_state=active": { "model": "create_brasswire:block/harmonic_dynamo_active" },
+    "facing=east,field_state=active":  { "model": "create_brasswire:block/harmonic_dynamo_active", "y": 90 },
+    "facing=south,field_state=active": { "model": "create_brasswire:block/harmonic_dynamo_active", "y": 180 },
+    "facing=west,field_state=active":  { "model": "create_brasswire:block/harmonic_dynamo_active", "y": 270 },
+    "facing=north,field_state=pure":   { "model": "create_brasswire:block/harmonic_dynamo_pure" },
+    "facing=east,field_state=pure":    { "model": "create_brasswire:block/harmonic_dynamo_pure", "y": 90 },
+    "facing=south,field_state=pure":   { "model": "create_brasswire:block/harmonic_dynamo_pure", "y": 180 },
+    "facing=west,field_state=pure":    { "model": "create_brasswire:block/harmonic_dynamo_pure", "y": 270 },
+    "facing=north,field_state=noisy":  { "model": "create_brasswire:block/harmonic_dynamo_noisy" },
+    "facing=east,field_state=noisy":   { "model": "create_brasswire:block/harmonic_dynamo_noisy", "y": 90 },
+    "facing=south,field_state=noisy":  { "model": "create_brasswire:block/harmonic_dynamo_noisy", "y": 180 },
+    "facing=west,field_state=noisy":   { "model": "create_brasswire:block/harmonic_dynamo_noisy", "y": 270 }
+  }
+}

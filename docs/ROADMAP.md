@@ -402,7 +402,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **`Redstone Link Bridge` (3×3 Chip)**: `IRedstoneLinkable` with `SpaceTransform` sublevel position, Clipboard frequency cloning, and world-load grace period.
   * **Packager Address / Route Writer** *(Create 6.0 native)*.
 
-* [ ] **The Harmonic Dynamo (Create-Linked Spinning Electromagnet — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **The Harmonic Dynamo (Create-Linked Spinning Electromagnet — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * **No New Energy Grid**: Vintage spinning-coil electromagnet block driven by Create rotational power (SU/RPM) that supplies a local **magnetic field bus** to nearby/linked Resonance and Tier 3 machines (`Precision Etcher`, `Resonant Calibrator`, `Resonant Dish`, high-amp `WireSpeaker`).
   * **Non-Linear PID-First Physics**:
     * *Narrow Resonance Peak*: Field strength peaks at a specific target RPM ($RPM_{target}$); running too slow starves the field, while running too fast oversaturates the coils and injects harmonic noise.

@@ -561,5 +561,23 @@
   "tooltip.create_brasswire.precision_servo.summary": "Tier 3 high-precision split-shaft servo (0.1° deadband) with an integrated MaxSU torque-limiting clutch.",
   "tooltip.create_brasswire.precision_servo.usage": "Place inline on a shaft line and wire TargetAngle, MaxRPM (default 64), MaxSU (0 = unlimited), Enable, or Zero. Automatically slips and disengages when network stress exceeds MaxSU.",
   "tooltip.create_brasswire.precision_servo.ports": "In: TargetAngle, MaxRPM, MaxSU, Enable [, Zero] | Out: CurrentAngle, AtTarget, Moving [, Slipping, TorqueLoad].",
-  "tooltip.create_brasswire.precision_servo.tip": "Wire Slipping to an Annunciator Lamp or Black-Box Logger to detect jams before your whole power train overstresses."
+  "tooltip.create_brasswire.precision_servo.tip": "Wire Slipping to an Annunciator Lamp or Black-Box Logger to detect jams before your whole power train overstresses.",
+
+  "block.create_brasswire.harmonic_dynamo": "Harmonic Dynamo",
+  "tooltip.create_brasswire.harmonic_dynamo.summary": "Create-driven spinning electromagnet supplying a local magnetic field bus with Pure Field bonuses.",
+  "tooltip.create_brasswire.harmonic_dynamo.usage": "Connect rotational power to the rear shaft. Wire TargetDelta (Setpoint 0) through a PID Controller into a Wired Speed Regulator to hold the narrow resonance sweet-spot for 3s and lock Pure Field. Right-click with a Resonant Capacitor to charge it.",
+  "tooltip.create_brasswire.harmonic_dynamo.ports": "Out: FieldStrength (0..1), TargetDelta (Number), FieldNoise (0..1), PureField (0/1). Link bus machines via Toolgun Linker.",
+  "tooltip.create_brasswire.harmonic_dynamo.tip": "Turning on linked machines shifts the target RPM upward! Pure Field grants a 1.5x bonus yield and zero-reject lock on connected Etchers.",
+
+  "item.create_brasswire.resonant_capacitor": "Resonant Capacitor",
+  "tooltip.create_brasswire.resonant_capacitor.charge": "Charge: %s%% (%s / %s)",
+  "tooltip.create_brasswire.resonant_capacitor.summary": "Portable magnetic-field cell charged inside a Harmonic Dynamo operating in Pure Field lock.",
+  "tooltip.create_brasswire.resonant_capacitor.usage": "Insert into a Harmonic Dynamo by right-clicking (or via Create Funnels/Chutes/Arms). While charging it adds 1.0 load to the Dynamo's field bus.",
+  "tooltip.create_brasswire.resonant_capacitor.ports": "Charges exclusively when the Dynamo's PureField output is locked at 1.",
+  "tooltip.create_brasswire.resonant_capacitor.tip": "Expect the Dynamo's target RPM to jump when inserting an empty capacitor — tune your PID loop to absorb the step load!",
+
+  "message.create_brasswire.dynamo_link_added": "Linked machine to Harmonic Dynamo field bus.",
+  "message.create_brasswire.dynamo_link_removed": "Unlinked machine from Harmonic Dynamo field bus.",
+  "message.create_brasswire.dynamo_link_out_of_range": "Target machine is outside the Dynamo's magnetic field bus radius.",
+  "message.create_brasswire.dynamo_link_full": "Harmonic Dynamo has reached the maximum of 8 linked bus machines."
 }

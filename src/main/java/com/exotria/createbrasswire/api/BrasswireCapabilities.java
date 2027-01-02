@@ -20,6 +20,18 @@ public final class BrasswireCapabilities {
                     IWireNode.class
             );
 
+    public static final BlockCapability<IHarmonicFieldProvider, Direction> HARMONIC_FIELD =
+            BlockCapability.createSided(
+                    ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "harmonic_field"),
+                    IHarmonicFieldProvider.class
+            );
+
+    public static final BlockCapability<IHarmonicFieldConsumer, Direction> HARMONIC_FIELD_CONSUMER =
+            BlockCapability.createSided(
+                    ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "harmonic_field_consumer"),
+                    IHarmonicFieldConsumer.class
+            );
+
     private BrasswireCapabilities() {}
 
     /** Resolves an {@link IWireNode} at {@code pos} without force-loading chunks. */
@@ -69,5 +81,47 @@ public final class BrasswireCapabilities {
             }
         }
         return null;
+    }
+
+    /** Resolves an {@link IHarmonicFieldProvider} at {@code pos} without force-loading chunks. */
+    @Nullable
+    public static IHarmonicFieldProvider resolveHarmonicField(Level level, BlockPos pos) {
+        return resolveHarmonicField(level, pos, null);
+    }
+
+    /** Resolves an {@link IHarmonicFieldProvider} at {@code pos}, checking {@code side} then {@code null}. */
+    @Nullable
+    public static IHarmonicFieldProvider resolveHarmonicField(Level level, BlockPos pos, @Nullable Direction side) {
+        if (level == null || pos == null || !level.isLoaded(pos)) {
+            return null;
+        }
+        if (side != null) {
+            IHarmonicFieldProvider sided = level.getCapability(HARMONIC_FIELD, pos, side);
+            if (sided != null) {
+                return sided;
+            }
+        }
+        return level.getCapability(HARMONIC_FIELD, pos, null);
+    }
+
+    /** Resolves an {@link IHarmonicFieldConsumer} at {@code pos} without force-loading chunks. */
+    @Nullable
+    public static IHarmonicFieldConsumer resolveHarmonicConsumer(Level level, BlockPos pos) {
+        return resolveHarmonicConsumer(level, pos, null);
+    }
+
+    /** Resolves an {@link IHarmonicFieldConsumer} at {@code pos}, checking {@code side} then {@code null}. */
+    @Nullable
+    public static IHarmonicFieldConsumer resolveHarmonicConsumer(Level level, BlockPos pos, @Nullable Direction side) {
+        if (level == null || pos == null || !level.isLoaded(pos)) {
+            return null;
+        }
+        if (side != null) {
+            IHarmonicFieldConsumer sided = level.getCapability(HARMONIC_FIELD_CONSUMER, pos, side);
+            if (sided != null) {
+                return sided;
+            }
+        }
+        return level.getCapability(HARMONIC_FIELD_CONSUMER, pos, null);
     }
 }

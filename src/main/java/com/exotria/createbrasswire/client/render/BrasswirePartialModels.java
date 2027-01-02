@@ -14,6 +14,14 @@ public final class BrasswirePartialModels {
             ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/pid_error_needle")
     );
 
+    public static final PartialModel HARMONIC_DYNAMO_ROTOR = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/harmonic_dynamo_rotor")
+    );
+
+    public static final PartialModel HARMONIC_DYNAMO_NEEDLE = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/harmonic_dynamo_needle")
+    );
+
     private BrasswirePartialModels() {}
 
     /**

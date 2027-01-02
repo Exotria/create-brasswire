@@ -1,0 +1,7 @@
+{
+  "parent": "create_brasswire:block/harmonic_dynamo",
+  "textures": {
+    "front": "create_brasswire:block/kinetic/harmonic_dynamo_front_noisy",
+    "coil": "create_brasswire:block/kinetic/harmonic_dynamo_coil_glow"
+  }
+}

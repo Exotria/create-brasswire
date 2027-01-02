@@ -46,7 +46,9 @@ class ItemDocsCoverageTest {
             "bucket_seat",
             "wired_speed_regulator",
             "wired_stepper",
-            "precision_servo"
+            "precision_servo",
+            "harmonic_dynamo",
+            "resonant_capacitor"
     );
 
     @Test

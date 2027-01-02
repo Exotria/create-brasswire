@@ -7,6 +7,7 @@
     "create_brasswire:bucket_seat",
     "create_brasswire:wired_speed_regulator",
     "create_brasswire:wired_stepper",
-    "create_brasswire:precision_servo"
+    "create_brasswire:precision_servo",
+    "create_brasswire:harmonic_dynamo"
   ]
 }

@@ -1,0 +1,49 @@
+{
+  "textures": {
+    "particle": "create_brasswire:block/kinetic/harmonic_dynamo_coil",
+    "coil": "create_brasswire:block/kinetic/harmonic_dynamo_coil",
+    "shaft": "create_brasswire:block/kinetic/harmonic_dynamo_back",
+    "brass": "create_brasswire:block/kinetic/harmonic_dynamo_top"
+  },
+  "elements": [
+    {
+      "name": "rear_shaft",
+      "from": [6, 6, 4],
+      "to": [10, 10, 16],
+      "faces": {
+        "north": { "uv": [6, 6, 10, 10], "texture": "#shaft" },
+        "south": { "uv": [6, 6, 10, 10], "texture": "#shaft" },
+        "west": { "uv": [4, 6, 16, 10], "texture": "#shaft" },
+        "east": { "uv": [4, 6, 16, 10], "texture": "#shaft" },
+        "up": { "uv": [6, 4, 10, 16], "texture": "#shaft" },
+        "down": { "uv": [6, 4, 10, 16], "texture": "#shaft" }
+      }
+    },
+    {
+      "name": "coil_drum_h",
+      "from": [4, 5, 4.5],
+      "to": [12, 11, 11.5],
+      "faces": {
+        "north": { "uv": [4, 5, 12, 11], "texture": "#brass" },
+        "south": { "uv": [4, 5, 12, 11], "texture": "#brass" },
+        "west": { "uv": [4, 5, 11, 11], "texture": "#coil" },
+        "east": { "uv": [4, 5, 11, 11], "texture": "#coil" },
+        "up": { "uv": [4, 4, 12, 11], "texture": "#coil" },
+        "down": { "uv": [4, 4, 12, 11], "texture": "#coil" }
+      }
+    },
+    {
+      "name": "coil_drum_v",
+      "from": [5, 4, 4.5],
+      "to": [11, 12, 11.5],
+      "faces": {
+        "north": { "uv": [5, 4, 11, 12], "texture": "#brass" },
+        "south": { "uv": [5, 4, 11, 12], "texture": "#brass" },
+        "west": { "uv": [4, 4, 11, 12], "texture": "#coil" },
+        "east": { "uv": [4, 4, 11, 12], "texture": "#coil" },
+        "up": { "uv": [5, 4, 11, 11], "texture": "#coil" },
+        "down": { "uv": [5, 4, 11, 11], "texture": "#coil" }
+      }
+    }
+  ]
+}

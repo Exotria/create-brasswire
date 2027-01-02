@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CBC",
+    "ESE",
+    "IGI"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "I": {
+      "item": "create:brass_sheet"
+    },
+    "G": {
+      "item": "create:precision_mechanism"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:harmonic_dynamo",
+    "count": 1
+  }
+}

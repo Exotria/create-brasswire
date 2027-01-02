@@ -74,6 +74,14 @@ public final class ModCreateCompat {
                 MovementBehaviour.REGISTRY.register(seatBlock, seatMove);
                 MovingInteractionBehaviour.REGISTRY.register(seatBlock, seatInteract);
             }
+
+            // Priority 3: Harmonic Dynamo kinetic stress impact
+            com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
+                    ModBlocks.HARMONIC_DYNAMO.get(),
+                    () -> com.exotria.createbrasswire.config.BrasswireConfig.SERVER_SPEC.isLoaded()
+                            ? com.exotria.createbrasswire.config.BrasswireConfig.SERVER.dynamoStressImpact.get()
+                            : 4.0
+            );
         });
     }
 }
