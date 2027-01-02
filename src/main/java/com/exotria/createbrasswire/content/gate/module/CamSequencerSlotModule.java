@@ -272,7 +272,7 @@ public final class CamSequencerSlotModule implements ChipSlotModule {
 
         boolean changed = false;
         for (int i = 0; i < CamSequencerData.MAX_TRACKS; i++) {
-            changed |= host.setSlotOutput(slotIndex, "Out_" + (i + 1), WireValue.ofNumber(out.trackOutput(i)));
+            changed |= host.setSlotOutput(slotIndex, "Out_" + (i + 1), out.trackValue(i));
         }
         changed |= host.setSlotOutput(slotIndex, "ActiveStep", WireValue.ofNumber(out.activeStep()));
         changed |= host.setSlotOutput(slotIndex, "Running", WireValue.ofBoolean(out.running()));

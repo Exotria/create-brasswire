@@ -6,7 +6,9 @@ import com.exotria.createbrasswire.core.sequencer.CamSequencerData.CamTrack;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.PlaybackMode;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.ScrubMode;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.TrackInterpolation;
+import com.exotria.createbrasswire.core.sequencer.CamSequencerData.TrackKind;
 import com.exotria.createbrasswire.core.value.PortType;
+import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
 
 import java.util.ArrayList;
@@ -14,39 +16,34 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Pure-Java 1-click Brass Punchcard Import / Export codec for {@link CamSequencerData}.
+ * Pure-Java 1-click Brass Punchcard & single-wire {@code ProgramIn} codec for {@link CamSequencerData}.
  *
  * <p>Exports full {@code 8 × 32} timelines losslessly into a {@link PunchcardData.CardKind#MACRO}
- * card using compact {@code CAM1} track strings packed into slots {@code 0..trackCount-1} (fitting
- * within both 8-slot standard Brass Punchcards and 32-slot High-Density Punchcards). On import,
- * supports both {@code CAM1}-encoded cards (100% lossless) and hand-punched numeric
- * {@code MACRO}/{@code PUNCHED} cards (coalescing contiguous equal non-zero values into spans).
+ * card using compact {@code CAM1} / {@code CAM2} track strings packed into slots {@code 0..trackCount-1}
+ * (fitting within both 8-slot standard Brass Punchcards and 32-slot High-Density Punchcards).
+ * Also supports single-string encoding ({@link #encodeSingleString} / {@link #decodeSingleString})
+ * for live hot-swapping over the {@code [Adv] ProgramIn (String)} wire.
  */
 public final class CamSequencerPunchcardCodec {
 
     public static final String MAGIC_PREFIX = "CAM1|";
+    public static final String MAGIC_PREFIX_V2 = "CAM2|";
+    private static final String SINGLE_WIRE_TRACK_SEP = "\n";
 
     private CamSequencerPunchcardCodec() {}
 
-    /**
-     * Exports {@code data} into a stamped {@link PunchcardData.CardKind#MACRO} punchcard.
-     */
+    /** Exports {@code data} into a stamped {@link PunchcardData.CardKind#MACRO} punchcard. */
     public static PunchcardData exportToPunchcard(CamSequencerData data, String cardName, int stripeRgb) {
         CamSequencerData safe = data == null ? CamSequencerData.emptyDefault() : data;
         String finalName = (cardName == null || cardName.isBlank()) ? "Cam Sequence" : cardName;
         int tracks = safe.trackCount();
+        boolean v2 = needsV2Encoding(safe);
         List<WireValue> slots = new ArrayList<>(tracks);
 
         for (int i = 0; i < tracks; i++) {
-            String trackBody = encodeTrack(safe.track(i));
+            String trackBody = encodeTrack(safe.track(i), v2);
             if (i == 0) {
-                String header = MAGIC_PREFIX
-                        + safe.trackCount() + "|"
-                        + safe.stepCount() + "|"
-                        + safe.intervalTicks() + "|"
-                        + safe.playbackMode().serializedName() + "|"
-                        + safe.scrubMode().serializedName() + "#";
-                slots.add(WireValue.ofString(header + trackBody));
+                slots.add(WireValue.ofString(encodeHeader(safe, v2) + trackBody));
             } else {
                 slots.add(WireValue.ofString(trackBody));
             }
@@ -54,38 +51,113 @@ public final class CamSequencerPunchcardCodec {
         return PunchcardData.macro(finalName, stripeRgb, slots, tracks, safe.intervalTicks());
     }
 
-    /**
-     * Returns {@code true} if {@code card} contains a {@code CAM1}-encoded CamSequencer sequence.
-     */
+    /** Encodes a full timeline into a single compact string suitable for {@code [Adv] ProgramIn (String)}. */
+    public static String encodeSingleString(CamSequencerData data) {
+        CamSequencerData safe = data == null ? CamSequencerData.emptyDefault() : data;
+        boolean v2 = needsV2Encoding(safe);
+        StringBuilder sb = new StringBuilder();
+        sb.append(encodeHeader(safe, v2));
+        for (int i = 0; i < safe.trackCount(); i++) {
+            if (i > 0) {
+                sb.append(SINGLE_WIRE_TRACK_SEP);
+            }
+            sb.append(encodeTrack(safe.track(i), v2));
+        }
+        return sb.toString();
+    }
+
+    /** Decodes a single-string {@code ProgramIn} payload ({@code CAM1|} or {@code CAM2|}), or {@code null}. */
+    public static CamSequencerData decodeSingleString(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        boolean v2 = trimmed.startsWith(MAGIC_PREFIX_V2);
+        boolean v1 = trimmed.startsWith(MAGIC_PREFIX);
+        if (!v1 && !v2) {
+            return null;
+        }
+        String[] trackChunks = trimmed.split("\n", -1);
+        List<WireValue> fakeSlots = new ArrayList<>(trackChunks.length);
+        for (String chunk : trackChunks) {
+            fakeSlots.add(WireValue.ofString(chunk));
+        }
+        return decodeCamTagged(fakeSlots, v2);
+    }
+
+    /** Returns {@code true} if {@code card} contains a {@code CAM1}/{@code CAM2}-encoded sequence. */
     public static boolean isCamSequenceCard(PunchcardData card) {
         if (card == null || card.isBlank() || card.values().isEmpty()) {
             return false;
         }
         WireValue first = card.valueAt(0);
-        return first.type() == PortType.STRING && first.asString().startsWith(MAGIC_PREFIX);
+        if (first.type() != PortType.STRING) {
+            return false;
+        }
+        String s = first.asString();
+        return s.startsWith(MAGIC_PREFIX) || s.startsWith(MAGIC_PREFIX_V2);
     }
 
-    /**
-     * Imports a {@link PunchcardData} into a {@link CamSequencerData}, returning {@code null} only for
-     * null, blank, or corrupted cards that cannot be read as a sequence.
-     */
+    /** Imports a {@link PunchcardData} into a {@link CamSequencerData}, returning {@code null} if invalid. */
     public static CamSequencerData importFromPunchcard(PunchcardData card) {
         if (card == null || card.isBlank() || card.isCorrupted() || card.values().isEmpty()) {
             return null;
         }
         if (isCamSequenceCard(card)) {
-            return decodeCam1(card);
+            boolean v2 = card.valueAt(0).asString().startsWith(MAGIC_PREFIX_V2);
+            return decodeCamTagged(card.values(), v2);
         }
         return decodeLegacyNumericCard(card);
     }
 
-    private static CamSequencerData decodeCam1(PunchcardData card) {
-        String slot0 = card.valueAt(0).asString();
-        int hashIdx = slot0.indexOf('#');
-        if (hashIdx < MAGIC_PREFIX.length()) {
+    private static boolean needsV2Encoding(CamSequencerData data) {
+        if (data.hasSustainRegion()) {
+            return true;
+        }
+        for (int i = 0; i < data.trackCount(); i++) {
+            CamTrack t = data.track(i);
+            if (t.kind() != TrackKind.NUMBER || t.interpolation() == TrackInterpolation.SMOOTH) {
+                return true;
+            }
+            for (CamSpan sp : t.spans()) {
+                if (sp.isPassThrough() || !sp.textValue().isEmpty()
+                        || sp.vecValue().x() != 0.0 || sp.vecValue().y() != 0.0 || sp.vecValue().z() != 0.0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String encodeHeader(CamSequencerData safe, boolean v2) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(v2 ? MAGIC_PREFIX_V2 : MAGIC_PREFIX)
+                .append(safe.trackCount()).append('|')
+                .append(safe.stepCount()).append('|')
+                .append(safe.intervalTicks()).append('|')
+                .append(safe.playbackMode().serializedName()).append('|')
+                .append(safe.scrubMode().serializedName());
+        if (v2) {
+            sb.append('|');
+            if (safe.hasSustainRegion()) {
+                sb.append(safe.sustainStartStep()).append('-').append(safe.sustainEndStep());
+            }
+        }
+        sb.append('#');
+        return sb.toString();
+    }
+
+    private static CamSequencerData decodeCamTagged(List<WireValue> values, boolean v2) {
+        if (values == null || values.isEmpty()) {
             return null;
         }
-        String headerPart = slot0.substring(MAGIC_PREFIX.length(), hashIdx);
+        String slot0 = values.get(0).asString();
+        String prefix = v2 ? MAGIC_PREFIX_V2 : MAGIC_PREFIX;
+        int hashIdx = slot0.indexOf('#');
+        if (hashIdx < prefix.length()) {
+            return null;
+        }
+        String headerPart = slot0.substring(prefix.length(), hashIdx);
         String[] meta = headerPart.split("\\|", -1);
         if (meta.length < 4) {
             return null;
@@ -95,13 +167,22 @@ public final class CamSequencerPunchcardCodec {
         int intervalTicks = parseIntSafe(meta[2], CamSequencerData.DEFAULT_INTERVAL_TICKS);
         PlaybackMode mode = PlaybackMode.byName(meta[3]);
         ScrubMode scrub = meta.length >= 5 ? ScrubMode.byName(meta[4]) : ScrubMode.NORMALIZED_0_1;
+        int susStart = -1;
+        int susEnd = -1;
+        if (v2 && meta.length >= 6 && !meta[5].isBlank()) {
+            int dash = meta[5].indexOf('-');
+            if (dash > 0) {
+                susStart = parseIntSafe(meta[5].substring(0, dash), -1);
+                susEnd = parseIntSafe(meta[5].substring(dash + 1), -1);
+            }
+        }
 
         List<CamTrack> tracks = new ArrayList<>(CamSequencerData.MAX_TRACKS);
         String track0Raw = slot0.substring(hashIdx + 1);
-        tracks.add(decodeTrack(track0Raw));
-        for (int i = 1; i < Math.min(CamSequencerData.MAX_TRACKS, card.slotCount()); i++) {
-            WireValue v = card.valueAt(i);
-            tracks.add(v.type() == PortType.STRING ? decodeTrack(v.asString()) : CamTrack.EMPTY);
+        tracks.add(decodeTrack(track0Raw, v2));
+        for (int i = 1; i < Math.min(CamSequencerData.MAX_TRACKS, values.size()); i++) {
+            WireValue v = values.get(i);
+            tracks.add(v.type() == PortType.STRING ? decodeTrack(v.asString(), v2) : CamTrack.EMPTY);
         }
         return new CamSequencerData(
                 CamSequencerData.SCHEMA_VERSION,
@@ -110,6 +191,8 @@ public final class CamSequencerPunchcardCodec {
                 intervalTicks,
                 mode,
                 scrub,
+                susStart,
+                susEnd,
                 tracks
         );
     }
@@ -146,9 +229,17 @@ public final class CamSequencerPunchcardCodec {
         return result;
     }
 
-    private static String encodeTrack(CamTrack track) {
+    private static String encodeTrack(CamTrack track, boolean v2) {
         StringBuilder sb = new StringBuilder();
-        sb.append(track.interpolation() == TrackInterpolation.LINEAR ? 'L' : 'S');
+        char interpChar = switch (track.interpolation()) {
+            case LINEAR -> 'L';
+            case SMOOTH -> 'E';
+            case STEP -> 'S';
+        };
+        sb.append(interpChar);
+        if (v2) {
+            sb.append(track.kind().badge());
+        }
         sb.append('|');
         sb.append(sanitizeDelimiter(track.name()));
         sb.append('|');
@@ -162,45 +253,64 @@ public final class CamSequencerPunchcardCodec {
             if (sp.endStep() != sp.startStep()) {
                 sb.append('-').append(sp.endStep());
             }
-            if (Math.abs(sp.value() - 1.0) > 1e-9) {
+            if (sp.isPassThrough()) {
+                sb.append("=@").append(sp.passInput() + 1);
+            } else if (v2 && track.kind() == TrackKind.STRING) {
+                sb.append("=$").append(escapeSpanText(sp.textValue()));
+            } else if (v2 && track.kind() == TrackKind.VEC3) {
+                sb.append("=(")
+                        .append(formatCompactNumber(sp.vecValue().x())).append(';')
+                        .append(formatCompactNumber(sp.vecValue().y())).append(';')
+                        .append(formatCompactNumber(sp.vecValue().z())).append(')');
+            } else if (Math.abs(sp.value() - 1.0) > 1e-9) {
                 sb.append('=').append(formatCompactNumber(sp.value()));
             }
         }
         return sb.toString();
     }
 
-    private static CamTrack decodeTrack(String encoded) {
+    private static CamTrack decodeTrack(String encoded, boolean v2) {
         if (encoded == null || encoded.isEmpty()) {
             return CamTrack.EMPTY;
         }
         String[] parts = encoded.split("\\|", -1);
-        TrackInterpolation interp = (parts.length > 0 && "L".equalsIgnoreCase(parts[0].trim()))
-                ? TrackInterpolation.LINEAR
-                : TrackInterpolation.STEP;
+        String flags = parts.length > 0 ? parts[0].trim().toUpperCase(Locale.ROOT) : "S";
+        TrackInterpolation interp = TrackInterpolation.STEP;
+        if (!flags.isEmpty()) {
+            interp = switch (flags.charAt(0)) {
+                case 'L' -> TrackInterpolation.LINEAR;
+                case 'E' -> TrackInterpolation.SMOOTH;
+                default -> TrackInterpolation.STEP;
+            };
+        }
+        TrackKind kind = (v2 && flags.length() >= 2)
+                ? TrackKind.byName(flags.substring(1, 2))
+                : TrackKind.NUMBER;
+
         String name = parts.length > 1 ? parts[1] : "";
         String spansRaw = parts.length > 2 ? parts[2] : "";
         List<CamSpan> spans = new ArrayList<>();
         if (!spansRaw.isEmpty()) {
             for (String token : spansRaw.split(",")) {
-                CamSpan sp = parseSpanToken(token.trim());
+                CamSpan sp = parseSpanToken(token.trim(), kind);
                 if (sp != null) {
                     spans.add(sp);
                 }
             }
         }
-        return new CamTrack(name, interp, spans);
+        return new CamTrack(name, interp, kind, spans);
     }
 
-    private static CamSpan parseSpanToken(String token) {
+    private static CamSpan parseSpanToken(String token, TrackKind kind) {
         if (token.isEmpty()) {
             return null;
         }
-        double value = 1.0;
         String rangePart = token;
+        String valPart = null;
         int eqIdx = token.indexOf('=');
         if (eqIdx >= 0) {
             rangePart = token.substring(0, eqIdx);
-            value = parseDoubleSafe(token.substring(eqIdx + 1), 1.0);
+            valPart = token.substring(eqIdx + 1);
         }
         int dashIdx = rangePart.indexOf('-');
         int start;
@@ -215,14 +325,55 @@ public final class CamSequencerPunchcardCodec {
         if (start < 0 || end < 0) {
             return null;
         }
-        return new CamSpan(start, end, value);
+        if (valPart == null) {
+            return new CamSpan(start, end, 1.0);
+        }
+        if (valPart.startsWith("@") && valPart.length() >= 2) {
+            int ch = parseIntSafe(valPart.substring(1), 1) - 1;
+            return CamSpan.ofPassThrough(start, end, ch);
+        }
+        if (valPart.startsWith("$") || kind == TrackKind.STRING) {
+            String raw = valPart.startsWith("$") ? valPart.substring(1) : valPart;
+            return CamSpan.ofString(start, end, unescapeSpanText(raw));
+        }
+        if (valPart.startsWith("(") && valPart.endsWith(")")) {
+            String inner = valPart.substring(1, valPart.length() - 1);
+            String[] coords = inner.split(";");
+            double x = coords.length > 0 ? parseDoubleSafe(coords[0], 0.0) : 0.0;
+            double y = coords.length > 1 ? parseDoubleSafe(coords[1], 0.0) : 0.0;
+            double z = coords.length > 2 ? parseDoubleSafe(coords[2], 0.0) : 0.0;
+            return CamSpan.ofVec3(start, end, new Vec3d(x, y, z));
+        }
+        return new CamSpan(start, end, parseDoubleSafe(valPart, 1.0));
+    }
+
+    private static String escapeSpanText(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        return raw.replace("%", "%25")
+                .replace(",", "%2C")
+                .replace("|", "%7C")
+                .replace("#", "%23")
+                .replace("\n", "%0A");
+    }
+
+    private static String unescapeSpanText(String encoded) {
+        if (encoded == null || encoded.isEmpty()) {
+            return "";
+        }
+        return encoded.replace("%0A", "\n")
+                .replace("%23", "#")
+                .replace("%7C", "|")
+                .replace("%2C", ",")
+                .replace("%25", "%");
     }
 
     private static String sanitizeDelimiter(String raw) {
         if (raw == null || raw.isEmpty()) {
             return "";
         }
-        return raw.replace('|', ' ').replace('#', ' ').trim();
+        return raw.replace('|', ' ').replace('#', ' ').replace('\n', ' ').trim();
     }
 
     private static String formatCompactNumber(double v) {

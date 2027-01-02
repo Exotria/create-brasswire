@@ -343,4 +343,131 @@ class CamSequencerTest {
         assertEquals("cam_sequencer", entry.slotKindId());
         assertEquals("cam_sequencer_icon", entry.spriteKey());
     }
+
+    @Test
+    void sliceDTypedTracksSmoothEasePassThroughAndPulseEdges() {
+        CamSequencerData data = CamSequencerData.emptyDefault()
+                .withStepCount(8)
+                .withIntervalTicks(2)
+                // Track 0: SMOOTH numeric ease 0 -> 100 from step 0 to step 4
+                .withTrackInterpolation(0, TrackInterpolation.SMOOTH)
+                .paintSpan(0, 0, 0, 0.0)
+                .paintSpan(0, 4, 4, 100.0)
+                // Track 1: STRING cues
+                .withTrackKind(1, CamSequencerData.TrackKind.STRING)
+                .paintTypedSpan(1, CamSpan.ofString(0, 1, "PRESSURIZE"))
+                .paintTypedSpan(1, CamSpan.ofString(2, 3, "OPEN_HATCH"))
+                // Track 2: VEC3 with SMOOTH interpolation
+                .withTrackKind(2, CamSequencerData.TrackKind.VEC3)
+                .withTrackInterpolation(2, TrackInterpolation.SMOOTH)
+                .paintTypedSpan(2, CamSpan.ofVec3(0, 0, new com.exotria.createbrasswire.core.value.Vec3d(0, 0, 0)))
+                .paintTypedSpan(2, CamSpan.ofVec3(4, 4, new com.exotria.createbrasswire.core.value.Vec3d(10, 20, 30)))
+                // Track 3: PULSE firing 1-tick edge on span start + live @In1 pass-through on step 5..6
+                .withTrackKind(3, CamSequencerData.TrackKind.PULSE)
+                .paintSpan(3, 1, 3, 1.0)
+                .paintTypedSpan(3, CamSpan.ofPassThrough(5, 6, 0));
+
+        // Verify smoothstep (3t^2 - 2t^3): at t=0.25 -> 0.15625 (slower than linear 0.25); at t=0.5 -> 0.5
+        assertEquals(15.625, data.track(0).evaluate(1.0, 8, false), 1e-6);
+        assertEquals(50.0, data.track(0).evaluate(2.0, 8, false), 1e-6);
+        assertEquals(84.375, data.track(0).evaluate(3.0, 8, false), 1e-6);
+
+        // Verify Vec3 smooth ease at t=0.5 -> (5, 10, 15)
+        var midVec = data.track(2).evaluateVec3(2.0, 8, false);
+        assertEquals(5.0, midVec.x(), 1e-6);
+        assertEquals(10.0, midVec.y(), 1e-6);
+        assertEquals(15.0, midVec.z(), 1e-6);
+
+        RuntimeState st = new RuntimeState();
+        AtomicBoolean req = new AtomicBoolean();
+        // Tick 0: step 0 -> Track 1 "PRESSURIZE", Track 3 pulse = 0
+        EvalOutput t0 = CamSequencerEngine.evaluate(data, st, ctx(0, Map.of("Play", WireValue.ONE, "In_1", WireValue.ofString("LIVE_FEED")), Set.of(), req));
+        assertEquals("PRESSURIZE", t0.trackValue(1).asString());
+        assertEquals(0.0, t0.trackOutput(3), 1e-9);
+
+        // Tick 2: enters step 1 -> Track 3 PULSE fires 1.0 on entry tick!
+        EvalOutput t2 = CamSequencerEngine.evaluate(data, st, ctx(2, Map.of("Play", WireValue.ONE, "In_1", WireValue.ofString("LIVE_FEED")), Set.of(), req));
+        assertEquals(1, t2.activeStep());
+        assertEquals(1.0, t2.trackOutput(3), 1e-9);
+
+        // Tick 3: still inside step 1 -> Track 3 PULSE drops cleanly back to 0.0
+        EvalOutput t3 = CamSequencerEngine.evaluate(data, st, ctx(3, Map.of("Play", WireValue.ONE, "In_1", WireValue.ofString("LIVE_FEED")), Set.of(), req));
+        assertEquals(1, t3.activeStep());
+        assertEquals(0.0, t3.trackOutput(3), 1e-9);
+
+        // Tick 4: enters step 2 -> Track 1 switches to "OPEN_HATCH", Track 3 still 0 (not start of span)
+        EvalOutput t4 = CamSequencerEngine.evaluate(data, st, ctx(4, Map.of("Play", WireValue.ONE, "In_1", WireValue.ofString("LIVE_FEED")), Set.of(), req));
+        assertEquals("OPEN_HATCH", t4.trackValue(1).asString());
+        assertEquals(0.0, t4.trackOutput(3), 1e-9);
+
+        // Tick 10: step 5 -> Track 3 @In1 pass-through relays live typed String "LIVE_FEED"
+        EvalOutput t10 = CamSequencerEngine.evaluate(data, st, ctx(10, Map.of("Play", WireValue.ONE, "In_1", WireValue.ofString("LIVE_FEED")), Set.of(), req));
+        assertEquals(5, t10.activeStep());
+        assertEquals("LIVE_FEED", t10.trackValue(3).asString());
+    }
+
+    @Test
+    void sliceDIntroSustainLoopOutroAndProgramInHotSwap() {
+        // 6 steps: Intro [0..1], Sustain-Loop [2..3], Outro [4..5], interval 1 tick
+        CamSequencerData airlock = CamSequencerData.emptyDefault()
+                .withStepCount(6)
+                .withIntervalTicks(1)
+                .withSustainRegion(2, 3)
+                .withTrackKind(0, CamSequencerData.TrackKind.STRING)
+                .paintTypedSpan(0, CamSpan.ofString(0, 1, "INTRO"))
+                .paintTypedSpan(0, CamSpan.ofString(2, 3, "HOLD"))
+                .paintTypedSpan(0, CamSpan.ofString(4, 5, "OUTRO"));
+
+        RuntimeState st = new RuntimeState();
+        AtomicBoolean req = new AtomicBoolean();
+
+        // Hold Play high for 6 ticks: steps 0, 1, 2, 3, 2, 3 (loops inside Sustain!)
+        List<Integer> heldSteps = new ArrayList<>();
+        for (int tick = 0; tick < 6; tick++) {
+            EvalOutput out = CamSequencerEngine.evaluate(airlock, st, ctx(tick, Map.of("Play", WireValue.ONE), Set.of(), req));
+            heldSteps.add(out.activeStep());
+            assertTrue(out.running());
+            assertFalse(out.finished());
+        }
+        assertEquals(List.of(0, 1, 2, 3, 2, 3), heldSteps);
+
+        // Drop Play at tick 6: advances cleanly into Outro [4, 5] then finishes at tick 8 with 0 idle ticks!
+        EvalOutput o6 = CamSequencerEngine.evaluate(airlock, st, ctx(6, Map.of("Play", WireValue.ZERO), Set.of(), req));
+        assertEquals(4, o6.activeStep());
+        assertEquals("OUTRO", o6.trackValue(0).asString());
+        assertTrue(o6.running());
+
+        EvalOutput o7 = CamSequencerEngine.evaluate(airlock, st, ctx(7, Map.of("Play", WireValue.ZERO), Set.of(), req));
+        assertEquals(5, o7.activeStep());
+        assertTrue(o7.running());
+
+        req.set(false);
+        EvalOutput o8 = CamSequencerEngine.evaluate(airlock, st, ctx(8, Map.of("Play", WireValue.ZERO), Set.of(), req));
+        assertFalse(o8.running());
+        assertTrue(o8.finished());
+        assertTrue(req.get(), "One cleanup tick clears Finished pulse");
+
+        req.set(false);
+        EvalOutput o9 = CamSequencerEngine.evaluate(airlock, st, ctx(9, Map.of("Play", WireValue.ZERO), Set.of(), req));
+        assertFalse(o9.running());
+        assertFalse(o9.finished());
+        assertFalse(req.get(), "Sleeps at 0 idle TPS after Outro completes");
+
+        // CAM2 Punchcard + single-wire ProgramIn hot-swap round-trip
+        PunchcardData v2Card = CamSequencerPunchcardCodec.exportToPunchcard(airlock, "Airlock V2", 0x22D3EE);
+        assertTrue(CamSequencerPunchcardCodec.isCamSequenceCard(v2Card));
+        assertEquals(airlock, CamSequencerPunchcardCodec.importFromPunchcard(v2Card));
+
+        String wireProgram = CamSequencerPunchcardCodec.encodeSingleString(airlock);
+        assertEquals(airlock, CamSequencerPunchcardCodec.decodeSingleString(wireProgram));
+
+        // Feed wireProgram over ProgramIn into an empty sequencer -> runs airlock without mutating internal data
+        RuntimeState hotState = new RuntimeState();
+        EvalOutput hotOut = CamSequencerEngine.evaluate(
+                CamSequencerData.emptyDefault(),
+                hotState,
+                ctx(0, Map.of("Play", WireValue.ONE, "ProgramIn", WireValue.ofString(wireProgram)), Set.of(), req)
+        );
+        assertEquals("INTRO", hotOut.trackValue(0).asString());
+    }
 }

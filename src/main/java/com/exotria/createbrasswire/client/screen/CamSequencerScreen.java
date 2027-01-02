@@ -9,6 +9,7 @@ import com.exotria.createbrasswire.core.sequencer.CamSequencerData.CamTrack;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.PlaybackMode;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.ScrubMode;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.TrackInterpolation;
+import com.exotria.createbrasswire.core.sequencer.CamSequencerData.TrackKind;
 import com.exotria.createbrasswire.network.ModuleConfigPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -35,7 +36,7 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
     private static final int GRID_Y_OFFSET = 40;
     private static final int RULER_H = 10;
     private static final int TRACKS_AREA_H = 106;
-    private static final int GUTTER_W = 78;
+    private static final int GUTTER_W = 86;
     private static final int GRID_W = PANEL_W - 16 - GUTTER_W;
 
     private static final int[] INTERVAL_PRESETS = {1, 2, 4, 5, 10, 20, 40, 60};
@@ -100,16 +101,17 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
                 || draft.stepCount() > CamSequencerData.SIMPLE_STEPS
                 || draft.playbackMode() == PlaybackMode.PING_PONG
                 || draft.playbackMode() == PlaybackMode.REVERSE
-                || draft.scrubMode() != ScrubMode.NORMALIZED_0_1) {
+                || draft.scrubMode() != ScrubMode.NORMALIZED_0_1
+                || draft.hasSustainRegion()) {
             return true;
         }
         for (int i = 0; i < CamSequencerData.MAX_TRACKS; i++) {
             CamTrack t = draft.track(i);
-            if (t.interpolation() != TrackInterpolation.STEP) {
+            if (t.interpolation() != TrackInterpolation.STEP || t.kind() != TrackKind.NUMBER) {
                 return true;
             }
             for (CamSpan sp : t.spans()) {
-                if (Math.abs(sp.value() - 1.0) > 1e-6) {
+                if (sp.isPassThrough() || Math.abs(sp.value() - 1.0) > 1e-6) {
                     return true;
                 }
             }
@@ -247,8 +249,36 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
                         draft = draft.withScrubMode(next);
                         init();
                     }
-            ).bounds(x, row1Y, 50, 16).build());
+            ).bounds(x, row1Y, 44, 16).build());
             scrubBtn.setTooltip(Tooltip.create(Component.translatable("screen.create_brasswire.cam_sequencer.scrub_tip")));
+            x += 46;
+
+            String susLabel = draft.hasSustainRegion()
+                    ? ("Sus:" + (draft.sustainStartStep() + 1) + "-" + (draft.sustainEndStep() + 1))
+                    : "Sus:Off";
+            Button susBtn = addRenderableWidget(Button.builder(
+                    Component.literal(susLabel),
+                    b -> {
+                        syncTextFieldsToDraft();
+                        if (hasShiftDown() && selectedTrack >= 0 && selectedStep >= 0) {
+                            CamSpan sp = draft.track(selectedTrack).spanAt(selectedStep);
+                            if (sp != null) {
+                                draft = draft.withSustainRegion(sp.startStep(), sp.endStep());
+                                init();
+                                return;
+                            }
+                        }
+                        if (draft.hasSustainRegion()) {
+                            draft = draft.withoutSustainRegion();
+                        } else {
+                            int s0 = Math.max(0, draft.stepCount() / 4);
+                            int s1 = Math.max(s0, (draft.stepCount() * 3) / 4 - 1);
+                            draft = draft.withSustainRegion(s0, s1);
+                        }
+                        init();
+                    }
+            ).bounds(x, row1Y, 54, 16).build());
+            susBtn.setTooltip(Tooltip.create(Component.translatable("screen.create_brasswire.cam_sequencer.sustain_tip")));
         }
 
         // Row 2 (y = top + 160, h = 16): Value/Label editor + 1-slot Punchcard Cartridge actions
@@ -256,28 +286,28 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
         int rx = left + 8;
 
         if (adv) {
-            valueBox = new EditBox(font, rx, row2Y, 44, 15,
+            valueBox = new EditBox(font, rx, row2Y, 64, 15,
                     Component.translatable("screen.create_brasswire.cam_sequencer.value_hint"));
-            valueBox.setMaxLength(12);
+            valueBox.setMaxLength(CamSequencerData.MAX_SPAN_TEXT_LEN);
             valueBox.setValue(valueBoxText);
             addRenderableWidget(valueBox);
-            rx += 46;
+            rx += 66;
 
             Button setValBtn = addRenderableWidget(Button.builder(
                     Component.translatable("screen.create_brasswire.cam_sequencer.set"),
                     b -> applyValueBoxToSelected()
-            ).bounds(rx, row2Y, 28, 16).build());
+            ).bounds(rx, row2Y, 26, 16).build());
             setValBtn.setTooltip(Tooltip.create(Component.translatable("screen.create_brasswire.cam_sequencer.value_tip")));
-            rx += 31;
+            rx += 29;
 
-            trackNameBox = new EditBox(font, rx, row2Y, 68, 15,
+            trackNameBox = new EditBox(font, rx, row2Y, 54, 15,
                     Component.translatable("screen.create_brasswire.cam_sequencer.track_name_hint"));
             trackNameBox.setMaxLength(CamSequencerData.MAX_TRACK_NAME_LEN);
             trackNameBox.setValue(draft.track(selectedTrack).name());
             trackNameBox.setHint(Component.literal("Out_" + (selectedTrack + 1)));
             trackNameBox.setResponder(v -> draft = draft.withTrackName(selectedTrack, v));
             addRenderableWidget(trackNameBox);
-            rx += 72;
+            rx += 58;
             labelBox = null;
         } else {
             labelBox = new EditBox(font, rx, row2Y, 128, 15,
@@ -403,8 +433,16 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
         g.fill(gx, gy, gx + GUTTER_W + GRID_W, gy + gridTotalH, 0xFF0E1318);
         g.renderOutline(gx, gy, GUTTER_W + GRID_W, gridTotalH, 0xFF5A482A);
 
-        // Step ruler bar
+        // Step ruler bar (+ cyan Sustain-Loop bracket when active)
         g.fill(cellsX, gy + 1, cellsX + GRID_W - 1, tracksY, 0xFF1A2029);
+        if (draft.hasSustainRegion()) {
+            int sx0 = stepToX(cellsX, draft.sustainStartStep(), stepCount);
+            int sx1 = stepToX(cellsX, draft.sustainEndStep() + 1, stepCount);
+            g.fill(sx0, gy + 1, sx1, tracksY, 0x4422D3EE);
+            g.fill(sx0, gy + 1, sx1, gy + 2, 0xFF22D3EE);
+            g.fill(sx0, gy + 1, sx0 + 1, tracksY, 0xFF22D3EE);
+            g.fill(Math.max(sx0, sx1 - 1), gy + 1, sx1, tracksY, 0xFF22D3EE);
+        }
         for (int s = 0; s < stepCount; s++) {
             int cx0 = stepToX(cellsX, s, stepCount);
             if (s % 4 == 0) {
@@ -427,21 +465,45 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
 
             CamTrack track = draft.track(t);
             String label = track.name().isEmpty() ? ("Out_" + (t + 1)) : track.name();
-            int maxLabelPx = adv ? (GUTTER_W - 22) : (GUTTER_W - 8);
+            int maxLabelPx = adv ? (GUTTER_W - 36) : (GUTTER_W - 8);
             String clipped = font.plainSubstrByWidth(label, maxLabelPx);
             int textY = ry0 + Math.max(1, (rowH - 8) / 2);
             g.drawString(font, clipped, gx + 6, textY, selRow ? 0xFFFFFFFF : 0xFFD0D6DE, false);
 
-            // [Adv] Per-track [S|L] interpolation badge
+            // [Adv] Per-track [N/T/V/P] TrackKind badge + [S/L/E] interpolation badge
             if (adv) {
-                int bx0 = cellsX - 14;
-                int bx1 = cellsX - 2;
                 int by0 = ry0 + 1;
                 int by1 = ry1 - 1;
-                boolean linear = track.interpolation() == TrackInterpolation.LINEAR;
-                g.fill(bx0, by0, bx1, by1, linear ? 0xFF1E5A4C : 0xFF2D333E);
-                g.renderOutline(bx0, by0, bx1 - bx0, by1 - by0, linear ? 0xFF4BE0B8 : 0xFF647080);
-                g.drawString(font, linear ? "L" : "S", bx0 + 3, textY, linear ? 0xFF7CF8D4 : 0xFFCBD5E1, false);
+                int kx0 = cellsX - 28;
+                int kx1 = cellsX - 16;
+                int kindFill = switch (track.kind()) {
+                    case STRING -> 0xFF164E63;
+                    case VEC3 -> 0xFF14532D;
+                    case PULSE -> 0xFF581C87;
+                    case NUMBER -> 0xFF2D333E;
+                };
+                int kindText = switch (track.kind()) {
+                    case STRING -> 0xFF22D3EE;
+                    case VEC3 -> 0xFF34D399;
+                    case PULSE -> 0xFFE879F9;
+                    case NUMBER -> 0xFFF5D08A;
+                };
+                g.fill(kx0, by0, kx1, by1, kindFill);
+                g.renderOutline(kx0, by0, kx1 - kx0, by1 - by0, kindText);
+                g.drawString(font, track.kind().badge(), kx0 + 3, textY, kindText, false);
+
+                int bx0 = cellsX - 14;
+                int bx1 = cellsX - 2;
+                TrackInterpolation interp = track.interpolation();
+                int iFill = interp == TrackInterpolation.SMOOTH ? 0xFF4C2B5A
+                        : (interp == TrackInterpolation.LINEAR ? 0xFF1E5A4C : 0xFF2D333E);
+                int iOutline = interp == TrackInterpolation.SMOOTH ? 0xFFD492E8
+                        : (interp == TrackInterpolation.LINEAR ? 0xFF4BE0B8 : 0xFF647080);
+                String iBadge = interp == TrackInterpolation.SMOOTH ? "E"
+                        : (interp == TrackInterpolation.LINEAR ? "L" : "S");
+                g.fill(bx0, by0, bx1, by1, iFill);
+                g.renderOutline(bx0, by0, bx1 - bx0, by1 - by0, iOutline);
+                g.drawString(font, iBadge, bx0 + 3, textY, iOutline, false);
             }
 
             // Beat-grouped step cell backgrounds
@@ -471,18 +533,23 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
                     sx1 = sx0 + 1;
                 }
                 int padY = rowH >= 18 ? 3 : 1;
-                g.fill(sx0, ry0 + padY, sx1, ry1 - padY, trackColor);
+                int fillCol = sp.isPassThrough() ? 0xFF38BDF8 : trackColor;
+                g.fill(sx0, ry0 + padY, sx1, ry1 - padY, fillCol);
                 boolean isSelectedSpan = selRow && selectedStep >= 0 && sp.contains(selectedStep);
                 g.renderOutline(sx0, ry0 + padY, sx1 - sx0, (ry1 - padY) - (ry0 + padY),
                         isSelectedSpan ? 0xFFFFFFFF : 0x99000000);
 
-                // Show compact numeric value inside span if wide enough and non-default (or selected)
+                // Show compact typed value inside span if wide enough
                 int spanW = sx1 - sx0;
-                if (spanW >= 18 && (Math.abs(sp.value() - 1.0) > 1e-6 || (adv && isSelectedSpan))) {
-                    String valStr = formatShortNum(sp.value());
-                    if (font.width(valStr) <= spanW - 2) {
-                        g.drawString(font, valStr, sx0 + 2, textY, 0xFF101318, false);
-                    }
+                String valStr = formatSpanPayload(track.kind(), sp);
+                boolean showLabel = sp.isPassThrough()
+                        || track.kind() == TrackKind.STRING
+                        || track.kind() == TrackKind.VEC3
+                        || Math.abs(sp.value() - 1.0) > 1e-6
+                        || (adv && isSelectedSpan);
+                if (spanW >= 18 && showLabel && !valStr.isEmpty()) {
+                    String fit = font.plainSubstrByWidth(valStr, spanW - 2);
+                    g.drawString(font, fit, sx0 + 2, textY, 0xFF101318, false);
                 }
             }
 
@@ -515,11 +582,13 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
         CamSequencerSlotModule mod = getModule();
         StringBuilder sb = new StringBuilder();
         if (selectedTrack >= 0 && selectedTrack < visibleTrackCount() && selectedStep >= 0) {
-            CamSpan sp = draft.track(selectedTrack).spanAt(selectedStep);
+            CamTrack tr = draft.track(selectedTrack);
+            CamSpan sp = tr.spanAt(selectedStep);
             if (sp != null) {
                 sb.append("Out_").append(selectedTrack + 1)
-                        .append(" [").append(sp.startStep() + 1).append("-").append(sp.endStep() + 1)
-                        .append("] = ").append(formatShortNum(sp.value()));
+                        .append("[").append(tr.kind().badge()).append("] ")
+                        .append(sp.startStep() + 1).append("-").append(sp.endStep() + 1)
+                        .append(" = ").append(formatSpanPayload(tr.kind(), sp));
             }
         }
         if (sb.length() == 0) {
@@ -550,15 +619,15 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
 
         if (mouseY >= tracksY && mouseY < tracksBottom) {
             int trackIdx = Math.max(0, Math.min(visibleTracks - 1, (int) ((mouseY - tracksY) / rowH)));
-            // Gutter click: select track or toggle [S|L] interpolation badge in Adv
+            // Gutter click: select track, or toggle [N/T/V/P] TrackKind / [S/L/E] Interp badges in Adv
             if (mouseX >= gx && mouseX < cellsX) {
                 syncTextFieldsToDraft();
-                if (isAdv() && mouseX >= cellsX - 15) {
-                    TrackInterpolation cur = draft.track(trackIdx).interpolation();
-                    TrackInterpolation next = cur == TrackInterpolation.STEP
-                            ? TrackInterpolation.LINEAR
-                            : TrackInterpolation.STEP;
-                    draft = draft.withTrackInterpolation(trackIdx, next);
+                if (isAdv()) {
+                    if (mouseX >= cellsX - 15) {
+                        draft = draft.withTrackInterpolation(trackIdx, draft.track(trackIdx).interpolation().next());
+                    } else if (mouseX >= cellsX - 29) {
+                        draft = draft.withTrackKind(trackIdx, draft.track(trackIdx).kind().next());
+                    }
                 }
                 selectedTrack = trackIdx;
                 selectedStep = -1;
@@ -577,9 +646,10 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
                     trackNameBox.setValue(draft.track(selectedTrack).name());
                     trackNameBox.setHint(Component.literal("Out_" + (selectedTrack + 1)));
                 }
-                CamSpan existing = draft.track(trackIdx).spanAt(step);
+                CamTrack tr = draft.track(trackIdx);
+                CamSpan existing = tr.spanAt(step);
                 if (existing != null && valueBox != null) {
-                    valueBoxText = formatShortNum(existing.value());
+                    valueBoxText = formatSpanPayload(tr.kind(), existing);
                     valueBox.setValue(valueBoxText);
                 }
                 dragging = true;
@@ -613,22 +683,25 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
         if (dragging && dragTrack >= 0 && dragStartStep >= 0 && dragCurrentStep >= 0) {
             int lo = Math.min(dragStartStep, dragCurrentStep);
             int hi = Math.max(dragStartStep, dragCurrentStep);
+            CamTrack tr = draft.track(dragTrack);
             if (dragErasing) {
                 draft = draft.eraseSpan(dragTrack, lo, hi);
                 selectedStep = -1;
             } else if (!dragMoved && !isAdv()) {
-                // In Simple mode, a single click cleanly toggles the cell on/off
                 draft = draft.toggleStep(dragTrack, lo);
-            } else if (!dragMoved && isAdv() && draft.track(dragTrack).spanAt(lo) != null) {
-                // In Adv mode, clicking an existing span selects it for value editing without overwriting
-                CamSpan sp = draft.track(dragTrack).spanAt(lo);
+            } else if (!dragMoved && isAdv() && tr.spanAt(lo) != null) {
+                CamSpan sp = tr.spanAt(lo);
                 if (sp != null && valueBox != null) {
-                    valueBoxText = formatShortNum(sp.value());
+                    valueBoxText = formatSpanPayload(tr.kind(), sp);
                     valueBox.setValue(valueBoxText);
                 }
+            } else if (isAdv()) {
+                String raw = valueBox != null ? valueBox.getValue() : valueBoxText;
+                CamSpan painted = CamSequencerData.parseSpanPayloadForTrack(tr.kind(), lo, hi, raw);
+                draft = draft.paintTypedSpan(dragTrack, painted);
+                selectedStep = lo;
             } else {
-                double paintVal = isAdv() ? parseValueBoxOrDefault(1.0) : 1.0;
-                draft = draft.paintSpan(dragTrack, lo, hi, paintVal);
+                draft = draft.paintSpan(dragTrack, lo, hi, 1.0);
                 selectedStep = lo;
             }
             dragging = false;
@@ -652,23 +725,27 @@ public class CamSequencerScreen extends AbstractBrasswireScreen {
             return;
         }
         valueBoxText = valueBox.getValue();
-        double val = parseValueBoxOrDefault(1.0);
         if (selectedTrack >= 0 && selectedTrack < CamSequencerData.MAX_TRACKS && selectedStep >= 0) {
-            draft = draft.setSpanValueAt(selectedTrack, selectedStep, val);
+            CamTrack tr = draft.track(selectedTrack);
+            CamSpan template = CamSequencerData.parseSpanPayloadForTrack(tr.kind(), selectedStep, selectedStep, valueBoxText);
+            draft = draft.setSpanPayloadAt(selectedTrack, selectedStep, template);
         }
     }
 
-    private double parseValueBoxOrDefault(double fallback) {
-        String raw = valueBox != null ? valueBox.getValue() : valueBoxText;
-        if (raw == null || raw.isBlank()) {
-            return fallback;
+    private static String formatSpanPayload(TrackKind kind, CamSpan sp) {
+        if (sp == null) {
+            return "";
         }
-        try {
-            double v = Double.parseDouble(raw.trim());
-            return Double.isFinite(v) ? v : fallback;
-        } catch (NumberFormatException ignored) {
-            return fallback;
+        if (sp.isPassThrough()) {
+            return "@In" + (sp.passInput() + 1);
         }
+        return switch (kind) {
+            case STRING -> sp.textValue();
+            case VEC3 -> formatShortNum(sp.vecValue().x()) + ","
+                    + formatShortNum(sp.vecValue().y()) + ","
+                    + formatShortNum(sp.vecValue().z());
+            case PULSE, NUMBER -> formatShortNum(sp.value());
+        };
     }
 
     private void sendSaveTimeline() {

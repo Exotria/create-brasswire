@@ -1,18 +1,26 @@
 package com.exotria.createbrasswire.core.sequencer;
 
 import com.exotria.createbrasswire.core.port.WireEvaluationContext;
+import com.exotria.createbrasswire.core.sequencer.CamSequencerData.CamSpan;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.CamTrack;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.PlaybackMode;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.ScrubMode;
 import com.exotria.createbrasswire.core.sequencer.CamSequencerData.TrackInterpolation;
+import com.exotria.createbrasswire.core.sequencer.CamSequencerData.TrackKind;
+import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
+
+import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Pure-Java event-driven evaluation engine for the Brass Cam-Drum / Timeline Sequencer ({@code CamSequencer}).
  *
- * <p>Requests ticks strictly while actively advancing or clearing a 1-tick {@code Finished} pulse
- * ({@code 0} idle TPS when paused, finished in {@link PlaybackMode#ONE_SHOT}, or driven by wired
- * {@code Scrub}). Freezes elapsed progress across unloaded chunk boundaries so reload causes zero jump.
+ * <p>Requests ticks strictly while actively advancing or clearing a 1-tick {@code Finished} / {@code PULSE}
+ * edge ({@code 0} idle TPS when paused, finished in {@link PlaybackMode#ONE_SHOT} or Sustain Outro, or
+ * driven by wired {@code Scrub}). Supports typed {@code NUMBER}/{@code STRING}/{@code VEC3}/{@code PULSE}
+ * tracks, {@code SMOOTH} ease-in/out, live {@code In_1..4} pass-through spans, Intro / Sustain-Loop / Outro
+ * regions, live {@code ProgramIn} hot-swapping, and chunk-unload phase freezing.
  */
 public final class CamSequencerEngine {
 
@@ -22,15 +30,26 @@ public final class CamSequencerEngine {
     public static final class RuntimeState {
         private double phase = 0.0;
         private int activeStep = 0;
+        private int prevEvaluatedStep = -1;
         private long lastTick = Long.MIN_VALUE;
         private boolean initialized = false;
         private boolean wasAdvancing = false;
         private boolean prevPlay = false;
         private boolean oneShotActive = false;
+        private boolean sustainOutroActive = false;
         private boolean manualPlaying = false;
         private boolean running = false;
         private boolean finishedPulse = false;
-        private final double[] lastOutputs = new double[CamSequencerData.MAX_TRACKS];
+        private boolean pulseCleanupPending = false;
+        private final WireValue[] lastOutputs = new WireValue[CamSequencerData.MAX_TRACKS];
+
+        // Transient cache for [Adv] ProgramIn single-string decoding (never serialized)
+        private transient String cachedProgramString = null;
+        private transient CamSequencerData cachedProgramData = null;
+
+        public RuntimeState() {
+            Arrays.fill(lastOutputs, WireValue.ZERO);
+        }
 
         public double phase() {
             return phase;
@@ -46,6 +65,14 @@ public final class CamSequencerEngine {
 
         public void setActiveStep(int activeStep) {
             this.activeStep = Math.max(0, Math.min(CamSequencerData.MAX_STEPS - 1, activeStep));
+        }
+
+        public int prevEvaluatedStep() {
+            return prevEvaluatedStep;
+        }
+
+        public void setPrevEvaluatedStep(int prevEvaluatedStep) {
+            this.prevEvaluatedStep = prevEvaluatedStep;
         }
 
         public long lastTick() {
@@ -88,6 +115,14 @@ public final class CamSequencerEngine {
             this.oneShotActive = oneShotActive;
         }
 
+        public boolean sustainOutroActive() {
+            return sustainOutroActive;
+        }
+
+        public void setSustainOutroActive(boolean sustainOutroActive) {
+            this.sustainOutroActive = sustainOutroActive;
+        }
+
         public boolean manualPlaying() {
             return manualPlaying;
         }
@@ -113,35 +148,67 @@ public final class CamSequencerEngine {
         }
 
         public double lastOutput(int trackIndex) {
+            return lastOutputValue(trackIndex).asNumber();
+        }
+
+        public WireValue lastOutputValue(int trackIndex) {
             if (trackIndex < 0 || trackIndex >= lastOutputs.length) {
-                return 0.0;
+                return WireValue.ZERO;
             }
-            return lastOutputs[trackIndex];
+            WireValue v = lastOutputs[trackIndex];
+            return v == null ? WireValue.ZERO : v;
         }
 
         public void setLastOutput(int trackIndex, double value) {
+            setLastOutputValue(trackIndex, WireValue.ofNumber(value));
+        }
+
+        public void setLastOutputValue(int trackIndex, WireValue value) {
             if (trackIndex >= 0 && trackIndex < lastOutputs.length) {
-                lastOutputs[trackIndex] = WireValue.sanitize(value);
+                lastOutputs[trackIndex] = value == null ? WireValue.ZERO : value;
             }
+        }
+
+        CamSequencerData resolveEffectiveData(CamSequencerData baseData, WireEvaluationContext ctx) {
+            if (ctx.isConnected("ProgramIn")) {
+                String raw = ctx.getInput("ProgramIn").asString();
+                if (raw != null && !raw.isBlank()) {
+                    if (!Objects.equals(raw, cachedProgramString)) {
+                        cachedProgramString = raw;
+                        cachedProgramData = CamSequencerPunchcardCodec.decodeSingleString(raw);
+                    }
+                    if (cachedProgramData != null) {
+                        return cachedProgramData;
+                    }
+                }
+            }
+            return baseData == null ? CamSequencerData.emptyDefault() : baseData;
         }
 
         /** Snaps playhead cleanly to step 0 and clears active transport flags. */
         public void resetTransport() {
             this.phase = 0.0;
             this.activeStep = 0;
+            this.prevEvaluatedStep = -1;
             this.wasAdvancing = false;
             this.oneShotActive = false;
+            this.sustainOutroActive = false;
             this.manualPlaying = false;
             this.running = false;
             this.finishedPulse = false;
+            this.pulseCleanupPending = false;
         }
 
         /** Starts inline GUI preview playback (sets manualPlaying and arms One-Shot if needed). */
         public void startManualPlayback(CamSequencerData data) {
             this.manualPlaying = true;
-            if (data != null && data.playbackMode() == PlaybackMode.ONE_SHOT) {
-                this.phase = 0.0;
-                this.activeStep = 0;
+            this.sustainOutroActive = false;
+            if (data != null && (data.playbackMode() == PlaybackMode.ONE_SHOT || data.hasSustainRegion())) {
+                if (this.phase >= data.stepCount() - 1e-9) {
+                    this.phase = 0.0;
+                    this.activeStep = 0;
+                    this.prevEvaluatedStep = -1;
+                }
                 this.oneShotActive = true;
             }
         }
@@ -149,6 +216,7 @@ public final class CamSequencerEngine {
         public void stopManualPlayback() {
             this.manualPlaying = false;
             this.oneShotActive = false;
+            this.sustainOutroActive = false;
             this.running = false;
             this.wasAdvancing = false;
         }
@@ -156,17 +224,23 @@ public final class CamSequencerEngine {
 
     /** Immutable snapshot of evaluated sequencer outputs for one tick. */
     public record EvalOutput(
-            double[] trackOutputs,
+            WireValue[] trackValues,
             int activeStep,
             boolean running,
             boolean finished,
             boolean scrubPositional
     ) {
-        public double trackOutput(int index) {
-            if (index < 0 || index >= trackOutputs.length) {
-                return 0.0;
+        public WireValue trackValue(int index) {
+            if (index < 0 || index >= trackValues.length) {
+                return WireValue.ZERO;
             }
-            return trackOutputs[index];
+            WireValue v = trackValues[index];
+            return v == null ? WireValue.ZERO : v;
+        }
+
+        /** Backwards-compatible numeric accessor. */
+        public double trackOutput(int index) {
+            return trackValue(index).asNumber();
         }
     }
 
@@ -179,7 +253,7 @@ public final class CamSequencerEngine {
             RuntimeState state,
             WireEvaluationContext ctx
     ) {
-        CamSequencerData safeData = data == null ? CamSequencerData.emptyDefault() : data;
+        CamSequencerData safeData = state.resolveEffectiveData(data, ctx);
         int stepCount = safeData.stepCount();
         long tick = ctx.currentTick();
 
@@ -188,9 +262,9 @@ public final class CamSequencerEngine {
             state.setLastTick(tick);
             state.setRunning(false);
             state.setFinishedPulse(false);
-            double[] frozen = new double[CamSequencerData.MAX_TRACKS];
+            WireValue[] frozen = new WireValue[CamSequencerData.MAX_TRACKS];
             for (int i = 0; i < CamSequencerData.MAX_TRACKS; i++) {
-                frozen[i] = state.lastOutput(i);
+                frozen[i] = state.lastOutputValue(i);
             }
             int clampedStep = Math.max(0, Math.min(stepCount - 1, state.activeStep()));
             return new EvalOutput(frozen, clampedStep, false, false, false);
@@ -201,21 +275,29 @@ public final class CamSequencerEngine {
             double rawScrub = ctx.getInput("Scrub").asNumber();
             double evalPos = computeScrubPosition(rawScrub, stepCount, safeData.scrubMode());
             int step = Math.max(0, Math.min(stepCount - 1, (int) Math.floor(evalPos + 1e-9)));
-            boolean wrapLoop = safeData.playbackMode() == PlaybackMode.LOOP;
+            boolean stepEntered = !state.initialized() || step != state.prevEvaluatedStep();
+            boolean wrapLoop = safeData.playbackMode() == PlaybackMode.LOOP && !safeData.hasSustainRegion();
 
-            double[] outs = evaluateTracks(safeData, step, evalPos, wrapLoop);
+            boolean[] anyPulseFired = new boolean[1];
+            WireValue[] outs = evaluateTracks(safeData, step, evalPos, wrapLoop, stepEntered, ctx, anyPulseFired);
             state.setInitialized(true);
             state.setLastTick(tick);
             state.setPhase(evalPos);
             state.setActiveStep(step);
+            state.setPrevEvaluatedStep(step);
             state.setWasAdvancing(false);
             state.setOneShotActive(false);
+            state.setSustainOutroActive(false);
             state.setManualPlaying(false);
             state.setRunning(false);
             state.setFinishedPulse(false);
+            state.pulseCleanupPending = anyPulseFired[0];
             state.setPrevPlay(ctx.getInput("Play").asBoolean());
             for (int i = 0; i < CamSequencerData.MAX_TRACKS; i++) {
-                state.setLastOutput(i, outs[i]);
+                state.setLastOutputValue(i, outs[i]);
+            }
+            if (anyPulseFired[0]) {
+                ctx.requestNextTick();
             }
             return new EvalOutput(outs, step, false, false, true);
         }
@@ -234,6 +316,7 @@ public final class CamSequencerEngine {
 
         double phase = state.phase();
         boolean oneShotActive = state.oneShotActive();
+        boolean sustainOutro = state.sustainOutroActive();
         boolean running = false;
         boolean finished = false;
         int activeStep = 0;
@@ -242,10 +325,62 @@ public final class CamSequencerEngine {
         if (reset) {
             phase = 0.0;
             oneShotActive = false;
+            sustainOutro = false;
             state.setManualPlaying(false);
+            state.setPrevEvaluatedStep(-1);
             activeStep = 0;
             evalPos = 0.0;
+        } else if (safeData.hasSustainRegion()) {
+            // Intro [0..sustainStart-1] -> Sustain-Loop [sustainStart..sustainEnd] while Play held -> Outro [sustainEnd+1..stepCount-1]
+            int susStart = safeData.sustainStartStep();
+            int susEnd = safeData.sustainEndStep();
+            double susPeriod = (susEnd - susStart) + 1.0;
+
+            if (playHeld) {
+                sustainOutro = false;
+                if (playRising && phase >= stepCount - 1e-9) {
+                    phase = 0.0;
+                }
+                if (phase < stepCount - 1e-9) {
+                    phase += deltaSteps;
+                    if (phase >= susEnd + 1.0) {
+                        phase = susStart + positiveMod(phase - susStart, susPeriod);
+                    }
+                    running = true;
+                }
+            } else {
+                // Play dropped: if we were anywhere before the end (and previously running/armed), play out to stepCount
+                if ((state.wasAdvancing() || sustainOutro) && phase < stepCount - 1e-9) {
+                    sustainOutro = true;
+                }
+                if (sustainOutro) {
+                    // Jump cleanly from inside sustain into outro once passing current step, or advance monotonically
+                    if (phase >= susStart && phase < susEnd + 1.0 && deltaSteps > 0.0) {
+                        phase += deltaSteps;
+                    } else {
+                        phase += deltaSteps;
+                    }
+                    if (phase >= stepCount) {
+                        phase = stepCount;
+                        sustainOutro = false;
+                        state.setManualPlaying(false);
+                        running = false;
+                        finished = true;
+                    } else {
+                        running = true;
+                    }
+                }
+            }
+
+            if (phase >= stepCount - 1e-9) {
+                activeStep = stepCount - 1;
+                evalPos = stepCount - 1;
+            } else {
+                activeStep = Math.max(0, Math.min(stepCount - 1, (int) Math.floor(phase)));
+                evalPos = phase;
+            }
         } else {
+            sustainOutro = false;
             switch (mode) {
                 case ONE_SHOT -> {
                     if (playRising) {
@@ -293,7 +428,6 @@ public final class CamSequencerEngine {
                         activeStep = phaseStep;
                         evalPos = phaseStep + frac;
                     } else {
-                        // phaseStep == stepCount - 1 is the peak step holding full interval while ramping back
                         int mirrored = (2 * stepCount - 2) - phaseStep;
                         activeStep = Math.max(0, Math.min(stepCount - 1, mirrored));
                         evalPos = Math.max(0.0, activeStep - frac);
@@ -330,23 +464,28 @@ public final class CamSequencerEngine {
             }
         }
 
-        boolean wrapLoop = (mode == PlaybackMode.LOOP || mode == PlaybackMode.REVERSE);
-        double[] outs = evaluateTracks(safeData, activeStep, evalPos, wrapLoop);
+        boolean stepEntered = !reset && running && (activeStep != state.prevEvaluatedStep() || !state.initialized());
+        boolean wrapLoop = !safeData.hasSustainRegion() && (mode == PlaybackMode.LOOP || mode == PlaybackMode.REVERSE);
+        boolean[] anyPulseFired = new boolean[1];
+        WireValue[] outs = evaluateTracks(safeData, activeStep, evalPos, wrapLoop, stepEntered, ctx, anyPulseFired);
 
         state.setInitialized(true);
         state.setLastTick(tick);
         state.setPhase(phase);
         state.setActiveStep(activeStep);
+        state.setPrevEvaluatedStep(reset ? -1 : activeStep);
         state.setPrevPlay(playPin);
         state.setOneShotActive(oneShotActive);
+        state.setSustainOutroActive(sustainOutro);
         state.setWasAdvancing(running);
         state.setRunning(running);
         state.setFinishedPulse(finished);
+        state.pulseCleanupPending = anyPulseFired[0];
         for (int i = 0; i < CamSequencerData.MAX_TRACKS; i++) {
-            state.setLastOutput(i, outs[i]);
+            state.setLastOutputValue(i, outs[i]);
         }
 
-        if (running || finished) {
+        if (running || finished || anyPulseFired[0]) {
             ctx.requestNextTick();
         }
         return new EvalOutput(outs, activeStep, running, finished, false);
@@ -375,19 +514,55 @@ public final class CamSequencerEngine {
         return data.intervalTicks();
     }
 
-    private static double[] evaluateTracks(CamSequencerData data, int activeStep, double evalPos, boolean wrapLoop) {
-        double[] outs = new double[CamSequencerData.MAX_TRACKS];
+    private static WireValue[] evaluateTracks(
+            CamSequencerData data,
+            int activeStep,
+            double evalPos,
+            boolean wrapLoop,
+            boolean stepEntered,
+            WireEvaluationContext ctx,
+            boolean[] anyPulseFired
+    ) {
+        WireValue[] outs = new WireValue[CamSequencerData.MAX_TRACKS];
         int stepCount = data.stepCount();
         for (int i = 0; i < CamSequencerData.MAX_TRACKS; i++) {
             if (i >= data.trackCount()) {
-                outs[i] = 0.0;
+                outs[i] = WireValue.ZERO;
                 continue;
             }
             CamTrack track = data.track(i);
-            if (track.interpolation() == TrackInterpolation.STEP) {
-                outs[i] = track.evaluate(activeStep, stepCount, wrapLoop);
-            } else {
-                outs[i] = track.evaluate(evalPos, stepCount, wrapLoop);
+            CamSpan activeSpan = track.spanAt(activeStep);
+
+            // Live [Adv] In_1..4 pass-through spans take precedence whenever active
+            if (activeSpan != null && activeSpan.isPassThrough()) {
+                outs[i] = ctx.getInput("In_" + (activeSpan.passInput() + 1));
+                continue;
+            }
+
+            switch (track.kind()) {
+                case STRING -> outs[i] = activeSpan == null
+                        ? WireValue.EMPTY_STRING
+                        : WireValue.ofString(activeSpan.textValue());
+                case VEC3 -> {
+                    Vec3d v = track.interpolation() == TrackInterpolation.STEP
+                            ? track.evaluateVec3(activeStep, stepCount, wrapLoop)
+                            : track.evaluateVec3(evalPos, stepCount, wrapLoop);
+                    outs[i] = WireValue.ofVector(v);
+                }
+                case PULSE -> {
+                    if (stepEntered && activeSpan != null && activeSpan.startStep() == activeStep) {
+                        outs[i] = WireValue.ofNumber(activeSpan.value());
+                        anyPulseFired[0] = true;
+                    } else {
+                        outs[i] = WireValue.ZERO;
+                    }
+                }
+                case NUMBER -> {
+                    double val = track.interpolation() == TrackInterpolation.STEP
+                            ? track.evaluate(activeStep, stepCount, wrapLoop)
+                            : track.evaluate(evalPos, stepCount, wrapLoop);
+                    outs[i] = WireValue.ofNumber(val);
+                }
             }
         }
         return outs;
