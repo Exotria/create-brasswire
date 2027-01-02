@@ -59,6 +59,7 @@ public interface ChipSlotModule {
             case MANIFEST_CHIP -> new ManifestChipSlotModule();
             case BLOCK_READER -> new BlockReaderSlotModule();
             case CAM_SEQUENCER -> new CamSequencerSlotModule();
+            case CURVE_LUT -> new CurveLutSlotModule();
         };
     }
 

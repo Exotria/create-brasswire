@@ -517,7 +517,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Playback & Scratch Mode (`Play`, `Loop`, `Speed (-2x..+2x)`, `Scrub (0..1)` → `Out_1..4`, `Progress`, `Duration`, `Playing`, `Finished`)**: Replays, time-stretches, reverses, or live-"scratches" recorded analog curves as a lever/crank scrubs the needle.
     * **Un-Wiped Vanilla Music Disc Synergy & Hidden B-Side Carriers**: Playing any un-wiped Vanilla Music Disc plays its music while outputting `TrackId`, `Progress`, `Duration`, a beat/envelope signal for light shows, and a **`SubCarrier (Number)`** signal carrying hidden Makers infrasonic/ultrasonic B-side grooves decoded in Priority 5B.
 
-* [ ] **Brass Curve / LUT Chip (`curve_lut` — 3×3 Panel Chip — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **Brass Curve / LUT Chip (`curve_lut` — 3×3 Panel Chip — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * Visual 1D transfer-curve / lookup-table chip flashed onto a **Tier 2 `Blank Electron Chip`** (`In`, `Reset` → `Out`) with a tactile 2–8 draggable `(X, Y)` control-point graph (Step vs. Linear/Smooth interpolation, `InMin/InMax` & `OutMin/OutMax`, `ClipboardCloneable` support). Ideal for **Harmonic Dynamo** load-feedforward curves, nonlinear thrust/pitch gain scheduling, boiler curves, and sensor linearization.
 
 * [ ] **Create Dynamic Actuators (`Wired Filter Coupler` & `Wired Linear Controller` — `[Low TPS]`)** `[Orchestrator: Neon]`:

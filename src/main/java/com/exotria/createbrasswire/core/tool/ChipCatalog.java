@@ -239,6 +239,12 @@ public final class ChipCatalog {
                 ChipCategory.TIMING_CONTROL, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "cam_sequencer", "", "cam_sequencer_icon"
         ));
+        register(new ChipCatalogEntry(
+                "chip:curve_lut", "Brass Curve / LUT Chip",
+                "Visual 1D transfer curve / lookup table (2-8 draggable points, Linear/Smooth/Step & range scaling)",
+                ChipCategory.LOGIC_MATH, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "curve_lut", "", "curve_lut_icon"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {

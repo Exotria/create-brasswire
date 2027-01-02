@@ -30,7 +30,8 @@ public enum ChipSlotKind {
     SCHEMATICANNON_CONTROLLER("schematicannon_controller"),
     MANIFEST_CHIP("manifest_chip"),
     BLOCK_READER("block_reader"),
-    CAM_SEQUENCER("cam_sequencer");
+    CAM_SEQUENCER("cam_sequencer"),
+    CURVE_LUT("curve_lut");
 
     private final String serializedName;
 

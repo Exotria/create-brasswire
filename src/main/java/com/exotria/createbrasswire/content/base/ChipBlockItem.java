@@ -80,6 +80,7 @@ public class ChipBlockItem extends BlockItem {
                 case MANIFEST_CHIP -> "item.create_brasswire.manifest_chip";
                 case BLOCK_READER -> "item.create_brasswire.block_reader";
                 case CAM_SEQUENCER -> "item.create_brasswire.cam_sequencer";
+                case CURVE_LUT -> "item.create_brasswire.curve_lut";
             };
         }
         return super.getDescriptionId();

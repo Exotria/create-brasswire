@@ -94,7 +94,8 @@ public final class MiniReadoutRenderer {
                         || mod instanceof MicroDialSlotModule
                         || mod instanceof MicroBargraphSlotModule
                         || mod instanceof MicroScopeSlotModule
-                        || mod instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule) {
+                        || mod instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule
+                        || mod instanceof com.exotria.createbrasswire.content.gate.module.CurveLutSlotModule) {
                     mask |= (1 << s);
                 }
             }
@@ -143,6 +144,8 @@ public final class MiniReadoutRenderer {
                     drawMicroScope(poseStack, buffers, scope);
                 } else if (mod instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule cam) {
                     drawCamSequencer(poseStack, buffers, cam);
+                } else if (mod instanceof com.exotria.createbrasswire.content.gate.module.CurveLutSlotModule lut) {
+                    drawCurveLut(poseStack, buffers, lut);
                 }
                 poseStack.popPose();
                 rendered++;
@@ -391,6 +394,52 @@ public final class MiniReadoutRenderer {
         float headX = left + ((activeStep + 0.5f) / (float) stepCount) * width;
         int headArgb = cam.isRunning() ? 0xFF7CF8A4 : 0xFFFFE082;
         drawQuad(buffers, mat, headX - 0.65f, top - 0.5f, headX + 0.65f, bottom + 0.5f, 0.90f, headArgb);
+    }
+
+    private static void drawCurveLut(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            com.exotria.createbrasswire.content.gate.module.CurveLutSlotModule lut
+    ) {
+        Matrix4f mat = poseStack.last().pose();
+        var curve = lut.getCurve();
+
+        float left = -11.5f;
+        float right = 11.5f;
+        float width = right - left;
+        float top = -10.5f;
+        float bottom = 10.5f;
+        float height = bottom - top;
+
+        // Subtle dark-teal center crosshair
+        drawQuad(buffers, mat, left, -0.35f, right, 0.35f, 0.10f, 0xFF1E3A38);
+        drawQuad(buffers, mat, -0.35f, top, 0.35f, bottom, 0.10f, 0xFF1E3A38);
+
+        // Piecewise curve segments sampled across [0..1]
+        final int steps = 16;
+        float prevX = left;
+        float prevY = bottom - (float) curve.evaluateNormalized(0.0) * height;
+        for (int i = 1; i <= steps; i++) {
+            double t = i / (double) steps;
+            float nx = left + (float) t * width;
+            float ny = bottom - (float) curve.evaluateNormalized(t) * height;
+            drawThickSegment(buffers, mat, prevX, prevY, nx, ny, 0.85f, 0.45f, 0xFF4CE0D8);
+            prevX = nx;
+            prevY = ny;
+        }
+
+        // Control point pips in warm brass gold
+        for (var pt : curve.points()) {
+            float px = left + (float) pt.x() * width;
+            float py = bottom - (float) pt.y() * height;
+            drawQuad(buffers, mat, px - 1.15f, py - 1.15f, px + 1.15f, py + 1.15f, 0.65f, 0xFFF2C864);
+        }
+
+        // Live operating point dot (bright emerald with dark rim)
+        float opX = left + (float) Math.max(0.0, Math.min(1.0, lut.getLastNormIn())) * width;
+        float opY = bottom - (float) Math.max(0.0, Math.min(1.0, lut.getLastNormOut())) * height;
+        drawQuad(buffers, mat, opX - 2.1f, opY - 2.1f, opX + 2.1f, opY + 2.1f, 0.80f, 0xFF0E241E);
+        drawQuad(buffers, mat, opX - 1.5f, opY - 1.5f, opX + 1.5f, opY + 1.5f, 0.90f, 0xFF66FA9A);
     }
 
     private static void drawThickSegment(

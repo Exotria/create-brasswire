@@ -873,5 +873,15 @@
   "ui.create_brasswire.pod.aux_hint": "Press [ESC] while seated to release key override.",
   "ui.create_brasswire.pod.aux_key_btn": "AuxKey_%s: [%s]",
   "ui.create_brasswire.pod.aux_key_press": "AuxKey_%s: [Press...]",
-  "ui.create_brasswire.pod.simple_mouse_hint": "Outputs LMB, RMB & Scroll natively; [Adv] adds AuxKey_1..4."
+  "ui.create_brasswire.pod.simple_mouse_hint": "Outputs LMB, RMB & Scroll natively; [Adv] adds AuxKey_1..4.",
+  "item.create_brasswire.curve_lut": "Brass Curve / LUT Chip",
+  "screen.create_brasswire.curve_lut": "Brass Curve / LUT Chip",
+  "screen.create_brasswire.curve_lut_slot": "Curve / LUT (Slot %s)",
+  "screen.create_brasswire.curve_lut.interp": "Mode: %s",
+  "screen.create_brasswire.curve_lut.preset": "Preset: %s",
+  "screen.create_brasswire.curve_lut.in_range": "Input Min / Max:",
+  "screen.create_brasswire.curve_lut.out_range": "Output Min / Max:",
+  "screen.create_brasswire.curve_lut.label": "Label:",
+  "screen.create_brasswire.curve_lut.apply": "Apply",
+  "screen.create_brasswire.curve_lut.hint": "L-Drag: Move · L-Click: Add · R-Click: Delete"
 }
