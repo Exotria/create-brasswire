@@ -1,0 +1,130 @@
+# Create: Brasswire — Vanilla & Cross-Mod Integrations Ledger (`docs/INTEGRATIONS.md`)
+
+> **Purpose:** Single source of truth tracking every Vanilla, Create, Aeronautics/Sable, and third-party mod integration in **Create: Brasswire**—covering implementation status (`[x]` live vs. `[ ]` planned), registration mechanism, read-only output ports, curated writable input ports, and fault-quarantine / license rules.
+>
+> **Core Guardrails (`AGENTS.md` Pillars 1, 4 & 8):**
+> * **Zero Mixins into Foreign Mods:** All integrations use official public APIs, NeoForge `BlockCapability` / `DataAttachment`, Events, Tags, and Data Maps.
+> * **Read-Only Baseline + Curated High-Value Writable Ports:** Expose read-only telemetry broadly; only expose writable input ports for legitimate player/peripheral-facing controls (throttles, filters, target angles, speeds, control rods, sign text, enable switches)—never progression-bypassing internals.
+> * **Crash-Proof Fault Quarantine & Dormant Wires:** Every optional mod bridge runs behind a per-module runtime circuit breaker (`LinkageError` / API guard + `disabledCompatModules` config). If an upstream mod update breaks an API, only that module goes **Quarantined**, existing wires become **Dormant (`COMPAT OFFLINE`)** without being pruned (emitting safe `0`/empty defaults and freezing downstream PIDs), and players receive at most one non-nagging 1-line chat summary per client session on login (`/brasswire compat`).
+
+---
+
+## 1. Architectural Spine & Priority Order
+
+### 1.1 3-Tier `RegisterCapabilitiesEvent` Precedence (`ForeignBlockAdapters`)
+1. **`EventPriority.NORMAL`:** Native Brasswire blocks (`ModCapabilities`) and any external mods registering `BrasswireCapabilities.WIRE_NODE` directly against our public API.
+2. **`EventPriority.LOW`:** Dedicated Vanilla `1.21.1`, Create `6.0`, and optional third-party mod adapters (`VanillaBlockAdapters`, `CreateBlockAdapters`, `compat/*`).
+3. **`EventPriority.LOWEST`:** Universal NeoForge capability & comparator fallbacks (`UniversalCapabilityWireNode`)—automatically covering any modded machine not given a bespoke adapter.
+
+### 1.2 How Wire Storage Works Without Mixins
+* **Read-Only Foreign Blocks (Foreign → Brasswire):** The receiving Brasswire chip owns the `WireConnection` in its own `BlockEntity` NBT (relative offset + `notifyNodeMoved` shift hook). The foreign block is untouched (`0` polling cost when unwired via `ForeignPollTracker`).
+* **Writable Foreign `BlockEntity`s (Brasswire → Foreign):** Incoming `WireConnection`s are stored on the target `BlockEntity` via NeoForge `1.21.1`'s official **`AttachmentType<ForeignWireInputData>` (`DataAttachment`)** + a lightweight chunk-watch/delta S2C sync packet for client 3D cables and surface-snapped brass lugs (`VoxelShapeSmartAnchor` / `data/brasswire/anchors/*.json`). Rides along automatically in `BlockEntity` NBT across Create Contraptions, Create Schematics, and Sable sublevels, and survives intact on disk while a compat module is quarantined.
+* **Stateless Non-`BlockEntity` Blocks (Lamps, Doors, Note Blocks):** Driven via Brasswire's 3×3 **`Analog Redstone Bridge`** (or adjacent coupler chips where needed).
+
+---
+
+## 2. Universal Fallbacks (Works on Any Mod Out of the Box)
+
+| Status | Target / Capability | Mechanism | Read Ports (Outputs) | Writable Ports (Inputs) | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `[x]` | **`Capabilities.EnergyStorage.BLOCK` (FE)** | `LOWEST` Universal `BlockCapability` | `Energy`, `MaxEnergy`, `FillRatio (0..1)` | *Read-only* | Subscription-polled only while wired. |
+| `[x]` | **`Capabilities.FluidHandler.BLOCK`** | `LOWEST` Universal `BlockCapability` | `FluidId (Str)`, `Amount`, `Capacity`, `FillRatio (0..1)` | *Read-only* | Pairs with `WireScreen` Fluid Icon widgets. |
+| `[x]` | **`Capabilities.ItemHandler.BLOCK`** | `LOWEST` Universal `BlockCapability` | `FillRatio (0..1)`, `TotalItems`, `EmptySlots` | *Read-only* | Deeper slot/NBT inspection via `WireBlockReader`; network queries via `Network Stock Link`. |
+| `[x]` | **Generic `hasAnalogOutputSignal()`** | `LOWEST` Universal `BlockCapability` | `AnalogSignal (0..15)`, `Normalized (0..1)` | *Read-only* | Covers Cauldrons, Composters, Decorated Pots, Cake, Target Blocks & modded comparator blocks. |
+| `[x]` | **Any Block / `BlockEntity` (`WireBlockReader`)** | 3×3 Brasswire Chip (`[High TPS]`) | `AttachedPos`, `Comparator`, `BlockName`, `BlockId`, Slot `ItemStack`, `FieldA..D` (4–5 Hz NBT/State picker) | `Slot` (index selector) | Universal escape hatch when no dedicated adapter exists. |
+
+---
+
+## 3. Vanilla Minecraft (`1.21.1`)
+
+| Status | Block(s) | Mechanism | Read Ports (Outputs) | Curated Writable Ports (Inputs) | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `[x]` | **Lever, Buttons, Pressure Plates, Comparator** | `LOW` `BlockCapability` | `Powered (0/1)`, `Power (0..15)`, `Normalized (0..1)` | *Read-only* | Direct Toolgun wiring onto stateless redstone controls. |
+| `[x]` / `[ ]` | **Crafter (`1.21`)** | `LOW` `BlockCapability` + `[ ]` Writable `DataAttachment` | `[x]` `FilledSlots (0..9)`, `DisabledSlots (0..9)`, `OccupiedMask` (9-bit), `Triggered (0/1)` | `[ ]` `DisableMask` (9-bit int via public `CrafterBlockEntity#setSlotState`) | Pairs with `[Adv]` `Bit Pack/Unpack` for multi-recipe single-Crafter lines. |
+| `[x]` | **Sculk & Calibrated Sculk Sensor** | `LOW` `BlockCapability` | `LastVibrationFreq (0..15)`, `Active (0/1)` | *(Tuned via Analog Redstone Bridge)* | Pairs with `WireSculkSensor` (P4). |
+| `[x]` | **Chiseled Bookshelf** | `LOW` `BlockCapability` | `LastInteractedSlot (0..5)`, `BookCount (0..6)`, `OccupiedMask` (6-bit) | *Read-only* | Secret-library logic & 6-bit punch/slot selectors. |
+| `[x]` | **Jukebox** | `LOW` `BlockCapability` | `Playing (0/1)`, `TrackId (Str)`, `TicksPlaying` | *Read-only* | Show-control & music-synced `Cam-Drum Sequencer` cues. |
+| `[x]` | **Lectern** | `LOW` `BlockCapability` | `Page`, `TotalPages`, `BookTitle (Str)`, `HasBook (0/1)` | *Read-only* | Diegetic cockpit checklist / mode-selector books. |
+| `[x]` | **Furnace / Blast Furnace / Smoker** | `LOW` `BlockCapability` | `BurnTime (Sec)`, `CookProgress (0..1)`, `Lit (0/1)` | *Read-only* | Smelter bank telemetry. |
+| `[x]` | **Brewing Stand** | `LOW` `BlockCapability` | `BrewProgress (0..1)`, `Fuel (0..20)`, `Active (0/1)` | *Read-only* | Potion line automation. |
+| `[x]` | **Beacon** | `LOW` `BlockCapability` | `Tier (0..4)`, `PrimaryEffect (Str)`, `SecondaryEffect (Str)`, `Active (0/1)` | *Read-only* | Pairs with `WireScreen` Effect Icon widgets. |
+| `[x]` | **Beehive / Bee Nest** | `LOW` `BlockCapability` | `HoneyLevel (0..5)`, `BeeCount (0..3)`, `IsSedated (0/1)` | *Read-only* | Apiary automation without comparator clutter. |
+| `[x]` | **Trial Spawner & Vault (`1.21`)** | `LOW` `BlockCapability` | `State (Str)`, `Ominous (0/1)` | *Read-only* | Arena / dungeon telemetry. |
+| `[x]` | **Respawn Anchor** | `LOW` `BlockCapability` | `Charges (0..4)` | *Read-only* | Nether outpost charge watchdogs. |
+| `[ ]` | **Wooden & Hanging Signs (`SignBlockEntity`)** | P5C Writable `DataAttachment` | `Line_1..4 (Str)` | `Line_1..4 (Str)`, `Glowing (0/1)` | Live diegetic wooden workshop signs without glowing CRTs (respects waxed-sign lock & permissions). |
+| `[ ]` | **Bell & Hopper (`BellBlockEntity`, `HopperBlockEntity`)** | P5C Writable `DataAttachment` | Hopper `FillRatio`, `TotalItems`, `Enabled (0/1)` | Bell `Ring` (pulse); Hopper `Enabled (0/1)` | Clean wire-triggered station bells & hopper gating without torch towers. |
+
+---
+
+## 4. Base Create (`6.0.10+`)
+
+| Status | Create System / Block | Mechanism | Read Ports (Outputs) | Curated Writable Ports (Inputs) | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `[x]` | **Wrench, Clipboard, Goggles, Schematicannon** | Create Public Interfaces | Goggles live I/O (`IHaveGoggleInformation`) | Clipboard cloning (`ClipboardCloneable`); Schematicannon Tier 1–3 Blank Chip tallies (`ISpecialBlockItemRequirement`) | Built into `AbstractWireBlock` / `Entity`. |
+| `[x]` | **Moving Contraptions (Trains, Bearings, Gantries, Pistons)** | `MovementBehaviour` + `ContraptionWireGraphHost` | Full relative-offset graph ticking & local wire rendering in motion | Interactive buttons/controls in motion (`MovingInteractionBehaviour`) | Shared `ChipSlotModule` runtime parity. |
+| `[x]` | **Analog Lever & Valve Handle** | `LOW` `BlockCapability` | Lever: `Signal (0..15)`, `Normalized`; Valve: `Angle`, `Active`, `Speed` | *Read-only* | Direct cockpit/workshop input reads. |
+| `[x]` | **Speedometer & Stressometer** | `LOW` `BlockCapability` | Speed: `Speed`, `AbsSpeed`, `[Adv] Moving`; Stress: `CurrentStress`, `MaxStress`, `StressRatio`, `Overstressed`, `[Adv] RemainingStress` | *Read-only* | Primary sensors for `Harmonic Dynamo` & `Precision Etcher` surge shedding. |
+| `[x]` | **Encased Fan & Blaze Burner** | `LOW` `BlockCapability` | Fan: `RPM`, `AirFlowRange`, `IsPushing`; Burner: `HeatLevel (0..4)`, `BurnTime` | *Read-only* | Processing & boiler telemetry. |
+| `[x]` | **Fluid Tank, Basin & Steam Boiler (`BoilerData`)** | `LOW` `BlockCapability` | `FillRatio`, `FluidId`, `BoilerLevel (0..18)`, `WaterSupply`, `HeatLevel`, `Active` | *Read-only* | Full steam-plant dashboards with zero Display Links. |
+| `[x]` | **Mechanical / Windmill Bearing, Rope & Elevator Pulley** | `LOW` `BlockCapability` | Bearing: `Angle`, `Running`, `Assembled`; Pulley: `Extension`, `Moving` | *(Driven via `Wired Stepper`, `Precision Servo` & `[ ]` `Wired Linear Controller`)* | Static base-plate wire anchor overrides included. |
+| `[x]` | **Item Vault, Factory Gauge & Stock Link** | `LOW` `BlockCapability` + `Network Stock Link` + `Wired Stock Requester` | Vault: `FillRatio`, `TotalItems`; Gauge: `StockCount`, `TargetCount`, `Satisfied`; Stock Link: `InStock`, `Craftable`, `Crafting` | Requester: `ItemFilter`, `Count`, `Address`, `Manifest`, `Request` | Shared 1-snapshot/sec `NetworkSnapshotCache` + Create 6.0 empty-summary cache guard. |
+| `[x]` | **Packager / Repackager & Schematicannon** | 3×3 Controller Modules (`PackagerRouter`, `SchematicannonController`) | Packager: `CurrentAddress`, `Busy`, `QueuedPackages`; Cannon: `Status`, `Progress`, `MissingItem`, `FuelLevel`, `Running` | Packager: `Address`, `Trigger`, `ClearAddress`; Cannon: `Run`, `Pause`, `Stop` | Built-in `anchors/*.json` pins Schematicannon wires to static base plate. |
+| `[x]` | **Redstone Link & Display Link** | `WireRedstoneLink` (block + 3×3) & `WireDisplaySource`/`Target` | Redstone Link `Received (0..15 / scaled)`, `Active`; Display Target `Text`, auto-parsed `Number`, `Valid`, `Updated` | Redstone Link `Send`; Display Source `In`, `Label` | Sable-aware wireless distance checks (`SpaceTransform`). |
+| `[x]` | **Kinetic Shafts (RPM & Exact Angle)** | `Wired Speed Regulator`, `Wired Stepper`, `Precision Servo` | `ActualRPM` / `CurrentAngle`, `AtTarget`, `Moving`, `Overstressed`, `StressRatio` | `TargetRPM` / `TargetAngle`, `MaxRPM`, `MaxSU`, `Enable` | Quantized 4–5 Hz kinetic updates with instant stop/reverse bypass. |
+| `[ ]` | **Brass Funnel, Smart Chute, Filter & Deployer** | P3 `Wired Filter Coupler` **and/or** Direct Writable `DataAttachment` (`FilteringBehaviour`) | Current `Filter (ItemFilter)` | `Filter (ItemFilter / MatchSpec)` (rate-limited, safe restore on unwire) | Live recipe-switching assembly lines driven by `Punchcard Carousel` or `Manifest Chip`. |
+| `[ ]` | **Pistons, Gantries & Rope/Elevator Pulleys (Linear Pos)** | P3 **`Wired Linear Controller`** | `CurrentExtension`, `AtTarget`, `Moving` | `TargetExtension (Blocks)`, `MaxRPM`, `Enable` | Linear counterpart to `Wired Stepper` for multi-floor elevators & blast doors. |
+| `[ ]` | **Rotational Speed Controller, Nixie Tube & Flap/Display Board** | P5C Writable `DataAttachment` (`ScrollValueBehaviour` / Display setters) | `CurrentTargetRPM` / `DisplayedText` | Speed Ctrl: `TargetRPM`; Nixie / Display Board: `Text (Str)`, `Line`, `Color` | Direct single-wire RPM control & Display-Link-free sign updates. |
+| `[x]` / `[ ]` | **Create Trains (`Train Station` / `Track Observer` / Schedules)** | `[x]` `LOW` Read-Only `BlockCapability` + `[ ]` P5C Schedule/Dispatch hooks | `[x]` `TrainPresent (0/1)`, `TrainName (Str)`, `TrainSpeed` | `[ ]` Station `Hold / Depart`, `DestinationFilter (Str)` | Pairs with `Signal Check` & `Split-Flap / Station Board` screen mode. |
+| `[ ]` | **Create Ponder (`1.0.82`)** | P5C Ponder Scenes | — | — | 3 short tutorials: *3×3 & Dynamo PID*, *Cockpit Flight Loop*, *Screen Spanning*. |
+
+---
+
+## 5. Create Aeronautics, Sable & Vehicle / Propulsion Addons
+
+| Status | Mod (`modId` verified against JAR) | Mechanism | Read Ports (Outputs) | Curated Writable Ports (Inputs) | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `[x]` / `[ ]` | **Sable / Create Aeronautics Core** (`sable` via `sable-companion 1.6.0`) | Bundled `jarJar` API + `SableVehicleSensor` | `[x]` `InSubLevel`, `Position`, `Pitch`, `Yaw`, `Roll`, `Velocity`, `Speed`; `[ ]` P4 `SubLevel (Target)`, **`AngVel (Vec3)`**, **`LocalVelocity (Vec3)`** | *(Physics via Brasswire Thrusters, `Brass Flywheel Gyro`, `Docking Coupler`, `Wired Winch`, `Articulated Arm` Mode 2)* | Cross-sublevel physical wires forbidden by default; wireless & mated Docking Couplers enforced. |
+| `[ ]` | **Create: Aeronautics — Offroad Module** *(Wheels, Tires, Suspension, Redstone Magnets)* | P5C Writable `DataAttachment` + `GadgetsDataBridgeBlock` | Wheel RPM, Slip/Contact, Current Steering Angle, Suspension Compression, Magnet Active | **Wheel Mounts & Tires:** `SteeringAngle`, `DriveThrottle`, `Brake`, `SuspensionHeight` / `Stiffness`; **Magnet:** `Strength` | Direct wired car/rover/landing-gear chassis control. |
+| `[ ]` | **Create Aeronautics: Gadgets & Gizmos (`2.0+`)** (`gadgetsngizmos`) | P5C `GadgetsDataBridgeBlock` (`Advanced Data Link`) + Writable `DataAttachment` | Joystick, Basic/Advanced Control Computer outputs, Gimbal/Servo angles, Ship Tracker telemetry | **Wired Suspension Springs / Struts**, **Thrusters / ION / RCS / Propulsion Boosters**, **Thruster Bearings & Gimbals**, Servo/Vector/Aileron Bearings, Smart Gearboxes, Physics Gantries | Full bidirectional bridge with G&G `2.0+` `Get Data` / `Set Data` payloads. |
+| `[ ]` | **Create Propulsion: Simulated** (`createpropulsion`) | P5C Direct Writable `DataAttachment` (`IWireNode`) | `FuelRatio (0..1)`, `OxidizerRatio`, `Thrusting (0/1)`, plus read-only `Lidar` (`Distance`, `HitPos`) & `Hydropump` | **1×1 / 2×2×2 / 3×3×3 Liquid, Ion (FE) & Creative Thrusters** (`Throttle`), **RCS Thrusters**, **Vector / Liquid Vector / Creative Vector Thrusters** (`Throttle`, `Vector (Vec3)`, `Pitch`, `Yaw`) | Zero-clutter direct wiring from `Brass Control Mixer` & PIDs straight onto thruster hulls. |
+| `[ ]` | **Create: Simulated Thrusters / Linked Thrusters / Aeronautics: Calibrated** | P5C Writable `DataAttachment` (where public API exists) + Native Redstone Bridges | `Thrusting`, `Fuel / RPM` telemetry (where public) | `Throttle (0..1)` (falls back cleanly to `Analog Redstone Bridge` / `Redstone Link Bridge` on redstone-only blocks) | Broad propulsion modpack coverage. |
+| `[ ]` | **Create: Mechanical Drive & Aeronautics: Through Mud** | P5C Optional Soft-Compat Hooks | Track / Gearbox RPM, Tire Pressure, Suspension Travel | **Suspension Struts / Torsion Bars**, **Car Gearbox** stage, adjustable suspension / dozer blade angle (where public APIs allow) | Land-vehicle, tank & off-road modpack synergy. |
+| `[ ]` | **Create: Radars (`5.0+`)** (`create_radar`) | P5C `RadarDataBridgeBlock` + Writable Mount `DataAttachment` | `TargetPos (Vec3)`, `TargetValid (0/1)`, `TargetDistance`, `TargetId (Str)` | Turret / Radar Mount `Yaw`, `Pitch`, `Fire` | Verified against `create_radar` `5.0+` NeoForge 1.21.1 public controller API. |
+| `[ ]` | **Create Big Cannons** | P5C Writable `DataAttachment` / Bridge | `Pitch`, `Yaw`, `Loaded (0/1)`, `BreechOpen (0/1)`, `Cooldown` | Cannon Mount `TargetYaw`, `TargetPitch`, `Fire`, Autoloader `Trigger` | Pairs intentionally with player-built `Formula` / trig lead calculators. |
+
+---
+
+## 6. Storage, Logic, Computers & Media Mods
+
+| Status | Mod | Mechanism | Read Ports (Outputs) | Curated Writable Ports (Inputs) | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `[x]` / `[ ]` | **Applied Energistics 2 (`ae2`) & Refined Storage 2 (`refinedstorage`)** | `IStockNetworkBackend` (`Network Stock Link`) + P5C Read-Only Node Adapters | `InStock`, `Craftable (0/1)`, `Crafting (0/1)` via dynamic `Query (ItemFilter)` + shared 1 Hz `NetworkSnapshotCache`; P5C Energy/Channel/Controller health | *(Read-only stock queries; crafting requests gated safely)* | Replaces walls of single-item Level Emitters with one `Manifest Chip` + `Network Stock Link`. |
+| `[ ]` | **Project Red (`1.21.1` NeoForge)** | P5C **`Bundled Bus Bridge`** + Expansion Read-Only Adapters | 16-color bundled cable channels (`Ch_0..15` / named map) via `IBundledTile` / `IBundledEmitter`; Expansion machine status | 16-color bundled cable write channels (`Ch_0..15`) | Clean bridge between Project Red 16-color ribbon cables and Brasswire `Optical Brass Conduits`. |
+| `[ ]` | **CC: Tweaked, OpenComputers: Rebooted & OC2** | P5C Unified **`Computer Interface`** Block | Exposes `getInput(port)`, `getLogBuffer(port)` peripheral methods to Lua/OC scripts | Scripts call `setOutput(port, typedValue)` (rate-limited & sanitized against `NaN`/`Infinity`/oversized strings) | One shared core block with thin per-mod peripheral shims. |
+| `[ ]` | **WATERMeDIA** | P5C `WireMediaPlayer` Screen Widget (`[High FPS]`) | `Time`, `Duration`, `Playing (0/1)`, `Ready (0/1)` | `URL (Str)`, `Play`, `Volume`, `Seek`, `Loop` | Strict server domain allowlist, client mute/budget cap, `SpaceTransform` sublevel audio distance fix, license audit before shipping. |
+| `[ ]` | **Integrated Dynamics & Super Factory Manager** | P5C Read-Only / Pulse Capability Adapters | ID Variable/Reader value readouts; SFM manager status & tick pulse outputs | SFM external pulse-trigger hook (if public API present) | Clean coexistence in factory modpacks. |
+
+---
+
+## 7. Major Tech & Magic Mods (Read-Only Baseline + Curated Safe Actuators)
+
+| Status | Mod | Mechanism | Read Ports (Outputs) | Curated Writable Ports (Inputs) | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| `[ ]` | **Extreme Reactors & Powah!** | P5C `LOW` `BlockCapability` (+ Writable Control Rod `DataAttachment` on ER) | Core/Fuel Temp, Casing Temp, Reactivity, `EnergyRatio`, Fuel/Waste mB, Steam output, `Active (0/1)` | **Extreme Reactors:** `Active / Scram (0/1)`, Control Rod `Insertion (0..100%)` (where public API permits) | Enables pure-hardware Brasswire PID reactor governors without ComputerCraft scripts. |
+| `[ ]` | **Mekanism (& Mekanism: Generators)** | P5C `LOW` `BlockCapability` (+ Curated Fission SCRAM/Rate if public) | Chemical/Gas tank `FillRatio` & `GasId`, Machine progress/energy, Induction Matrix fill/IO rate, Fission/Turbine `Temp`, `Damage`, `BurnRate`, `CoolantRatio` | Curated `Enable` / Fission `Scram` & `BurnRate` (strictly via public API if exposed; otherwise read-only) | Pairs with `Master Caution / Fault Latch` + `Annunciator Grid` for reactor control rooms. |
+| `[ ]` | **PneumaticCraft: Repressurized** | P5C `LOW` `BlockCapability` (+ Curated Tube/Cannon setters if public) | `Pressure (bar)`, `DangerPressure`, `Temperature`, Drone/Station status | Curated `RegulatorThreshold` or Air Cannon `Yaw`/`Pitch`/`Fire` (if public API exposed) | Natural thematic sibling to Create brass & pneumatics. |
+| `[ ]` | **Immersive Engineering** | P5C `LOW` `BlockCapability` (+ Curated Breaker/Turret if public) | Multiblock `Active`, Energy/Fluid buffers, Arc Furnace electrode wear, Excavator mineral yield | Curated Redstone Breaker `Closed (0/1)`, Floodlight/Turret aim (where public API permits) | Industrial dieselpunk aesthetic match. |
+| `[ ]` | **Ars Nouveau & Iron's Spells 'n Spellbooks** | P5C Read-Only `BlockCapability` | Source Jar `FillRatio (0..1)` & `Source`, Arcane Core / Imbuement / Cauldron progress | *Read-only* | Magitech gauge dashboards. |
+| `[ ]` | **Thaumaturge (`Leclowndu93150/Thaumaturge`)** | P5C **Strictly Read-Only** (`compileOnly` API, **ARR License Guard**) | Aspect container `AspectId (Str)` & `Amount`, Crucible/Alembic pressure or stability readouts | *Strictly Read-Only* | **`AGENTS.md` Pillar 8 ARR Warning:** Never bundle, shade, or copy any Thaumaturge code, aspect icons, or textures. |
+
+---
+
+## 8. UI, World-Editing, Wearable & Team Ecosystem
+
+| Status | Mod | Mechanism | Role in Brasswire |
+| :---: | :--- | :--- | :--- |
+| `[x]` | **Jade** (`jade`) *(+ planned WTHIT parity)* | `compat/jade/*` Plugin | Live port/value inspection tooltips, custom `getInspectTitle(slot)` chip labels, and `COMPAT OFFLINE` / `UNLOADED` status badges. |
+| `[x]` | **JEI** (`jei`) *(+ EMI compatibility)* | `compat/jei/*` Plugin | Chip/item documentation pages, `ItemDocsCoverageTest` enforcement, and `Manifest Chip` recipe transfer seeding. |
+| `[x]` / `[ ]` | **Cutaway** & Block-Moving Mods | `[x]` `BrasswireAPI.notifyNodeMoved` / `notifyNodesMoved` + `[ ]` P5C seam-view wire rendering | Shifts relative `sourceOffset`s cleanly when blocks move; over-stretched wires turn crimson & inactive instead of snapping. |
+| `[ ]` | **Curios API** | P5A Soft-Compat Wearable Slots | Hosts strictly info-tech/utility gear: `Brass Transponder` (opt-in telemetry kill-switch), `WireHUD` Aviator Monocle/Visor, `Variometer`, `Phase-Shift Harness`. |
+| `[ ]` | **FTB Teams** *(+ Vanilla Scoreboard Teams)* | P5B Optional Soft-Hook | Toggleable convenience shortcut for co-op `HeadID` Automaton progression scoping (physical `WireHUD` / `Replica Head` linking works standalone without it). |

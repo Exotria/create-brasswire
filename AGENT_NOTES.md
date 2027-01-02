@@ -6,6 +6,7 @@
 - **Master Roadmap (v17, audited):** `docs/ROADMAP.md`
 - **Technical Design Doc (v1.1 baseline):** `docs/DESIGN.md`
 - **Inspirations Ledger (`AGENTS.md` Pillar 8):** `docs/INSPIRATIONS.md`
+- **Cross-Mod & Vanilla Integrations Ledger:** `docs/INTEGRATIONS.md`
 
 ## Current Progress / Next Up
 - **Last Checkpoint:** **Priority 3 — Brass Cam-Drum / Timeline Sequencer (`CamSequencer`) Slice A COMPLETE (`66/66` JUnit 5 suites / `347` tests green):** Built pure-Java `core/sequencer/` engine: `CamSequencerData` (`8×32` non-overlapping spans, `STEP`/`LINEAR` interpolation with plateau & loop-wrap semantics, canonical `PORTS`), event-driven `CamSequencerEngine` (`Loop`/`One-Shot`/`Ping-Pong`/`Reverse`, live `IntervalTicks` override, `Scrub` positional `NORMALIZED_0_1`/`STEP_INDEX` mode at `0` idle TPS, `Finished` 1-tick chaining pulse, chunk-unload freeze, inline GUI test transport), `CamSequencerPunchcardCodec` (lossless 8-slot `CAM1` + legacy numeric Macro Punchcard import/export), and `CamSequencerTest`. *(Previous: State, Timing & Axis Micro-Gate Pack `7f0e2eb`.)*
