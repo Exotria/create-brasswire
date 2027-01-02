@@ -295,6 +295,12 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.BRASS_FLYWHEEL_GYRO.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BucketItem> LIQUID_SLIME_BUCKET =
+            ITEMS.register("liquid_slime_bucket", () ->
+                    new net.minecraft.world.item.BucketItem(
+                            ModFluids.LIQUID_SLIME.get(),
+                            new Item.Properties().craftRemainder(net.minecraft.world.item.Items.BUCKET).stacksTo(1)));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

@@ -74,7 +74,8 @@ class ItemDocsCoverageTest {
             "wired_brass_winch",
             "brass_linear_thruster",
             "brass_vector_thruster",
-            "brass_flywheel_gyro"
+            "brass_flywheel_gyro",
+            "liquid_slime_bucket"
     );
 
     @Test

@@ -84,6 +84,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("brass_linear_thruster", ModItems.BRASS_LINEAR_THRUSTER.get());
         items.put("brass_vector_thruster", ModItems.BRASS_VECTOR_THRUSTER.get());
         items.put("brass_flywheel_gyro", ModItems.BRASS_FLYWHEEL_GYRO.get());
+        items.put("liquid_slime_bucket", ModItems.LIQUID_SLIME_BUCKET.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

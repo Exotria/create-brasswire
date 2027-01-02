@@ -69,6 +69,14 @@ public final class BrasswireConfig {
         public final ModConfigSpec.DoubleValue dynamoBusRadius;
         public final ModConfigSpec.DoubleValue dynamoStressImpact;
         public final ModConfigSpec.DoubleValue electromagnetMaxVelocity;
+        public final ModConfigSpec.BooleanValue enableWiredShipyardAssembler;
+        public final ModConfigSpec.BooleanValue enableRecursiveGlue;
+        public final ModConfigSpec.IntValue maxRecursiveGlueBlocks;
+        public final ModConfigSpec.IntValue maxShipyardSpan;
+        public final ModConfigSpec.IntValue shipyardAssembleCooldownTicks;
+        public final ModConfigSpec.IntValue maxNearbySublevels;
+        public final ModConfigSpec.IntValue glueMbPerBlock;
+        public final ModConfigSpec.BooleanValue allowTargetingOtherSublevels;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -141,6 +149,33 @@ public final class BrasswireConfig {
             electromagnetMaxVelocity = b
                     .comment("Maximum per-tick velocity impulse (blocks/tick) applied by Harmonic Dynamo's variable electromagnet mode.")
                     .defineInRange("electromagnetMaxVelocity", 0.65, 0.05, 2.0);
+            b.pop();
+
+            b.push("shipyard");
+            enableWiredShipyardAssembler = b
+                    .comment("Master server kill-switch for the Wired Shipyard Glue Nozzle & Physics Assembler.")
+                    .define("enableWiredShipyardAssembler", true);
+            enableRecursiveGlue = b
+                    .comment("Allow Recursive Midair flood-fill gluing inside a Drydock Bounding Box.")
+                    .define("enableRecursiveGlue", true);
+            maxRecursiveGlueBlocks = b
+                    .comment("Maximum number of connected blocks a single Shipyard Nozzle glue pulse may process.")
+                    .defineInRange("maxRecursiveGlueBlocks", 512, 16, 4096);
+            maxShipyardSpan = b
+                    .comment("Maximum edge length (in blocks) of a Shipyard Nozzle Drydock Bounding Box.")
+                    .defineInRange("maxShipyardSpan", 32, 4, 64);
+            shipyardAssembleCooldownTicks = b
+                    .comment("Minimum cooldown (in ticks) between Wired Shipyard Nozzle glue/assemble pulses.")
+                    .defineInRange("shipyardAssembleCooldownTicks", 80, 10, 600);
+            maxNearbySublevels = b
+                    .comment("Maximum active Sable sublevels allowed near a Shipyard Nozzle before assembly pauses.")
+                    .defineInRange("maxNearbySublevels", 12, 1, 64);
+            glueMbPerBlock = b
+                    .comment("Fluid cost (in mB) per newly glued block when spraying from a Shipyard Glue Nozzle (0 mB for already-glued blocks).")
+                    .defineInRange("glueMbPerBlock", 25, 1, 250);
+            allowTargetingOtherSublevels = b
+                    .comment("If false, Wired Shipyard Nozzles cannot target blocks belonging to another Sable sublevel.")
+                    .define("allowTargetingOtherSublevels", false);
             b.pop();
         }
     }

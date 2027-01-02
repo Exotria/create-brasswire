@@ -373,6 +373,15 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<net.minecraft.world.level.block.LiquidBlock> LIQUID_SLIME =
+            BLOCKS.register("liquid_slime", () ->
+                    new net.minecraft.world.level.block.LiquidBlock(
+                            ModFluids.LIQUID_SLIME.get(),
+                            BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.WATER)
+                                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                                    .noLootTable()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

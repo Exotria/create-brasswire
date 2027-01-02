@@ -225,6 +225,26 @@ public final class BrasswireClient {
                     return false;
                 }
             }, com.exotria.createbrasswire.registry.ModItems.WIRING_TOOL.get());
+
+            event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+                private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
+                private static final ResourceLocation FLOW = ResourceLocation.withDefaultNamespace("block/water_flow");
+
+                @Override
+                public ResourceLocation getStillTexture() {
+                    return STILL;
+                }
+
+                @Override
+                public ResourceLocation getFlowingTexture() {
+                    return FLOW;
+                }
+
+                @Override
+                public int getTintColor() {
+                    return 0xE678D86E; // Pale mint slime-green mucilage
+                }
+            }, com.exotria.createbrasswire.registry.ModFluids.LIQUID_SLIME_TYPE.get());
         }
 
         @SubscribeEvent
@@ -276,7 +296,8 @@ public final class BrasswireClient {
                         || "wired_brass_winch".equals(path)
                         || "brass_linear_thruster".equals(path)
                         || "brass_vector_thruster".equals(path)
-                        || "brass_flywheel_gyro".equals(path)) {
+                        || "brass_flywheel_gyro".equals(path)
+                        || "liquid_slime".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

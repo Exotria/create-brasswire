@@ -79,6 +79,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_LINEAR_THRUSTER.get());
                         output.accept(ModItems.BRASS_VECTOR_THRUSTER.get());
                         output.accept(ModItems.BRASS_FLYWHEEL_GYRO.get());
+                        output.accept(ModItems.LIQUID_SLIME_BUCKET.get());
                     })
                     .build());
 

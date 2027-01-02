@@ -933,5 +933,12 @@
   "tooltip.create_brasswire.brass_flywheel_gyro.summary": "Create SU/RPM-powered reaction wheel storing rotational momentum for fuel-free attitude stabilization and smooth turning.",
   "tooltip.create_brasswire.brass_flywheel_gyro.usage": "Spin its rear shaft with Create rotational power (2 SU load) to charge StoredMomentum (0..1). Wire StabilizeStrength or TorqueVec; once Saturated, bleed off spin with a brief thruster pulse.",
   "tooltip.create_brasswire.brass_flywheel_gyro.ports": "In: TorqueVec (Vec3), StabilizeStrength (0..1) | Out: StoredMomentum (0..1), Saturated (0/1) [, AppliedTorque (Vec3), FlywheelRpm].",
-  "tooltip.create_brasswire.brass_flywheel_gyro.tip": "Higher shaft RPM charges momentum faster and raises peak stabilization torque—ideal for nimble airships and cruisers."
+  "tooltip.create_brasswire.brass_flywheel_gyro.tip": "Higher shaft RPM charges momentum faster and raises peak stabilization torque—ideal for nimble airships and cruisers.",
+  "fluid.create_brasswire.liquid_slime": "Liquid Slime (Mucilage)",
+  "block.create_brasswire.liquid_slime": "Liquid Slime",
+  "item.create_brasswire.liquid_slime_bucket": "Liquid Slime Bucket",
+  "tooltip.create_brasswire.liquid_slime_bucket.summary": "Pressurized raw slime mucilage (#c:slime) mixed from Slimeballs and Water for bulk Wired Shipyard Glue Nozzles.",
+  "tooltip.create_brasswire.liquid_slime_bucket.usage": "Mix Slimeballs + Water in a Create Basin or pump straight into a Wired Shipyard Glue Nozzle for instant Box or Midair Super Glue spraying.",
+  "tooltip.create_brasswire.liquid_slime_bucket.ports": "Fluid Tag: #c:slime -> Super Glue mode in Wired Shipyard Glue Nozzle (25 mB per newly glued block).",
+  "tooltip.create_brasswire.liquid_slime_bucket.tip": "Already-glued blocks cost 0 mB, so re-spraying an expanded hull only pays for the new blocks!"
 }
