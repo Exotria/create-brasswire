@@ -251,6 +251,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "filter_coupler", "", "filter_coupler_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:spline_track", "Brass Spline / Waypoint Track",
+                "Multi-node 3D Catmull-Rom spline track (2-16 relative waypoints, arc-length constant speed, Pitch/Yaw & 3D guide ribbon)",
+                ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "spline_track", "", "spline_track_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -366,7 +372,8 @@ public final class ChipCatalog {
                 || "manifest_chip".equalsIgnoreCase(slotKindName)
                 || "cam_sequencer".equalsIgnoreCase(slotKindName)
                 || "curve_lut".equalsIgnoreCase(slotKindName)
-                || "filter_coupler".equalsIgnoreCase(slotKindName)) {
+                || "filter_coupler".equalsIgnoreCase(slotKindName)
+                || "spline_track".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

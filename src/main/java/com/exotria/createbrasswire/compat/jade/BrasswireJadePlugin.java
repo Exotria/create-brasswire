@@ -139,6 +139,7 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case CAM_SEQUENCER -> "cam_sequencer";
                         case CURVE_LUT -> "curve_lut";
                         case FILTER_COUPLER -> "filter_coupler";
+                        case SPLINE_TRACK -> "spline_track";
                     };
                 }
             }

@@ -61,6 +61,7 @@ public interface ChipSlotModule {
             case CAM_SEQUENCER -> new CamSequencerSlotModule();
             case CURVE_LUT -> new CurveLutSlotModule();
             case FILTER_COUPLER -> new FilterCouplerSlotModule();
+            case SPLINE_TRACK -> new SplineTrackSlotModule();
         };
     }
 

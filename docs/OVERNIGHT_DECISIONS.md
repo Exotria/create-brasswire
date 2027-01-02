@@ -77,4 +77,10 @@
 - **Hybrid Direct-Feedback + Integrated Split-Shaft Architecture:** Built `WiredLinearControllerBlock` / `BlockEntity` on the proven `AbstractEncasedShaftBlock` + `AbstractWiredSplitShaftBlockEntity` foundation (reusing Create's `SplitShaftVisual` & `SplitShaftRenderer`). When directly coupled to a Create `LinearActuatorBlockEntity` (Mechanical Piston, Rope Pulley, or Elevator Pulley) on its output face, it automatically reads live `actuator.offset` for zero-drift closed-loop control; when driving a Gantry Shaft or indirect shaft chain, it seamlessly falls back to Create's exact verified `KineticBlockEntity.convertToLinear` (`rpm / 512.0` blocks/tick, clamped to `±0.49`) with `[Adv] Zero` homing.
 - **`[Adv] Invert` Direction Pin:** Added an optional `[Adv] Invert` input (`0/1`) so players can match any piston/pulley/gantry shaft handedness with a single constant override instead of rebuilding gearboxes.
 
+### Priority 3 — `Brass Spline / Waypoint Track Chip` (`chip:spline_track`)
+- **Demo Arch Replacement on First User Waypoint:** Freshly flashed `SplineTrack` chips start with a 3-point gentle demo arch (`usingDefaultDemo = true`) so wiring `T` immediately shows live smooth output; the very first Toolgun Linker click (or `+ Here` click in `SplineTrackScreen`) replaces the placeholder cleanly so players never have to manually delete demo points before recording their real track.
+- **Constant-Speed Arc-Length Lookup Table (`16` sub-samples/segment):** Precomputes cumulative chord lengths and binary-searches `targetDist = T * TotalLength`, ensuring cameras, articulated arms, holograms, and drones glide at uniform speed even when waypoints are unevenly spaced.
+- **Dedicated 48-Block Distance-Culled `SplineRibbonRenderer`:** Renders all 4 optional 3D guide styles (`Laser`, `Ribbon`, `Dotted`, `Brass Rail`) plus gold waypoint pips and a live emerald `T` cursor dot via `ClientWireRegistry.getNodesNearGlobal(..., 48.0)` with Sable `SableHelper.projectToGlobal` projection and zero server TPS cost when `T` is static.
+
+
 

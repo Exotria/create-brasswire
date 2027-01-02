@@ -82,6 +82,7 @@ public class ChipBlockItem extends BlockItem {
                 case CAM_SEQUENCER -> "item.create_brasswire.cam_sequencer";
                 case CURVE_LUT -> "item.create_brasswire.curve_lut";
                 case FILTER_COUPLER -> "item.create_brasswire.filter_coupler";
+                case SPLINE_TRACK -> "item.create_brasswire.spline_track";
             };
         }
         return super.getDescriptionId();

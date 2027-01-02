@@ -159,6 +159,12 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case SPLINE_TRACK -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openSplineTrack(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             case BLACK_BOX_LOGGER -> {
                 if (!level.isClientSide
                         && player instanceof net.minecraft.server.level.ServerPlayer sp

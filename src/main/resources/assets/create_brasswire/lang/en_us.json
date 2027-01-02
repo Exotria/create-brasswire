@@ -891,5 +891,12 @@
   "tooltip.create_brasswire.wired_linear_controller.summary": "Split-shaft linear actuator that drives Create Mechanical Pistons, Gantries, and Rope/Elevator Pulleys to an exact TargetExtension in blocks.",
   "tooltip.create_brasswire.wired_linear_controller.usage": "Place inline on a shaft feeding a Piston, Pulley, or Gantry Shaft and wire TargetExtension (blocks), MaxRPM (default 64), Enable (default 1), or [Adv] Zero / Invert.",
   "tooltip.create_brasswire.wired_linear_controller.ports": "In: TargetExtension, MaxRPM, Enable [, Zero, Invert] | Out: CurrentExtension, AtTarget, Moving [, ErrorBlocks].",
-  "tooltip.create_brasswire.wired_linear_controller.tip": "Coupling directly to a Mechanical Piston or Pulley reads its exact live offset automatically for drift-free multi-floor elevators and blast doors."
+  "tooltip.create_brasswire.wired_linear_controller.tip": "Coupling directly to a Mechanical Piston or Pulley reads its exact live offset automatically for drift-free multi-floor elevators and blast doors.",
+  "item.create_brasswire.spline_track": "Brass Spline / Waypoint Track",
+  "screen.create_brasswire.spline_track": "Brass Spline Track",
+  "screen.create_brasswire.spline_track_slot": "Spline Track (Slot %s)",
+  "screen.create_brasswire.spline_track.apply": "Apply",
+  "screen.create_brasswire.spline_track.hint": "Use Toolgun Linker or [+ Here] to record up to 16 relative waypoints.",
+  "message.create_brasswire.spline_waypoint_added": "Spline waypoint #%s recorded (%s).",
+  "message.create_brasswire.spline_full": "Spline Track already has the maximum of %s waypoints."
 }

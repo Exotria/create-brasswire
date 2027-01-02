@@ -103,6 +103,7 @@ public final class ContraptionWireNode implements WireNode {
         CAM_SEQUENCER,
         CURVE_LUT,
         FILTER_COUPLER,
+        SPLINE_TRACK,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -490,6 +491,7 @@ public final class ContraptionWireNode implements WireNode {
             case CAM_SEQUENCER -> NodeKind.CAM_SEQUENCER;
             case CURVE_LUT -> NodeKind.CURVE_LUT;
             case FILTER_COUPLER -> NodeKind.FILTER_COUPLER;
+            case SPLINE_TRACK -> NodeKind.SPLINE_TRACK;
             default -> NodeKind.GATE;
         };
     }

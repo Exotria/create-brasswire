@@ -260,6 +260,7 @@ public final class BrasswireClient {
             WireLevelRenderer.onRenderLevelStage(event);
             com.exotria.createbrasswire.client.render.ChipLabelRenderer.onRenderLevelStage(event);
             com.exotria.createbrasswire.client.render.MiniReadoutRenderer.onRenderLevelStage(event);
+            com.exotria.createbrasswire.client.render.SplineRibbonRenderer.onRenderLevelStage(event);
             com.exotria.createbrasswire.client.render.ClientFxRenderer.onRenderLevelStage(event);
         }
 
