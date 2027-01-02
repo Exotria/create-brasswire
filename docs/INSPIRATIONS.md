@@ -72,7 +72,7 @@
 
 ### 12. *Dreams* (Media Molecule) *(Unplayed — via Gemini)*
 * **`Priority Arbiter` (`Exclusive Gate`):** Ranked authority arbitration between competing controllers (e.g., Emergency Collision Avoidance > Manual Pilot > Autopilot).
-* **Timeline Superset & Live "Action Recorder" (`Cam-Drum Sequencer`):** Typed track clips (`Number` / `String` / `Vec3` / `Pulse`), `Smooth` ease-in/out interpolation, Intro / Sustain-Loop / Outro regions, and live capture of `Pod Controller` / `Throttle` / `XY_PAD` inputs directly onto sequencer tracks for replay.
+* **Timeline Superset (`Cam-Drum Sequencer`) & Live "Action Recorder" (`Brass Phonograph / Record Lathe`):** Typed track clips (`Number` / `String` / `Vec3` / `Pulse`), `Smooth` ease-in/out interpolation, and Intro / Sustain-Loop / Outro regions on `Cam-Drum Sequencer`, plus live 4-channel continuous analog motion/signal capture cut onto resurfaced Vanilla Music Discs via `Brass Phonograph / Record Lathe`.
 * **Subsystem `Enable (0/1)` Pin (`Etched Brass ICs`):** Toggling an entire encapsulated sub-circuit on or off cleanly at `0` idle CPU cost with one wire.
 * **3D Floating Billboard Text (`Brass Holo-Projector`):** Diegetic world-space status labels (`Text`, `Color`, `Scale`, `FaceCamera`).
 * **Opt-In 1-Click Wire Splice:** Inserting a conditioning gate directly onto an existing hanging wire (gated behind an explicit Toolgun Settings toggle).
