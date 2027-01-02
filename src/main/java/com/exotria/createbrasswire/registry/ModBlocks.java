@@ -514,6 +514,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5A: Player Telemetry Link
+    public static final DeferredBlock<com.exotria.createbrasswire.content.telemetry.PersonalTransceiverBlock> PERSONAL_TRANSCEIVER =
+            BLOCKS.register("personal_transceiver", () ->
+                    new com.exotria.createbrasswire.content.telemetry.PersonalTransceiverBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

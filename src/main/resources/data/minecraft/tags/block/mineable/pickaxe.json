@@ -39,6 +39,7 @@
     "create_brasswire:resonant_calibrator",
     "create_brasswire:wire_speaker",
     "create_brasswire:interdimensional_radio_relay",
-    "create_brasswire:multiplexed_radio_mast"
+    "create_brasswire:multiplexed_radio_mast",
+    "create_brasswire:personal_transceiver"
   ]
 }

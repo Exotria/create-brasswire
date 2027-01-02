@@ -358,6 +358,13 @@ public final class ModBlockEntities {
                             ModBlocks.MULTIPLEXED_RADIO_MAST.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.telemetry.PersonalTransceiverBlockEntity>> PERSONAL_TRANSCEIVER =
+            BLOCK_ENTITIES.register("personal_transceiver", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.telemetry.PersonalTransceiverBlockEntity::new,
+                            ModBlocks.PERSONAL_TRANSCEIVER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

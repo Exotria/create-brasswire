@@ -205,4 +205,9 @@
 - **Open-Band Sentinel Key (`__open__`) Isolation:** Implemented Open-Band "Pirate Radio" mode on both `WirelessTransceiverSlotModule` (`[Adv] OpenBand` port + bare-hand Shift+Right-Click toggle) and `MultiplexedRadioMastBlock` using a reserved internal key `OPEN_BAND_KEY = "__open__"` that stays strictly isolated from private keyed links and is rejected on `InterdimensionalRadioRelayBlock` (which is always private keyed), while surfacing cleanly as `"OPEN"` / `"OPEN-MUX"` on the `BrassSpectrumAnalyzerItem`.
 - **Distinct Tier Progression Identities:** Kept `Short-Range Wireless Transceiver` at 1 channel / `8..128m` (Tier 2 3×3 chip), `Interdimensional Radio Relay` at 4 typed channels (`Tx` Simple + `[Adv] Tx_2..4`) across any dimensions crafted from `interdimensional_radio_core` (Tier 2+ Calibrated), and `Multiplexed Radio Mast` at 8 typed channels (`Tx_1..4` Simple + `[Adv] Tx_5..8`) up to `256m` crafted from `calibrated_resonant_lens` + `optical_brass_conduit` (Tier 3).
 
+### Priority 5A — `Player Telemetry Link` (`personal_transceiver` + `brass_transponder`)
+- **Strict Opt-In Privacy & Zero-Cost Unbound Idle:** `PersonalTransceiverBlockEntity` performs zero server-tick work while unbound and uses O(1) `ServerPlayerList#getPlayer(UUID)` at `4 Hz` when bound. If the player does not carry an unmuted `BrassTransponderItem` (toggled via right-click in air as an instant privacy kill-switch), `Linked` drops to `0` and `Pos`/`Health`/`Food`/`Dimension` immediately zero out so multiplayer players always control their own tracking.
+- **Rate-Limited Downlinks & Built-in 60s Black-Box Ring Buffer:** Hard-clamped `Chime` and `Toast` downlinks to `<= 1 Hz` (`MIN_DOWNLINK_COOLDOWN_TICKS = 20`) on rising edges / text changes so miswired clocks can never spam a player's ears or action bar, while recording a bounded 240-sample (60s @ 4 Hz) `BlackBoxBuffer` directly to the `[Adv] BlackBoxLog` (`LogBuffer`) output.
+
+
 

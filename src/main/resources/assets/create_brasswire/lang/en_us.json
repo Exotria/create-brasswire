@@ -1062,5 +1062,19 @@
   "tooltip.create_brasswire.multiplexed_radio_mast.ports": "In: Key, Tx_1..Tx_4, [Adv] Tx_5..Tx_8, Channel, Range, OpenBand | Out: Linked, SignalStrength, Rx_1..Rx_4, [Adv] Rx_5..Rx_8",
   "tooltip.create_brasswire.multiplexed_radio_mast.tip": "Active Open-Band and Multiplexed masts can be triangulated using the Handheld Brass Spectrum Analyzer.",
   "message.create_brasswire.wireless_open_band_on": "Wireless mode: Open-Band Pirate Radio (unkeyed public broadcast).",
-  "message.create_brasswire.wireless_open_band_off": "Wireless mode: Private Keyed channel."
+  "message.create_brasswire.wireless_open_band_off": "Wireless mode: Private Keyed channel.",
+  "block.create_brasswire.personal_transceiver": "Personal Transceiver",
+  "tooltip.create_brasswire.personal_transceiver.summary": "O(1) UUID-bound player telemetry receiver streaming vitals, spatial position, inventory/potion watchdogs, and a 60-second Black-Box log.",
+  "tooltip.create_brasswire.personal_transceiver.usage": "Right-click while holding a Brass Transponder to bind to yourself (Shift+Right-Click with bare hand to unbind). Wire Chime or Toast to alert the player remotely.",
+  "tooltip.create_brasswire.personal_transceiver.ports": "In: Chime, Toast, [Adv] ToastTrigger, WatchItem, WatchEffect, LowHealthThresh, Aux1, Aux2 | Out: Linked, PlayerName, Pos, Health, Food, Dimension, [Adv] LookDir, Air, Biome, LowHealthAlert, WatchItemCount, WatchEffectActive, BlackBoxLog",
+  "tooltip.create_brasswire.personal_transceiver.tip": "Strict opt-in privacy: telemetry halts immediately if the player stows or mutes their Brass Transponder.",
+  "item.create_brasswire.brass_transponder": "Brass Transponder",
+  "tooltip.create_brasswire.brass_transponder.summary": "Personal opt-in biometric transponder fob required for any Personal Transceiver to read your telemetry.",
+  "tooltip.create_brasswire.brass_transponder.usage": "Right-click a Personal Transceiver block to bind your UUID. Right-click in the air to toggle Active / Muted as an instant privacy kill-switch.",
+  "tooltip.create_brasswire.brass_transponder.ports": "Wearable / Inventory Opt-In Token (Zero Passive Drain)",
+  "tooltip.create_brasswire.brass_transponder.tip": "When muted, all bound Personal Transceivers report NO LINK and zero out your coordinates.",
+  "message.create_brasswire.transponder_muted": "Brass Transponder: MUTED (personal telemetry halted).",
+  "message.create_brasswire.transponder_active": "Brass Transponder: ACTIVE (ready for bound Personal Transceivers).",
+  "message.create_brasswire.transceiver_bound": "Personal Transceiver bound to %s.",
+  "message.create_brasswire.transceiver_unbound": "Personal Transceiver unbound."
 }

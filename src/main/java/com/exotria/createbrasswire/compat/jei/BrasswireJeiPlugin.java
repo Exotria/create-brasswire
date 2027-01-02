@@ -102,6 +102,8 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("wire_speaker", ModItems.WIRE_SPEAKER.get());
         items.put("interdimensional_radio_relay", ModItems.INTERDIMENSIONAL_RADIO_RELAY.get());
         items.put("multiplexed_radio_mast", ModItems.MULTIPLEXED_RADIO_MAST.get());
+        items.put("personal_transceiver", ModItems.PERSONAL_TRANSCEIVER.get());
+        items.put("brass_transponder", ModItems.BRASS_TRANSPONDER.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

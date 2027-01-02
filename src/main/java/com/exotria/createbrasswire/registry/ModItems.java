@@ -384,6 +384,15 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.MULTIPLEXED_RADIO_MAST.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> PERSONAL_TRANSCEIVER =
+            ITEMS.register("personal_transceiver", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.PERSONAL_TRANSCEIVER.get(), new Item.Properties()));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.telemetry.BrassTransponderItem> BRASS_TRANSPONDER =
+            ITEMS.register("brass_transponder", () ->
+                    new com.exotria.createbrasswire.content.telemetry.BrassTransponderItem(new Item.Properties().stacksTo(1)));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

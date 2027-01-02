@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,linked=false": {
+      "model": "create_brasswire:block/personal_transceiver"
+    },
+    "facing=north,linked=true": {
+      "model": "create_brasswire:block/personal_transceiver_linked"
+    },
+    "facing=south,linked=false": {
+      "model": "create_brasswire:block/personal_transceiver",
+      "y": 180
+    },
+    "facing=south,linked=true": {
+      "model": "create_brasswire:block/personal_transceiver_linked",
+      "y": 180
+    },
+    "facing=east,linked=false": {
+      "model": "create_brasswire:block/personal_transceiver",
+      "y": 90
+    },
+    "facing=east,linked=true": {
+      "model": "create_brasswire:block/personal_transceiver_linked",
+      "y": 90
+    },
+    "facing=west,linked=false": {
+      "model": "create_brasswire:block/personal_transceiver",
+      "y": 270
+    },
+    "facing=west,linked=true": {
+      "model": "create_brasswire:block/personal_transceiver_linked",
+      "y": 270
+    }
+  }
+}

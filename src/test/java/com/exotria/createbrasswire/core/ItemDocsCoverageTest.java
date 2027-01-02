@@ -87,7 +87,9 @@ class ItemDocsCoverageTest {
             "brass_spectrum_analyzer",
             "wire_speaker",
             "interdimensional_radio_relay",
-            "multiplexed_radio_mast"
+            "multiplexed_radio_mast",
+            "personal_transceiver",
+            "brass_transponder"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

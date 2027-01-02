@@ -97,6 +97,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRE_SPEAKER.get());
                         output.accept(ModItems.INTERDIMENSIONAL_RADIO_RELAY.get());
                         output.accept(ModItems.MULTIPLEXED_RADIO_MAST.get());
+                        output.accept(ModItems.PERSONAL_TRANSCEIVER.get());
+                        output.accept(ModItems.BRASS_TRANSPONDER.get());
                     })
                     .build());
 

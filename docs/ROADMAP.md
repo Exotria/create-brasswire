@@ -687,7 +687,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Interdimensional Radio Relay (Tier 2+ / Calibrated)**: Bridges Overworld, Nether, and End (Sable sublevels always inherit host dimension via `SpaceTransform`).
   * **Multiplexed Telemetry Bundle (Tier 3)**: 8–16 named signals on one mast + `SignalStrength (0.0–1.0)`.
 
-* [ ] **Player Telemetry Link (`Personal Transceiver` — `[Low TPS]`) & Opt-In Curios** `[Orchestrator: Neon]`:
+* [x] **Player Telemetry Link (`Personal Transceiver` — `[Low TPS]`) & Opt-In Curios** `[Orchestrator: Neon]`:
   * O(1) UUID lookup (4–5 Hz), **Brass Transponder** Curios opt-in kill-switch, built-in configurable **Black-Box Logger**, Inventory/Item/Potion Watchdogs, Spatial/Biome/Vitals telemetry, and Wireless Gear Downlink (`Chime`, `Toast`, `Aux1`/`Aux2` for info-tech Curios).
 
 * [ ] **Wired HUD (Curios Visor / Aviator Monocle) & Camera / Full-Screen Periscope Viewport** `[Orchestrator: Neon / Carbon]` *(`Orchestrator: Neon` for screen-space `WireHUD`; `Orchestrator: Carbon` for remote `Camera Block` / PiP `Periscope Viewport` render pass)*:
