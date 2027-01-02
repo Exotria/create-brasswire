@@ -226,20 +226,20 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         int border = (glass ? 0xBB000000 : 0xFF000000) | dimRgb(rgb, 175);
 
         drawRect(buffers, mat, x0, y0, x1, y1, Z_WIDGET_BG, bg);
-        drawOutline(buffers, mat, x0, y0, x1, y1, 0.8f, Z_BORDER, border);
+        drawOutline(buffers, mat, x0, y0, x1, y1, 1.4f, Z_BORDER, border);
 
         switch (w.kind()) {
             case BUTTON -> {
                 boolean active = w.action() != ButtonAction.GO_TO_PAGE
                         && view.getOutputChannel(w.channel()) >= (w.minValue() + w.maxValue()) * 0.5;
                 if (active) {
-                    drawRect(buffers, mat, x0 + 1.2f, y0 + 1.2f, x1 - 1.2f, y1 - 1.2f, Z_FILL, (0xAA << 24) | rgb);
+                    drawRect(buffers, mat, x0 + 1.6f, y0 + 1.6f, x1 - 1.6f, y1 - 1.6f, Z_FILL, (0xAA << 24) | rgb);
                 }
                 String txt = w.label().isEmpty() ? ("B" + w.channel()) : w.label();
                 drawCentered(font, txt, cx, cy - 3.5f, ww - 4.0f, 0.85f, active ? 0xFF090D16 : 0xFFF8FAFC, poseStack, buffers);
             }
             case FOCUS_BUTTON -> {
-                drawRect(buffers, mat, x0 + 1, y0 + 1, x1 - 1, y1 - 1, Z_FILL, (0x77 << 24) | 0x38BDF8);
+                drawRect(buffers, mat, x0 + 1.6f, y0 + 1.6f, x1 - 1.6f, y1 - 1.6f, Z_FILL, (0x77 << 24) | 0x38BDF8);
                 drawCentered(font, "[+]", cx, cy - 3.5f, ww - 2.0f, 0.9f, 0xFFE0F2FE, poseStack, buffers);
             }
             case SLIDER -> {

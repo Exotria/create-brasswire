@@ -165,4 +165,31 @@ class AnchorOverrideTest {
         assertTrue(AnchorOverrideSpec.parseJsonString("{\"block\":\"minecraft:bell\",\"anchors\":[]}", badErrors2).isEmpty());
         assertFalse(badErrors2.isEmpty());
     }
+
+    @Test
+    void chestOverrideClearsLatchWithFanOutAndTopLid() throws Exception {
+        LookupTable table = LookupTable.fromList(loadBuiltinSpecs());
+        // Wire coming straight from north (-Z) lands on front lower rail y=0.25, z=0.0625 (below latch)
+        SurfaceHit first = table.resolveAnchor("minecraft:chest", Map.of("facing", "north"),
+                new Vec3d(0.5, 0.5, -2.5), List.of());
+        assertNotNull(first);
+        assertEquals(0.25, first.point().y(), 1e-6);
+        assertEquals(0.0625, first.point().z(), 1e-6);
+        assertEquals(-1.0, first.normal().z(), 1e-6);
+
+        // Second wire on same front face fans horizontally by 2/16 (0.125) on X rail
+        SurfaceHit second = table.resolveAnchor("minecraft:chest", Map.of("facing", "north"),
+                new Vec3d(0.5, 0.5, -2.5), List.of(first.point()));
+        assertNotNull(second);
+        assertEquals(0.25, second.point().y(), 1e-6);
+        assertEquals(0.0625, second.point().z(), 1e-6);
+        assertEquals(0.125, Math.abs(second.point().x() - first.point().x()), 1e-6);
+
+        // Wire coming from above snaps to the top lid rail y=0.875
+        SurfaceHit top = table.resolveAnchor("minecraft:chest", Map.of("facing", "north"),
+                new Vec3d(0.5, 3.0, 0.5), List.of());
+        assertNotNull(top);
+        assertEquals(0.875, top.point().y(), 1e-6);
+        assertEquals(1.0, top.normal().y(), 1e-6);
+    }
 }

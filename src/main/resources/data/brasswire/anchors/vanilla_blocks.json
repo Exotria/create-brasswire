@@ -39,6 +39,39 @@
         { "offset": [0.0, 0.5, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.125 },
         { "offset": [1.0, 0.5, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.125 }
       ]
+    },
+    {
+      "block": "minecraft:chest",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.25, 0.0625], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.25, 0.9375], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0625, 0.25, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [0.9375, 0.25, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.875, 0.5], "normal": [0.0, 1.0, 0.0], "rail_axis": "x", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "minecraft:trapped_chest",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.25, 0.0625], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.25, 0.9375], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0625, 0.25, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [0.9375, 0.25, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.875, 0.5], "normal": [0.0, 1.0, 0.0], "rail_axis": "x", "rail_half_span": 0.25 }
+      ]
+    },
+    {
+      "block": "minecraft:ender_chest",
+      "priority": 0,
+      "anchors": [
+        { "offset": [0.5, 0.25, 0.0625], "normal": [0.0, 0.0, -1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.25, 0.9375], "normal": [0.0, 0.0, 1.0], "rail_axis": "x", "rail_half_span": 0.25 },
+        { "offset": [0.0625, 0.25, 0.5], "normal": [-1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [0.9375, 0.25, 0.5], "normal": [1.0, 0.0, 0.0], "rail_axis": "z", "rail_half_span": 0.25 },
+        { "offset": [0.5, 0.875, 0.5], "normal": [0.0, 1.0, 0.0], "rail_axis": "x", "rail_half_span": 0.25 }
+      ]
     }
   ]
 }
