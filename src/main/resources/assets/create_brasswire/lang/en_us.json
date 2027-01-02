@@ -726,7 +726,7 @@
   "ui.create_brasswire.port_picker.show_all": "Show All Ports",
   "screen.create_brasswire.touchscreen.config_title": "Wire Touchscreen",
   "screen.create_brasswire.touchscreen.focus_title": "Touchscreen Focus",
-  "screen.create_brasswire.touchscreen.focus_hint": "Player-local cursor overlay · Click × or Esc to exit",
+  "screen.create_brasswire.touchscreen.focus_hint": "Player-local cursor · Scroll text with wheel · Esc to exit",
   "screen.create_brasswire.touchscreen.label": "Panel Title",
   "screen.create_brasswire.touchscreen.presets_header": "Quick Bento Presets (12x12 Grid)",
   "screen.create_brasswire.touchscreen.preset_buttons": "4 Buttons + Status",

@@ -178,4 +178,56 @@ class TouchscreenCanvasTest {
             }
         }
     }
+
+    @Test
+    void wrapTextHandlesParagraphsBoundariesOverlongTokensAndLineCap() {
+        assertTrue(BentoCanvasLayout.wrapText(null, 12).isEmpty());
+        assertTrue(BentoCanvasLayout.wrapText("", 12).isEmpty());
+
+        List<String> wrapped = BentoCanvasLayout.wrapText("hello world\n\nalpha beta gamma", 11);
+        assertEquals(List.of("hello world", "", "alpha beta", "gamma"), wrapped);
+
+        List<String> hard = BentoCanvasLayout.wrapText("ABCDEFGHIJKLMNOP", 6);
+        assertEquals(List.of("ABCDEF", "GHIJKL", "MNOP"), hard);
+
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < 100; i++) {
+            if (i > 0) many.append('\n');
+            many.append("Line ").append(i);
+        }
+        assertEquals(BentoCanvasLayout.MAX_WRAPPED_LINES, BentoCanvasLayout.wrapText(many.toString(), 20).size());
+    }
+
+    @Test
+    void scrollEstimatesZonesTerminalRowsAndTextBoxAliasingWork() {
+        assertTrue(BentoCanvasLayout.estimateCharsPerLine(12, 0.58) >= 12);
+        assertTrue(BentoCanvasLayout.estimateCharsPerLine(2, 0.58) >= 6);
+        assertTrue(BentoCanvasLayout.estimateVisibleLines(8, true, 6.8) >= 8);
+        assertEquals(1, BentoCanvasLayout.estimateVisibleLines(1, true, 6.8));
+
+        assertEquals(0, BentoCanvasLayout.clampScrollOffset(-5, 10, 4));
+        assertEquals(6, BentoCanvasLayout.clampScrollOffset(99, 10, 4));
+        assertEquals(0, BentoCanvasLayout.clampScrollOffset(2, 3, 4));
+
+        assertEquals(-1, BentoCanvasLayout.classifyTextBoxScrollDelta(0.5, 0.2));
+        assertEquals(0, BentoCanvasLayout.classifyTextBoxScrollDelta(0.5, 0.5));
+        assertEquals(1, BentoCanvasLayout.classifyTextBoxScrollDelta(0.5, 0.8));
+
+        assertEquals(0, BentoCanvasLayout.classifyTerminalScrollDelta(0.5, 0.1));
+        assertEquals(-1, BentoCanvasLayout.classifyTerminalScrollDelta(0.9, 0.2));
+        assertEquals(0, BentoCanvasLayout.classifyTerminalScrollDelta(0.9, 0.5));
+        assertEquals(1, BentoCanvasLayout.classifyTerminalScrollDelta(0.9, 0.8));
+
+        assertEquals(-1, BentoCanvasLayout.computeTerminalRow(0.5, 0, 4, 0));
+        assertEquals(3, BentoCanvasLayout.computeTerminalRow(0.0, 3, 4, 10));
+        assertEquals(6, BentoCanvasLayout.computeTerminalRow(0.99, 3, 4, 10));
+
+        assertEquals(WidgetKind.TEXT_BOX, WidgetKind.byName("text_box"));
+        BentoPage p0 = new BentoPage(0, "Notes", List.of(
+                new BentoWidget(1, WidgetKind.TEXT_BOX, 0, 0, 12, 8, "Log", 2, ButtonAction.MOMENTARY, 0, 0, 1, 0)
+        ));
+        CanvasDocument doc = BentoCanvasLayout.defaultDocument().withPage(p0);
+        assertEquals("Log", doc.findChannelLabel(2, false));
+        assertEquals("", doc.findChannelLabel(2, true));
+    }
 }

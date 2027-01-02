@@ -16,8 +16,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Player-local interactive cursor overlay ({@code 228 × 224 px}, GUI Scale 3 safe) opened when
@@ -34,6 +36,7 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     private static final int CELL_PX = CANVAS_SIZE / BentoCanvasLayout.GRID_SIZE; // 16px
 
     private final WireTouchscreenBlockEntity be;
+    private final Map<Integer, Integer> localScrollOffsets = new HashMap<>();
     private int left;
     private int top;
     private int canvasX;
@@ -161,7 +164,7 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             }
             case READOUT -> {
                 String lbl = w.label().isEmpty() ? ("IN " + w.channel()) : w.label();
-                String val = be.getInputText(w.channel());
+                String val = be.getCompactInputText(w.channel());
                 if (val.isEmpty()) val = String.format(Locale.ROOT, "%.1f", be.getInputNumber(w.channel()));
                 g.drawString(font, lbl, x0 + 4, y0 + 3, 0xFF94A3B8, false);
                 g.drawCenteredString(font, val, cx, cy, argb);
@@ -187,15 +190,18 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
                     g.drawCenteredString(font, w.label(), cx, cy - 4, lit ? 0xFF090D16 : 0xFFCBD5E1);
                 }
             }
-            case TERMINAL -> {
-                g.enableScissor(x0 + 2, y0 + 2, x1 - 2, y1 - 2);
-                List<String> lines = be.getTerminalLines();
-                g.drawString(font, w.label().isEmpty() ? "TERMINAL" : w.label(), x0 + 4, y0 + 3, 0xFF94A3B8, false);
-                for (int i = 0; i < lines.size(); i++) {
-                    g.drawString(font, lines.get(i), x0 + 4, y0 + 14 + i * 10, argb, false);
-                }
-                g.disableScissor();
-            }
+            case TERMINAL -> renderWrappedScrollText2D(
+                    g, w, be.getScreenFeed(),
+                    w.label().isEmpty() ? "TERMINAL" : w.label(),
+                    "TERMINAL EMPTY",
+                    x0, y0, x1, y1, argb
+            );
+            case TEXT_BOX -> renderWrappedScrollText2D(
+                    g, w, be.resolveTextBoxContent(w),
+                    w.label(),
+                    "TEXT IN " + w.channel(),
+                    x0, y0, x1, y1, argb
+            );
             case CAMERA_LINK -> {
                 String txt = be.isCameraLinked()
                         ? Component.translatable("screen.create_brasswire.touchscreen.cam_ready").getString()
@@ -203,6 +209,94 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
                 g.drawCenteredString(font, txt, cx, cy - 4, be.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B);
             }
         }
+    }
+
+    private int scrollKey(int page, int widgetId) {
+        return (BentoCanvasLayout.clampInt(page, 0, BentoCanvasLayout.MAX_PAGES - 1) << 8) | (widgetId & 0xFF);
+    }
+
+    private int getLocalScroll(BentoWidget w) {
+        int key = scrollKey(localPage, w.id());
+        return localScrollOffsets.computeIfAbsent(key, k -> be.getWidgetScrollOffset(localPage, w.id()));
+    }
+
+    private int scrollLocalBy(BentoWidget w, int deltaLines) {
+        String raw = w.kind() == WidgetKind.TEXT_BOX ? be.resolveTextBoxContent(w) : be.getScreenFeed();
+        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
+        List<String> wrapped = BentoCanvasLayout.wrapText(raw, cols);
+        boolean hasHeader = (w.kind() == WidgetKind.TERMINAL || !w.label().isEmpty()) && w.h() >= 2;
+        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
+        int next = BentoCanvasLayout.clampScrollOffset(getLocalScroll(w) + deltaLines, wrapped.size(), visible);
+        localScrollOffsets.put(scrollKey(localPage, w.id()), next);
+        return next;
+    }
+
+    private void renderWrappedScrollText2D(
+            GuiGraphics g,
+            BentoWidget w,
+            String rawContent,
+            String header,
+            String emptyPlaceholder,
+            int x0, int y0, int x1, int y1,
+            int argb
+    ) {
+        int wh = Math.max(4, y1 - y0);
+        boolean hasHeader = header != null && !header.isEmpty() && wh >= 24;
+        int textTop = y0 + (hasHeader ? 14 : 3);
+
+        g.enableScissor(x0 + 1, y0 + 1, x1 - 1, y1 - 1);
+        if (hasHeader) {
+            g.drawString(font, header, x0 + 4, y0 + 3, 0xFF94A3B8, false);
+            g.fill(x0 + 2, y0 + 12, x1 - 2, y0 + 13, 0x88475569);
+        }
+
+        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
+        List<String> wrapped = BentoCanvasLayout.wrapText(rawContent, cols);
+        if (wrapped.isEmpty()) {
+            g.drawCenteredString(font, emptyPlaceholder, (x0 + x1) / 2, (textTop + y1) / 2 - 4, 0xFF64748B);
+            g.disableScissor();
+            return;
+        }
+
+        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
+        int scroll = BentoCanvasLayout.clampScrollOffset(getLocalScroll(w), wrapped.size(), visible);
+        boolean overflow = wrapped.size() > visible;
+
+        int end = Math.min(wrapped.size(), scroll + visible);
+        for (int i = scroll; i < end; i++) {
+            int ly = textTop + (i - scroll) * 10;
+            if (ly + 8 > y1 - 2) {
+                break;
+            }
+            g.drawString(font, wrapped.get(i), x0 + 4, ly, argb, false);
+        }
+
+        if (overflow) {
+            int trackTop = textTop;
+            int trackBot = y1 - 3;
+            int trackH = Math.max(6, trackBot - trackTop);
+            g.fill(x1 - 5, trackTop, x1 - 2, trackBot, 0xFF1E293B);
+            int thumbH = Math.max(6, Math.round(trackH * ((float) visible / wrapped.size())));
+            float maxScroll = Math.max(1.0f, wrapped.size() - visible);
+            int thumbTop = trackTop + Math.round((trackH - thumbH) * (scroll / maxScroll));
+            g.fill(x1 - 5, thumbTop, x1 - 2, thumbTop + thumbH, argb);
+        }
+        g.disableScissor();
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX >= canvasX && mouseX < canvasX + CANVAS_SIZE && mouseY >= canvasY && mouseY < canvasY + CANVAS_SIZE) {
+            double u = (mouseX - canvasX) / CANVAS_SIZE;
+            double v = (mouseY - canvasY) / CANVAS_SIZE;
+            HitResult hr = BentoCanvasLayout.hitTest(be.getDocument().page(localPage), u, v);
+            if (hr != null && (hr.widget().kind() == WidgetKind.TEXT_BOX || hr.widget().kind() == WidgetKind.TERMINAL)) {
+                int delta = scrollY > 0 ? -1 : 1;
+                scrollLocalBy(hr.widget(), delta);
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
@@ -229,6 +323,17 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         }
         if (w.kind() == WidgetKind.CAMERA_LINK) {
             return true; // Placeholder host for Priority 5A Periscope focus overlay
+        }
+        if (w.kind() == WidgetKind.TEXT_BOX) {
+            int delta = BentoCanvasLayout.classifyTextBoxScrollDelta(hr.localU(), hr.localV());
+            if (delta != 0) {
+                scrollLocalBy(w, delta * 2);
+            }
+        } else if (w.kind() == WidgetKind.TERMINAL) {
+            int delta = BentoCanvasLayout.classifyTerminalScrollDelta(hr.localU(), hr.localV());
+            if (delta != 0) {
+                scrollLocalBy(w, delta * 2);
+            }
         }
         if (w.kind() == WidgetKind.BUTTON && w.action() == ButtonAction.GO_TO_PAGE) {
             localPage = BentoCanvasLayout.clampInt(w.targetPage(), 0, BentoCanvasLayout.MAX_PAGES - 1);

@@ -37,10 +37,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
 
+import com.exotria.createbrasswire.core.value.LogBuffer;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Event-driven {@link AbstractWireBlockEntity} backing {@link WireTouchscreenBlock}.
@@ -50,6 +53,8 @@ import java.util.List;
  * {@code Controls}, {@code Bus}), zero idle {@code BlockEntityTicker}, and rate-limited 5 Hz sync.
  */
 public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+
+    private static final int MAX_PERSISTED_SCROLLS = 48;
 
     private CanvasDocument document = BentoCanvasLayout.defaultDocument();
     private List<PortSpec> cachedPorts = buildPorts(document);
@@ -71,6 +76,9 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     private String screenFeed = "";
     private boolean cameraLinked = false;
     private int accentRgb = document.theme().primaryRgb();
+
+    // Per-widget vertical scroll offsets keyed by (pageIndex << 8) | (widgetId & 0xFF)
+    private final Map<Integer, Integer> widgetScrollOffsets = new LinkedHashMap<>();
 
     private long lastSyncTick = Long.MIN_VALUE;
     private boolean pendingDeferredSync = false;
@@ -160,6 +168,54 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     public String getInputText(int channel1Based) {
         int idx = BentoCanvasLayout.clampInt(channel1Based - 1, 0, BentoCanvasLayout.MAX_CHANNELS - 1);
         return inText[idx] == null ? "" : inText[idx];
+    }
+
+    /** Returns the first line of channel text capped at 32 chars so {@code READOUT} stays compact. */
+    public String getCompactInputText(int channel1Based) {
+        String raw = getInputText(channel1Based);
+        if (raw.isEmpty()) {
+            return "";
+        }
+        int nl = raw.indexOf('\n');
+        int cr = raw.indexOf('\r');
+        int end = raw.length();
+        if (nl >= 0 && nl < end) end = nl;
+        if (cr >= 0 && cr < end) end = cr;
+        String first = raw.substring(0, end);
+        return first.length() > 32 ? first.substring(0, 29) + "..." : first;
+    }
+
+    /** Returns full channel text for {@code TEXT_BOX}, falling back to {@code ScreenFeed} if empty. */
+    public String resolveTextBoxContent(BentoWidget widget) {
+        if (widget == null) {
+            return "";
+        }
+        String chText = getInputText(widget.channel());
+        return chText.isEmpty() ? getScreenFeed() : chText;
+    }
+
+    public int getWidgetScrollOffset(int pageIndex, int widgetId) {
+        return widgetScrollOffsets.getOrDefault(scrollKey(pageIndex, widgetId), 0);
+    }
+
+    private static int scrollKey(int pageIndex, int widgetId) {
+        return (BentoCanvasLayout.clampInt(pageIndex, 0, BentoCanvasLayout.MAX_PAGES - 1) << 8) | (widgetId & 0xFF);
+    }
+
+    private int scrollWidgetBy(int pageIndex, BentoWidget widget, String content, int deltaLines) {
+        int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58);
+        List<String> wrapped = BentoCanvasLayout.wrapText(content, cols);
+        boolean hasHeader = !widget.label().isEmpty() && widget.h() >= 2;
+        int visible = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8);
+        int key = scrollKey(pageIndex, widget.id());
+        int current = widgetScrollOffsets.getOrDefault(key, 0);
+        int next = BentoCanvasLayout.clampScrollOffset(current + deltaLines, wrapped.size(), visible);
+        if (next == 0) {
+            widgetScrollOffsets.remove(key);
+        } else {
+            widgetScrollOffsets.put(key, next);
+        }
+        return next;
     }
 
     public String getScreenFeed() {
@@ -287,12 +343,31 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
                 outputsChanged = true;
             }
             case TERMINAL -> {
-                List<String> lines = getTerminalLines();
-                int row = BentoCanvasLayout.computeTerminalRow(v, Math.max(1, lines.size()));
-                outValues[chIdx] = row;
-                setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(row));
-                eventValue = row;
-                outputsChanged = true;
+                int scrollDelta = BentoCanvasLayout.classifyTerminalScrollDelta(u, v);
+                if (scrollDelta != 0) {
+                    eventValue = scrollWidgetBy(safePage, widget, getScreenFeed(), scrollDelta * 2);
+                    outputsChanged = true;
+                } else {
+                    int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58);
+                    List<String> wrapped = BentoCanvasLayout.wrapText(getScreenFeed(), cols);
+                    boolean hasHeader = !widget.label().isEmpty() && widget.h() >= 2;
+                    int visibleLines = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8);
+                    int scroll = getWidgetScrollOffset(safePage, widget.id());
+                    int row = BentoCanvasLayout.computeTerminalRow(v, scroll, visibleLines, Math.max(1, wrapped.size()));
+                    outValues[chIdx] = row;
+                    setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(row));
+                    eventValue = row;
+                    outputsChanged = true;
+                }
+            }
+            case TEXT_BOX -> {
+                int delta = BentoCanvasLayout.classifyTextBoxScrollDelta(u, v);
+                if (delta != 0) {
+                    eventValue = scrollWidgetBy(safePage, widget, resolveTextBoxContent(widget), delta * 2);
+                    outputsChanged = true;
+                } else {
+                    eventValue = getWidgetScrollOffset(safePage, widget.id());
+                }
             }
             default -> {
                 // Display widgets emit only TouchX/TouchY/Touched/TouchEvent below
@@ -391,7 +466,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         for (int ch = 1; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
             WireValue v = context.getInput("In_" + ch);
             double num = v == null ? 0.0 : v.asNumber();
-            String str = v == null ? "" : v.formatCompact();
+            String str = extractChannelDisplayText(v);
             if (Math.abs(inNumbers[ch - 1] - num) > 1e-6 || !str.equals(inText[ch - 1])) {
                 inNumbers[ch - 1] = num;
                 inText[ch - 1] = str;
@@ -403,8 +478,8 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         String feed = feedConnected && context.getInput("ScreenFeed") != null
                 ? context.getInput("ScreenFeed").asString()
                 : "";
-        if (feed.length() > 1024) {
-            feed = feed.substring(0, 1024);
+        if (feed.length() > BentoCanvasLayout.MAX_TEXT_BOX_CHARS) {
+            feed = feed.substring(0, BentoCanvasLayout.MAX_TEXT_BOX_CHARS);
         }
         if (!feed.equals(screenFeed)) {
             screenFeed = feed;
@@ -457,6 +532,40 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         return pageOutputChanged;
     }
 
+    private static String extractChannelDisplayText(@Nullable WireValue v) {
+        if (v == null) {
+            return "";
+        }
+        if (v.type() == PortType.STRING) {
+            return WireValue.truncateString(v.asString(), BentoCanvasLayout.MAX_TEXT_BOX_CHARS);
+        }
+        if (v.type() == PortType.LOG_BUFFER) {
+            List<LogBuffer.LogEntry> entries = v.asLogBuffer().entries();
+            if (entries.isEmpty()) {
+                return "";
+            }
+            int start = Math.max(0, entries.size() - 24);
+            StringBuilder sb = new StringBuilder();
+            for (int i = start; i < entries.size(); i++) {
+                LogBuffer.LogEntry e = entries.get(i);
+                if (sb.length() > 0) {
+                    sb.append('\n');
+                }
+                if (e.severity() == LogBuffer.SEVERITY_CRIT) {
+                    sb.append("[!] ");
+                } else if (e.severity() == LogBuffer.SEVERITY_WARN) {
+                    sb.append("[W] ");
+                }
+                sb.append(e.message());
+                if (sb.length() >= BentoCanvasLayout.MAX_TEXT_BOX_CHARS) {
+                    break;
+                }
+            }
+            return WireValue.truncateString(sb.toString(), BentoCanvasLayout.MAX_TEXT_BOX_CHARS);
+        }
+        return v.formatCompact();
+    }
+
     // ---- Config & BlockState ----
 
     public void applyDocument(CanvasDocument nextDoc) {
@@ -467,6 +576,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         this.customLabel = nextDoc.title();
         this.cachedPorts = buildPorts(nextDoc);
         this.accentRgb = nextDoc.theme().primaryRgb();
+        this.widgetScrollOffsets.clear();
         invalidateWireCapability();
 
         if (level != null && !level.isClientSide) {
@@ -670,6 +780,19 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
             if (inText[i] != null && !inText[i].isEmpty()) chTag.putString("T" + i, inText[i]);
         }
         tag.put("Ch", chTag);
+        if (!widgetScrollOffsets.isEmpty()) {
+            CompoundTag scrollTag = new CompoundTag();
+            int written = 0;
+            for (Map.Entry<Integer, Integer> entry : widgetScrollOffsets.entrySet()) {
+                if (entry.getValue() > 0 && written < MAX_PERSISTED_SCROLLS) {
+                    scrollTag.putInt(Integer.toString(entry.getKey()), entry.getValue());
+                    written++;
+                }
+            }
+            if (written > 0) {
+                tag.put("Scrolls", scrollTag);
+            }
+        }
     }
 
     @Override
@@ -702,6 +825,26 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
                 momentaryTicks[i] = Math.max(0, chTag.getInt("M" + i));
                 inNumbers[i] = chTag.getDouble("I" + i);
                 inText[i] = chTag.getString("T" + i);
+            }
+        }
+        widgetScrollOffsets.clear();
+        if (tag.contains("Scrolls", CompoundTag.TAG_COMPOUND)) {
+            CompoundTag scrollTag = tag.getCompound("Scrolls");
+            int loaded = 0;
+            for (String keyStr : scrollTag.getAllKeys()) {
+                if (loaded >= MAX_PERSISTED_SCROLLS) {
+                    break;
+                }
+                try {
+                    int key = Integer.parseInt(keyStr);
+                    int val = Math.max(0, scrollTag.getInt(keyStr));
+                    if (val > 0) {
+                        widgetScrollOffsets.put(key, val);
+                        loaded++;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Skip malformed scroll key
+                }
             }
         }
         seedDefaultOutputs();

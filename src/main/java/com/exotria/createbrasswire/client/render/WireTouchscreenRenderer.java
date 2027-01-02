@@ -207,7 +207,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             }
             case READOUT -> {
                 String lbl = w.label().isEmpty() ? ("IN " + w.channel()) : w.label();
-                String val = be.getInputText(w.channel());
+                String val = be.getCompactInputText(w.channel());
                 if (val.isEmpty()) {
                     val = String.format(Locale.ROOT, "%.1f", be.getInputNumber(w.channel()));
                 }
@@ -240,19 +240,77 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
                     drawCentered(font, w.label(), cx, cy - 3.0f, ww - 6, 0.65f, lit ? 0xFF090D16 : 0xFFCBD5E1, poseStack, buffers);
                 }
             }
-            case TERMINAL -> {
-                List<String> lines = be.getTerminalLines();
-                int maxLines = Math.max(1, (int) ((wh - 6) / 7.5f));
-                drawLeft(font, w.label().isEmpty() ? "TERMINAL" : w.label(), x0 + 3, y0 + 2, ww - 6, 0.6f, 0xFF94A3B8, poseStack, buffers);
-                for (int i = 0; i < Math.min(lines.size(), maxLines); i++) {
-                    drawLeft(font, lines.get(i), x0 + 3, y0 + 10 + i * 7.2f, ww - 6, 0.62f, argb, poseStack, buffers);
-                }
-            }
+            case TERMINAL -> drawWrappedScrollText(
+                    font, be, w, be.getScreenFeed(),
+                    w.label().isEmpty() ? "TERMINAL" : w.label(),
+                    "TERMINAL EMPTY",
+                    x0, y0, x1, y1, ww, wh, argb, poseStack, buffers, mat
+            );
+            case TEXT_BOX -> drawWrappedScrollText(
+                    font, be, w, be.resolveTextBoxContent(w),
+                    w.label(),
+                    "TEXT IN " + w.channel(),
+                    x0, y0, x1, y1, ww, wh, argb, poseStack, buffers, mat
+            );
             case CAMERA_LINK -> {
                 String line1 = be.isCameraLinked() ? "CAM LINKED" : "NO CAM";
                 drawCentered(font, line1, cx, cy - 6.0f, ww - 4, 0.72f, be.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B, poseStack, buffers);
                 drawCentered(font, "FOCUS", cx, cy + 2.0f, ww - 4, 0.62f, 0xFF94A3B8, poseStack, buffers);
             }
+        }
+    }
+
+    private static void drawWrappedScrollText(
+            Font font,
+            WireTouchscreenBlockEntity be,
+            BentoWidget w,
+            String rawContent,
+            String header,
+            String emptyPlaceholder,
+            float x0, float y0, float x1, float y1, float ww, float wh,
+            int argb,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            Matrix4f mat
+    ) {
+        boolean hasHeader = header != null && !header.isEmpty() && wh >= 20.0f;
+        float textTop = y0 + (hasHeader ? 10.5f : 2.5f);
+        if (hasHeader) {
+            drawLeft(font, header, x0 + 3, y0 + 2, ww - 6, 0.58f, 0xFF94A3B8, poseStack, buffers);
+            drawRect(buffers, mat, x0 + 2, y0 + 8.5f, x1 - 2, y0 + 9.2f, 0.021f, 0x88475569);
+        }
+
+        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
+        List<String> wrapped = BentoCanvasLayout.wrapText(rawContent, cols);
+        if (wrapped.isEmpty()) {
+            drawCentered(font, emptyPlaceholder, (x0 + x1) * 0.5f, textTop + Math.max(0.0f, (y1 - textTop) * 0.5f - 3.0f),
+                    ww - 6, 0.55f, 0xFF64748B, poseStack, buffers);
+            return;
+        }
+
+        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
+        int scroll = BentoCanvasLayout.clampScrollOffset(be.getWidgetScrollOffset(be.getActivePage(), w.id()), wrapped.size(), visible);
+        boolean overflow = wrapped.size() > visible;
+        float lineMaxW = ww - (overflow ? 10.0f : 6.0f);
+
+        int end = Math.min(wrapped.size(), scroll + visible);
+        for (int i = scroll; i < end; i++) {
+            float ly = textTop + (i - scroll) * 6.8f;
+            if (ly + 5.0f > y1) {
+                break;
+            }
+            drawLeft(font, wrapped.get(i), x0 + 3, ly, lineMaxW, 0.58f, argb, poseStack, buffers);
+        }
+
+        if (overflow) {
+            float trackTop = textTop;
+            float trackBot = y1 - 2.0f;
+            float trackH = Math.max(4.0f, trackBot - trackTop);
+            drawRect(buffers, mat, x1 - 3.5f, trackTop, x1 - 1.5f, trackBot, 0.022f, 0x881E293B);
+            float thumbH = Math.max(4.0f, trackH * ((float) visible / wrapped.size()));
+            float maxScroll = Math.max(1.0f, wrapped.size() - visible);
+            float thumbTop = trackTop + (trackH - thumbH) * (scroll / maxScroll);
+            drawRect(buffers, mat, x1 - 3.5f, thumbTop, x1 - 1.5f, thumbTop + thumbH, 0.026f, argb);
         }
     }
 

@@ -24,6 +24,8 @@ public final class BentoCanvasLayout {
     public static final int MAX_LABEL_LEN = 24;
     public static final int TOUCH_PULSE_TICKS = 8;
     public static final int MAX_GLASS_OPACITY_PCT = 45;
+    public static final int MAX_TEXT_BOX_CHARS = 1024;
+    public static final int MAX_WRAPPED_LINES = 64;
 
     // Tint presets for Transparent HUD Glass
     public static final int TINT_CLEAR = 0xD8F1FF;
@@ -149,6 +151,7 @@ public final class BentoCanvasLayout {
         BARGRAPH("bargraph", "Bargraph", false),
         LAMP("lamp", "Lamp", false),
         TERMINAL("terminal", "Terminal", true),
+        TEXT_BOX("text_box", "Text Box", false),
         CAMERA_LINK("camera", "Camera", false);
 
         private final String serialized;
@@ -427,6 +430,7 @@ public final class BentoCanvasLayout {
                                 ? w.kind().isInteractiveWireOutput()
                                 : (w.kind() == WidgetKind.READOUT || w.kind() == WidgetKind.BARGRAPH
                                         || w.kind() == WidgetKind.LAMP || w.kind() == WidgetKind.TERMINAL
+                                        || w.kind() == WidgetKind.TEXT_BOX
                                         || w.kind() == WidgetKind.SLIDER || w.kind() == WidgetKind.BUTTON);
                         if (matches) {
                             return w.label();
@@ -621,6 +625,128 @@ public final class BentoCanvasLayout {
         if (totalLines <= 0) return -1;
         int row = (int) Math.floor(clamp01(localV) * totalLines);
         return clampInt(row, 0, totalLines - 1);
+    }
+
+    /** Scroll-aware terminal row hit mapping returning the absolute 0-based wrapped line index. */
+    public static int computeTerminalRow(double localV, int scrollOffset, int visibleLines, int totalLines) {
+        if (totalLines <= 0) return -1;
+        int vis = Math.max(1, visibleLines);
+        int safeScroll = clampScrollOffset(scrollOffset, totalLines, vis);
+        int rowInView = clampInt((int) Math.floor(clamp01(localV) * vis), 0, vis - 1);
+        return clampInt(safeScroll + rowInView, 0, totalLines - 1);
+    }
+
+    /**
+     * Pure-Java word wrapper preserving blank paragraph breaks, wrapping at whitespace boundaries,
+     * and hard-wrapping single tokens longer than {@code maxCols}. Hard-capped at
+     * {@link #MAX_WRAPPED_LINES}.
+     */
+    public static List<String> wrapText(String text, int maxCols) {
+        if (text == null || text.isEmpty()) {
+            return List.of();
+        }
+        int cols = Math.max(4, maxCols);
+        String[] paragraphs = text.split("\\r?\\n", -1);
+        List<String> out = new ArrayList<>(Math.min(paragraphs.length, MAX_WRAPPED_LINES));
+
+        for (String para : paragraphs) {
+            if (out.size() >= MAX_WRAPPED_LINES) {
+                break;
+            }
+            if (para.isEmpty()) {
+                out.add("");
+                continue;
+            }
+            StringBuilder line = new StringBuilder(Math.min(cols, para.length()));
+            int i = 0;
+            int len = para.length();
+            while (i < len && out.size() < MAX_WRAPPED_LINES) {
+                // Skip leading whitespace at the start of a wrapped line; keep single gap between words
+                while (i < len && (para.charAt(i) == ' ' || para.charAt(i) == '\t')) {
+                    i++;
+                }
+                if (i >= len) {
+                    break;
+                }
+                int wordStart = i;
+                while (i < len && para.charAt(i) != ' ' && para.charAt(i) != '\t') {
+                    i++;
+                }
+                int wordLen = i - wordStart;
+
+                if (line.length() > 0 && line.length() + 1 + wordLen > cols) {
+                    out.add(line.toString());
+                    line.setLength(0);
+                    if (out.size() >= MAX_WRAPPED_LINES) {
+                        break;
+                    }
+                }
+
+                int pos = wordStart;
+                while (pos < i && out.size() < MAX_WRAPPED_LINES) {
+                    int remaining = i - pos;
+                    if (line.length() == 0) {
+                        if (remaining <= cols) {
+                            line.append(para, pos, i);
+                            pos = i;
+                        } else {
+                            // Hard-wrap single overlong token into cols-char chunks
+                            out.add(para.substring(pos, pos + cols));
+                            pos += cols;
+                        }
+                    } else {
+                        if (line.length() + 1 + remaining <= cols) {
+                            line.append(' ').append(para, pos, i);
+                            pos = i;
+                        } else {
+                            out.add(line.toString());
+                            line.setLength(0);
+                        }
+                    }
+                }
+            }
+            if (line.length() > 0 && out.size() < MAX_WRAPPED_LINES) {
+                out.add(line.toString());
+            } else if (para.trim().isEmpty() && out.size() < MAX_WRAPPED_LINES) {
+                out.add("");
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /** Estimates character columns fitting in a widget width on the 120×120 virtual canvas. */
+    public static int estimateCharsPerLine(int widgetGridWidth, double fontScale) {
+        double innerW = Math.max(12.0, widgetGridWidth * 10.0 - 12.0);
+        return clampInt((int) Math.floor(innerW / Math.max(2.5, 5.4 * fontScale)), 6, 48);
+    }
+
+    /** Estimates visible wrapped line count for a widget height on the 120×120 virtual canvas. */
+    public static int estimateVisibleLines(int widgetGridHeight, boolean hasHeader, double lineStepVirtualPx) {
+        double innerH = Math.max(6.0, widgetGridHeight * 10.0 - (hasHeader ? 12.0 : 4.0));
+        return Math.max(1, (int) Math.floor(innerH / Math.max(4.0, lineStepVirtualPx)));
+    }
+
+    public static int clampScrollOffset(int offset, int totalLines, int visibleLines) {
+        int max = Math.max(0, totalLines - Math.max(1, visibleLines));
+        return clampInt(offset, 0, max);
+    }
+
+    /** Click top half of a {@code TEXT_BOX} to scroll up (-1), bottom half to scroll down (+1). */
+    public static int classifyTextBoxScrollDelta(double localU, double localV) {
+        if (!Double.isFinite(localV)) return 0;
+        if (localV < 0.45) return -1;
+        if (localV > 0.55) return 1;
+        return 0;
+    }
+
+    /** Only triggers scrolling in the right-hand scrollbar gutter ({@code u >= 0.84}) of a {@code TERMINAL}. */
+    public static int classifyTerminalScrollDelta(double localU, double localV) {
+        if (!Double.isFinite(localU) || !Double.isFinite(localV) || localU < 0.84) {
+            return 0;
+        }
+        if (localV < 0.45) return -1;
+        if (localV > 0.55) return 1;
+        return 0;
     }
 
     /**
