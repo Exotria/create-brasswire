@@ -63,6 +63,11 @@ public final class ModCapabilities {
                 ModBlockEntities.BRASS_VECTOR_THRUSTER.get(),
                 (be, side) -> !be.isRemoved() ? be.getFluidHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                ModBlockEntities.WIRED_SHIPYARD_NOZZLE.get(),
+                (be, side) -> !be.isRemoved() ? be.getFluidHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

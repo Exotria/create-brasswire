@@ -301,6 +301,11 @@ public final class ModItems {
                             ModFluids.LIQUID_SLIME.get(),
                             new Item.Properties().craftRemainder(net.minecraft.world.item.Items.BUCKET).stacksTo(1)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRED_SHIPYARD_NOZZLE =
+            ITEMS.register("wired_shipyard_nozzle", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRED_SHIPYARD_NOZZLE.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

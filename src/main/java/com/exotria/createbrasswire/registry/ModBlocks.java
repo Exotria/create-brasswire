@@ -382,6 +382,16 @@ public final class ModBlocks {
                                     .noLootTable()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.WiredShipyardNozzleBlock> WIRED_SHIPYARD_NOZZLE =
+            BLOCKS.register("wired_shipyard_nozzle", () ->
+                    new com.exotria.createbrasswire.content.physics.WiredShipyardNozzleBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

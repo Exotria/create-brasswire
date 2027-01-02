@@ -274,6 +274,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_FLYWHEEL_GYRO.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.WiredShipyardNozzleBlockEntity>> WIRED_SHIPYARD_NOZZLE =
+            BLOCK_ENTITIES.register("wired_shipyard_nozzle", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.WiredShipyardNozzleBlockEntity::new,
+                            ModBlocks.WIRED_SHIPYARD_NOZZLE.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "create_brasswire:block/wired_shipyard_nozzle_side",
+    "north": "create_brasswire:block/wired_shipyard_nozzle_front",
+    "south": "create_brasswire:block/wired_shipyard_nozzle_back",
+    "east": "create_brasswire:block/wired_shipyard_nozzle_side",
+    "west": "create_brasswire:block/wired_shipyard_nozzle_side",
+    "up": "create_brasswire:block/wired_shipyard_nozzle_side",
+    "down": "create_brasswire:block/wired_shipyard_nozzle_side"
+  }
+}

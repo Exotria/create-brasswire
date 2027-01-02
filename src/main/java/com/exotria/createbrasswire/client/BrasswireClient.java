@@ -297,7 +297,8 @@ public final class BrasswireClient {
                         || "brass_linear_thruster".equals(path)
                         || "brass_vector_thruster".equals(path)
                         || "brass_flywheel_gyro".equals(path)
-                        || "liquid_slime".equals(path)) {
+                        || "liquid_slime".equals(path)
+                        || "wired_shipyard_nozzle".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

@@ -254,4 +254,19 @@ public final class SableHelper {
                 subTarget
         );
     }
+
+    /** Counts active Sable sublevels intersecting a sphere/box of {@code radius} blocks around {@code center}. */
+    public static int countNearbySublevels(Level level, BlockPos center, double radius) {
+        if (level == null || center == null) {
+            return 0;
+        }
+        double r = Math.max(1.0, radius);
+        net.minecraft.world.phys.AABB aabb = new net.minecraft.world.phys.AABB(center).inflate(r);
+        int count = 0;
+        for (SubLevelAccess ignored : SableCompanion.INSTANCE.getAllIntersecting(
+                level, new dev.ryanhcode.sable.companion.math.BoundingBox3d(aabb))) {
+            count++;
+        }
+        return count;
+    }
 }

@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_brasswire:block/wired_shipyard_nozzle"
+    },
+    "facing=east": {
+      "model": "create_brasswire:block/wired_shipyard_nozzle",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_brasswire:block/wired_shipyard_nozzle",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_brasswire:block/wired_shipyard_nozzle",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "create_brasswire:block/wired_shipyard_nozzle",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "create_brasswire:block/wired_shipyard_nozzle",
+      "x": 90
+    }
+  }
+}

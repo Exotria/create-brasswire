@@ -940,5 +940,10 @@
   "tooltip.create_brasswire.liquid_slime_bucket.summary": "Pressurized raw slime mucilage (#c:slime) mixed from Slimeballs and Water for bulk Wired Shipyard Glue Nozzles.",
   "tooltip.create_brasswire.liquid_slime_bucket.usage": "Mix Slimeballs + Water in a Create Basin or pump straight into a Wired Shipyard Glue Nozzle for instant Box or Midair Super Glue spraying.",
   "tooltip.create_brasswire.liquid_slime_bucket.ports": "Fluid Tag: #c:slime -> Super Glue mode in Wired Shipyard Glue Nozzle (25 mB per newly glued block).",
-  "tooltip.create_brasswire.liquid_slime_bucket.tip": "Already-glued blocks cost 0 mB, so re-spraying an expanded hull only pays for the new blocks!"
+  "tooltip.create_brasswire.liquid_slime_bucket.tip": "Already-glued blocks cost 0 mB, so re-spraying an expanded hull only pays for the new blocks!",
+  "block.create_brasswire.wired_shipyard_nozzle": "Wired Shipyard Glue Nozzle",
+  "tooltip.create_brasswire.wired_shipyard_nozzle.summary": "Pressurized raw-gunk drydock nozzle spraying bulk Create Super Glue (#c:slime) or Honey Glue (#c:honey) across an air gap with Drydock Fence safety.",
+  "tooltip.create_brasswire.wired_shipyard_nozzle.usage": "Pipe Liquid Slime or Create Honey into its 2,000 mB tank, set SeedPos + CornerA/CornerB Drydock Bounds, and pulse Trigger to spray either Recursive Midair (Mode=0) or Box (Mode=1) glue.",
+  "tooltip.create_brasswire.wired_shipyard_nozzle.ports": "In: Trigger, Mode (0/1), SeedPos, CornerA, CornerB [, ClearGlue, ClipAtBounds, Assemble] | Out: GluedBlocks, FluidAmount, FluidRatio, Fault, FaultReason [, GlueType, Cooldown, AssembledSubLevel].",
+  "tooltip.create_brasswire.wired_shipyard_nozzle.tip": "Rest floating hulls on #create_brasswire:non_stick_pad blocks (Polished Deepslate / Industrial Iron) so recursive glue stops cleanly at the cradle—and watch for the golden honey splort arc!"
 }

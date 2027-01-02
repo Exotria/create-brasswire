@@ -75,7 +75,8 @@ class ItemDocsCoverageTest {
             "brass_linear_thruster",
             "brass_vector_thruster",
             "brass_flywheel_gyro",
-            "liquid_slime_bucket"
+            "liquid_slime_bucket",
+            "wired_shipyard_nozzle"
     );
 
     @Test
