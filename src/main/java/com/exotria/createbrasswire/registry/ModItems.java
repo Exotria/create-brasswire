@@ -402,6 +402,11 @@ public final class ModItems {
             ITEMS.register("aviator_monocle", () ->
                     new com.exotria.createbrasswire.content.hud.AviatorMonocleItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRE_CAMERA =
+            ITEMS.register("wire_camera", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRE_CAMERA.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

@@ -372,6 +372,13 @@ public final class ModBlockEntities {
                             ModBlocks.HUD_TRANSMITTER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.camera.WireCameraBlockEntity>> WIRE_CAMERA =
+            BLOCK_ENTITIES.register("wire_camera", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.camera.WireCameraBlockEntity::new,
+                            ModBlocks.WIRE_CAMERA.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

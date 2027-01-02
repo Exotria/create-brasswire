@@ -85,6 +85,8 @@ public final class BrasswireConfig {
         public final ModConfigSpec.BooleanValue enableWireChunkloader;
         public final ModConfigSpec.IntValue maxChunkloaderRadius;
         public final ModConfigSpec.IntValue maxActiveChunkloadersPerDimension;
+        public final ModConfigSpec.DoubleValue maxCameraTetherRadius;
+        public final ModConfigSpec.DoubleValue maxPeriscopeViewRange;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -211,6 +213,15 @@ public final class BrasswireConfig {
             maxActiveChunkloadersPerDimension = b
                     .comment("Maximum number of active WireChunkloaders allowed per dimension.")
                     .defineInRange("maxActiveChunkloadersPerDimension", 16, 0, 128);
+            b.pop();
+
+            b.push("camera");
+            maxCameraTetherRadius = b
+                    .comment("Maximum allowed DollyOffset radius (in blocks) for Wire Camera Spline Dolly mode (LOS-clamped to prevent X-ray).")
+                    .defineInRange("maxCameraTetherRadius", 24.0, 4.0, 32.0);
+            maxPeriscopeViewRange = b
+                    .comment("Maximum distance (in blocks) from a Wire Camera at which a player can view its Periscope Viewport.")
+                    .defineInRange("maxPeriscopeViewRange", 128.0, 16.0, 256.0);
             b.pop();
         }
     }

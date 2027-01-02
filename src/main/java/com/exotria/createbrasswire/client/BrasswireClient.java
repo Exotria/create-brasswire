@@ -101,6 +101,11 @@ public final class BrasswireClient {
                     ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "aviator_monocle_hud"),
                     com.exotria.createbrasswire.client.hud.WireHudOverlay::render
             );
+            event.registerAbove(
+                    VanillaGuiLayers.HOTBAR,
+                    ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "periscope_viewport"),
+                    com.exotria.createbrasswire.client.camera.ClientPeriscopeController::renderPeriscopeOverlay
+            );
         }
 
         @SubscribeEvent
@@ -334,7 +339,8 @@ public final class BrasswireClient {
                         || "interdimensional_radio_relay".equals(path)
                         || "multiplexed_radio_mast".equals(path)
                         || "personal_transceiver".equals(path)
-                        || "hud_transmitter".equals(path)) {
+                        || "hud_transmitter".equals(path)
+                        || "wire_camera".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {
@@ -378,6 +384,17 @@ public final class BrasswireClient {
             ClientAnalogDragController.onClientTick();
             ClientToolgunInput.onClientTick();
             com.exotria.createbrasswire.client.render.ClientFxParticleEngine.onClientTick();
+            com.exotria.createbrasswire.client.camera.ClientPeriscopeController.onClientTick();
+        }
+
+        @SubscribeEvent
+        public static void onComputeCameraAngles(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+            com.exotria.createbrasswire.client.camera.ClientPeriscopeController.onComputeCameraAngles(event);
+        }
+
+        @SubscribeEvent
+        public static void onComputeFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov event) {
+            com.exotria.createbrasswire.client.camera.ClientPeriscopeController.onComputeFov(event);
         }
 
         @SubscribeEvent
@@ -418,6 +435,8 @@ public final class BrasswireClient {
         @SubscribeEvent
         public static void onClientLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
             ClientPodInputHandler.reset();
+            com.exotria.createbrasswire.client.hud.ClientWireHudState.reset();
+            com.exotria.createbrasswire.client.camera.ClientPeriscopeController.exitLocal(false);
         }
 
         @SubscribeEvent
@@ -431,6 +450,8 @@ public final class BrasswireClient {
                 ClientAnalogDragController.cancel();
                 ClientToolgunInput.cancelGesture();
                 ClientPodInputHandler.reset();
+                com.exotria.createbrasswire.client.hud.ClientWireHudState.reset();
+                com.exotria.createbrasswire.client.camera.ClientPeriscopeController.exitLocal(false);
             }
         }
     }

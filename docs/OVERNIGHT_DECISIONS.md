@@ -213,6 +213,11 @@
 - **Standalone Head-Slot `Equipable` + Offhand Support (Zero Curios Dependency):** Made `AviatorMonocleItem` implement vanilla `Equipable` (`EquipmentSlot.HEAD`) and also activate when held in the offhand so players get the full client-side Wired HUD without needing Curios installed, while Shift+Right-Click cycles `Top-Right -> Top-Left -> Bottom-Right -> Hidden` cleanly without adding any global keybind.
 - **Zero-Waste Viewer Targeting & Green/Amber/Red `NO LINK`:** `HudTransmitterBlockEntity` only sends `WireHudSyncPayload` to `ServerPlayer`s within `Range` who are actively wearing/holding a monocle with a matching `Key`, while `WireHudOverlay` classifies link age (`<= 40t GREEN`, `<= 100t AMBER`, `> 100t RED NO LINK`) and projects `[Adv] ArPos` into a live compass bearing & distance callout.
 
+### Priority 5A — `Wired Camera & Full-Screen Periscope Viewport` (`wire_camera`, Slice B)
+- **100% Mixin-Free Periscope Viewport with Server-Authoritative Anti-X-Ray LOS Clamping:** Implemented the Full-Screen Periscope Viewport using a transient client-only invisible proxy `ArmorStand` (never added to the level entity list, so zero save leaks or entity collisions) passed to `Minecraft#setCameraEntity` paired with NeoForge's official `ViewportEvent.ComputeCameraAngles` and `ViewportEvent.ComputeFov`. All `[Adv] DollyOffset` movement is clamped on the server to `camera.maxCameraTetherRadius` (default `24m`, max `32m`) AND raycast via `ServerLevel#clip` with `0.25m` backoff (`LosClamped = 1`) so camera rails can never peek through solid walls.
+- **Zero-Idle-Tick Cost & Safe Exit Guarantee:** `WireCameraBlockEntity#serverTick` exits immediately when `viewerIds` is empty; pressing `Shift`, opening any pause/ESC screen, unloading the camera, toggling `Active = 0`, or moving past `maxPeriscopeViewRange` (`128m`) cleanly restores `mc.setCameraEntity(mc.player)` and notifies the server via `PeriscopeExitPayload`.
+
+
 
 
 

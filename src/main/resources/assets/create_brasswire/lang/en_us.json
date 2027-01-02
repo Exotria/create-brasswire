@@ -1088,5 +1088,11 @@
   "tooltip.create_brasswire.aviator_monocle.ports": "Head / Offhand Wearable Visor (100% Client-Side Render)",
   "tooltip.create_brasswire.aviator_monocle.tip": "Rename in an Anvil or right-click a HUD Telemetry Transmitter to switch telemetry feeds.",
   "message.create_brasswire.monocle_paired": "Aviator Monocle paired to HUD key \"%s\".",
-  "message.create_brasswire.monocle_corner": "Aviator Monocle HUD position: %s."
+  "message.create_brasswire.monocle_corner": "Aviator Monocle HUD position: %s.",
+  "block.create_brasswire.wire_camera": "Wired Camera & Periscope",
+  "tooltip.create_brasswire.wire_camera.summary": "Remote optical brass camera with Full-Screen Periscope Viewport, pan/tilt/zoom control, and Spline Dolly & LookAt cutscene rails.",
+  "tooltip.create_brasswire.wire_camera.usage": "Right-click to view through the Full-Screen Periscope Viewport (press Shift or ESC to exit). Wire Yaw, Pitch, Zoom, or [Adv] DollyOffset + LookAtPos from a Spline Track.",
+  "tooltip.create_brasswire.wire_camera.ports": "In: Active, Yaw, Pitch, Zoom, [Adv] Roll, DollyOffset, LookAtPos, Label | Out: CameraRef, CamPos, ViewDir, Viewers, [Adv] LosClamped",
+  "tooltip.create_brasswire.wire_camera.tip": "DollyOffset is server-clamped and raycast-blocked against solid walls so camera rails stay cinematic without through-wall X-ray.",
+  "message.create_brasswire.camera_offline": "Wired Camera is currently offline (Active = 0)."
 }

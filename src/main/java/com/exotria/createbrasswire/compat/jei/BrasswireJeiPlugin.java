@@ -106,6 +106,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("brass_transponder", ModItems.BRASS_TRANSPONDER.get());
         items.put("hud_transmitter", ModItems.HUD_TRANSMITTER.get());
         items.put("aviator_monocle", ModItems.AVIATOR_MONOCLE.get());
+        items.put("wire_camera", ModItems.WIRE_CAMERA.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

@@ -536,6 +536,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5A: Wired Camera & Periscope
+    public static final DeferredBlock<com.exotria.createbrasswire.content.camera.WireCameraBlock> WIRE_CAMERA =
+            BLOCKS.register("wire_camera", () ->
+                    new com.exotria.createbrasswire.content.camera.WireCameraBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.4f, 5.5f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }
