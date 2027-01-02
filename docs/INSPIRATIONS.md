@@ -36,28 +36,28 @@
 ### 5. *Stormworks: Build and Rescue*
 * **Editable, Nestable `Etched Brass ICs`:** Baking circuits into compact sub-chips with custom named external passthrough pins, workbench re-editing, and bounded nesting depth.
 * **Multi-Signal Bus Passthrough (`Optical Brass Conduit`):** Cleanly carrying named multi-wire groups across rooms and hulls without spiderweb clutter.
-* **Vehicle Avionics & Stability:** Body-frame IMU telemetry (**`AngVel`** pitch/yaw/roll rates + **`LocalVelocity`**) on `SableVehicleSensor`, `Brass Control Mixer`, multi-channel cockpit MFDs (Artificial Horizon PFD, Tactical Radar), and **Declarative Vector Canvas** widgets.
+* **Vehicle Avionics, Seat Inputs & Stability:** Body-frame IMU telemetry (**`AngVel`** pitch/yaw/roll rates + **`LocalVelocity`**) on `SableVehicleSensor`, `Brass Control Mixer`, seated mouse/scroll/`AuxKey` cockpit inputs on `Pod Controller`, `Submerged` / bounded `WaterDepth` environmental telemetry, multi-channel cockpit MFDs (Artificial Horizon PFD, Tactical Radar), and **Declarative Vector Canvas** widgets.
 * **Docking & Hoists:** **`Electromagnetic Docking Coupler`** (Mag-All + Electrical Connector lineage: physical sublevel lock + cross-seam signal passthrough while mated) and **`Wired Brass Winch`**.
-* **Wiring QoL:** **Multi-Drop Fan-Out** wiring (keeping a source active across multiple receiver clicks).
+* **Wiring QoL:** **Multi-Drop Fan-Out** wiring and **`[Auto-Match]` Multi-Port Pairing** (`SplitPortPicker` / `Optical Brass Conduit`).
 
 ### 6. *Barotrauma*
 * **`Signal Check / Pattern Router` (`signal_check` & `string_split`):** Matching numbers or strings (exact/range/glob/safe-regex) and routing custom typed `TrueValue` / `FalseValue` outputs or capture groups without a scripting VM.
-* **Industrial Diagnostics & Live Rewiring:** Fault/caution annunciator panels, opt-in wire splicing, and physical junction/isolation breakers (`Brass Terminal Post`).
+* **Signal Gating, Compartment Sensors & Diagnostics:** **`Signal Blocker / Relay`** (`signal_blocker`), `Submerged` / `NearbyFire` compartment detection, fault/caution annunciator panels, opt-in wire splicing, and physical junction/isolation breakers (`Brass Terminal Post`).
 
 ### 7. *Factorio*
 * **Bitmask Pixel Matrix Widget (`8×8` / `16×16`):** Simple wire-driven lamp/pixel grids on `WireTouchscreen` for custom diagrams, gauges, and visual indicators.
-* **Logistics Automation:** Single-pass inventory/manifest queries (`Network Stock Link` + `Manifest Chip`) and compact bus discipline.
+* **Selection & Logistics Automation:** **`Pick Best / Multi-Stats`** (`multi_stats`, Selector Combinator lineage), single-pass inventory/manifest queries (`Network Stock Link` + `Manifest Chip`), and compact bus discipline.
 
 ### 8. *Scrap Mechanic*
 * **`Wired Linear Controller`:** Exact-extension analog positioning for linear actuators (Create Pistons, Gantries, and Rope/Elevator Pulleys).
-* **Fast Multi-Drop Wiring:** Holding a source active while fanning out to multiple receivers.
+* **Cockpit & Wiring UX:** Seated mouse/scroll cockpit inputs (`Pod Controller`) and fast **Multi-Drop Fan-Out** wiring.
 
 ### 9. Media Molecule — *LittleBigPlanet 2* (& GMod *Check 'Em*)
 * **State, Timing & Axis Micro-Gates:** One-hot `Selector` (2–8 exclusive state switch), Shuffle-Bag `Randomizer`, `0.0 → 1.0` `Ramp / Charge Timer` (including Charge & Drain), and `Direction / Axis Combiner`.
 * **Sequencing & Spatial Markers:** **`Cam-Drum Sequencer`** (visual horizontal multi-track timeline with span bars, positional `Scrub`, and `Finished` chaining) and **`Resonance Tag` & `Tag Sensor`** (named/colored spatial markers).
 
-### 10. Minecraft Modding Ecosystem *(Soft-Compat Bridges)*
-* ***Project Red*:** Optional soft-compat `Bundled Bus Bridge` (`IBundledTile` / `IBundledEmitter`).
+### 10. Minecraft Modding Ecosystem *(Soft-Compat Bridges & Logic)*
+* ***Project Red*:** **`Synchronizer`** ("All-Ready Barrier" gate) and optional soft-compat `Bundled Bus Bridge` (`IBundledTile` / `IBundledEmitter`).
 * ***CC: Tweaked* / *OpenComputers*:** Optional unified `Computer Interface` peripheral shims.
 
 ### 11. Aesthetic / Diegetic Silhouette Reference
@@ -73,6 +73,7 @@
 * **`Priority Arbiter` (`Exclusive Gate`):** Ranked authority arbitration between competing controllers (e.g., Emergency Collision Avoidance > Manual Pilot > Autopilot).
 * **Timeline Superset & Live "Action Recorder" (`Cam-Drum Sequencer`):** Typed track clips (`Number` / `String` / `Vec3` / `Pulse`), `Smooth` ease-in/out interpolation, Intro / Sustain-Loop / Outro regions, and live capture of `Pod Controller` / `Throttle` / `XY_PAD` inputs directly onto sequencer tracks for replay.
 * **Subsystem `Enable (0/1)` Pin (`Etched Brass ICs`):** Toggling an entire encapsulated sub-circuit on or off cleanly at `0` idle CPU cost with one wire.
+* **3D Floating Billboard Text (`Brass Holo-Projector`):** Diegetic world-space status labels (`Text`, `Color`, `Scale`, `FaceCamera`).
 * **Opt-In 1-Click Wire Splice:** Inserting a conditioning gate directly onto an existing hanging wire (gated behind an explicit Toolgun Settings toggle).
 
 ### 13. *From the Depths* *(Unplayed — via Gemini)*
@@ -80,7 +81,7 @@
 * **Local Action Groups:** Broadcasting a single command value to identically named actuators without 1-to-N spiderweb wiring.
 
 ### 14. *Kerbal Space Program* (KAL-1000 & Avionics) *(Unplayed — via Gemini)*
-* **Response Curves & Keyframe Scrubbing:** Positional playhead scrubbing / interpolation (`CamSequencer`) and draggable 1D transfer curves (**`Brass Curve / LUT Chip`**, `FloatCurve` lineage).
+* **Response Curves & Keyframe Scrubbing:** Positional playhead scrubbing / interpolation (`Cam-Drum Sequencer`) and draggable 1D transfer curves (**`Brass Curve / LUT Chip`**, `FloatCurve` lineage).
 * **Vehicle Hardware & Ergonomics:** Survival **`Brass Flywheel Gyro`** (kinetic reaction-wheel torque), **`Action Groups`**, and magnetic docking/decoupling (`Electromagnetic Docking Coupler`).
 
 ### 15. *Main Assembly* *(Unplayed — via Gemini)*
@@ -88,14 +89,19 @@
 * **Attitude & Modular Joints:** Survival gyro stabilization and detachable/dockable vehicle joints.
 
 ### 16. *Stationeers* *(Unplayed — via Gemini)*
-* **Local `Batch Reader` & `Action Group Broadcaster`:** Aggregating `Sum`, `Avg`, `Min`, `Max`, and `Count` across identically labeled/tagged nodes on a local `Optical Brass Conduit` / `Brass Terminal Post` bus—and broadcasting one setpoint back to the entire group.
+* **Local `Batch Reader`, `Multi-Stats` & `Action Group Broadcaster`:** Aggregating `Sum`, `Avg`, `Min`, `Max`, and `Count` across identically labeled/tagged nodes on a local bus (and wired `In_1..8` banks)—plus broadcasting one setpoint back to the entire group.
+* **Solar Tracking (`SunElevation` / `SunVec`):** Celestial sun angle outputs on the Weather / Astronomical Sensor.
 
 ### 17. *Oxygen Not Included* *(Unplayed — via Gemini)*
+* **`Debounce / Filter` Gate (`debounce_filter`):** Requires an input to remain continuously high for `HoldTicks` before activating (mirror of `pulse_extender`).
 * **Optional `[Adv]` `Bit Mask / Bit Unpack` Gate:** Reading and packing existing integer bitmasks (`Crafter`, `Chiseled Bookshelf`, `fault_latch`, `Annunciator Grid`) cleanly without formula hacks.
 
 ### 18. *Logic World*, *Turing Complete* & *SHENZHEN I/O* *(Unplayed — via Gemini)*
 * **Bounded Sub-Circuit Encapsulation:** Reusable, nestable `Etched Brass ICs` (with strict depth & flattened node caps) and clean external pin naming.
 * **Signal Debugging Tools:** **Oscilloscope Single-Shot Trigger-Freeze** (threshold-triggered capture for studying fast transients) and **Pulse-Catcher** (~0.5s visual stretch for 1-tick pulses in live inspect & `Trace`).
+
+### 19. *Rust* *(Unplayed — via Gemini)*
+* **`Signal Blocker / Relay` (`signal_blocker`):** Dedicated signal pass-through gate muting or holding any typed wire on a single `Allow` input.
 
 ---
 
