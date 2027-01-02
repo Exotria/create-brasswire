@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "RPR",
+    "BCB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "G": {
+      "item": "minecraft:ender_pearl"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_core"
+    },
+    "P": {
+      "item": "create_brasswire:blank_precision_chip"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_recall_pod",
+    "count": 1
+  }
+}

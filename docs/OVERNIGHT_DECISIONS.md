@@ -254,6 +254,10 @@
 ### Priority 5C — `Precision Point-Defense & Utility Barrels` (for `Brass Gimbal Aimer`)
 - **Zero Duplicate Turret Block & Shared Capacitor Mechanics:** Extended `BrassGimbalAimerBlockEntity.PayloadKind` directly with `FLAK_BARREL`, `SEARCHLIGHT_BARREL`, `GRAPPLE_BARREL`, `EXTINGUISHER_BARREL`, and `RESONANT_BARREL` (snapped via right-click, popped via Wrench/Shift+Right-Click, preserved in Create Schematics via `SpecialBlockItemRequirement`). Every barrel inherits the gimbal's full quaternion/pantograph aiming while exposing `Fire`, `[Adv] FreqHz`, `[Adv] Pull` -> `Ready`, `Charge`, `Fired`, `TargetHit` powered by a self-recharging internal capacitor so players get responsive point-defense, 48m spotlighting, non-destructive firefighting, mob snaring, and 32m focused ultrasonic projection without ammo-chest boilerplate.
 
+### Priority 5C — `Orbital / Pneumatic Supply Drop Pods` (`brass_signal_flare`, `brass_launch_mortar`) & `Emergency Recall Pod` (`brass_recall_pod`)
+- **Zero-Chunk-Force-Load Delivery & Mid-Flight Unload Safety:** `BrassLaunchMortarBlockEntity` refuses to launch into unloaded chunks (`FAULT_TARGET_UNLOADED`) and, if a drop zone unloads while a capsule is descending, safely returns the items directly above the mortar base so supplies can never vanish into unloaded chunks. `BrassSignalFlareItem` broadcasts `TargetPos` (Ch 0) & `Launch=1` (Ch 1) onto `WirelessTransceiverRegistry` under `"supply_flare"` (or its Anvil custom name) so any existing `Keyed Wireless Transceiver` drives the mortar out of the box.
+- **Event-Driven Privacy-Safe Emergency Recall:** `BrassRecallPodBlockEntity` runs at `0` idle server ticks (100% rising-edge on `Recall`), accepts `Pristine Resonant Shards`, `Bottled Storm-Charges`, or `Phase Shards` via hand or Hopper (`IItemHandler`), respects muted `BrassTransponderItem`s as a multiplayer privacy kill-switch, and clears fire/fall distance with 3s of `Resistance II` on arrival.
+
 
 
 

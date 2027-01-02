@@ -107,7 +107,10 @@ class ItemDocsCoverageTest {
             "gimbal_barrel_searchlight",
             "gimbal_barrel_grapple",
             "gimbal_barrel_extinguisher",
-            "gimbal_barrel_resonant"
+            "gimbal_barrel_resonant",
+            "brass_signal_flare",
+            "brass_launch_mortar",
+            "brass_recall_pod"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

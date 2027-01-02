@@ -1235,5 +1235,20 @@
   "tooltip.create_brasswire.gimbal_barrel_resonant.summary": "Swappable Tier 3 focused ultrasonic barrel for Brass Gimbal Aimer — projects a tight acoustic field onto the aimed impact point up to 32m away.",
   "tooltip.create_brasswire.gimbal_barrel_resonant.usage": "Socket onto a Brass Gimbal Aimer, wire [Adv] FreqHz (e.g. 12 Hz or 28,000 Hz) and hold Fire=1 to project an acoustic node at the aimed surface.",
   "tooltip.create_brasswire.gimbal_barrel_resonant.ports": "Adds to Gimbal -> IN: Fire, [Adv] FreqHz | OUT: Ready, Charge, Fired, TargetHit",
-  "tooltip.create_brasswire.gimbal_barrel_resonant.tip": "Lets you unlock distant Harmonic Vaults, stabilize Harmonic Echoes, or repel Creepers right off a steerable turret mount."
+  "tooltip.create_brasswire.gimbal_barrel_resonant.tip": "Lets you unlock distant Harmonic Vaults, stabilize Harmonic Echoes, or repel Creepers right off a steerable turret mount.",
+  "item.create_brasswire.brass_signal_flare": "Brass Signal Flare",
+  "block.create_brasswire.brass_launch_mortar": "Brass Launch Mortar",
+  "block.create_brasswire.brass_recall_pod": "Emergency Recall Pod",
+  "tooltip.create_brasswire.brass_signal_flare.summary": "Handheld supply-drop flare — ignites a bright brass smoke plume and radios your exact landing coordinates to base Launch Mortars.",
+  "tooltip.create_brasswire.brass_signal_flare.usage": "Right-click to broadcast TargetPos (Ch 0) and Launch=1 (Ch 1) under key 'supply_flare' (rename in an Anvil to change the key).",
+  "tooltip.create_brasswire.brass_signal_flare.ports": "Broadcasts on Wireless Transceiver Ch 0 (Vec3) & Ch 1 (Launch)",
+  "tooltip.create_brasswire.brass_signal_flare.tip": "Wire a Keyed Wireless Transceiver straight into a Brass Launch Mortar for instant field resupply.",
+  "tooltip.create_brasswire.brass_launch_mortar.summary": "Pneumatic supply-drop launcher with a 9-slot cargo bay — fires parachuting supply pods up to 512m onto loaded drop zones.",
+  "tooltip.create_brasswire.brass_launch_mortar.usage": "Load supplies via Create Funnels/Chutes or right-click, wire TargetPos (Vec3) from a Signal Flare or Laser Designator, and pulse Launch=1.",
+  "tooltip.create_brasswire.brass_launch_mortar.ports": "IN: TargetPos, Launch, [Adv] MaxRange | OUT: Ready, ItemCount, InFlight, Status",
+  "tooltip.create_brasswire.brass_launch_mortar.tip": "Never force-loads chunks — safely aborts or returns cargo to base if a target chunk unloads.",
+  "tooltip.create_brasswire.brass_recall_pod.summary": "Base-side Emergency Recall / Phase-Locked Ejector — yanks a bound pilot back across dimensions when triggered by a Dead Man's Switch.",
+  "tooltip.create_brasswire.brass_recall_pod.usage": "Right-click bare-handed to bind yourself, insert a Pristine Resonant Shard / Bottled Storm-Charge / Phase Shard, and wire Recall=1 from a Player Telemetry Link or Subterranean Telegraph.",
+  "tooltip.create_brasswire.brass_recall_pod.ports": "IN: Recall, [Adv] NetworkKey | OUT: Ready, CrystalCount, BoundPlayer, Status",
+  "tooltip.create_brasswire.brass_recall_pod.tip": "Clears fire & fall velocity with 3s of Resistance II on arrival; respects muted Brass Transponders."
 }

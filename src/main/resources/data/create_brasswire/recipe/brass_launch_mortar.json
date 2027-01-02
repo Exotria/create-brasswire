@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B B",
+    "BCB",
+    "IRI"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "R": {
+      "item": "create_brasswire:blank_electron_chip"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_launch_mortar",
+    "count": 1
+  }
+}

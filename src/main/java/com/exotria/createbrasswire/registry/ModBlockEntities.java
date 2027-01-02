@@ -464,6 +464,20 @@ public final class ModBlockEntities {
                             ModBlocks.PHASE_STABILIZER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.logistics.BrassLaunchMortarBlockEntity>> BRASS_LAUNCH_MORTAR =
+            BLOCK_ENTITIES.register("brass_launch_mortar", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.logistics.BrassLaunchMortarBlockEntity::new,
+                            ModBlocks.BRASS_LAUNCH_MORTAR.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.logistics.BrassRecallPodBlockEntity>> BRASS_RECALL_POD =
+            BLOCK_ENTITIES.register("brass_recall_pod", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.logistics.BrassRecallPodBlockEntity::new,
+                            ModBlocks.BRASS_RECALL_POD.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -688,6 +688,27 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.logistics.BrassLaunchMortarBlock> BRASS_LAUNCH_MORTAR =
+            BLOCKS.register("brass_launch_mortar", () ->
+                    new com.exotria.createbrasswire.content.logistics.BrassLaunchMortarBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.5f, 9.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.logistics.BrassRecallPodBlock> BRASS_RECALL_POD =
+            BLOCKS.register("brass_recall_pod", () ->
+                    new com.exotria.createbrasswire.content.logistics.BrassRecallPodBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_CYAN)
+                                    .strength(4.0f, 12.0f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(s -> 6)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

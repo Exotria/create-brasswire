@@ -127,6 +127,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GIMBAL_BARREL_GRAPPLE.get());
                         output.accept(ModItems.GIMBAL_BARREL_EXTINGUISHER.get());
                         output.accept(ModItems.GIMBAL_BARREL_RESONANT.get());
+                        output.accept(ModItems.BRASS_SIGNAL_FLARE.get());
+                        output.accept(ModItems.BRASS_LAUNCH_MORTAR.get());
+                        output.accept(ModItems.BRASS_RECALL_POD.get());
                     })
                     .build());
 

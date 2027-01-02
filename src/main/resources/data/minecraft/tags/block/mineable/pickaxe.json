@@ -55,6 +55,8 @@
     "create_brasswire:warden_heart_jar",
     "create_brasswire:automaton_head",
     "create_brasswire:replica_automaton_head",
-    "create_brasswire:phase_stabilizer"
+    "create_brasswire:phase_stabilizer",
+    "create_brasswire:brass_launch_mortar",
+    "create_brasswire:brass_recall_pod"
   ]
 }

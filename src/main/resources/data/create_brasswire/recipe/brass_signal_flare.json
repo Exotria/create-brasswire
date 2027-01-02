@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    " B ",
+    " R "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_dust"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_signal_flare",
+    "count": 4
+  }
+}

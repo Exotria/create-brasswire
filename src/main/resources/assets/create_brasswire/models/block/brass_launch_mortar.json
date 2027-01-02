@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "create_brasswire:block/brass_launch_mortar_top",
+    "bottom": "create_brasswire:block/brass_launch_mortar_side",
+    "side": "create_brasswire:block/brass_launch_mortar_side"
+  }
+}

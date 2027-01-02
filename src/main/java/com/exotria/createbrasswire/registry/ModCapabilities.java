@@ -88,6 +88,16 @@ public final class ModCapabilities {
                 ModBlockEntities.LIGHTNING_HARVESTER.get(),
                 (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.BRASS_LAUNCH_MORTAR.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.BRASS_RECALL_POD.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

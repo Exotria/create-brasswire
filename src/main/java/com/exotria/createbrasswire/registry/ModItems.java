@@ -532,6 +532,20 @@ public final class ModItems {
                             new Item.Properties().stacksTo(1),
                             com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind.RESONANT_EMITTER));
 
+    public static final DeferredItem<com.exotria.createbrasswire.content.logistics.BrassSignalFlareItem> BRASS_SIGNAL_FLARE =
+            ITEMS.register("brass_signal_flare", () ->
+                    new com.exotria.createbrasswire.content.logistics.BrassSignalFlareItem(new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_LAUNCH_MORTAR =
+            ITEMS.register("brass_launch_mortar", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_LAUNCH_MORTAR.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_RECALL_POD =
+            ITEMS.register("brass_recall_pod", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_RECALL_POD.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }
