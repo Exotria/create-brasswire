@@ -1,6 +1,6 @@
 # Create: Brasswire — Design Inspirations & Clean-Room Lineage (`docs/INSPIRATIONS.md`)
 
-> **Clean-Room Policy (`AGENTS.md` Pillar 8):** All code, textures, 3D models, sounds, and Ponder scenes in **Create: Brasswire** are authored 100% from scratch. This ledger distinguishes between **primary direct inspirations**, **minor direct inspirations**, **indirect mechanics surfaced during comparative AI design audits** *(unplayed by the author)*, and **original pragmatic design choices**, both to keep Brasswire's lineage honest and to guide our pre-release **Author Outreach & Courtesy Check** (`docs/ROADMAP.md`).
+> **Clean-Room Policy (`AGENTS.md` Pillar 8):** All code, textures, 3D models, sounds, and Ponder scenes in **Create: Brasswire** are authored 100% from scratch. This ledger distinguishes between **primary direct inspirations**, **secondary direct inspirations**, **indirect mechanics surfaced during comparative AI design audits** *(unplayed by the author)*, and **original pragmatic design choices that independently overlapped with other works**, both to keep Brasswire's lineage honest and to guide our pre-release **Author Outreach & Courtesy Check** (`docs/ROADMAP.md`).
 >
 > **Maintenance Rule:** Whenever a new feature or mechanic draws inspiration from an external game, mod, or tool, add or update its entry here in the same commit.
 
@@ -31,7 +31,7 @@
 
 ---
 
-## 2. Secondary & Minor Direct Inspirations
+## 2. Secondary Direct Inspirations
 
 ### 5. *Stormworks: Build and Rescue*
 * **Editable, Nestable `Etched Brass ICs`:** Baking circuits into compact sub-chips with custom named external passthrough pins, workbench re-editing, and bounded nesting depth.
@@ -52,7 +52,7 @@
 * **`Wired Linear Controller`:** Exact-extension analog positioning for linear actuators (Create Pistons, Gantries, and Rope/Elevator Pulleys).
 * **Fast Multi-Drop Wiring:** Holding a source active while fanning out to multiple receivers.
 
-### 9. Media Molecule — *LittleBigPlanet 2* (& GMod *Check 'Em*) *(Minor Inspiration)*
+### 9. Media Molecule — *LittleBigPlanet 2* (& GMod *Check 'Em*)
 * **State, Timing & Axis Micro-Gates:** One-hot `Selector` (2–8 exclusive state switch), Shuffle-Bag `Randomizer`, `0.0 → 1.0` `Ramp / Charge Timer` (including Charge & Drain), and `Direction / Axis Combiner`.
 * **Sequencing & Spatial Markers:** **`CamSequencer`** (visual horizontal multi-track timeline with span bars, positional `Scrub`, and `Finished` chaining) and **`Resonance Tag` & `Tag Sensor`** (named/colored spatial markers).
 
@@ -99,7 +99,9 @@
 
 ---
 
-## 4. Original / Pragmatic Design Choices (Independent Convergence)
+## 4. Original / Pragmatic Design Choices That Independently Overlapped With Other Works
+
+> *This is not an exhaustive list of original ideas in Brasswire—only specific pragmatic design choices that happened to overlap functionally with existing mods without being inspired by them.*
 
 * **3×3 `WireGateBlock` Micro-Chip Panels:** A pragmatic Minecraft block-face density choice (fitting 9 compact modules onto a single block face to save room on ships and control walls)—not derived from *LittleBigPlanet 2* or *Super Circuit Maker*.
 * **`WireBlockReader`:** Independent parallel design convergence rather than inspiration from *Integrated Dynamics*.
