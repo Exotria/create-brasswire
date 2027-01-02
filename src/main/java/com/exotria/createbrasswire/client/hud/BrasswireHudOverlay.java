@@ -249,6 +249,7 @@ public final class BrasswireHudOverlay {
             com.exotria.createbrasswire.client.ClientAnalogDragController.renderHud(graphics, mc.font);
             return;
         }
+        com.exotria.createbrasswire.client.ClientPodInputHandler.renderCockpitHudNotice(graphics, mc.font);
         ItemStack tool = getHeldWiringTool(player);
         boolean holdingTool = !tool.isEmpty();
         boolean wearingGoggles = GogglesItem.isWearingGoggles(player);

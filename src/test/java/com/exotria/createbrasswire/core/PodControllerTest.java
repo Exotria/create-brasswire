@@ -135,4 +135,39 @@ class PodControllerTest {
         assertTrue(ChipStatePolicy.isPodControllerStateful("", false, false, PodControllerLogic.DEFAULT_AIM_RANGE));
         assertTrue(ChipStatePolicy.isPodControllerStateful("", false, true, 32.0));
     }
+
+    @Test
+    void extendedMaskPacksMouseAndAuxKeysAndEvaluatesKeybindOverrideModes() {
+        byte base = PodControllerLogic.packKeys(true, false, false, true, false, false);
+        int ext = PodControllerLogic.packExtendedKeys(base, true, false, true, false, true, false);
+        assertTrue(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_W));
+        assertTrue(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_D));
+        assertTrue(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_PRIMARY_CLICK));
+        assertFalse(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_SECONDARY_CLICK));
+        assertTrue(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_AUX_1));
+        assertFalse(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_AUX_2));
+        assertTrue(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_AUX_3));
+        assertFalse(PodControllerLogic.hasExtendedKey(ext, PodControllerLogic.BIT_AUX_4));
+
+        // SeatedKeybindMode: Auto only overrides when >=1 AuxKey is wired; ESC always releases
+        assertFalse(PodControllerLogic.shouldOverrideKeybinds(PodControllerLogic.SeatedKeybindMode.AUTO, false, false));
+        assertTrue(PodControllerLogic.shouldOverrideKeybinds(PodControllerLogic.SeatedKeybindMode.AUTO, true, false));
+        assertFalse(PodControllerLogic.shouldOverrideKeybinds(PodControllerLogic.SeatedKeybindMode.AUTO, true, true));
+        assertTrue(PodControllerLogic.shouldOverrideKeybinds(PodControllerLogic.SeatedKeybindMode.OVERRIDE, false, false));
+        assertFalse(PodControllerLogic.shouldOverrideKeybinds(PodControllerLogic.SeatedKeybindMode.OVERRIDE, true, true));
+        assertFalse(PodControllerLogic.shouldOverrideKeybinds(PodControllerLogic.SeatedKeybindMode.PASSTHROUGH, true, false));
+
+        // AuxKey sanitization rejects ESC (256), Space (32), WASD, Shift
+        assertEquals(PodControllerLogic.DEFAULT_AUX_KEY_1, PodControllerLogic.sanitizeAuxKeyCode(256, 0));
+        assertEquals(PodControllerLogic.DEFAULT_AUX_KEY_2, PodControllerLogic.sanitizeAuxKeyCode(87, 1)); // W
+        assertEquals(90, PodControllerLogic.sanitizeAuxKeyCode(90, 0)); // Z allowed
+        assertEquals("R", PodControllerLogic.formatKeyName(PodControllerLogic.DEFAULT_AUX_KEY_1));
+        assertEquals("F1", PodControllerLogic.formatKeyName(290));
+        assertEquals("TAB", PodControllerLogic.formatKeyName(258));
+
+        // Scroll delta clamping
+        assertEquals(-12, PodControllerLogic.clampScrollDelta(-99));
+        assertEquals(12, PodControllerLogic.clampScrollDelta(45));
+        assertEquals(-1, PodControllerLogic.clampScrollDelta(-1));
+    }
 }

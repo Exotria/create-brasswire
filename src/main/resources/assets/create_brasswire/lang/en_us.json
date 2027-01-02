@@ -861,5 +861,17 @@
   "message.create_brasswire.splice_no_wire": "Cannot splice cross-frame or missing wire.",
   "message.create_brasswire.splice_no_open_slot": "No open 3x3 slot on connected board to splice chip into.",
   "message.create_brasswire.splice_incompatible_chip": "Selected chip '%s' is not a 1-in/1-out spliceable chip for this wire type.",
-  "message.create_brasswire.splice_done": "Spliced %s inline!"
+  "message.create_brasswire.splice_done": "Spliced %s inline!",
+  "hud.create_brasswire.pod_cockpit_keys_active": "Cockpit Keys Active — Press [ESC] to release",
+  "message.create_brasswire.pod_keys_released": "Cockpit key override released (dismount & re-seat to re-engage).",
+  "ui.create_brasswire.pod.shift_prot_short_on": "Shift Guard: ON",
+  "ui.create_brasswire.pod.shift_prot_short_off": "Shift Guard: OFF",
+  "ui.create_brasswire.pod.keybind_auto": "Keys: Auto",
+  "ui.create_brasswire.pod.keybind_override": "Keys: Override",
+  "ui.create_brasswire.pod.keybind_passthrough": "Keys: Passthru",
+  "ui.create_brasswire.pod.aux_header": "AuxKey Outputs (click, then press key):",
+  "ui.create_brasswire.pod.aux_hint": "Press [ESC] while seated to release key override.",
+  "ui.create_brasswire.pod.aux_key_btn": "AuxKey_%s: [%s]",
+  "ui.create_brasswire.pod.aux_key_press": "AuxKey_%s: [Press...]",
+  "ui.create_brasswire.pod.simple_mouse_hint": "Outputs LMB, RMB & Scroll natively; [Adv] adds AuxKey_1..4."
 }

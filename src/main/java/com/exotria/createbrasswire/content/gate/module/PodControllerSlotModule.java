@@ -51,7 +51,7 @@ import java.util.UUID;
  */
 public final class PodControllerSlotModule implements ChipSlotModule {
 
-    private static final int SCHEMA_VERSION = 1;
+    private static final int SCHEMA_VERSION = 2;
     private static final double VEC_EPSILON = 1e-4;
     private static final double SCALAR_EPSILON = 1e-3;
 
@@ -69,10 +69,17 @@ public final class PodControllerSlotModule implements ChipSlotModule {
             PortSpec.numberOutput("Shift"),
             PortSpec.numberOutput("Throttle"),
             PortSpec.numberOutput("Steer"),
+            PortSpec.numberOutput("PrimaryClick"),
+            PortSpec.numberOutput("SecondaryClick"),
+            PortSpec.numberOutput("Scroll"),
             PortSpec.vectorOutput("LookVec"),
             PortSpec.vectorOutput("AimPos"),
             PortSpec.vectorOutput("EyeAngles"),
 
+            PortSpec.numberOutput("AuxKey_1").asAdvanced(),
+            PortSpec.numberOutput("AuxKey_2").asAdvanced(),
+            PortSpec.numberOutput("AuxKey_3").asAdvanced(),
+            PortSpec.numberOutput("AuxKey_4").asAdvanced(),
             PortSpec.targetOutput("Pilot").asAdvanced(),
             PortSpec.stringOutput("PilotName").asAdvanced(),
             PortSpec.numberOutput("Health").asAdvanced(),
@@ -85,6 +92,8 @@ public final class PodControllerSlotModule implements ChipSlotModule {
     private String seatLabel = "";
     private boolean shiftDoubleTapProtect = true;
     private double aimRange = PodControllerLogic.DEFAULT_AIM_RANGE;
+    private PodControllerLogic.SeatedKeybindMode keybindMode = PodControllerLogic.SeatedKeybindMode.AUTO;
+    private int[] auxKeyCodes = PodControllerLogic.defaultAuxKeyCodes();
     private boolean allowMount = true;
     private boolean lastEjectInput = false;
     private boolean occupied = false;
@@ -110,6 +119,36 @@ public final class PodControllerSlotModule implements ChipSlotModule {
 
     public double getAimRange() {
         return aimRange;
+    }
+
+    public PodControllerLogic.SeatedKeybindMode getKeybindMode() {
+        return keybindMode;
+    }
+
+    public int[] getAuxKeyCodesCopy() {
+        return java.util.Arrays.copyOf(auxKeyCodes, PodControllerLogic.AUX_KEY_COUNT);
+    }
+
+    public boolean hasWiredAuxKey(ServerLevel sl, BlockPos boardPos, int slotIndex) {
+        var subs = com.exotria.createbrasswire.world.LevelWireGraphHost.get(sl).engine()
+                .getSubscribers(com.exotria.createbrasswire.core.port.NodeAddr.of(PosUtil.toGrid(boardPos), slotIndex));
+        for (var ref : subs) {
+            if (ref.sourcePortId().startsWith("AuxKey_")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean hasWiredScroll(ServerLevel sl, BlockPos boardPos, int slotIndex) {
+        var subs = com.exotria.createbrasswire.world.LevelWireGraphHost.get(sl).engine()
+                .getSubscribers(com.exotria.createbrasswire.core.port.NodeAddr.of(PosUtil.toGrid(boardPos), slotIndex));
+        for (var ref : subs) {
+            if ("Scroll".equals(ref.sourcePortId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isAllowMount() {
@@ -357,7 +396,15 @@ public final class PodControllerSlotModule implements ChipSlotModule {
         occupied = true;
         activePilotUuid = rider.getUUID();
 
-        byte mask = (rider instanceof ServerPlayer sp) ? PodSeatManager.getPilotInput(sp.getUUID()) : 0;
+        int extMask = (rider instanceof ServerPlayer sp) ? PodSeatManager.getPilotExtendedInput(sp.getUUID()) : 0;
+        byte mask = (byte) (extMask & PodControllerLogic.MASK_ALL);
+        int scrollDelta = (rider instanceof ServerPlayer sp) ? PodSeatManager.consumePilotScroll(sp.getUUID()) : 0;
+
+        // Re-sync client override/scroll state lazily when wires change while seated (every 10 ticks)
+        if ((sl.getGameTime() & 7L) == 0L && rider instanceof ServerPlayer) {
+            PodSeatManager.syncPilotClientState(sl, seatPos);
+        }
+
         boolean changed = false;
         changed |= host.setSlotOutput(slotIndex, "Occupied", WireValue.ONE);
         changed |= host.setSlotOutput(slotIndex, "W", WireValue.ofBoolean(PodControllerLogic.hasKey(mask, PodControllerLogic.BIT_W)));
@@ -368,6 +415,13 @@ public final class PodControllerSlotModule implements ChipSlotModule {
         changed |= host.setSlotOutput(slotIndex, "Shift", WireValue.ofBoolean(PodControllerLogic.hasKey(mask, PodControllerLogic.BIT_SHIFT)));
         changed |= host.setSlotOutput(slotIndex, "Throttle", WireValue.ofNumber(PodControllerLogic.throttleAxis(mask)));
         changed |= host.setSlotOutput(slotIndex, "Steer", WireValue.ofNumber(PodControllerLogic.steerAxis(mask)));
+        changed |= host.setSlotOutput(slotIndex, "PrimaryClick", WireValue.ofBoolean(PodControllerLogic.hasExtendedKey(extMask, PodControllerLogic.BIT_PRIMARY_CLICK)));
+        changed |= host.setSlotOutput(slotIndex, "SecondaryClick", WireValue.ofBoolean(PodControllerLogic.hasExtendedKey(extMask, PodControllerLogic.BIT_SECONDARY_CLICK)));
+        changed |= host.setSlotOutput(slotIndex, "Scroll", WireValue.ofNumber(scrollDelta));
+        for (int i = 0; i < PodControllerLogic.AUX_KEY_COUNT; i++) {
+            changed |= host.setSlotOutput(slotIndex, "AuxKey_" + (i + 1),
+                    WireValue.ofBoolean(PodControllerLogic.hasExtendedKey(extMask, PodControllerLogic.auxBit(i))));
+        }
 
         Vec3 look = rider.getLookAngle();
         Vec3d lookVec = new Vec3d(look.x, look.y, look.z);
@@ -435,6 +489,12 @@ public final class PodControllerSlotModule implements ChipSlotModule {
         changed |= host.setSlotOutput(slotIndex, "Shift", WireValue.ZERO);
         changed |= host.setSlotOutput(slotIndex, "Throttle", WireValue.ZERO);
         changed |= host.setSlotOutput(slotIndex, "Steer", WireValue.ZERO);
+        changed |= host.setSlotOutput(slotIndex, "PrimaryClick", WireValue.ZERO);
+        changed |= host.setSlotOutput(slotIndex, "SecondaryClick", WireValue.ZERO);
+        changed |= host.setSlotOutput(slotIndex, "Scroll", WireValue.ZERO);
+        for (int i = 0; i < PodControllerLogic.AUX_KEY_COUNT; i++) {
+            changed |= host.setSlotOutput(slotIndex, "AuxKey_" + (i + 1), WireValue.ZERO);
+        }
         changed |= host.setSlotOutput(slotIndex, "LookVec", WireValue.ZERO_VECTOR);
         changed |= host.setSlotOutput(slotIndex, "AimPos", WireValue.ZERO_VECTOR);
         changed |= host.setSlotOutput(slotIndex, "EyeAngles", WireValue.ZERO_VECTOR);
@@ -480,6 +540,8 @@ public final class PodControllerSlotModule implements ChipSlotModule {
         }
         tag.putBoolean("ShiftProt", shiftDoubleTapProtect);
         tag.putDouble("AimRange", aimRange);
+        tag.putInt("KeybindMode", keybindMode.id());
+        tag.putIntArray("AuxKeys", auxKeyCodes);
         tag.putBoolean("AllowMount", allowMount);
         tag.putBoolean("Occupied", occupied);
         if (!clientSync) {
@@ -510,6 +572,12 @@ public final class PodControllerSlotModule implements ChipSlotModule {
         aimRange = tag.contains("AimRange")
                 ? PodControllerLogic.sanitizeAimRange(tag.getDouble("AimRange"))
                 : PodControllerLogic.DEFAULT_AIM_RANGE;
+        keybindMode = tag.contains("KeybindMode", Tag.TAG_INT)
+                ? PodControllerLogic.SeatedKeybindMode.byId(tag.getInt("KeybindMode"))
+                : PodControllerLogic.SeatedKeybindMode.AUTO;
+        auxKeyCodes = tag.contains("AuxKeys", Tag.TAG_INT_ARRAY)
+                ? PodControllerLogic.sanitizeAuxKeyCodes(tag.getIntArray("AuxKeys"))
+                : PodControllerLogic.defaultAuxKeyCodes();
         allowMount = !tag.contains("AllowMount") || tag.getBoolean("AllowMount");
         occupied = tag.getBoolean("Occupied");
         lastEjectInput = tag.getBoolean("LastEject");
@@ -543,6 +611,21 @@ public final class PodControllerSlotModule implements ChipSlotModule {
             boolean nextProtect = config.getBoolean("ShiftProt");
             if (nextProtect != shiftDoubleTapProtect) {
                 shiftDoubleTapProtect = nextProtect;
+                syncPilot = true;
+            }
+        }
+        if (config.contains("KeybindMode", Tag.TAG_INT)) {
+            PodControllerLogic.SeatedKeybindMode nextMode =
+                    PodControllerLogic.SeatedKeybindMode.byId(config.getInt("KeybindMode"));
+            if (nextMode != keybindMode) {
+                keybindMode = nextMode;
+                syncPilot = true;
+            }
+        }
+        if (config.contains("AuxKeys", Tag.TAG_INT_ARRAY)) {
+            int[] nextKeys = PodControllerLogic.sanitizeAuxKeyCodes(config.getIntArray("AuxKeys"));
+            if (!java.util.Arrays.equals(nextKeys, auxKeyCodes)) {
+                auxKeyCodes = nextKeys;
                 syncPilot = true;
             }
         }

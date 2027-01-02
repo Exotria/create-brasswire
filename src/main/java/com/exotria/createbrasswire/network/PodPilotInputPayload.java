@@ -14,25 +14,33 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Client-to-server packet transmitting the delta-compressed 6-bit pilot key mask
  * (W, S, A, D, Space, Shift) for a player riding a Pod / Seat Controller seat.
  */
-public record PodPilotInputPayload(byte keyMask) implements CustomPacketPayload {
+public record PodPilotInputPayload(int extendedMask, int scrollDelta) implements CustomPacketPayload {
+
+    public PodPilotInputPayload(byte legacyMask) {
+        this(legacyMask & PodControllerLogic.MASK_ALL, 0);
+    }
 
     public static final Type<PodPilotInputPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "pod_pilot_input")
     );
 
     public PodPilotInputPayload {
-        keyMask = (byte) (keyMask & PodControllerLogic.MASK_ALL);
+        extendedMask = extendedMask & PodControllerLogic.EXTENDED_MASK_ALL;
+        scrollDelta = PodControllerLogic.clampScrollDelta(scrollDelta);
     }
 
     public static final StreamCodec<FriendlyByteBuf, PodPilotInputPayload> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public PodPilotInputPayload decode(FriendlyByteBuf buf) {
-            return new PodPilotInputPayload((byte) (buf.readByte() & PodControllerLogic.MASK_ALL));
+            int mask = buf.readVarInt() & PodControllerLogic.EXTENDED_MASK_ALL;
+            int scroll = PodControllerLogic.clampScrollDelta(buf.readVarInt());
+            return new PodPilotInputPayload(mask, scroll);
         }
 
         @Override
         public void encode(FriendlyByteBuf buf, PodPilotInputPayload payload) {
-            buf.writeByte(payload.keyMask() & PodControllerLogic.MASK_ALL);
+            buf.writeVarInt(payload.extendedMask() & PodControllerLogic.EXTENDED_MASK_ALL);
+            buf.writeVarInt(PodControllerLogic.clampScrollDelta(payload.scrollDelta()));
         }
     };
 
@@ -44,7 +52,7 @@ public record PodPilotInputPayload(byte keyMask) implements CustomPacketPayload 
     public static void handle(PodPilotInputPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer sp) {
-                PodSeatManager.updatePilotInput(sp, payload.keyMask());
+                PodSeatManager.updatePilotInput(sp, payload.extendedMask(), payload.scrollDelta());
             }
         });
     }

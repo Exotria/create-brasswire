@@ -35,10 +35,35 @@ public final class PodSeatManager {
 
     public record ControllerKey(BlockPos boardPos, int slot) {}
 
+    private static final class PilotStateSnapshot {
+        final boolean active;
+        final boolean protect;
+        final boolean overrideKeybinds;
+        final boolean captureScroll;
+        final int[] auxKeyCodes;
+
+        PilotStateSnapshot(boolean active, boolean protect, boolean overrideKeybinds, boolean captureScroll, int[] auxKeyCodes) {
+            this.active = active;
+            this.protect = protect;
+            this.overrideKeybinds = overrideKeybinds;
+            this.captureScroll = captureScroll;
+            this.auxKeyCodes = auxKeyCodes;
+        }
+
+        boolean sameAs(PilotStateSnapshot other) {
+            return other != null
+                    && active == other.active
+                    && protect == other.protect
+                    && overrideKeybinds == other.overrideKeybinds
+                    && captureScroll == other.captureScroll
+                    && java.util.Arrays.equals(auxKeyCodes, other.auxKeyCodes);
+        }
+    }
+
     private static final Map<ServerLevel, Map<BlockPos, Set<ControllerKey>>> SEAT_LINKS = new WeakHashMap<>();
-    private static final Map<UUID, Byte> PILOT_INPUTS = new HashMap<>();
-    private static final Map<UUID, Boolean> PILOT_CLIENT_ACTIVE = new HashMap<>();
-    private static final Map<UUID, Boolean> PILOT_CLIENT_PROTECT = new HashMap<>();
+    private static final Map<UUID, Integer> PILOT_INPUTS = new HashMap<>();
+    private static final Map<UUID, Integer> PILOT_SCROLL = new HashMap<>();
+    private static final Map<UUID, PilotStateSnapshot> PILOT_CLIENT_STATE = new HashMap<>();
 
     private PodSeatManager() {}
 
@@ -90,13 +115,25 @@ public final class PodSeatManager {
     }
 
     public static byte getPilotInput(UUID pilotUuid) {
+        return (byte) (getPilotExtendedInput(pilotUuid) & PodControllerLogic.MASK_ALL);
+    }
+
+    public static int getPilotExtendedInput(UUID pilotUuid) {
         if (pilotUuid == null) {
             return 0;
         }
-        return PILOT_INPUTS.getOrDefault(pilotUuid, (byte) 0);
+        return PILOT_INPUTS.getOrDefault(pilotUuid, 0) & PodControllerLogic.EXTENDED_MASK_ALL;
     }
 
-    public static void updatePilotInput(ServerPlayer player, byte rawKeyMask) {
+    public static int consumePilotScroll(UUID pilotUuid) {
+        if (pilotUuid == null) {
+            return 0;
+        }
+        Integer delta = PILOT_SCROLL.remove(pilotUuid);
+        return delta == null ? 0 : PodControllerLogic.clampScrollDelta(delta);
+    }
+
+    public static void updatePilotInput(ServerPlayer player, int rawExtendedMask, int rawScrollDelta) {
         if (player == null) {
             return;
         }
@@ -104,19 +141,28 @@ public final class PodSeatManager {
         Entity vehicle = player.getVehicle();
         if (!(vehicle instanceof SeatEntity seat)) {
             PILOT_INPUTS.remove(player.getUUID());
-            sendClientStateIfChanged(player, false, true);
+            PILOT_SCROLL.remove(player.getUUID());
+            sendClientStateIfChanged(player, new PilotStateSnapshot(false, true, false, false, PodControllerLogic.defaultAuxKeyCodes()));
             return;
         }
         BlockPos primaryPos = resolvePrimarySeatPos(level, seat.blockPosition());
         List<ControllerKey> keys = getControllersSnapshot(level, primaryPos);
         if (keys.isEmpty()) {
             PILOT_INPUTS.remove(player.getUUID());
-            sendClientStateIfChanged(player, false, true);
+            PILOT_SCROLL.remove(player.getUUID());
+            sendClientStateIfChanged(player, new PilotStateSnapshot(false, true, false, false, PodControllerLogic.defaultAuxKeyCodes()));
             return;
         }
-        byte clean = (byte) (rawKeyMask & PodControllerLogic.MASK_ALL);
-        Byte prev = PILOT_INPUTS.put(player.getUUID(), clean);
-        if (prev == null || prev != clean) {
+        int cleanMask = rawExtendedMask & PodControllerLogic.EXTENDED_MASK_ALL;
+        int cleanScroll = PodControllerLogic.clampScrollDelta(rawScrollDelta);
+        Integer prev = PILOT_INPUTS.put(player.getUUID(), cleanMask);
+        boolean scrollChanged = false;
+        if (cleanScroll != 0) {
+            int acc = PodControllerLogic.clampScrollDelta(PILOT_SCROLL.getOrDefault(player.getUUID(), 0) + cleanScroll);
+            PILOT_SCROLL.put(player.getUUID(), acc);
+            scrollChanged = true;
+        }
+        if (prev == null || prev != cleanMask || scrollChanged) {
             for (ControllerKey key : keys) {
                 wakeController(level, key);
             }
@@ -128,18 +174,18 @@ public final class PodSeatManager {
             return;
         }
         List<ControllerKey> keys = getControllersSnapshot(level, primarySeatPos);
-        boolean active = !keys.isEmpty();
-        boolean protect = active && computeShiftProtect(level, keys);
+        PilotStateSnapshot snap = buildClientSnapshot(level, keys);
 
         List<SeatEntity> seats = level.getEntitiesOfClass(
                 SeatEntity.class, new AABB(primarySeatPos).inflate(0.25));
         for (SeatEntity seat : seats) {
             for (Entity passenger : seat.getPassengers()) {
                 if (passenger instanceof ServerPlayer sp) {
-                    if (!active) {
+                    if (!snap.active) {
                         PILOT_INPUTS.remove(sp.getUUID());
+                        PILOT_SCROLL.remove(sp.getUUID());
                     }
-                    sendClientStateIfChanged(sp, active, protect);
+                    sendClientStateIfChanged(sp, snap);
                 }
             }
         }
@@ -171,8 +217,9 @@ public final class PodSeatManager {
                 wakeController(level, key);
             }
             if (rider instanceof ServerPlayer sp) {
-                PILOT_INPUTS.put(sp.getUUID(), (byte) 0);
-                sendClientStateIfChanged(sp, true, computeShiftProtect(level, keys));
+                PILOT_INPUTS.put(sp.getUUID(), 0);
+                PILOT_SCROLL.remove(sp.getUUID());
+                sendClientStateIfChanged(sp, buildClientSnapshot(level, keys));
             }
         } else if (event.isDismounting()) {
             for (ControllerKey key : keys) {
@@ -180,7 +227,8 @@ public final class PodSeatManager {
             }
             if (rider instanceof ServerPlayer sp) {
                 PILOT_INPUTS.remove(sp.getUUID());
-                sendClientStateIfChanged(sp, false, true);
+                PILOT_SCROLL.remove(sp.getUUID());
+                sendClientStateIfChanged(sp, new PilotStateSnapshot(false, true, false, false, PodControllerLogic.defaultAuxKeyCodes()));
             }
         }
     }
@@ -194,9 +242,40 @@ public final class PodSeatManager {
     public static void onPlayerLogout(UUID uuid) {
         if (uuid != null) {
             PILOT_INPUTS.remove(uuid);
-            PILOT_CLIENT_ACTIVE.remove(uuid);
-            PILOT_CLIENT_PROTECT.remove(uuid);
+            PILOT_SCROLL.remove(uuid);
+            PILOT_CLIENT_STATE.remove(uuid);
         }
+    }
+
+    private static PilotStateSnapshot buildClientSnapshot(ServerLevel level, List<ControllerKey> keys) {
+        if (keys.isEmpty()) {
+            return new PilotStateSnapshot(false, true, false, false, PodControllerLogic.defaultAuxKeyCodes());
+        }
+        boolean protect = false;
+        boolean override = false;
+        boolean captureScroll = false;
+        int[] auxCodes = null;
+        for (ControllerKey key : keys) {
+            PodControllerSlotModule pod = resolveModule(level, key);
+            if (pod == null) {
+                continue;
+            }
+            if (pod.isShiftDoubleTapProtect()) {
+                protect = true;
+            }
+            boolean anyAuxWired = pod.hasWiredAuxKey(level, key.boardPos(), key.slot());
+            if (PodControllerLogic.shouldOverrideKeybinds(pod.getKeybindMode(), anyAuxWired, false)) {
+                override = true;
+            }
+            if (pod.hasWiredScroll(level, key.boardPos(), key.slot())) {
+                captureScroll = true;
+            }
+            if (auxCodes == null) {
+                auxCodes = pod.getAuxKeyCodesCopy();
+            }
+        }
+        return new PilotStateSnapshot(true, protect, override, captureScroll,
+                auxCodes == null ? PodControllerLogic.defaultAuxKeyCodes() : auxCodes);
     }
 
     private static List<ControllerKey> getControllersSnapshot(ServerLevel level, BlockPos primaryPos) {
@@ -215,16 +294,6 @@ public final class PodSeatManager {
         for (ControllerKey key : keys) {
             PodControllerSlotModule pod = resolveModule(level, key);
             if (pod != null && !pod.isAllowMount()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean computeShiftProtect(ServerLevel level, List<ControllerKey> keys) {
-        for (ControllerKey key : keys) {
-            PodControllerSlotModule pod = resolveModule(level, key);
-            if (pod != null && pod.isShiftDoubleTapProtect()) {
                 return true;
             }
         }
@@ -253,20 +322,18 @@ public final class PodSeatManager {
         return null;
     }
 
-    private static void sendClientStateIfChanged(ServerPlayer player, boolean active, boolean protect) {
+    private static void sendClientStateIfChanged(ServerPlayer player, PilotStateSnapshot next) {
         UUID id = player.getUUID();
-        Boolean prevActive = PILOT_CLIENT_ACTIVE.get(id);
-        Boolean prevProtect = PILOT_CLIENT_PROTECT.get(id);
-        if (prevActive != null && prevActive == active && prevProtect != null && prevProtect == protect) {
+        PilotStateSnapshot prev = PILOT_CLIENT_STATE.get(id);
+        if (next.sameAs(prev)) {
             return;
         }
-        if (!active) {
-            PILOT_CLIENT_ACTIVE.remove(id);
-            PILOT_CLIENT_PROTECT.remove(id);
+        if (!next.active) {
+            PILOT_CLIENT_STATE.remove(id);
         } else {
-            PILOT_CLIENT_ACTIVE.put(id, true);
-            PILOT_CLIENT_PROTECT.put(id, protect);
+            PILOT_CLIENT_STATE.put(id, next);
         }
-        PacketDistributor.sendToPlayer(player, new PodControlStatePayload(active, protect));
+        PacketDistributor.sendToPlayer(player, new PodControlStatePayload(
+                next.active, next.protect, next.overrideKeybinds, next.captureScroll, next.auxKeyCodes));
     }
 }

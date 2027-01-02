@@ -255,11 +255,21 @@ public final class BrasswireClient {
         }
 
         @SubscribeEvent
+        public static void onClientTickPre(ClientTickEvent.Pre event) {
+            ClientPodInputHandler.onClientTickPre();
+        }
+
+        @SubscribeEvent
         public static void onClientTickPost(ClientTickEvent.Post event) {
             BrasswireHudOverlay.onClientTick();
             ClientAnalogDragController.onClientTick();
             ClientToolgunInput.onClientTick();
             com.exotria.createbrasswire.client.render.ClientFxParticleEngine.onClientTick();
+        }
+
+        @SubscribeEvent
+        public static void onKeyInput(InputEvent.Key event) {
+            ClientPodInputHandler.onKeyInput(event);
         }
 
         @SubscribeEvent
@@ -279,6 +289,9 @@ public final class BrasswireClient {
         public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
             if (ClientAnalogDragController.isDragging()) {
                 event.setCanceled(true);
+                return;
+            }
+            if (ClientPodInputHandler.onMouseScroll(event)) {
                 return;
             }
             BrasswireHudOverlay.onMouseScroll(event);
