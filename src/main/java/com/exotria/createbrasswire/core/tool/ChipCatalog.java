@@ -281,6 +281,24 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "target_inspect", "", "target_inspect_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:resonance_tag", "Resonance Tag",
+                "Named & color-coded spatial beacon tracked in O(1) by Tag Sensors (Sable-aware, 0 idle poll cost)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "resonance_tag", "", "resonance_tag_on"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:tag_sensor", "Tag Sensor",
+                "Detects matching Resonance Tags within radius (Detected, MatchCount, Distance, WorldPos, LocalOffset; 0 world scan)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "tag_sensor", "", "tag_sensor_detected"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:gps_compass", "GPS / Compass Chip",
+                "Sable-aware Position/Velocity/Facing & Compass/Lodestone/Waypoint navigation (TargetPos, Direction, Heading, Distance, Valid)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "gps_compass", "", "gps_compass_locked"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -398,7 +416,8 @@ public final class ChipCatalog {
                 || "curve_lut".equalsIgnoreCase(slotKindName)
                 || "filter_coupler".equalsIgnoreCase(slotKindName)
                 || "spline_track".equalsIgnoreCase(slotKindName)
-                || "accelerometer".equalsIgnoreCase(slotKindName)) {
+                || "accelerometer".equalsIgnoreCase(slotKindName)
+                || "tag_sensor".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

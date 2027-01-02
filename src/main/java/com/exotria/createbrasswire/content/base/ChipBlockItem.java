@@ -87,6 +87,9 @@ public class ChipBlockItem extends BlockItem {
                 case WEATHER_SENSOR -> "item.create_brasswire.weather_sensor";
                 case ACCELEROMETER -> "item.create_brasswire.accelerometer";
                 case TARGET_INSPECT -> "item.create_brasswire.target_inspect";
+                case RESONANCE_TAG -> "item.create_brasswire.resonance_tag";
+                case TAG_SENSOR -> "item.create_brasswire.tag_sensor";
+                case GPS_COMPASS -> "item.create_brasswire.gps_compass";
             };
         }
         return super.getDescriptionId();

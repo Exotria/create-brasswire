@@ -103,10 +103,7 @@
 - **Chunk-Safe Bounded `WaterDepth` & `NearbyFire`:** `WeatherSensorSlotModule` returns `WaterDepth = 0` immediately when dry (`0` upward block lookups), caps submerged upward fluid scanning at `64` blocks with `level.isLoaded(...)` guards, and checks `NearbyFire` (`BlockTags.FIRE`, `Blocks.LAVA`, `BlockTags.CAMPFIRES`) in a 3×3×3 neighborhood at `2 Hz`.
 - **Fairness & `0` Idle Cost on `Target Inspector`:** `TargetInspectorSlotModule` performs a pure `O(1)` `ServerLevel#getEntity(uuid)` lookup (zero AABB sweeps), returns `requiredPollIntervalTicks = 0` whenever `In` is empty, and drops remote tracking (`Valid = 0`) if a target player enters Spectator mode or turns Invisible.
 
-
-
-
-
-
-
-
+### Priority 4 — `Resonance Tag & Tag Sensor` + `GPS / Compass Navigation Chip`
+- **Quick Label Fallback for Zero-GUI Tag Setup:** Both `Resonance Tag` (`chip:resonance_tag`, Tier 1) and `Tag Sensor` (`chip:tag_sensor`, Tier 2) accept their tag name via wire (`TagName` / `MatchTag`) *or* fall back automatically to the chip's existing Quick Label (`Toolgun Label`), so players can label a floor tag `"Floor_2"` in 2 seconds without opening another bespoke modal or wasting a Constant chip.
+- **Per-Dimension Unload Hygiene:** `ResonanceTagRegistry` maps active beacons by `(dimensionId → NodeAddr)` and hooks `CreateBrasswire.onLevelUnload` via `clearDimension(...)` so beacons never leak across world saves or dimension unloads while stationary tags stay at `0` polling cost (and Sable sublevel tags refresh at 5 Hz via `SableHelper.projectToGlobal`).
+- **Non-Consuming Compass / Lodestone Binding on `GPS / Compass Chip`:** Right-clicking `chip:gps_compass` with any Vanilla Compass or Lodestone Compass copies its target coordinates (`DataComponents.LODESTONE_TRACKER` or world spawn fallback) without consuming the item (Shift+Right-click clears), and also accepts Toolgun Linker targets or a wired `[Adv] Waypoint (Vec3)` for dynamic autopilot legs.

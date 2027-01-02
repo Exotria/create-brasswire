@@ -108,6 +108,9 @@ public final class ContraptionWireNode implements WireNode {
         WEATHER_SENSOR,
         ACCELEROMETER,
         TARGET_INSPECT,
+        RESONANCE_TAG,
+        TAG_SENSOR,
+        GPS_COMPASS,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -502,6 +505,9 @@ public final class ContraptionWireNode implements WireNode {
             case WEATHER_SENSOR -> NodeKind.WEATHER_SENSOR;
             case ACCELEROMETER -> NodeKind.ACCELEROMETER;
             case TARGET_INSPECT -> NodeKind.TARGET_INSPECT;
+            case RESONANCE_TAG -> NodeKind.RESONANCE_TAG;
+            case TAG_SENSOR -> NodeKind.TAG_SENSOR;
+            case GPS_COMPASS -> NodeKind.GPS_COMPASS;
             default -> NodeKind.GATE;
         };
     }

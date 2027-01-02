@@ -917,5 +917,10 @@
   "item.create_brasswire.chronometer": "Brass Chronometer",
   "item.create_brasswire.weather_sensor": "Weather / Hydro Sensor",
   "item.create_brasswire.accelerometer": "Accelerometer / Impact Sensor",
-  "item.create_brasswire.target_inspect": "Target Inspector"
+  "item.create_brasswire.target_inspect": "Target Inspector",
+  "item.create_brasswire.resonance_tag": "Resonance Tag",
+  "item.create_brasswire.tag_sensor": "Tag Sensor",
+  "item.create_brasswire.gps_compass": "GPS / Compass Chip",
+  "message.create_brasswire.gps_target_set": "GPS Waypoint locked: (%s)",
+  "message.create_brasswire.gps_target_cleared": "GPS Waypoint cleared."
 }

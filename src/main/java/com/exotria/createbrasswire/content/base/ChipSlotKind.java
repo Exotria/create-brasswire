@@ -37,7 +37,10 @@ public enum ChipSlotKind {
     CHRONOMETER("chronometer"),
     WEATHER_SENSOR("weather_sensor"),
     ACCELEROMETER("accelerometer"),
-    TARGET_INSPECT("target_inspect");
+    TARGET_INSPECT("target_inspect"),
+    RESONANCE_TAG("resonance_tag"),
+    TAG_SENSOR("tag_sensor"),
+    GPS_COMPASS("gps_compass");
 
     private final String serializedName;
 

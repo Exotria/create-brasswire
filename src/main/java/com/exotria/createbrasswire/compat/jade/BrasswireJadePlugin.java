@@ -144,6 +144,9 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case WEATHER_SENSOR -> "weather_sensor";
                         case ACCELEROMETER -> "accelerometer";
                         case TARGET_INSPECT -> "target_inspect";
+                        case RESONANCE_TAG -> "resonance_tag";
+                        case TAG_SENSOR -> "tag_sensor";
+                        case GPS_COMPASS -> "gps_compass";
                     };
                 }
             }

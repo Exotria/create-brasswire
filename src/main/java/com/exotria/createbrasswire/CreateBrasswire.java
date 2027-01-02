@@ -106,6 +106,8 @@ public class CreateBrasswire {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             LevelWireGraphHost.clearLevel(serverLevel);
             com.exotria.createbrasswire.content.seat.PodSeatManager.onLevelUnload(serverLevel);
+            com.exotria.createbrasswire.core.sensor.ResonanceTagRegistry.clearDimension(
+                    serverLevel.dimension().location().toString());
         }
     }
 

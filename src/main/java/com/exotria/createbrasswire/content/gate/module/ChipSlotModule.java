@@ -66,6 +66,9 @@ public interface ChipSlotModule {
             case WEATHER_SENSOR -> new WeatherSensorSlotModule();
             case ACCELEROMETER -> new AccelerometerSlotModule();
             case TARGET_INSPECT -> new TargetInspectorSlotModule();
+            case RESONANCE_TAG -> new ResonanceTagSlotModule();
+            case TAG_SENSOR -> new TagSensorSlotModule();
+            case GPS_COMPASS -> new GpsCompassSlotModule();
         };
     }
 

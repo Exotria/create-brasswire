@@ -588,13 +588,13 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [ ] **Hull / Perimeter Breach Detector (Event-Driven — `[Low TPS]`)** `[Helium]`: NeoForge block-break/explosion event listener (`Breached`, `BreachPos`, `BreachCount`).
 
-* [ ] **GPS / Compass Navigation Chip** `[Helium]`: Compact 3×3 chip outputting Sable-aware `Position`, `Velocity`, `Facing`, plus a **Compass / Lodestone Slot** (`TargetPos`, `Direction`, `Heading`, `Distance`, `Valid`).
+* [x] **GPS / Compass Navigation Chip** `[Helium]`: Compact 3×3 chip outputting Sable-aware `Position`, `Velocity`, `Facing`, plus a **Compass / Lodestone Slot** (`TargetPos`, `Direction`, `Heading`, `Distance`, `Valid`).
 
 * [x] **Sable Vehicle Sensor Telemetry Upgrade (`SubLevel`, `AngVel` & `LocalVelocity`)** `[Helium]`: Expose `SubLevel (Target)`, body-frame **`AngVel (Vec3: PitchRate, YawRate, RollRate)`** (deg/s via quaternion delta for wobble-free PID flight damping without Euler ±180° wrap spikes), and ship-relative **`LocalVelocity (Vec3: Right, Up, Forward)`** on `SableVehicleSensor`.
 
 * [ ] **Sublevel / Contraption Proximity Sensor (`[Low TPS]`)** `[Orchestrator: Neon]`: Dedicated sensor for nearby Sable sublevels or Create contraptions (`Detected`, `ClosestSubLevel (Target)`, `Distance`, `RelativePos`).
 
-* [ ] **Resonance Tag & Tag Sensor (`BrassTag` & `BrassTagSensor` — 3×3 Chips — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **Resonance Tag & Tag Sensor (`BrassTag` & `BrassTagSensor` — 3×3 Chips — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * *LittleBigPlanet 2*-inspired named & color-coded spatial marker pair (`Tier 1 Blank Brass Chip` for `Resonance Tag`; `Tier 2 Blank Electron Chip` for `Tag Sensor`) backed by an `O(1)` per-dimension/sublevel spatial registry (zero broad entity/chunk scanning; works seamlessly across stationary blocks, moving Create Contraptions, and Sable Sublevels via `SpaceTransform`).
   * **`Resonance Tag` (3×3 Marker)**: Broadcasts its configured `TagName (String)` + `Color` while `Active` (`1` by default, wireable to toggle tags dynamically).
   * **`Tag Sensor` (3×3 Detector)**: Filters by `MatchTag (String)` / `Color` within `Radius (0.5–32 blocks)`, outputting `Detected (0/1)`, `MatchCount`, `Distance`, `WorldPos (Vec3)`, and `LocalOffset (Vec3)`—purpose-built for elevator floor alignment, crane/gantry end-stops, automated train/airship docking bays, and physical key-block puzzles.
