@@ -883,5 +883,8 @@
   "screen.create_brasswire.curve_lut.out_range": "Output Min / Max:",
   "screen.create_brasswire.curve_lut.label": "Label:",
   "screen.create_brasswire.curve_lut.apply": "Apply",
-  "screen.create_brasswire.curve_lut.hint": "L-Drag: Move · L-Click: Add · R-Click: Delete"
+  "screen.create_brasswire.curve_lut.hint": "L-Drag: Move · L-Click: Add · R-Click: Delete",
+  "item.create_brasswire.filter_coupler": "Wired Filter Coupler",
+  "message.create_brasswire.filter_coupler_status": "Filter Coupler: %s (Current: %s)",
+  "message.create_brasswire.filter_coupler_not_target": "Target block has no Create Filter slot (Brass Funnel, Smart Chute, Deployer, etc.)."
 }

@@ -60,6 +60,7 @@ public interface ChipSlotModule {
             case BLOCK_READER -> new BlockReaderSlotModule();
             case CAM_SEQUENCER -> new CamSequencerSlotModule();
             case CURVE_LUT -> new CurveLutSlotModule();
+            case FILTER_COUPLER -> new FilterCouplerSlotModule();
         };
     }
 

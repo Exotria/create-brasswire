@@ -102,6 +102,7 @@ public final class ContraptionWireNode implements WireNode {
         BLOCK_READER,
         CAM_SEQUENCER,
         CURVE_LUT,
+        FILTER_COUPLER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -488,6 +489,7 @@ public final class ContraptionWireNode implements WireNode {
             case BLOCK_READER -> NodeKind.BLOCK_READER;
             case CAM_SEQUENCER -> NodeKind.CAM_SEQUENCER;
             case CURVE_LUT -> NodeKind.CURVE_LUT;
+            case FILTER_COUPLER -> NodeKind.FILTER_COUPLER;
             default -> NodeKind.GATE;
         };
     }

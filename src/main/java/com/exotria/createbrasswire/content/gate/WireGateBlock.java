@@ -132,7 +132,7 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            case PACKAGER_ROUTER, SCHEMATICANNON_CONTROLLER -> {
+            case PACKAGER_ROUTER, SCHEMATICANNON_CONTROLLER, FILTER_COUPLER -> {
                 return boardBe.activateSlotModule(slot, player);
             }
             case MANIFEST_CHIP -> {

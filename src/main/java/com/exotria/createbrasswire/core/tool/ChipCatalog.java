@@ -245,6 +245,12 @@ public final class ChipCatalog {
                 ChipCategory.LOGIC_MATH, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "curve_lut", "", "curve_lut_icon"
         ));
+        register(new ChipCatalogEntry(
+                "chip:filter_coupler", "Wired Filter Coupler",
+                "Dynamically drives an adjacent or linked Create filter slot (Brass Funnel, Smart Chute, Deployer) from an ItemFilter wire; restores original safely when unwired",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "filter_coupler", "", "filter_coupler_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -348,12 +354,19 @@ public final class ChipCatalog {
         if ("gate".equalsIgnoreCase(slotKindName)) {
             return tierForGate(gateId);
         }
+        if ("block_reader".equalsIgnoreCase(slotKindName)) {
+            return ChipTier.TIER_3;
+        }
         if ("fx_emitter".equalsIgnoreCase(slotKindName)
                 || "sable_vehicle_sensor".equalsIgnoreCase(slotKindName)
                 || "black_box_logger".equalsIgnoreCase(slotKindName)
                 || "pod_controller".equalsIgnoreCase(slotKindName)
                 || "packager_router".equalsIgnoreCase(slotKindName)
-                || "schematicannon_controller".equalsIgnoreCase(slotKindName)) {
+                || "schematicannon_controller".equalsIgnoreCase(slotKindName)
+                || "manifest_chip".equalsIgnoreCase(slotKindName)
+                || "cam_sequencer".equalsIgnoreCase(slotKindName)
+                || "curve_lut".equalsIgnoreCase(slotKindName)
+                || "filter_coupler".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

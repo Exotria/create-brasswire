@@ -31,7 +31,8 @@ public enum ChipSlotKind {
     MANIFEST_CHIP("manifest_chip"),
     BLOCK_READER("block_reader"),
     CAM_SEQUENCER("cam_sequencer"),
-    CURVE_LUT("curve_lut");
+    CURVE_LUT("curve_lut"),
+    FILTER_COUPLER("filter_coupler");
 
     private final String serializedName;
 
