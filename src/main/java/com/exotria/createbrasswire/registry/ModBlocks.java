@@ -392,6 +392,19 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.PhaseBlock> PHASE_BLOCK =
+            BLOCKS.register("phase_block", () ->
+                    new com.exotria.createbrasswire.content.physics.PhaseBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_CYAN)
+                                    .strength(2.4f, 6.0f)
+                                    .sound(SoundType.AMETHYST)
+                                    .lightLevel(com.exotria.createbrasswire.content.physics.PhaseBlock::lightLevelForState)
+                                    .noOcclusion()
+                                    .isViewBlocking((state, lvl, pos) -> state.getValue(com.exotria.createbrasswire.content.physics.PhaseBlock.SOLID))
+                                    .isSuffocating((state, lvl, pos) -> state.getValue(com.exotria.createbrasswire.content.physics.PhaseBlock.SOLID))
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

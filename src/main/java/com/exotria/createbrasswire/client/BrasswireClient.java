@@ -178,6 +178,25 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.registry.ModBlocks.COCKPIT_BUTTON.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_TOUCHSCREEN.get()
             );
+            event.register(
+                    (state, level, pos, tintIndex) -> {
+                        if (level != null && pos != null
+                                && level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.physics.PhaseBlockEntity phase) {
+                            if (phase.hasMimicState() && (!state.hasProperty(com.exotria.createbrasswire.content.physics.PhaseBlock.SOLID)
+                                    || state.getValue(com.exotria.createbrasswire.content.physics.PhaseBlock.SOLID))) {
+                                return net.minecraft.client.Minecraft.getInstance().getBlockColors()
+                                        .getColor(phase.getMimicState(), level, pos, tintIndex);
+                            }
+                            if (tintIndex == 0) {
+                                return 0xFF000000 | phase.getTintRgb();
+                            }
+                        }
+                        return tintIndex == 0
+                                ? (0xFF000000 | com.exotria.createbrasswire.core.physics.PhaseBlockLogic.DEFAULT_COLOR_RGB)
+                                : 0xFFFFFFFF;
+                    },
+                    com.exotria.createbrasswire.registry.ModBlocks.PHASE_BLOCK.get()
+            );
         }
 
         @SubscribeEvent
@@ -299,6 +318,13 @@ public final class BrasswireClient {
                         || "brass_flywheel_gyro".equals(path)
                         || "liquid_slime".equals(path)
                         || "wired_shipyard_nozzle".equals(path)) {
+                    continue;
+                }
+                if ("phase_block".equals(path)) {
+                    if (!ModelResourceLocation.INVENTORY_VARIANT.equals(loc.variant())
+                            && !ModelResourceLocation.STANDALONE_VARIANT.equals(loc.variant())) {
+                        entry.setValue(new com.exotria.createbrasswire.client.render.PhaseBlockBakedModel(entry.getValue()));
+                    }
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

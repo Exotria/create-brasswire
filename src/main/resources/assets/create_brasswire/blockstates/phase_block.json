@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "solid": "true"
+      },
+      "apply": {
+        "model": "create_brasswire:block/phase_block_solid"
+      }
+    },
+    {
+      "when": {
+        "solid": "false"
+      },
+      "apply": {
+        "model": "create_brasswire:block/phase_block_faded"
+      }
+    }
+  ]
+}

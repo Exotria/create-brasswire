@@ -945,5 +945,12 @@
   "tooltip.create_brasswire.wired_shipyard_nozzle.summary": "Pressurized raw-gunk drydock nozzle spraying bulk Create Super Glue (#c:slime) or Honey Glue (#c:honey) across an air gap with Drydock Fence safety.",
   "tooltip.create_brasswire.wired_shipyard_nozzle.usage": "Pipe Liquid Slime or Create Honey into its 2,000 mB tank, set SeedPos + CornerA/CornerB Drydock Bounds, and pulse Trigger to spray either Recursive Midair (Mode=0) or Box (Mode=1) glue.",
   "tooltip.create_brasswire.wired_shipyard_nozzle.ports": "In: Trigger, Mode (0/1), SeedPos, CornerA, CornerB [, ClearGlue, ClipAtBounds, Assemble] | Out: GluedBlocks, FluidAmount, FluidRatio, Fault, FaultReason [, GlueType, Cooldown, AssembledSubLevel].",
-  "tooltip.create_brasswire.wired_shipyard_nozzle.tip": "Rest floating hulls on #create_brasswire:non_stick_pad blocks (Polished Deepslate / Industrial Iron) so recursive glue stops cleanly at the cradle—and watch for the golden honey splort arc!"
+  "tooltip.create_brasswire.wired_shipyard_nozzle.tip": "Rest floating hulls on #create_brasswire:non_stick_pad blocks (Polished Deepslate / Industrial Iron) so recursive glue stops cleanly at the cradle—and watch for the golden honey splort arc!",
+  "block.create_brasswire.phase_block": "Phase / Fading Block",
+  "tooltip.create_brasswire.phase_block.summary": "Chunk-baked wireable forcefield & secret-door block with live Solid collision toggle, custom Color tint, static block-model mimic, and rate-limited Light.",
+  "tooltip.create_brasswire.phase_block.usage": "Wire Solid=0 to fade intangible (or Solid=1 to solidify). Right-click with any static block to mimic its appearance while solid; Shift+Right-click empty hand to clear mimic.",
+  "tooltip.create_brasswire.phase_block.ports": "In: Solid (0/1), Color (Hex/Name/Vec3/Index) [, Light (0-15, <=2 Hz), Invert (0/1)] | Out: IsSolid, CurrentLight [, MimicBlock].",
+  "tooltip.create_brasswire.phase_block.tip": "100% chunk-baked with zero BER cost—safe for huge airship hangar forcefields and secret hidden staircases!",
+  "message.create_brasswire.phase_mimic_set": "Phase Block mimicking %s.",
+  "message.create_brasswire.phase_mimic_cleared": "Cleared Phase Block mimic."
 }

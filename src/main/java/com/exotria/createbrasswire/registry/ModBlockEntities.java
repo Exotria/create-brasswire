@@ -281,6 +281,13 @@ public final class ModBlockEntities {
                             ModBlocks.WIRED_SHIPYARD_NOZZLE.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.PhaseBlockEntity>> PHASE_BLOCK =
+            BLOCK_ENTITIES.register("phase_block", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.PhaseBlockEntity::new,
+                            ModBlocks.PHASE_BLOCK.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
