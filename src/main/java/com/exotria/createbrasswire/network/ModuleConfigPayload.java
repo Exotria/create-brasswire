@@ -98,6 +98,9 @@ public record ModuleConfigPayload(
             } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.punchcard.BrassPunchcardCarouselBlockEntity carouselBe
                     && "card_carousel".equals(payload.moduleId())) {
                 carouselBe.applyClientConfig(payload.config(), sp);
+            } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlockEntity stockBe
+                    && "network_stock_link".equals(payload.moduleId())) {
+                stockBe.applyClientConfig(payload.config(), sp);
             }
         });
     }

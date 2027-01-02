@@ -208,6 +208,12 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.BRASS_PUNCHCARD_CAROUSEL.get(), new Item.Properties()));
 
+    // Priority 3: Quick Manifest & Network Stock Link System
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> NETWORK_STOCK_LINK =
+            ITEMS.register("network_stock_link", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.NETWORK_STOCK_LINK.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

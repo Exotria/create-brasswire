@@ -12,6 +12,7 @@
     "create_brasswire:resonant_mill",
     "create_brasswire:resonant_crystal_cluster",
     "create_brasswire:brass_card_deck",
-    "create_brasswire:brass_punchcard_carousel"
+    "create_brasswire:brass_punchcard_carousel",
+    "create_brasswire:network_stock_link"
   ]
 }

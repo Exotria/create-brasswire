@@ -168,6 +168,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_PUNCHCARD_CAROUSEL.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlockEntity>> NETWORK_STOCK_LINK =
+            BLOCK_ENTITIES.register("network_stock_link", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlockEntity::new,
+                            ModBlocks.NETWORK_STOCK_LINK.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -206,6 +206,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 3: Quick Manifest & Network Stock Link System
+    public static final DeferredBlock<com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlock> NETWORK_STOCK_LINK =
+            BLOCKS.register("network_stock_link", () ->
+                    new com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 4.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

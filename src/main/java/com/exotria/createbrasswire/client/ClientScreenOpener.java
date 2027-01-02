@@ -212,4 +212,12 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.BrassPunchcardCarouselScreen(be));
         }
     }
+
+    public static void openNetworkStockLink(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.NetworkStockLinkScreen(be));
+        }
+    }
 }

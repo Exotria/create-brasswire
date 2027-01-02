@@ -83,4 +83,12 @@ public final class BrasswireAPI {
                 : WireGraphConfig.DEFAULT_MAX_LOCAL_WIRE_LENGTH;
         return connection.isOverstretched(PosUtil.toGrid(receiverPos), maxSpan);
     }
+
+    /**
+     * Registers a pluggable read-only storage backend (e.g., AE2, Refined Storage 2) used by
+     * {@code Network Stock Link} blocks. Higher-priority backends are probed first.
+     */
+    public static void registerStockBackend(IStockNetworkBackend backend) {
+        StockBackendRegistry.register(backend);
+    }
 }

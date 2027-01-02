@@ -77,7 +77,7 @@ public final class LevelWireGraphHost implements WireGraphHost {
             engine.notifyOutputsChanged(addr);
         }
     };
-    private final NetworkSnapshotCache<UUID, Object> storageSnapshots =
+    private final NetworkSnapshotCache<Object, Object> storageSnapshots =
             new NetworkSnapshotCache<>(STORAGE_SNAPSHOT_TTL_TICKS);
     private final Set<BlockPos> deferredScreenSyncs = new LinkedHashSet<>();
     private final Set<BlockPos> deferredVisualSyncs = new LinkedHashSet<>();
@@ -119,11 +119,20 @@ public final class LevelWireGraphHost implements WireGraphHost {
 
     @SuppressWarnings("unchecked")
     public <T> T getCachedStorageSnapshot(UUID networkId, Supplier<T> loader) {
-        return (T) storageSnapshots.getOrCompute(networkId, level.getGameTime(), loader::get);
+        return getCachedStorageSnapshot((Object) networkId, loader);
     }
 
     public void invalidateStorageSnapshot(UUID networkId) {
-        storageSnapshots.invalidate(networkId);
+        invalidateStorageSnapshot((Object) networkId);
+    }
+
+    @SuppressWarnings("unchecked")
+    public <T> T getCachedStorageSnapshot(Object networkKey, Supplier<T> loader) {
+        return (T) storageSnapshots.getOrCompute(networkKey, level.getGameTime(), loader::get);
+    }
+
+    public void invalidateStorageSnapshot(Object networkKey) {
+        storageSnapshots.invalidate(networkKey);
     }
 
     public void requestActiveTick(BlockPos pos) {

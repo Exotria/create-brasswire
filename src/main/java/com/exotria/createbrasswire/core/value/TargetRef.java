@@ -53,8 +53,8 @@ public record TargetRef(
 
     public TargetRef {
         kind = kind == null ? Kind.NONE : kind;
-        dimensionId = WireValue.truncateString(Objects.requireNonNullElse(dimensionId, ""), 128);
-        label = WireValue.truncateString(Objects.requireNonNullElse(label, ""), MAX_LABEL_LENGTH);
+        dimensionId = truncate(Objects.requireNonNullElse(dimensionId, ""), 128);
+        label = truncate(Objects.requireNonNullElse(label, ""), MAX_LABEL_LENGTH);
         if (kind == Kind.NONE) {
             uuid = null;
             blockPos = null;
@@ -69,6 +69,14 @@ public record TargetRef(
                 kind = Kind.NONE;
             }
         }
+    }
+
+    private static String truncate(String value, int maxLength) {
+        if (value == null) {
+            return "";
+        }
+        int cap = Math.max(0, maxLength);
+        return value.length() > cap ? value.substring(0, cap) : value;
     }
 
     public static TargetRef ofEntity(UUID entityId, String dimensionId, String label) {

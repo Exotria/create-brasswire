@@ -57,7 +57,8 @@ class ItemDocsCoverageTest {
             "brass_punchcard",
             "high_density_punchcard",
             "brass_card_deck",
-            "brass_punchcard_carousel"
+            "brass_punchcard_carousel",
+            "network_stock_link"
     );
 
     @Test

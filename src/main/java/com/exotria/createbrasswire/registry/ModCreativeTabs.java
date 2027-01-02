@@ -62,6 +62,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HIGH_DENSITY_PUNCHCARD.get());
                         output.accept(ModItems.BRASS_CARD_DECK.get());
                         output.accept(ModItems.BRASS_PUNCHCARD_CAROUSEL.get());
+                        output.accept(ModItems.NETWORK_STOCK_LINK.get());
                     })
                     .build());
 

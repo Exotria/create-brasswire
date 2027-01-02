@@ -50,7 +50,7 @@ public record MatchSpec(
 
     public MatchSpec {
         kind = kind == null ? Kind.EMPTY : kind;
-        String cleanId = WireValue.truncateString(Objects.requireNonNullElse(id, "").trim(), MAX_ID_LENGTH);
+        String cleanId = truncate(Objects.requireNonNullElse(id, "").trim(), MAX_ID_LENGTH);
         if (cleanId.startsWith("#")) {
             cleanId = cleanId.substring(1).trim();
         }
@@ -60,6 +60,14 @@ public record MatchSpec(
             kind = Kind.EMPTY;
             count = 0;
         }
+    }
+
+    private static String truncate(String value, int maxLength) {
+        if (value == null) {
+            return "";
+        }
+        int cap = Math.max(0, maxLength);
+        return value.length() > cap ? value.substring(0, cap) : value;
     }
 
     public static MatchSpec ofItem(String itemId) {

@@ -66,7 +66,8 @@ public final class BrasswireItemDocs {
             "brass_punchcard",
             "high_density_punchcard",
             "brass_card_deck",
-            "brass_punchcard_carousel"
+            "brass_punchcard_carousel",
+            "network_stock_link"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

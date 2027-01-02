@@ -29,6 +29,8 @@ public final class WireCompatLoader {
         KNOWN_SOFT_COMPAT.put("emi", "EMI Ingredient Info Pages");
         KNOWN_SOFT_COMPAT.put("create_radar", "Create: Radars 5.0+");
         KNOWN_SOFT_COMPAT.put("gadgetsngizmos", "Create Aeronautics: Gadgets & Gizmos 2.0+");
+        KNOWN_SOFT_COMPAT.put("ae2", "Applied Energistics 2 Storage Network");
+        KNOWN_SOFT_COMPAT.put("refinedstorage", "Refined Storage 2 Network");
     }
 
     private WireCompatLoader() {}

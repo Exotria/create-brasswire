@@ -649,5 +649,27 @@
   "tooltip.create_brasswire.brass_punchcard_carousel.usage": "Right-click with a Punchcard to load into the active/next empty slot; Shift+Right-click to extract; Right-click to open the 4×4 drum console. Wire SelectIndex, SelectName, Next, or Prev to index live.",
   "tooltip.create_brasswire.brass_punchcard_carousel.ports": "In: SelectIndex (0..15), SelectName (String), Next, Prev [, Step] | Out: CardPresent, ActiveIndex, CardName, Out_1..Out_8 [, LoadedCount].",
   "tooltip.create_brasswire.brass_punchcard_carousel.tip": "Wire a Timer into Next with Skip Empty ON to cycle a perimeter preset bank automatically, or use SelectName as a mechanical outpost speed-dial!",
-  "message.create_brasswire.carousel_inserted": "Loaded Punchcard into Carousel slot #%s."
+  "message.create_brasswire.carousel_inserted": "Loaded Punchcard into Carousel slot #%s.",
+
+  "block.create_brasswire.network_stock_link": "Network Stock Link",
+  "tooltip.create_brasswire.network_stock_link.summary": "Read-only storage bridge (\"Anti-Level Emitter\") querying any linked inventory or storage network dynamically.",
+  "tooltip.create_brasswire.network_stock_link.usage": "Mount directly on a Create Stock Link, Item Vault, chest, barrel, or modded storage interface (AE2/RS2). Right-click with an item to set a fallback filter, or right-click empty-handed to configure.",
+  "tooltip.create_brasswire.network_stock_link.ports": "In: Query (ItemFilter/String) [, QueryId] | Out: InStock, Craftable, Crafting [, StockNetwork, Online, TotalItems, Backend, ActiveQuery].",
+  "tooltip.create_brasswire.network_stock_link.tip": "Reads from a shared 1-snapshot/sec cache so dozens of links or Manifest Chips on one network scan it only once per second!",
+  "screen.create_brasswire.network_stock_link": "Network Stock Link",
+  "screen.create_brasswire.network_stock_link.label": "Label:",
+  "screen.create_brasswire.network_stock_link.filter": "Fallback:",
+  "screen.create_brasswire.network_stock_link.filter_hint": "minecraft:iron_ingot / #minecraft:planks",
+  "screen.create_brasswire.network_stock_link.clear": "Clear",
+  "screen.create_brasswire.network_stock_link.apply": "Apply",
+  "screen.create_brasswire.network_stock_link.cancel": "Cancel",
+  "screen.create_brasswire.network_stock_link.status_online": "Backend: %s [%s]",
+  "screen.create_brasswire.network_stock_link.status_offline": "Backend: Unlinked (attach to storage/network)",
+  "screen.create_brasswire.network_stock_link.active_query": "Query: %s (%s)",
+  "screen.create_brasswire.network_stock_link.source.wired": "Wired",
+  "screen.create_brasswire.network_stock_link.source.fallback": "Fallback",
+  "screen.create_brasswire.network_stock_link.counts": "InStock: %s  |  Craftable: %s  |  Crafting: %s",
+  "screen.create_brasswire.network_stock_link.total_items": "Total Network Items: %s",
+  "screen.create_brasswire.network_stock_link.hint_wire": "Wire Query (ItemFilter/String) to override fallback live.",
+  "message.create_brasswire.stock_link_filter_set": "Stock Link fallback filter set to %s."
 }

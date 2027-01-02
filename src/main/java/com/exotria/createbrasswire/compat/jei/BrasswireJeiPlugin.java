@@ -67,6 +67,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("high_density_punchcard", ModItems.HIGH_DENSITY_PUNCHCARD.get());
         items.put("brass_card_deck", ModItems.BRASS_CARD_DECK.get());
         items.put("brass_punchcard_carousel", ModItems.BRASS_PUNCHCARD_CAROUSEL.get());
+        items.put("network_stock_link", ModItems.NETWORK_STOCK_LINK.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

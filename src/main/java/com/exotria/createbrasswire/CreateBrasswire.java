@@ -44,6 +44,8 @@ public class CreateBrasswire {
         ModCreativeTabs.register(modEventBus);
         ModCreateCompat.register(modEventBus);
         WireCompatLoader.init(modEventBus);
+        com.exotria.createbrasswire.api.StockBackendRegistry.register(
+                new com.exotria.createbrasswire.content.logistics.NeoForgeItemHandlerStockBackend());
 
         modEventBus.addListener(ModNetworking::register);
         modEventBus.addListener(com.exotria.createbrasswire.registry.ModCapabilities::register);

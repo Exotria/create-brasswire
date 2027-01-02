@@ -1,0 +1,6 @@
+{
+  "parent": "create_brasswire:block/network_stock_link_unlinked",
+  "textures": {
+    "face": "create_brasswire:block/logistics/stock_link_face_crafting"
+  }
+}
