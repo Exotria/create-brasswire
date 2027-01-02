@@ -664,7 +664,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [x] **High-Speed Memory (RAM / ROM Chip)** `[Helium]`: Single 3×3 indexed storage chip (64–256 typed cells) with GUI table editor & Clipboard support.
 
-* [ ] **Handheld Field Tools** `[Helium]`:
+* [x] **Handheld Field Tools** `[Helium]`:
   * **Handheld Wireless Signal Radio**: `4× Buttons`, `2× Sliders`, `1× Status Text Field`, event-driven.
   * **Handheld Brass Laser Designator**: Standalone target pointer (*Click-to-Ping* / *Hold-to-Track*, action-bar clarity, `SpaceTransform` sublevel-aware).
   * **Handheld Brass Spectrum Analyzer (Tier 2 Field Tool)**: Throttled 2–4 Hz active-channel sniffer & direction finder (graduates into the Tier 3 Toolgun Precision Lens / `WireHUD` view).

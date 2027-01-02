@@ -81,7 +81,10 @@ class ItemDocsCoverageTest {
             "optical_brass_conduit",
             "resonant_calibrator",
             "calibrated_resonant_lens",
-            "interdimensional_radio_core"
+            "interdimensional_radio_core",
+            "handheld_signal_radio",
+            "brass_laser_designator",
+            "brass_spectrum_analyzer"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "BGB",
+    "BCB"
+  ],
+  "key": {
+    "R": {
+      "item": "create_brasswire:resonant_shard"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "C": {
+      "item": "create_brasswire:blank_electron_chip"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_spectrum_analyzer",
+    "count": 1
+  }
+}

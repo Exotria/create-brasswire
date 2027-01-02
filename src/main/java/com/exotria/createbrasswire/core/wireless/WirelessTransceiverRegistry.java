@@ -188,6 +188,44 @@ public final class WirelessTransceiverRegistry {
         return new ReceiveState(true, bestSignal, bestTxValue);
     }
 
+    public record SniffedSignal(
+            String networkKey,
+            int channel,
+            Vec3d worldPos,
+            double distance,
+            double signalStrength
+    ) {}
+
+    /**
+     * Returns all active wireless transmitters within {@code maxRadius} blocks of {@code listenerPos},
+     * sorted strongest-signal first for the Tier 2 {@code Handheld Brass Spectrum Analyzer}.
+     */
+    public static List<SniffedSignal> sniffActiveTransmitters(String dimensionId, Vec3d listenerPos, double maxRadius) {
+        if (dimensionId == null || listenerPos == null || maxRadius <= 0.0) {
+            return List.of();
+        }
+        List<SniffedSignal> hits = new ArrayList<>();
+        for (Map.Entry<BusKey, Map<NodeAddr, Endpoint>> entry : BUSES.entrySet()) {
+            BusKey bk = entry.getKey();
+            if (!dimensionId.equals(bk.dimensionId())) {
+                continue;
+            }
+            for (Endpoint ep : entry.getValue().values()) {
+                if (!ep.transmitting()) {
+                    continue;
+                }
+                double dist = Math.sqrt(distSq(listenerPos, ep.worldPos()));
+                double effRange = Math.min(maxRadius, ep.rangeBlocks());
+                if (dist <= effRange + 1e-6) {
+                    double strength = Math.max(0.0, Math.min(1.0, 1.0 - (dist / Math.max(1.0, effRange))));
+                    hits.add(new SniffedSignal(bk.networkKey(), bk.channel(), ep.worldPos(), dist, strength));
+                }
+            }
+        }
+        hits.sort((a, b) -> Double.compare(b.signalStrength(), a.signalStrength()));
+        return hits;
+    }
+
     public static void clearDimension(String dimensionId) {
         if (dimensionId == null) {
             return;

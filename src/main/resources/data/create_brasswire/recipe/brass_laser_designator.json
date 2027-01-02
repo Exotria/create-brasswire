@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  L",
+    " B ",
+    "T  "
+  ],
+  "key": {
+    "L": {
+      "item": "create_brasswire:precision_lens"
+    },
+    "B": {
+      "item": "create:brass_ingot"
+    },
+    "T": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_laser_designator",
+    "count": 1
+  }
+}

@@ -356,6 +356,19 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.create.ResonantMaterialItem(
                             new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE), true));
 
+    // Priority 5A: Handheld Field Tools
+    public static final DeferredItem<com.exotria.createbrasswire.content.tool.HandheldSignalRadioItem> HANDHELD_SIGNAL_RADIO =
+            ITEMS.register("handheld_signal_radio", () ->
+                    new com.exotria.createbrasswire.content.tool.HandheldSignalRadioItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.tool.BrassLaserDesignatorItem> BRASS_LASER_DESIGNATOR =
+            ITEMS.register("brass_laser_designator", () ->
+                    new com.exotria.createbrasswire.content.tool.BrassLaserDesignatorItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.tool.BrassSpectrumAnalyzerItem> BRASS_SPECTRUM_ANALYZER =
+            ITEMS.register("brass_spectrum_analyzer", () ->
+                    new com.exotria.createbrasswire.content.tool.BrassSpectrumAnalyzerItem(new Item.Properties().stacksTo(1)));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

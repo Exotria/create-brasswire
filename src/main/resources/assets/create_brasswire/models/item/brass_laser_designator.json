@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "create_brasswire:item/brass_laser_designator"
+  }
+}

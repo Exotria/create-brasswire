@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  I",
+    "BTB",
+    "BCB"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_bars"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "T": {
+      "item": "create:electron_tube"
+    },
+    "C": {
+      "item": "create_brasswire:blank_electron_chip"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:handheld_signal_radio",
+    "count": 1
+  }
+}

@@ -28,6 +28,7 @@ public final class ModNetworking {
         registrar.playToClient(BlockReaderOpenPayload.TYPE, BlockReaderOpenPayload.STREAM_CODEC, BlockReaderOpenPayload::handle);
         registrar.playToClient(PodControlStatePayload.TYPE, PodControlStatePayload.STREAM_CODEC, PodControlStatePayload::handle);
         registrar.playToServer(PodPilotInputPayload.TYPE, PodPilotInputPayload.STREAM_CODEC, PodPilotInputPayload::handle);
+        registrar.playToServer(HandheldRadioUpdatePayload.TYPE, HandheldRadioUpdatePayload.STREAM_CODEC, HandheldRadioUpdatePayload::handle);
         registrar.playToServer(DyeWirePayload.TYPE, DyeWirePayload.STREAM_CODEC, DyeWirePayload::handle);
         registrar.playToServer(GateConfigPayload.TYPE, GateConfigPayload.STREAM_CODEC, GateConfigPayload::handle);
         registrar.playToServer(PidAutoTunePayload.TYPE, PidAutoTunePayload.STREAM_CODEC, PidAutoTunePayload::handle);

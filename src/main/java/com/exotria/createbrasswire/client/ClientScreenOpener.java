@@ -182,6 +182,10 @@ public final class ClientScreenOpener {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.MemoryBankScreen(payload));
     }
 
+    public static void openHandheldRadio(boolean offhand, net.minecraft.world.item.ItemStack stack) {
+        Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.HandheldRadioScreen(offhand, stack));
+    }
+
     public static void openAnalogControlConfig(BlockPos pos, int slot) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null
