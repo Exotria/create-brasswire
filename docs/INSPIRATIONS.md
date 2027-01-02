@@ -54,7 +54,7 @@
 
 ### 9. Media Molecule — *LittleBigPlanet 2* (& GMod *Check 'Em*)
 * **State, Timing & Axis Micro-Gates:** One-hot `Selector` (2–8 exclusive state switch), Shuffle-Bag `Randomizer`, `0.0 → 1.0` `Ramp / Charge Timer` (including Charge & Drain), and `Direction / Axis Combiner`.
-* **Sequencing & Spatial Markers:** **`CamSequencer`** (visual horizontal multi-track timeline with span bars, positional `Scrub`, and `Finished` chaining) and **`Resonance Tag` & `Tag Sensor`** (named/colored spatial markers).
+* **Sequencing & Spatial Markers:** **`Cam-Drum Sequencer`** (visual horizontal multi-track timeline with span bars, positional `Scrub`, and `Finished` chaining) and **`Resonance Tag` & `Tag Sensor`** (named/colored spatial markers).
 
 ### 10. Minecraft Modding Ecosystem *(Soft-Compat Bridges)*
 * ***Project Red*:** Optional soft-compat `Bundled Bus Bridge` (`IBundledTile` / `IBundledEmitter`).
@@ -71,7 +71,7 @@
 
 ### 12. *Dreams* (Media Molecule) *(Unplayed — via Gemini)*
 * **`Priority Arbiter` (`Exclusive Gate`):** Ranked authority arbitration between competing controllers (e.g., Emergency Collision Avoidance > Manual Pilot > Autopilot).
-* **Live "Action Recorder" Capture (`CamSequencer`):** Recording live inputs from a `Pod Controller`, `Throttle`, or `XY_PAD` directly onto sequencer tracks for replay.
+* **Timeline Superset & Live "Action Recorder" (`Cam-Drum Sequencer`):** Typed track clips (`Number` / `String` / `Vec3` / `Pulse`), `Smooth` ease-in/out interpolation, Intro / Sustain-Loop / Outro regions, and live capture of `Pod Controller` / `Throttle` / `XY_PAD` inputs directly onto sequencer tracks for replay.
 * **Subsystem `Enable (0/1)` Pin (`Etched Brass ICs`):** Toggling an entire encapsulated sub-circuit on or off cleanly at `0` idle CPU cost with one wire.
 * **Opt-In 1-Click Wire Splice:** Inserting a conditioning gate directly onto an existing hanging wire (gated behind an explicit Toolgun Settings toggle).
 
