@@ -569,8 +569,18 @@ public final class GateRegistry {
                     ctx.outBool("Out", q);
                 });
 
-        add("counter", "Counter", "Inc/Dec by Step on rising edges", GateCategory.MEMORY_TIME,
-                List.of(numberInput("Inc"), numberInput("Dec"), numberInput("Reset"), numberInput("Step", 1.0), numberOutput("Out")),
+        add("counter", "Counter", "Inc/Dec by Step on rising edges (optional Adv Target & auto-Wrap)", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Inc"),
+                        numberInput("Dec"),
+                        numberInput("Reset"),
+                        numberInput("Step", 1.0),
+                        numberInput("Target", 0.0).asAdvanced(),
+                        numberInput("Wrap", 0.0).asAdvanced(),
+                        numberOutput("Out"),
+                        numberOutput("Progress").asAdvanced(),
+                        numberOutput("Reached").asAdvanced()
+                ),
                 ctx -> {
                     GateState s = ctx.state();
                     double count = s.getDouble("count", 0.0);
@@ -579,17 +589,48 @@ public final class GateRegistry {
                     boolean prevInc = s.getBoolean("prevInc", false);
                     boolean prevDec = s.getBoolean("prevDec", false);
                     double step = ctx.num("Step");
+                    double target = Math.max(0.0, ctx.num("Target"));
+                    boolean wrap = ctx.bool("Wrap");
+                    boolean reachedPulse = false;
 
                     if (ctx.bool("Reset")) {
                         count = 0.0;
                     } else {
-                        if (inc && !prevInc) count += step;
-                        if (dec && !prevDec) count -= step;
+                        if (inc && !prevInc) {
+                            count += step;
+                            if (target > 0.0 && count >= target) {
+                                if (wrap) {
+                                    count = 0.0;
+                                    reachedPulse = true;
+                                } else {
+                                    count = target;
+                                }
+                            }
+                        }
+                        if (dec && !prevDec) {
+                            count -= step;
+                            if (target > 0.0 && count < 0.0) {
+                                count = wrap ? Math.max(0.0, target - Math.abs(step)) : 0.0;
+                            }
+                        }
+                        if (target > 0.0 && !wrap) {
+                            count = Math.max(0.0, Math.min(target, count));
+                        }
                     }
+
+                    double progress = target > 0.0 ? Math.max(0.0, Math.min(1.0, count / target)) : 0.0;
+                    boolean reached = target > 0.0 && (wrap ? reachedPulse : count >= target);
+
                     s.putDouble("count", count);
                     s.putBoolean("prevInc", inc);
                     s.putBoolean("prevDec", dec);
                     ctx.outNumber("Out", count);
+                    ctx.outNumber("Progress", progress);
+                    ctx.outBool("Reached", reached);
+                    if (wrap && reachedPulse) {
+                        // Clear the 1-tick wrap completion pulse on the next tick.
+                        ctx.requestNextTick();
+                    }
                 });
 
         add("delay_ticks", "Delay (Ticks)", "Delays input by N ticks (capped)", GateCategory.MEMORY_TIME,
@@ -1041,6 +1082,384 @@ public final class GateRegistry {
                         ctx.requestNextTick();
                     }
                 });
+
+        add("selector", "Selector", "2-8 state exclusive one-hot interlock switch (Set, Next/Prev, Reset)", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("StateCount", 4.0),
+                        numberInput("Next"),
+                        numberInput("Prev"),
+                        numberInput("Reset"),
+                        numberInput("Set_1"),
+                        numberInput("Set_2"),
+                        numberInput("Set_3"),
+                        numberInput("Set_4"),
+                        numberInput("Set_5").asAdvanced(),
+                        numberInput("Set_6").asAdvanced(),
+                        numberInput("Set_7").asAdvanced(),
+                        numberInput("Set_8").asAdvanced(),
+                        numberOutput("Out_1"),
+                        numberOutput("Out_2"),
+                        numberOutput("Out_3"),
+                        numberOutput("Out_4"),
+                        numberOutput("Out_5").asAdvanced(),
+                        numberOutput("Out_6").asAdvanced(),
+                        numberOutput("Out_7").asAdvanced(),
+                        numberOutput("Out_8").asAdvanced(),
+                        numberOutput("ActiveIndex")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    int stateCount = Math.max(2, Math.min(8, (int) Math.round(ctx.num("StateCount"))));
+                    int index = Math.max(0, Math.min(stateCount - 1, (int) s.getLong("index", 0L)));
+                    int prevSetMask = (int) s.getLong("prevSetMask", 0L);
+                    boolean prevNext = s.getBoolean("prevNext", false);
+                    boolean prevPrev = s.getBoolean("prevPrev", false);
+
+                    int currSetMask = 0;
+                    int risenSet = -1;
+                    for (int i = 0; i < 8; i++) {
+                        boolean active = ctx.bool("Set_" + (i + 1));
+                        int bit = 1 << i;
+                        if (active) {
+                            currSetMask |= bit;
+                            if (i < stateCount && risenSet < 0 && (prevSetMask & bit) == 0) {
+                                risenSet = i;
+                            }
+                        }
+                    }
+
+                    boolean next = ctx.bool("Next");
+                    boolean prev = ctx.bool("Prev");
+                    if (ctx.bool("Reset")) {
+                        index = 0;
+                    } else if (risenSet >= 0) {
+                        index = risenSet;
+                    } else if (next && !prevNext) {
+                        index = (index + 1) % stateCount;
+                    } else if (prev && !prevPrev) {
+                        index = (index - 1 + stateCount) % stateCount;
+                    }
+
+                    s.putLong("index", index);
+                    s.putLong("prevSetMask", currSetMask);
+                    s.putBoolean("prevNext", next);
+                    s.putBoolean("prevPrev", prev);
+                    for (int i = 0; i < 8; i++) {
+                        ctx.outBool("Out_" + (i + 1), i == index);
+                    }
+                    ctx.outNumber("ActiveIndex", index);
+                });
+
+        add("randomizer", "Randomizer", "Shuffle-bag / no-repeat 1-of-N selector and numeric range sampler", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Trigger"),
+                        numberInput("Count", 4.0),
+                        numberInput("Min", 0.0),
+                        numberInput("Max", 1.0),
+                        numberInput("Reset"),
+                        numberInput("ShuffleBag", 1.0).asAdvanced(),
+                        numberInput("Integer", 0.0).asAdvanced(),
+                        numberInput("Seed", 0.0).asAdvanced(),
+                        numberOutput("Out_1"),
+                        numberOutput("Out_2"),
+                        numberOutput("Out_3"),
+                        numberOutput("Out_4"),
+                        numberOutput("Out_5").asAdvanced(),
+                        numberOutput("Out_6").asAdvanced(),
+                        numberOutput("Out_7").asAdvanced(),
+                        numberOutput("Out_8").asAdvanced(),
+                        numberOutput("ActiveIndex"),
+                        numberOutput("Value"),
+                        numberOutput("BagRemaining").asAdvanced()
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    int count = Math.max(1, Math.min(8, (int) Math.round(ctx.num("Count"))));
+                    int fullMask = (1 << count) - 1;
+                    boolean shuffleBag = ctx.bool("ShuffleBag");
+                    boolean integerMode = ctx.bool("Integer");
+                    double seedVal = ctx.num("Seed");
+                    long seedBits = Double.isFinite(seedVal) ? Double.doubleToRawLongBits(seedVal) : 0L;
+                    boolean seeded = Double.isFinite(seedVal) && seedVal != 0.0;
+
+                    int activeIndex = (int) s.getLong("activeIndex", -1L);
+                    int bagMask = ((int) s.getLong("bagMask", 0L)) & fullMask;
+                    double value = s.getDouble("value", 0.0);
+                    boolean prevTrig = s.getBoolean("prevTrig", false);
+                    long lastSeedBits = s.getLong("lastSeedBits", 0L);
+
+                    if (seeded && seedBits != lastSeedBits) {
+                        s.putLong("rngState", seedSplitMix64((long) seedVal ^ seedBits));
+                        s.putLong("lastSeedBits", seedBits);
+                    } else if (!seeded) {
+                        s.putLong("lastSeedBits", 0L);
+                    }
+
+                    boolean trig = ctx.bool("Trigger");
+                    if (ctx.bool("Reset")) {
+                        activeIndex = -1;
+                        bagMask = 0;
+                        value = 0.0;
+                        if (seeded) {
+                            s.putLong("rngState", seedSplitMix64((long) seedVal ^ seedBits));
+                        }
+                    } else if (trig && !prevTrig) {
+                        if (shuffleBag) {
+                            if ((bagMask & fullMask) == fullMask) {
+                                bagMask = 0;
+                            }
+                            int remaining = Integer.bitCount(fullMask & ~bagMask);
+                            int pickOffset = (int) Math.floor(nextUnitRandom(s, seeded) * remaining);
+                            pickOffset = Math.max(0, Math.min(remaining - 1, pickOffset));
+                            int seen = 0;
+                            for (int i = 0; i < count; i++) {
+                                if ((bagMask & (1 << i)) == 0) {
+                                    if (seen == pickOffset) {
+                                        activeIndex = i;
+                                        bagMask |= (1 << i);
+                                        break;
+                                    }
+                                    seen++;
+                                }
+                            }
+                        } else {
+                            int pick = (int) Math.floor(nextUnitRandom(s, seeded) * count);
+                            activeIndex = Math.max(0, Math.min(count - 1, pick));
+                        }
+
+                        double rawMin = ctx.num("Min");
+                        double rawMax = ctx.num("Max");
+                        double lo = Math.min(rawMin, rawMax);
+                        double hi = Math.max(rawMin, rawMax);
+                        if (integerMode) {
+                            double intLo = Math.ceil(lo);
+                            double intHi = Math.floor(hi);
+                            if (intLo > intHi) {
+                                value = Math.rint(lo);
+                            } else {
+                                double span = (intHi - intLo) + 1.0;
+                                value = intLo + Math.floor(nextUnitRandom(s, seeded) * span);
+                                if (value > intHi) {
+                                    value = intHi;
+                                }
+                            }
+                        } else {
+                            double span = hi - lo;
+                            value = (Double.isFinite(span) && span > 0.0)
+                                    ? lo + nextUnitRandom(s, seeded) * span
+                                    : lo;
+                        }
+                    }
+
+                    if (activeIndex >= count) {
+                        activeIndex = -1;
+                    }
+                    int bagRemaining = shuffleBag ? Integer.bitCount(fullMask & ~bagMask) : count;
+
+                    s.putLong("activeIndex", activeIndex);
+                    s.putLong("bagMask", bagMask);
+                    s.putDouble("value", value);
+                    s.putBoolean("prevTrig", trig);
+
+                    for (int i = 0; i < 8; i++) {
+                        ctx.outBool("Out_" + (i + 1), i == activeIndex);
+                    }
+                    ctx.outNumber("ActiveIndex", activeIndex);
+                    ctx.outNumber("Value", value);
+                    ctx.outNumber("BagRemaining", bagRemaining);
+                });
+
+        add("ramp_timer", "Ramp Timer", "0.0->1.0 analog timer (Hold, Charge & Drain, One-Shot, Auto-Loop)", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Run"),
+                        numberInput("Reset"),
+                        numberInput("DurationTicks", 40.0),
+                        numberInput("Mode", 0.0),
+                        numberInput("DrainRate", 1.0).asAdvanced(),
+                        numberOutput("Progress"),
+                        numberOutput("ElapsedSec"),
+                        numberOutput("Running"),
+                        numberOutput("Finished")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    long tick = ctx.currentTick();
+                    double duration = Math.max(1.0, ctx.num("DurationTicks"));
+                    double progress = Math.max(0.0, Math.min(1.0, s.getDouble("progress", 0.0)));
+                    if (ctx.hasAnyUnloadedInput()) {
+                        // Freeze progress and advance lastTick so chunk reload causes zero jump.
+                        s.putLong("lastTick", tick);
+                        ctx.outNumber("Progress", progress);
+                        ctx.outNumber("ElapsedSec", progress * duration / 20.0);
+                        ctx.outBool("Running", false);
+                        ctx.outBool("Finished", false);
+                        return;
+                    }
+
+                    int mode = Math.max(0, Math.min(3, (int) Math.round(ctx.num("Mode"))));
+                    double drainRate = Math.max(0.0, ctx.num("DrainRate"));
+                    boolean run = ctx.bool("Run");
+                    boolean prevRun = s.getBoolean("prevRun", false);
+                    boolean init = s.getBoolean("init", false);
+                    boolean wasActive = s.getBoolean("wasActive", false);
+                    boolean oneShotActive = s.getBoolean("oneShotActive", false);
+                    long lastTick = s.getLong("lastTick", tick);
+                    long dt = (init && wasActive && tick > lastTick) ? (tick - lastTick) : 0L;
+
+                    boolean running = false;
+                    boolean finished = false;
+                    if (ctx.bool("Reset")) {
+                        progress = 0.0;
+                        oneShotActive = false;
+                    } else {
+                        switch (mode) {
+                            case 1 -> {
+                                // Charge & Drain
+                                if (run) {
+                                    if (progress < 1.0) {
+                                        progress += dt / duration;
+                                        if (progress >= 1.0) {
+                                            progress = 1.0;
+                                            finished = true;
+                                        } else {
+                                            running = true;
+                                        }
+                                    }
+                                } else if (progress > 0.0 && drainRate > 0.0) {
+                                    progress -= (dt * drainRate) / duration;
+                                    if (progress <= 0.0) {
+                                        progress = 0.0;
+                                    } else {
+                                        running = true;
+                                    }
+                                }
+                            }
+                            case 2 -> {
+                                // One-Shot
+                                if (run && !prevRun) {
+                                    oneShotActive = true;
+                                    if (progress >= 1.0) {
+                                        progress = 0.0;
+                                    }
+                                }
+                                if (oneShotActive) {
+                                    progress += dt / duration;
+                                    if (progress >= 1.0) {
+                                        progress = 1.0;
+                                        oneShotActive = false;
+                                        finished = true;
+                                    } else {
+                                        running = true;
+                                    }
+                                }
+                            }
+                            case 3 -> {
+                                // Auto-Loop
+                                if (run) {
+                                    progress += dt / duration;
+                                    if (progress >= 1.0) {
+                                        progress = progress % 1.0;
+                                        finished = true;
+                                    }
+                                    running = true;
+                                }
+                            }
+                            default -> {
+                                // Count Up / Hold
+                                if (run && progress < 1.0) {
+                                    progress += dt / duration;
+                                    if (progress >= 1.0) {
+                                        progress = 1.0;
+                                        finished = true;
+                                    } else {
+                                        running = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    s.putBoolean("init", true);
+                    s.putDouble("progress", progress);
+                    s.putBoolean("prevRun", run);
+                    s.putBoolean("wasActive", running);
+                    s.putBoolean("oneShotActive", oneShotActive);
+                    s.putLong("lastTick", tick);
+
+                    ctx.outNumber("Progress", progress);
+                    ctx.outNumber("ElapsedSec", progress * duration / 20.0);
+                    ctx.outBool("Running", running);
+                    ctx.outBool("Finished", finished);
+                    if (running || finished) {
+                        ctx.requestNextTick();
+                    }
+                });
+
+        add("axis_combiner", "Axis Combiner", "Combines +/- inputs into -Scale..+Scale with optional RampPerSec slew", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Positive"),
+                        numberInput("Negative"),
+                        numberInput("Scale", 1.0),
+                        numberInput("RampPerSec", 0.0).asAdvanced(),
+                        numberOutput("Out")
+                ),
+                ctx -> {
+                    GateState s = ctx.state();
+                    long tick = ctx.currentTick();
+                    double pos = Math.max(0.0, Math.min(1.0, ctx.num("Positive")));
+                    double neg = Math.max(0.0, Math.min(1.0, ctx.num("Negative")));
+                    double target = (pos - neg) * ctx.num("Scale");
+                    double rampPerSec = Math.max(0.0, ctx.num("RampPerSec"));
+                    boolean init = s.getBoolean("init", false);
+                    double current = init ? s.getDouble("current", target) : target;
+
+                    if (rampPerSec <= 0.0) {
+                        current = target;
+                        s.putBoolean("wasSlew", false);
+                    } else if (ctx.hasAnyUnloadedInput()) {
+                        s.putLong("lastTick", tick);
+                        ctx.outNumber("Out", current);
+                        return;
+                    } else {
+                        boolean wasSlew = s.getBoolean("wasSlew", false);
+                        long lastTick = s.getLong("lastTick", tick);
+                        long dt = (init && wasSlew && tick > lastTick) ? (tick - lastTick) : 1L;
+                        double diff = target - current;
+                        double maxStep = (rampPerSec / 20.0) * dt;
+                        if (!init || Math.abs(diff) <= maxStep) {
+                            current = target;
+                        } else {
+                            current += Math.signum(diff) * maxStep;
+                        }
+                        boolean stillSlewing = current != target;
+                        s.putBoolean("wasSlew", stillSlewing);
+                        if (stillSlewing) {
+                            ctx.requestNextTick();
+                        }
+                    }
+
+                    s.putBoolean("init", true);
+                    s.putDouble("current", current);
+                    s.putLong("lastTick", tick);
+                    ctx.outNumber("Out", current);
+                });
+    }
+
+    private static long seedSplitMix64(long seed) {
+        return seed == 0L ? 0x9E3779B97F4A7C15L : seed;
+    }
+
+    private static double nextUnitRandom(GateState s, boolean seeded) {
+        if (!seeded) {
+            return java.util.concurrent.ThreadLocalRandom.current().nextDouble();
+        }
+        long state = s.getLong("rngState", 0x9E3779B97F4A7C15L);
+        long z = (state += 0x9E3779B97F4A7C15L);
+        s.putLong("rngState", state);
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        z = z ^ (z >>> 31);
+        return (z >>> 11) * 0x1.0p-53;
     }
 
     private static double positiveMod(double value, double modulus) {

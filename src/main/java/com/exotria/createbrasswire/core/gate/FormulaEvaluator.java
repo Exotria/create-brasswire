@@ -18,7 +18,7 @@ import java.util.Map;
  * constants {@code PI, E, TAU}, arithmetic/power/comparison/logical/ternary operators, and common
  * math/vector functions ({@code abs, sqrt, sin, cos, tan, asin, acos, atan, atan2, min, max, clamp,
  * lerp, remap, floor, ceil, round, sign, pow, mod, ln, log10, exp, rad, deg, vec, len, norm, dot,
- * cross, dist, if}). All trig functions operate in degrees to match Brasswire's native gate convention.
+ * cross, dist, if, rand}). All trig functions operate in degrees to match Brasswire's native gate convention.
  *
  * <p>Enforces strict length/depth bounds, sanitizes all {@code NaN}/{@code Infinity} results to {@code 0.0},
  * and caches parsed ASTs in a small bounded LRU map so per-tick evaluation performs zero re-parsing.
@@ -599,6 +599,31 @@ public final class FormulaEvaluator {
                 case "z" -> {
                     requireArgs(name, args, 1);
                     yield vars -> WireValue.ofNumber(args.get(0).eval(vars).asVector().z());
+                }
+                case "rand" -> {
+                    if (args.isEmpty()) {
+                        yield vars -> WireValue.ofNumber(java.util.concurrent.ThreadLocalRandom.current().nextDouble());
+                    }
+                    if (args.size() == 2) {
+                        yield vars -> {
+                            double a = args.get(0).eval(vars).asNumber();
+                            double b = args.get(1).eval(vars).asNumber();
+                            if (!Double.isFinite(a) || !Double.isFinite(b)) {
+                                return WireValue.ZERO;
+                            }
+                            double lo = Math.min(a, b);
+                            double hi = Math.max(a, b);
+                            if (hi - lo <= 0.0) {
+                                return WireValue.ofNumber(lo);
+                            }
+                            double span = hi - lo;
+                            if (!Double.isFinite(span)) {
+                                return WireValue.ZERO;
+                            }
+                            return WireValue.ofNumber(lo + java.util.concurrent.ThreadLocalRandom.current().nextDouble() * span);
+                        };
+                    }
+                    throw new ParseException("rand() expects 0 or 2 arg(s), got " + args.size());
                 }
                 default -> throw new ParseException("Unknown function '" + name + "'");
             };

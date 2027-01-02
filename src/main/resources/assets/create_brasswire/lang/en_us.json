@@ -44,9 +44,9 @@
   "tooltip.create_brasswire.wiring_tool.ports": "Supports Number (brass), String (cyan), Vector3 (emerald), ItemFilter (amber), LogBuffer (crimson), and Target (violet) signals.",
   "tooltip.create_brasswire.wiring_tool.tip": "Switch to Configure mode on the Radial Wheel to Right-click any Brasswire block or 3x3 chip (including buttons) straight into its config GUI without putting the Toolgun away.",
 
-  "tooltip.create_brasswire.wire_gate.summary": "Programmable micro-chip with 67 logic, math, timing, vector, string, and PID operations.",
+  "tooltip.create_brasswire.wire_gate.summary": "Programmable micro-chip with 88 logic, math, timing, vector, string, and PID operations.",
   "tooltip.create_brasswire.wire_gate.usage": "Place up to 9 chips side-by-side on any 3x3 block face (freely mixed with Constants, Buttons, and Indicators). Right-click a chip with an empty hand to pick its gate function, set unwired constant input overrides, or add a label.",
-  "tooltip.create_brasswire.wire_gate.ports": "Dynamic by gate type (e.g. Add, Compare, SR Latch, Timer, PID Controller, Smoother, Vector Math, String Format).",
+  "tooltip.create_brasswire.wire_gate.ports": "Dynamic by gate type (e.g. Add, Compare, SR Latch, Selector, Randomizer, Ramp Timer, Axis Combiner, Counter, Timer, PID Controller, Smoother, Vector Math, String Format).",
   "tooltip.create_brasswire.wire_gate.tip": "The chip's surface icon updates live to match the chosen gate. Supports Create Clipboard copy/paste and runs live on moving Create contraptions.",
 
   "tooltip.create_brasswire.constant_value.summary": "4-channel typed constant emitter (Number, String, or Vector3) for feeding fixed setpoints.",
