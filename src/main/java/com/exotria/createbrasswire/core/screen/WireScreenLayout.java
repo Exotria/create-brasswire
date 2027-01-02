@@ -83,7 +83,8 @@ public final class WireScreenLayout {
         MULTI_GRID("grid", "Multi-Channel (16)"),
         ANALOG_BAR("bar", "Analog Gauge"),
         OSCILLOSCOPE("scope", "Oscilloscope"),
-        MANIFEST_BOARD("manifest", "Manifest Board");
+        MANIFEST_BOARD("manifest", "Manifest Board"),
+        ANNUNCIATOR_GRID("annunciator", "Annunciator Grid");
 
         private final String serializedName;
         private final String displayName;
@@ -278,8 +279,8 @@ public final class WireScreenLayout {
     }
 
     /**
-     * Immutable pre-rendered text, gauge, oscilloscope, manifest &amp; icon snapshot cached on the
-     * screen and synced only on change.
+     * Immutable pre-rendered text, gauge, oscilloscope, manifest, annunciator &amp; icon snapshot
+     * cached on the screen and synced only on change.
      */
     public record ScreenSnapshot(
             String header,
@@ -295,7 +296,8 @@ public final class WireScreenLayout {
             List<String> gridLines,
             WireScreenOscilloscope.ScopeSample scopeSample,
             WireScreenManifestBoard.ManifestBoardSnapshot manifestBoard,
-            String primaryIconToken
+            String primaryIconToken,
+            WireScreenAnnunciator.AnnunciatorSnapshot annunciator
     ) {
         public static final ScreenSnapshot EMPTY =
                 new ScreenSnapshot("", "0", "", "", "", 0.0, PhosphorTheme.WHITE.primaryRgb());
@@ -312,6 +314,7 @@ public final class WireScreenLayout {
             scopeSample = scopeSample == null ? WireScreenOscilloscope.ScopeSample.EMPTY : scopeSample;
             manifestBoard = manifestBoard == null ? WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY : manifestBoard;
             primaryIconToken = primaryIconToken == null ? "" : primaryIconToken;
+            annunciator = annunciator == null ? WireScreenAnnunciator.AnnunciatorSnapshot.EMPTY : annunciator;
         }
 
         public ScreenSnapshot(
@@ -326,7 +329,8 @@ public final class WireScreenLayout {
             this(header, line1, line2, line3, line4, barFraction, accentRgb,
                     ScreenMode.SINGLE_VALUE, false, false, List.of(),
                     WireScreenOscilloscope.ScopeSample.EMPTY,
-                    WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "");
+                    WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "",
+                    WireScreenAnnunciator.AnnunciatorSnapshot.EMPTY);
         }
 
         public ScreenSnapshot(
@@ -345,7 +349,30 @@ public final class WireScreenLayout {
             this(header, line1, line2, line3, line4, barFraction, accentRgb,
                     resolvedMode, autoBound, staleUnloaded, gridLines,
                     WireScreenOscilloscope.ScopeSample.EMPTY,
-                    WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "");
+                    WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "",
+                    WireScreenAnnunciator.AnnunciatorSnapshot.EMPTY);
+        }
+
+        public ScreenSnapshot(
+                String header,
+                String line1,
+                String line2,
+                String line3,
+                String line4,
+                double barFraction,
+                int accentRgb,
+                ScreenMode resolvedMode,
+                boolean autoBound,
+                boolean staleUnloaded,
+                List<String> gridLines,
+                WireScreenOscilloscope.ScopeSample scopeSample,
+                WireScreenManifestBoard.ManifestBoardSnapshot manifestBoard,
+                String primaryIconToken
+        ) {
+            this(header, line1, line2, line3, line4, barFraction, accentRgb,
+                    resolvedMode, autoBound, staleUnloaded, gridLines,
+                    scopeSample, manifestBoard, primaryIconToken,
+                    WireScreenAnnunciator.AnnunciatorSnapshot.EMPTY);
         }
 
         public boolean visuallyEquals(ScreenSnapshot other) {
@@ -363,7 +390,8 @@ public final class WireScreenLayout {
                     && Math.abs(barFraction - other.barFraction) < 0.005
                     && scopeSample.visuallyEquals(other.scopeSample)
                     && manifestBoard.visuallyEquals(other.manifestBoard)
-                    && Objects.equals(primaryIconToken, other.primaryIconToken);
+                    && Objects.equals(primaryIconToken, other.primaryIconToken)
+                    && annunciator.visuallyEquals(other.annunciator);
         }
     }
 
@@ -433,10 +461,10 @@ public final class WireScreenLayout {
             }
         }
 
-        int baseMin = (safeCfg.mode() == ScreenMode.MULTI_GRID) ? 8 : 4;
+        int baseMin = (safeCfg.mode() == ScreenMode.MULTI_GRID || safeCfg.mode() == ScreenMode.ANNUNCIATOR_GRID) ? 8 : 4;
         int revealed = Math.min(MAX_INPUT_CHANNELS, Math.max(baseMin, highestUsed + 1));
 
-        List<PortSpec> ports = new ArrayList<>(MAX_INPUT_CHANNELS + 2);
+        List<PortSpec> ports = new ArrayList<>(MAX_INPUT_CHANNELS + 6);
         for (int ch = 1; ch <= MAX_INPUT_CHANNELS; ch++) {
             String pid = inputPortId(ch);
             String label = safeCfg.channelLabel(ch);
@@ -456,6 +484,9 @@ public final class WireScreenLayout {
             ports.add(PortSpec.numberInput("TargetMin", 0.0));
             ports.add(PortSpec.numberInput("TargetMax", 0.0));
             ports.add(PortSpec.numberInput("SignalClarity", 0.0));
+        }
+        if (safeCfg.mode() == ScreenMode.ANNUNCIATOR_GRID) {
+            ports.add(PortSpec.numberOutput("AnyAlarm"));
         }
         return List.copyOf(ports);
     }
@@ -711,6 +742,20 @@ public final class WireScreenLayout {
                 yield new ScreenSnapshot(header, summary, "", "", "", board.overallProgress(), accent,
                         ScreenMode.MANIFEST_BOARD, autoBound, staleUnloaded, List.of(),
                         WireScreenOscilloscope.ScopeSample.EMPTY, board, "");
+            }
+            case ANNUNCIATOR_GRID -> {
+                WireScreenAnnunciator.AnnunciatorSnapshot ann =
+                        WireScreenAnnunciator.decode(safeVals, activeMask, effLabels);
+                int annAccent = ann.anyAlarm()
+                        ? WireScreenAnnunciator.resolvePalette(safeCfg.theme(), true, false).borderArgb() & 0xFFFFFF
+                        : accent;
+                double frac = ann.totalTiles() > 0 ? ((double) ann.activeCount() / ann.totalTiles()) : 0.0;
+                yield new ScreenSnapshot(header, ann.summaryText(),
+                        ann.bitmaskMode() ? String.format(Locale.ROOT, "0x%04X", ann.rawBitmask()) : "",
+                        "", "", frac, annAccent,
+                        ScreenMode.ANNUNCIATOR_GRID, autoBound, staleUnloaded, List.of(),
+                        WireScreenOscilloscope.ScopeSample.EMPTY,
+                        WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "", ann);
             }
         };
     }

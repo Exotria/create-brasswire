@@ -475,7 +475,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Phase 1 Display Modes (Core v1)**:
     * [x] **Universal Multi-Channel Oscilloscope / Strip-Chart**: Client-side rolling buffer plotting **any** 2–3 numeric float inputs (`RPM`, `Stress`, `Dynamo Field`, `Agitation`, `Altitude`, `PID Debug`, or acoustic waveforms), with configurable Timebase, Y-Axis Range, and faint green **target amplitude band + `SignalClarity`** overlay when wired to a `Resonant Calibrator` or `Decoder`.
     * [x] **Live Manifest Completion Board**: Renders compiled `Manifest Chip` + `Network Stock Link` rows with cycling tag icons.
-    * **Annunciator / Master Caution Grid**: 8–16 digital inputs or 16-bit bitmask → backlit industrial fault tiles + `AnyAlarm (0/1)`.
+    * [x] **Annunciator / Master Caution Grid**: 8–16 digital inputs or 16-bit bitmask → backlit industrial fault tiles + `AnyAlarm (0/1)`.
   * **Phase 2 Display Modes (v2+ Rollout)**:
     * **Ledger / Sheet Mode (Touchscreen-Native)**: Reactive spreadsheet up to `8×16`, compiled AST formula engine, bidirectional wire binding, `0` idle tick cost. Runs natively on `WireTouchscreen` either as a full-canvas page or as a Bento widget rectangle on multi-block spanned screens:
       * **Direct Touch & Focus Editing**: In-world Right-click taps select cells (emitting `SelectedRow`, `SelectedCol`, `SelectedValue`) or toggle boolean/checkbox cells directly; clicking a cell inside player-local **Focus Mode** edits literals or formulas (`=SUM(A1:A4)`, etc.) inline without leaving the touchscreen.

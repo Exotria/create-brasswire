@@ -103,7 +103,10 @@ public final class ContraptionWireRenderer {
                 PoseStack mvpScreen = matrices.getModelViewProjection();
                 mvpScreen.pushPose();
                 mvpScreen.translate(context.localPos.getX(), context.localPos.getY(), context.localPos.getZ());
-                WireScreenRenderer.renderFaceContent(mc.font, context.state, snap.resolvedMode(), snap, 1, 1, 0, 0, scaleMode, mvpScreen, buffer);
+                long gt = mc.level != null ? mc.level.getGameTime() : 0L;
+                WireScreenRenderer.renderFaceContent(mc.font, context.state, snap.resolvedMode(), snap,
+                        1, 1, 0, 0, scaleMode, null, true, 0.0, 100.0, mc.level, actorCamDistSqr,
+                        theme, gt, mvpScreen, buffer);
                 mvpScreen.popPose();
             }
         }

@@ -202,5 +202,125 @@ class WireScreenModesTest {
         assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.scope_y_auto\""));
         assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.scope_y_manual\""));
         assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.yaxis_label\""));
+        assertTrue(lang.contains("\"screen.create_brasswire.wire_screen.annunciator_hint\""));
+    }
+
+    @Test
+    void annunciatorGridDecodesDigitalInputsBitmasksAndExposesAnyAlarm() {
+        var WireScreenAnnunciatorClass = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.class;
+        assertNotNull(WireScreenAnnunciatorClass);
+
+        // Mode serialization & conditional AnyAlarm output port (19 ports total; 8 revealed by default)
+        assertEquals(WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID,
+                WireScreenLayout.ScreenMode.byName("annunciator"));
+        WireScreenLayout.ScreenConfig annCfg = new WireScreenLayout.ScreenConfig(
+                WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID,
+                WireScreenLayout.PhosphorTheme.RED,
+                "Caution",
+                List.of("FIRE", "OIL", "FUEL", "RPM", "STRS", "COOL", "ELEC", "HULL"),
+                0, 0, 100, false, List.of(),
+                true, 8, 6, WireScreenLayout.DisplayScaleMode.SCALE_UP,
+                "", 0.0, 0, false, 75.0, 90.0, false
+        );
+        var ports = WireScreenLayout.buildPorts(annCfg, Set.of(), Set.of());
+        assertEquals(19, ports.size());
+        assertTrue(ports.stream().anyMatch(p -> p.id().equals("AnyAlarm")
+                && p.direction() == com.exotria.createbrasswire.core.port.PortDirection.OUTPUT));
+        // Labeling Ch 8 progressively reveals In_9 as well (highestUsed + 1)
+        assertEquals(9, ports.stream().filter(p -> p.id().startsWith("In_") && !p.advanced()).count());
+        WireScreenLayout.ScreenConfig unlabeledAnnCfg = new WireScreenLayout.ScreenConfig(
+                WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID,
+                WireScreenLayout.PhosphorTheme.AMBER,
+                "", List.of(), 0, 0, 100, false, List.of(),
+                true, 8, 6, WireScreenLayout.DisplayScaleMode.SCALE_UP,
+                "", 0.0, 0, false, 75.0, 90.0, false
+        );
+        assertEquals(8, WireScreenLayout.buildPorts(unlabeledAnnCfg, Set.of(), Set.of()).stream()
+                .filter(p -> p.id().startsWith("In_") && !p.advanced()).count());
+
+        // Digital inputs: 2 active faults out of 8
+        WireValue[] vals = new WireValue[16];
+        boolean[] mask = new boolean[16];
+        for (int i = 0; i < 8; i++) {
+            vals[i] = WireValue.ofNumber((i == 0 || i == 5) ? 1.0 : 0.0);
+            mask[i] = true;
+        }
+        WireScreenLayout.ScreenSnapshot snap = WireScreenLayout.compute(
+                annCfg, vals, mask, null, "", false, false,
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+        );
+        assertEquals(WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID, snap.resolvedMode());
+        assertTrue(snap.annunciator().anyAlarm());
+        assertFalse(snap.annunciator().bitmaskMode());
+        assertEquals(2, snap.annunciator().activeCount());
+        assertEquals(8, snap.annunciator().totalTiles());
+        assertEquals("2/8 ALARM", snap.annunciator().summaryText());
+        assertEquals("FIRE", snap.annunciator().tiles().get(0).label());
+        assertTrue(snap.annunciator().tiles().get(0).active());
+        assertEquals("COOL", snap.annunciator().tiles().get(5).label());
+        assertTrue(snap.annunciator().tiles().get(5).active());
+        assertFalse(snap.annunciator().tiles().get(1).active());
+
+        // All clear digital state
+        WireValue[] clearVals = new WireValue[16];
+        clearVals[0] = WireValue.ZERO;
+        boolean[] clearMask = new boolean[16];
+        clearMask[0] = true;
+        var clearSnap = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.decode(
+                clearVals, clearMask, new String[16]);
+        assertFalse(clearSnap.anyAlarm());
+        assertFalse(clearSnap.bitmaskMode());
+        assertEquals(8, clearSnap.totalTiles());
+        assertEquals("ALL CLEAR", clearSnap.summaryText());
+        assertEquals("F1", clearSnap.tiles().get(0).label());
+
+        // Numeric bitmask >= 2 decodes directly to tiles
+        WireValue[] bmVals = new WireValue[16];
+        bmVals[0] = WireValue.ofNumber(0x0205); // bits 0, 2, 9 -> expands to 16 tiles
+        boolean[] bmMask = new boolean[16];
+        bmMask[0] = true;
+        WireScreenLayout.ScreenSnapshot bmSnap = WireScreenLayout.compute(
+                annCfg, bmVals, bmMask, null, "", false, false,
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+        );
+        assertTrue(bmSnap.annunciator().bitmaskMode());
+        assertEquals(16, bmSnap.annunciator().totalTiles());
+        assertEquals(3, bmSnap.annunciator().activeCount());
+        assertEquals(0x0205, bmSnap.annunciator().rawBitmask());
+        assertTrue(bmSnap.annunciator().tiles().get(0).active());
+        assertTrue(bmSnap.annunciator().tiles().get(2).active());
+        assertTrue(bmSnap.annunciator().tiles().get(9).active());
+        assertEquals("0x0205", bmSnap.line2());
+
+        // String bitmasks (hex, 0b, raw binary)
+        assertEquals(0x0A, com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.tryParseBitmask(WireValue.ofString("0x0A")));
+        assertEquals(0b1011, com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.tryParseBitmask(WireValue.ofString("0b1011")));
+        assertEquals(0b1001, com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.tryParseBitmask(WireValue.ofString("1001")));
+        assertNull(com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.tryParseBitmask(WireValue.ofNumber(1)));
+        assertNull(com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.tryParseBitmask(WireValue.ofNumber(0)));
+
+        // Adaptive grid layout metrics
+        var sq8 = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.computeGridMetrics(120f, 120f, 23f, 6f, 8);
+        assertEquals(2, sq8.cols());
+        assertEquals(4, sq8.rows());
+        var wide8 = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.computeGridMetrics(260f, 120f, 23f, 6f, 8);
+        assertEquals(4, wide8.cols());
+        assertEquals(2, wide8.rows());
+        var sq16 = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.computeGridMetrics(120f, 120f, 23f, 6f, 16);
+        assertEquals(4, sq16.cols());
+        assertEquals(4, sq16.rows());
+        var wide16 = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.computeGridMetrics(360f, 120f, 23f, 6f, 16);
+        assertEquals(8, wide16.cols());
+        assertEquals(2, wide16.rows());
+
+        // Palettes and unloaded desaturation
+        var activeRed = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.resolvePalette(
+                WireScreenLayout.PhosphorTheme.RED, true, false);
+        var staleRed = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.resolvePalette(
+                WireScreenLayout.PhosphorTheme.RED, true, true);
+        var offTile = com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.resolvePalette(
+                WireScreenLayout.PhosphorTheme.RED, false, false);
+        assertNotEquals(activeRed.fillArgb(), offTile.fillArgb());
+        assertNotEquals(activeRed.fillArgb(), staleRed.fillArgb());
     }
 }

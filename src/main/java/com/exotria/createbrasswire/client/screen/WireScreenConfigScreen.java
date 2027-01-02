@@ -223,33 +223,35 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         }
 
         // Min / Max gauge (or Oscilloscope Y-Axis) range + quick format preset / timebase
-        barMinBox = new EditBox(font, left + 44, top + 136, 62, 16, Component.literal("Min"));
-        barMinBox.setValue(draftBarMin);
-        addRenderableWidget(barMinBox);
+        if (mode != WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID) {
+            barMinBox = new EditBox(font, left + 44, top + 136, 62, 16, Component.literal("Min"));
+            barMinBox.setValue(draftBarMin);
+            addRenderableWidget(barMinBox);
 
-        barMaxBox = new EditBox(font, left + 128, top + 136, 62, 16, Component.literal("Max"));
-        barMaxBox.setValue(draftBarMax);
-        addRenderableWidget(barMaxBox);
+            barMaxBox = new EditBox(font, left + 128, top + 136, 62, 16, Component.literal("Max"));
+            barMaxBox.setValue(draftBarMax);
+            addRenderableWidget(barMaxBox);
 
-        if (mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
-            addRenderableWidget(Button.builder(
-                    Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
-                            com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)),
-                    btn -> {
-                        snapshotInputs();
-                        scopeTimebaseTicks = nextTimebasePreset(scopeTimebaseTicks);
-                        btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
-                                com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)));
-                    }).bounds(left + 196, top + 135, 130, 18).build());
-        } else {
-            addRenderableWidget(Button.builder(
-                    Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn", formatPresetLabel(draftFormatPattern)),
-                    btn -> {
-                        snapshotInputs();
-                        draftFormatPattern = nextFormatPreset(draftFormatPattern);
-                        btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn",
-                                formatPresetLabel(draftFormatPattern)));
-                    }).bounds(left + 196, top + 135, 130, 18).build());
+            if (mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+                addRenderableWidget(Button.builder(
+                        Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
+                                com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)),
+                        btn -> {
+                            snapshotInputs();
+                            scopeTimebaseTicks = nextTimebasePreset(scopeTimebaseTicks);
+                            btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
+                                    com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)));
+                        }).bounds(left + 196, top + 135, 130, 18).build());
+            } else {
+                addRenderableWidget(Button.builder(
+                        Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn", formatPresetLabel(draftFormatPattern)),
+                        btn -> {
+                            snapshotInputs();
+                            draftFormatPattern = nextFormatPreset(draftFormatPattern);
+                            btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn",
+                                    formatPresetLabel(draftFormatPattern)));
+                        }).bounds(left + 196, top + 135, 130, 18).build());
+            }
         }
     }
 
@@ -547,13 +549,18 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                 int ly = top + 96 + row * 21;
                 graphics.drawString(font, "In_" + chNum + ":", lx, ly, 0x94A3B8, false);
             }
-            graphics.drawString(font, Component.translatable(
-                            mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE
-                                    ? "screen.create_brasswire.wire_screen.yaxis_label"
-                                    : "screen.create_brasswire.wire_screen.bar_label"),
-                    left + 10, top + 140, 0x94A3B8, false);
-            graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.to_label"),
-                    left + 111, top + 140, 0x94A3B8, false);
+            if (mode == WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID) {
+                graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.annunciator_hint"),
+                        left + 10, top + 140, 0xFBBF24, false);
+            } else {
+                graphics.drawString(font, Component.translatable(
+                                mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE
+                                        ? "screen.create_brasswire.wire_screen.yaxis_label"
+                                        : "screen.create_brasswire.wire_screen.bar_label"),
+                        left + 10, top + 140, 0x94A3B8, false);
+                graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.to_label"),
+                        left + 111, top + 140, 0x94A3B8, false);
+            }
 
             WireScreenLayout.ScreenSnapshot snap = be.getSnapshot();
             String previewText = snap.header().isEmpty() ? snap.line1() : (snap.header() + " | " + snap.line1());

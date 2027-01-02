@@ -866,11 +866,14 @@ public final class ContraptionWireNode implements WireNode {
                         context.isConnected("SignalClarity"),
                         context.getInput("SignalClarity")
                 );
-                if (!next.visuallyEquals(screenSnapshot)) {
+                boolean alarm = next.resolvedMode() == WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID
+                        && next.annunciator().anyAlarm();
+                boolean alarmChanged = setOutput("AnyAlarm", WireValue.ofNumber(alarm ? 1.0 : 0.0));
+                if (!next.visuallyEquals(screenSnapshot) || alarmChanged) {
                     screenSnapshot = next;
                     dirtyNbt = true;
                 }
-                yield false;
+                yield alarmChanged;
             }
             case WIRE_RGB_LAMP -> {
                 boolean activeConn = context.isConnected("Active");

@@ -116,7 +116,9 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         invalidateWireCapability();
         if (level instanceof ServerLevel sl) {
             refreshAutoBindSchedule();
-            evaluateCurrentState(null, true);
+            if (evaluateCurrentState(null, true)) {
+                notifyOutputsChanged();
+            }
             ScreenSpanManager.recomputeCluster(sl, worldPosition);
         } else {
             markDirtyAndSchedule(0);
@@ -199,8 +201,7 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
 
     @Override
     public boolean evaluate(WireEvaluationContext context) {
-        evaluateCurrentState(context, false);
-        return false; // Sink node — never propagates downstream
+        return evaluateCurrentState(context, false);
     }
 
     @Override
@@ -209,19 +210,23 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             unregisterScheduledPoll();
             return;
         }
-        evaluateCurrentState(null, false);
+        if (evaluateCurrentState(null, false)) {
+            notifyOutputsChanged();
+        }
     }
 
     public void onBackingBlockNeighborChanged() {
         if (level instanceof ServerLevel) {
             refreshAutoBindSchedule();
-            evaluateCurrentState(null, false);
+            if (evaluateCurrentState(null, false)) {
+                notifyOutputsChanged();
+            }
         }
     }
 
-    private void evaluateCurrentState(@Nullable WireEvaluationContext context, boolean forceSync) {
+    private boolean evaluateCurrentState(@Nullable WireEvaluationContext context, boolean forceSync) {
         if (spanSlave) {
-            return;
+            return false;
         }
         WireScreenLayout.ScreenSnapshot next;
         if (!inputConnections.isEmpty()) {
@@ -232,6 +237,8 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             next = computeUnwiredSnapshot();
         }
 
+        boolean alarmChanged = updateAnyAlarmOutput(next);
+
         if (forceSync) {
             this.snapshot = next;
             syncScreenImmediate();
@@ -240,6 +247,13 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             setChanged();
             requestRateLimitedSync();
         }
+        return alarmChanged;
+    }
+
+    private boolean updateAnyAlarmOutput(WireScreenLayout.ScreenSnapshot next) {
+        boolean alarm = next.resolvedMode() == WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID
+                && next.annunciator().anyAlarm();
+        return setOutputValue("AnyAlarm", WireValue.ofNumber(alarm ? 1.0 : 0.0));
     }
 
     private WireScreenLayout.ScreenSnapshot computeWiredSnapshot(@Nullable WireEvaluationContext context) {
@@ -317,7 +331,8 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                         snapshot.gridLines(),
                         snapshot.scopeSample(),
                         snapshot.manifestBoard(),
-                        snapshot.primaryIconToken()
+                        snapshot.primaryIconToken(),
+                        snapshot.annunciator()
                 );
             }
             return computeUnwiredSnapshot();
@@ -1190,6 +1205,22 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             mbTag.put("Rows", rowsTag);
             st.put("Man", mbTag);
         }
+        if (snap.resolvedMode() == WireScreenLayout.ScreenMode.ANNUNCIATOR_GRID && !snap.annunciator().isEmpty()) {
+            com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorSnapshot ann = snap.annunciator();
+            CompoundTag annTag = new CompoundTag();
+            annTag.putInt("N", ann.totalTiles());
+            if (ann.bitmaskMode()) annTag.putBoolean("BM", true);
+            annTag.putInt("Mask", ann.rawBitmask());
+            ListTag tilesTag = new ListTag();
+            for (com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorTile tile : ann.tiles()) {
+                CompoundTag tt = new CompoundTag();
+                tt.putString("L", tile.label());
+                if (tile.active()) tt.putBoolean("A", true);
+                tilesTag.add(tt);
+            }
+            annTag.put("Tiles", tilesTag);
+            st.put("Ann", annTag);
+        }
         parent.put("Snap", st);
     }
 
@@ -1260,6 +1291,31 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             );
         }
 
+        com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorSnapshot annunciator =
+                com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorSnapshot.EMPTY;
+        if (st.contains("Ann", Tag.TAG_COMPOUND)) {
+            CompoundTag annTag = st.getCompound("Ann");
+            List<com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorTile> tiles = new ArrayList<>();
+            int activeTiles = 0;
+            if (annTag.contains("Tiles", Tag.TAG_LIST)) {
+                ListTag tilesTag = annTag.getList("Tiles", Tag.TAG_COMPOUND);
+                for (int i = 0; i < Math.min(com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.MAX_TILES, tilesTag.size()); i++) {
+                    CompoundTag tt = tilesTag.getCompound(i);
+                    boolean active = tt.getBoolean("A");
+                    if (active) activeTiles++;
+                    tiles.add(new com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorTile(
+                            i + 1, tt.getString("L"), active
+                    ));
+                }
+            }
+            int totalTiles = annTag.contains("N")
+                    ? annTag.getInt("N")
+                    : Math.max(com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.MIN_TILES, tiles.size());
+            annunciator = new com.exotria.createbrasswire.core.screen.WireScreenAnnunciator.AnnunciatorSnapshot(
+                    tiles, activeTiles, totalTiles, annTag.getBoolean("BM"), annTag.getInt("Mask")
+            );
+        }
+
         return new WireScreenLayout.ScreenSnapshot(
                 st.getString("H"),
                 st.getString("L1"),
@@ -1274,7 +1330,8 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                 grid,
                 scopeSample,
                 manifestBoard,
-                iconTok
+                iconTok,
+                annunciator
         );
     }
 }

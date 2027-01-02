@@ -6,6 +6,7 @@ import com.exotria.createbrasswire.content.base.AbstractWireBlock;
 import com.exotria.createbrasswire.content.screen.ScreenSpanManager;
 import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
 import com.exotria.createbrasswire.core.screen.ScreenSpanLayout;
+import com.exotria.createbrasswire.core.screen.WireScreenAnnunciator;
 import com.exotria.createbrasswire.core.screen.WireScreenLayout;
 import com.exotria.createbrasswire.core.screen.WireScreenManifestBoard;
 import com.exotria.createbrasswire.core.screen.WireScreenOscilloscope;
@@ -136,12 +137,14 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                 ? be.sampleClientOscilloscope(be.getLevel().getGameTime())
                 : null;
         WireScreenLayout.ScreenConfig cfg = be.getConfig();
+        long gameTime = be.getLevel() != null ? be.getLevel().getGameTime() : 0L;
         renderFaceContent(
                 font, state, snap.resolvedMode(), snap,
                 be.getSpanWidth(), be.getSpanHeight(), be.getSpanTileCol(), be.getSpanTileRow(),
                 cfg.scaleMode(),
                 scopeBuf, cfg.scopeAutoRange(), cfg.barMin(), cfg.barMax(),
                 be.getLevel(), camDistSqr,
+                cfg.theme(), gameTime,
                 poseStack, bufferSource
         );
     }
@@ -159,7 +162,8 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             MultiBufferSource bufferSource
     ) {
         renderFaceContent(font, state, mode, snap, 1, 1, 0, 0,
-                WireScreenLayout.DisplayScaleMode.SCALE_UP, null, true, 0.0, 100.0, null, 0.0, poseStack, bufferSource);
+                WireScreenLayout.DisplayScaleMode.SCALE_UP, null, true, 0.0, 100.0, null, 0.0,
+                WireScreenLayout.PhosphorTheme.AMBER, 0L, poseStack, bufferSource);
     }
 
     public static void renderFaceContent(
@@ -175,7 +179,8 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             MultiBufferSource bufferSource
     ) {
         renderFaceContent(font, state, mode, snap, spanW, spanH, masterTileCol, masterTileRow,
-                WireScreenLayout.DisplayScaleMode.SCALE_UP, null, true, 0.0, 100.0, null, 0.0, poseStack, bufferSource);
+                WireScreenLayout.DisplayScaleMode.SCALE_UP, null, true, 0.0, 100.0, null, 0.0,
+                WireScreenLayout.PhosphorTheme.AMBER, 0L, poseStack, bufferSource);
     }
 
     public static void renderFaceContent(
@@ -192,7 +197,8 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             MultiBufferSource bufferSource
     ) {
         renderFaceContent(font, state, mode, snap, spanW, spanH, masterTileCol, masterTileRow,
-                scaleMode, null, true, 0.0, 100.0, null, 0.0, poseStack, bufferSource);
+                scaleMode, null, true, 0.0, 100.0, null, 0.0,
+                WireScreenLayout.PhosphorTheme.AMBER, 0L, poseStack, bufferSource);
     }
 
     public static void renderFaceContent(
@@ -211,6 +217,32 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             double manualMax,
             @Nullable Level level,
             double camDistSqr,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource
+    ) {
+        renderFaceContent(font, state, mode, snap, spanW, spanH, masterTileCol, masterTileRow,
+                scaleMode, scopeBuf, scopeAutoRange, manualMin, manualMax, level, camDistSqr,
+                WireScreenLayout.PhosphorTheme.AMBER, 0L, poseStack, bufferSource);
+    }
+
+    public static void renderFaceContent(
+            Font font,
+            BlockState state,
+            WireScreenLayout.ScreenMode mode,
+            WireScreenLayout.ScreenSnapshot snap,
+            int spanW,
+            int spanH,
+            int masterTileCol,
+            int masterTileRow,
+            WireScreenLayout.DisplayScaleMode scaleMode,
+            @Nullable WireScreenOscilloscope scopeBuf,
+            boolean scopeAutoRange,
+            double manualMin,
+            double manualMax,
+            @Nullable Level level,
+            double camDistSqr,
+            WireScreenLayout.PhosphorTheme theme,
+            long gameTime,
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
@@ -386,9 +418,81 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                     hasHeader || badgeReserve > 0.0f, canvasW, canvasH, padX, poseStack, bufferSource, mat, fullBright, snap.staleUnloaded());
             case MANIFEST_BOARD -> renderManifestBoard(font, snap.manifestBoard(), hasHeader || badgeReserve > 0.0f,
                     canvasW, canvasH, padX, accent, poseStack, bufferSource, mat, level, camDistSqr, fullBright);
+            case ANNUNCIATOR_GRID -> renderAnnunciatorGrid(font, snap.annunciator(), theme,
+                    hasHeader || badgeReserve > 0.0f, snap.staleUnloaded(), gameTime,
+                    canvasW, canvasH, padX, poseStack, bufferSource, mat, fullBright);
         }
 
         poseStack.popPose();
+    }
+
+    private static void renderAnnunciatorGrid(
+            Font font,
+            WireScreenAnnunciator.AnnunciatorSnapshot ann,
+            WireScreenLayout.PhosphorTheme theme,
+            boolean hasTopBar,
+            boolean staleUnloaded,
+            long gameTime,
+            float canvasW,
+            float canvasH,
+            float padX,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            Matrix4f mat,
+            int light
+    ) {
+        int totalTiles = ann.isEmpty() ? WireScreenAnnunciator.MIN_TILES : ann.totalTiles();
+        float topY = hasTopBar ? 23.0f : 6.0f;
+
+        // Subtle client-only border pulse (~1.5 Hz) for active faults on RED/AMBER/WHITE panels
+        boolean pulseAlert = !staleUnloaded && ann.anyAlarm()
+                && (theme == WireScreenLayout.PhosphorTheme.RED
+                || theme == WireScreenLayout.PhosphorTheme.AMBER
+                || theme == WireScreenLayout.PhosphorTheme.WHITE);
+        boolean pulseHigh = pulseAlert && ((gameTime / 7L) % 2L == 0L);
+
+        // Master caution bar along the very bottom when at least one alarm is active
+        float footerReserve = 12.0f;
+        float gridAreaH = Math.max(24.0f, canvasH - topY - footerReserve - 4.0f);
+        WireScreenAnnunciator.TileGridMetrics effGrid =
+                WireScreenAnnunciator.computeGridMetrics(canvasW, topY + gridAreaH + 4.0f, topY, padX, totalTiles);
+
+        int drawCount = effGrid.cols() * effGrid.rows();
+        for (int i = 0; i < drawCount; i++) {
+            boolean active = i < ann.tiles().size() && ann.tiles().get(i).active();
+            String label = i < ann.tiles().size() ? ann.tiles().get(i).label() : ("F" + (i + 1));
+            WireScreenAnnunciator.TilePalette pal =
+                    WireScreenAnnunciator.resolvePalette(theme, active, staleUnloaded);
+
+            float x0 = effGrid.cellX(i);
+            float y0 = effGrid.cellY(i);
+            float x1 = x0 + effGrid.cellW();
+            float y1 = y0 + effGrid.cellH();
+
+            drawFlatRect(buffers, mat, x0, y0, x1, y1, Z_FILL, pal.fillArgb());
+            int borderCol = (active && pulseHigh) ? 0xFFFFFFFF : pal.borderArgb();
+            drawOutlineRect(buffers, mat, x0, y0, x1, y1, active ? 1.1f : 0.7f, Z_FILL + 0.01f, borderCol);
+
+            float textMaxW = Math.max(6.0f, effGrid.cellW() - 3.0f);
+            float textMaxScale = Math.min(0.85f, Math.max(0.32f, (effGrid.cellH() - 3.0f) / 9.0f));
+            float textY = y0 + (effGrid.cellH() - 7.5f * textMaxScale) * 0.5f;
+            drawCentered(font, label, (x0 + x1) * 0.5f, textY, textMaxW, textMaxScale,
+                    pal.textArgb(), poseStack, buffers, light);
+        }
+
+        // Compact status strip below the tile grid (AnyAlarm summary + optional hex bitmask)
+        float barY = topY + gridAreaH + 2.0f;
+        WireScreenAnnunciator.TilePalette barPal =
+                WireScreenAnnunciator.resolvePalette(theme, ann.anyAlarm(), staleUnloaded);
+        drawFlatRect(buffers, mat, padX, barY, canvasW - padX, barY + footerReserve - 1.5f, Z_FILL, barPal.fillArgb());
+        drawOutlineRect(buffers, mat, padX, barY, canvasW - padX, barY + footerReserve - 1.5f,
+                0.7f, Z_FILL + 0.01f, barPal.borderArgb());
+        String stripText = ann.bitmaskMode()
+                ? (ann.summaryText() + " · " + String.format(Locale.ROOT, "0x%04X", ann.rawBitmask()))
+                : ann.summaryText();
+        drawCentered(font, stripText, canvasW * 0.5f, barY + 2.0f,
+                Math.max(20.0f, canvasW - padX * 2.0f - 4.0f), 0.72f, barPal.textArgb(),
+                poseStack, buffers, light);
     }
 
     private static void renderOscilloscope(
