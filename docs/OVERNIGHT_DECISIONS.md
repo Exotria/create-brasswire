@@ -144,6 +144,11 @@
 - **Default-Off Zero-Scan Guard & Server Velocity Clamp:** Default `Polarity = 0.0` skips all entity scanning completely (`0` overhead on existing Dynamos). When wired (`-1..+1`), applies radial forces to items, minecarts, and living entities (skipping Creative/Spectator players and filtering strictly to matching `ItemEntity` stacks when `[Adv] ItemFilter` is non-empty), hard-clamped by Server Config `dynamo.electromagnetMaxVelocity` (default `0.65` blocks/tick).
 - **Deterministic `FieldNoise` Surging & Shudder:** Whenever `FieldNoise > 0`, injects deterministic radial surging + orthogonal jitter scaled by `FieldNoise`, rewarding PID-stabilized `PureField` locks with rock-steady magnetic handling.
 
+### Priority 4 — `Electromagnetic Docking Coupler` & `Wired Brass Winch` (`Spring / Elastic` Mode)
+- **Two-Sided Lock Handshake & 8-Channel Umbilical Bridge:** `DockingCouplerRegistry` requires `Lock = 1` on *both* facing couplers (`alignment >= 0.70`, distance `<= 2.25m`) before mating, then cleanly bridges 4 Simple + 4 `[Adv]` (`Tx_1..8` → `Rx_1..8`) typed `ANY` channels using deferred `scheduleDirty` notifications so circular loops across mated ships never recurse synchronously.
+- **Dual-Mode Winch Physics (`Cable` vs. `[Adv] Elastic Spring`) & Safe Breakaway:** `WiredBrassWinchBlockEntity` smoothly reels `CurrentLength` at `ReelSpeed`, switches cleanly between taut non-elastic cable and Hooke's-law elastic spring (`Stiffness`, `Damping`, clamped to `<= 0.75` blocks/tick) while resetting fall distance on tethered loads and auto-detaching cleanly if a load teleports past `MAX_LENGTH + 8m`.
+
+
 
 
 

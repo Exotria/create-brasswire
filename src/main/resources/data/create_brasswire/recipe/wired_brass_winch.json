@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " B ",
+    "SCS",
+    " E "
+  ],
+  "key": {
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "S": {
+      "item": "create_brasswire:spun_brass_wire"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:wired_brass_winch",
+    "count": 1
+  }
+}

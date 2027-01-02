@@ -971,5 +971,18 @@
   "tooltip.create_brasswire.wire_sculk_sensor.summary": "Deep Dark acoustic spectrum detector listening to audible sounds plus inaudible Infrasound (<20 Hz) and Ultrasound (>20 kHz) across 4 concurrent slots.",
   "tooltip.create_brasswire.wire_sculk_sensor.usage": "Honors Wool occlusion just like vanilla Sculk Sensors. Filter by MinFreq / MaxFreq (Hz) or [Adv] FilterName, and monitor Warden HeartbeatFreq & Agitation.",
   "tooltip.create_brasswire.wire_sculk_sensor.ports": "In: Radius (4-24), MinFreq, MaxFreq [, FilterName] | Out: Active, SoundName, Position, Distance, Frequency, Source [, HeartbeatFreq, Agitation, ActiveSlots, Slot2..4].",
-  "tooltip.create_brasswire.wire_sculk_sensor.tip": "Set MinFreq=20000 to build silent Ultrasound sonar alarms (pairs with Ultrasonic Rangefinders & Sculk Shriekers) or MaxFreq=20 for Warden heartbeat detectors!"
+  "tooltip.create_brasswire.wire_sculk_sensor.tip": "Set MinFreq=20000 to build silent Ultrasound sonar alarms (pairs with Ultrasonic Rangefinders & Sculk Shriekers) or MaxFreq=20 for Warden heartbeat detectors!",
+  "block.create_brasswire.electromagnetic_docking_coupler": "Electromagnetic Docking Coupler",
+  "tooltip.create_brasswire.electromagnetic_docking_coupler.summary": "Magnetic docking clamp that locks opposing couplers face-to-face and bridges 4-8 typed ANY umbilical signals across mated hulls.",
+  "tooltip.create_brasswire.electromagnetic_docking_coupler.usage": "Mount facing couplers on a ship and hangar or cargo pod. Wire Lock=1 on both sides within 2.25m to mate and pass Tx_1..8 cleanly to your partner's Rx_1..8.",
+  "tooltip.create_brasswire.electromagnetic_docking_coupler.ports": "In: Lock (0/1), Tx_1..4 [, Tx_5..8] | Out: Docked, Partner (Target), Alignment (0..1), Rx_1..4 [, Rx_5..8, DockForce (Vec3)].",
+  "tooltip.create_brasswire.electromagnetic_docking_coupler.tip": "Acts as a clean umbilical plug between Sable airships and base docks without dangling cross-sublevel cables!",
+  "block.create_brasswire.wired_brass_winch": "Wired Brass Winch",
+  "tooltip.create_brasswire.wired_brass_winch.summary": "Compact wired cable drum for hoisting cargo, carts, and rescue harnesses—with [Adv] Spring / Elastic Hooke's-law tether mode.",
+  "tooltip.create_brasswire.wired_brass_winch.usage": "Right-click (or pulse Attach) to hook the nearest entity or minecart; wire TargetLength (0.5-32m) and ReelSpeed to raise or lower smoothly, or enable [Adv] ElasticMode for bungee/shock-absorbing slings.",
+  "tooltip.create_brasswire.wired_brass_winch.ports": "In: TargetLength, ReelSpeed, Attach, Release [, ElasticMode, Stiffness, Damping] | Out: CurrentLength, Tension (0..1), Attached, LoadTarget [, CableEndPos].",
+  "tooltip.create_brasswire.wired_brass_winch.tip": "Cable shifts to glowing amber under heavy load, or cyan-brass in Elastic Spring mode!",
+  "message.create_brasswire.winch_attached": "Winch hooked onto %s.",
+  "message.create_brasswire.winch_released": "Winch cable released.",
+  "message.create_brasswire.winch_no_target": "No eligible minecart or mob near the winch drum."
 }

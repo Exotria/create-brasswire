@@ -239,6 +239,20 @@ public final class ModBlockEntities {
                             ModBlocks.WIRE_SCULK_SENSOR.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.ElectromagneticDockingCouplerBlockEntity>> ELECTROMAGNETIC_DOCKING_COUPLER =
+            BLOCK_ENTITIES.register("electromagnetic_docking_coupler", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.ElectromagneticDockingCouplerBlockEntity::new,
+                            ModBlocks.ELECTROMAGNETIC_DOCKING_COUPLER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.WiredBrassWinchBlockEntity>> WIRED_BRASS_WINCH =
+            BLOCK_ENTITIES.register("wired_brass_winch", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.WiredBrassWinchBlockEntity::new,
+                            ModBlocks.WIRED_BRASS_WINCH.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

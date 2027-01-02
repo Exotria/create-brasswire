@@ -114,6 +114,7 @@ public class CreateBrasswire {
             com.exotria.createbrasswire.core.wireless.WirelessTransceiverRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.sensor.SculkAcousticRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.core.physics.DockingCouplerRegistry.clearDimension(dim);
         }
     }
 

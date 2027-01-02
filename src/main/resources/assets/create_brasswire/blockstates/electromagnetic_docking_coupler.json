@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "docked=false,facing=north": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler"
+    },
+    "docked=true,facing=north": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler_docked"
+    },
+    "docked=false,facing=south": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler",
+      "y": 180
+    },
+    "docked=true,facing=south": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler_docked",
+      "y": 180
+    },
+    "docked=false,facing=west": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler",
+      "y": 270
+    },
+    "docked=true,facing=west": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler_docked",
+      "y": 270
+    },
+    "docked=false,facing=east": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler",
+      "y": 90
+    },
+    "docked=true,facing=east": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler_docked",
+      "y": 90
+    },
+    "docked=false,facing=up": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler",
+      "x": 270
+    },
+    "docked=true,facing=up": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler_docked",
+      "x": 270
+    },
+    "docked=false,facing=down": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler",
+      "x": 90
+    },
+    "docked=true,facing=down": {
+      "model": "create_brasswire:block/electromagnetic_docking_coupler_docked",
+      "x": 90
+    }
+  }
+}

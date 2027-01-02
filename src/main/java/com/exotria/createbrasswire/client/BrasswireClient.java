@@ -138,6 +138,10 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.client.render.BrassGimbalAimerRenderer::new
             );
             event.registerBlockEntityRenderer(
+                    ModBlockEntities.WIRED_BRASS_WINCH.get(),
+                    com.exotria.createbrasswire.client.render.WiredBrassWinchRenderer::new
+            );
+            event.registerBlockEntityRenderer(
                     com.exotria.createbrasswire.registry.ModBlockEntities.WIRE_TOUCHSCREEN.get(),
                     com.exotria.createbrasswire.client.render.WireTouchscreenRenderer::new
             );
@@ -258,7 +262,9 @@ public final class BrasswireClient {
                         || "wired_brass_rail".equals(path)
                         || "brass_ranger".equals(path)
                         || "brass_gimbal_aimer".equals(path)
-                        || "wire_sculk_sensor".equals(path)) {
+                        || "wire_sculk_sensor".equals(path)
+                        || "electromagnetic_docking_coupler".equals(path)
+                        || "wired_brass_winch".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

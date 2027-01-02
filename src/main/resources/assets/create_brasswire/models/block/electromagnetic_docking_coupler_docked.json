@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "create_brasswire:block/docking_coupler_side",
+    "north": "create_brasswire:block/docking_coupler_face_docked",
+    "south": "create_brasswire:block/docking_coupler_side",
+    "east": "create_brasswire:block/docking_coupler_side",
+    "west": "create_brasswire:block/docking_coupler_side",
+    "up": "create_brasswire:block/docking_coupler_side",
+    "down": "create_brasswire:block/docking_coupler_side"
+  }
+}

@@ -318,6 +318,26 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 4: Electromagnetic Docking & Wired Brass Winch
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.ElectromagneticDockingCouplerBlock> ELECTROMAGNETIC_DOCKING_COUPLER =
+            BLOCKS.register("electromagnetic_docking_coupler", () ->
+                    new com.exotria.createbrasswire.content.physics.ElectromagneticDockingCouplerBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.WiredBrassWinchBlock> WIRED_BRASS_WINCH =
+            BLOCKS.register("wired_brass_winch", () ->
+                    new com.exotria.createbrasswire.content.physics.WiredBrassWinchBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 5.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

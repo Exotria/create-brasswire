@@ -22,6 +22,8 @@
     "create_brasswire:wired_brass_rail",
     "create_brasswire:brass_ranger",
     "create_brasswire:brass_gimbal_aimer",
-    "create_brasswire:wire_sculk_sensor"
+    "create_brasswire:wire_sculk_sensor",
+    "create_brasswire:electromagnetic_docking_coupler",
+    "create_brasswire:wired_brass_winch"
   ]
 }

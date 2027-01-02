@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "attached=false,facing=north": {
+      "model": "create_brasswire:block/wired_brass_winch"
+    },
+    "attached=true,facing=north": {
+      "model": "create_brasswire:block/wired_brass_winch_attached"
+    },
+    "attached=false,facing=south": {
+      "model": "create_brasswire:block/wired_brass_winch",
+      "y": 180
+    },
+    "attached=true,facing=south": {
+      "model": "create_brasswire:block/wired_brass_winch_attached",
+      "y": 180
+    },
+    "attached=false,facing=west": {
+      "model": "create_brasswire:block/wired_brass_winch",
+      "y": 270
+    },
+    "attached=true,facing=west": {
+      "model": "create_brasswire:block/wired_brass_winch_attached",
+      "y": 270
+    },
+    "attached=false,facing=east": {
+      "model": "create_brasswire:block/wired_brass_winch",
+      "y": 90
+    },
+    "attached=true,facing=east": {
+      "model": "create_brasswire:block/wired_brass_winch_attached",
+      "y": 90
+    },
+    "attached=false,facing=up": {
+      "model": "create_brasswire:block/wired_brass_winch",
+      "x": 270
+    },
+    "attached=true,facing=up": {
+      "model": "create_brasswire:block/wired_brass_winch_attached",
+      "x": 270
+    },
+    "attached=false,facing=down": {
+      "model": "create_brasswire:block/wired_brass_winch",
+      "x": 90
+    },
+    "attached=true,facing=down": {
+      "model": "create_brasswire:block/wired_brass_winch_attached",
+      "x": 90
+    }
+  }
+}

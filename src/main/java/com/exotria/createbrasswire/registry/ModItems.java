@@ -270,6 +270,16 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.WIRE_SCULK_SENSOR.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> ELECTROMAGNETIC_DOCKING_COUPLER =
+            ITEMS.register("electromagnetic_docking_coupler", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.ELECTROMAGNETIC_DOCKING_COUPLER.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRED_BRASS_WINCH =
+            ITEMS.register("wired_brass_winch", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRED_BRASS_WINCH.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

@@ -69,7 +69,9 @@ class ItemDocsCoverageTest {
             "wired_brass_rail",
             "brass_ranger",
             "brass_gimbal_aimer",
-            "wire_sculk_sensor"
+            "wire_sculk_sensor",
+            "electromagnetic_docking_coupler",
+            "wired_brass_winch"
     );
 
     @Test
