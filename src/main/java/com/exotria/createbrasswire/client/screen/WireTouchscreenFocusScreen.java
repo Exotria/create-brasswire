@@ -8,10 +8,15 @@ import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.ButtonAction;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.CanvasDocument;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.HitResult;
 import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind;
+import com.exotria.createbrasswire.core.screen.WireScreenLedger;
+import com.exotria.createbrasswire.network.ModuleConfigPayload;
 import com.exotria.createbrasswire.network.TouchscreenInteractPayload;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -28,7 +33,8 @@ import java.util.Map;
  *
  * <p>Only the clicking player enters focus mode; other players are unaffected and no wire fires
  * when opening or closing this screen. Supports smooth cursor dragging on {@code SLIDER} and
- * {@code XY_PAD} widgets plus player-local text scrolling via mouse wheel or tap.
+ * {@code XY_PAD} widgets, player-local text scrolling via mouse wheel or tap, and inline cell
+ * formula/checkbox/output-binding editing when a {@link WidgetKind#LEDGER} widget is on-screen.
  */
 public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
 
@@ -36,6 +42,7 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     private static final int PANEL_H = 224;
     private static final int MAX_CANVAS_W = 204;
     private static final int MAX_CANVAS_H = 186;
+    private static final int LEDGER_MAX_CANVAS_H = 168;
     private static final long DRAG_PACKET_INTERVAL_MS = 50L; // <= 20 Hz while dragging
 
     private final WireTouchscreenBlockEntity be;
@@ -57,10 +64,29 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     private double previewTouchX = 0.5;
     private double previewTouchY = 0.5;
 
+    // Inline Ledger cell/formula editor state
+    private EditBox formulaBox;
+    private Button applyCellBtn;
+    private Button toggleCheckBtn;
+    private Button bindOutBtn;
+    private int localEditCol = -1;
+    private int localEditRow = -1;
+    private int lastBeSelCol = -2;
+    private int lastBeSelRow = -2;
+
     public WireTouchscreenFocusScreen(WireTouchscreenBlockEntity be) {
         super(Component.translatable("screen.create_brasswire.touchscreen.focus_title"));
         this.be = be;
         this.localPage = be.getActivePage();
+    }
+
+    private boolean activePageHasLedger() {
+        for (BentoWidget w : be.getDocument().page(localPage).widgets()) {
+            if (w.kind() == WidgetKind.LEDGER) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -68,20 +94,64 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         clearWidgets();
         left = (width - PANEL_W) / 2;
         top = Math.max(4, (height - PANEL_H) / 2);
+        boolean hasLedger = activePageHasLedger();
+        int effMaxCanvasH = hasLedger ? LEDGER_MAX_CANVAS_H : MAX_CANVAS_H;
         int[] dims = com.exotria.createbrasswire.core.screen.ScreenSpanLayout.computeFocusCanvasSize(
-                MAX_CANVAS_W, MAX_CANVAS_H,
+                MAX_CANVAS_W, effMaxCanvasH,
                 be.getSpanWidth(), be.getSpanHeight(),
                 be.getDocument().scaleMode()
         );
         canvasW = dims[0];
         canvasH = dims[1];
         canvasX = left + (PANEL_W - canvasW) / 2;
-        canvasY = top + 20 + (MAX_CANVAS_H - canvasH) / 2;
+        canvasY = top + 20 + (effMaxCanvasH - canvasH) / 2;
 
         addRenderableWidget(Button.builder(
                 Component.literal("×"),
                 btn -> onClose()
         ).bounds(left + PANEL_W - 20, top + 3, 16, 14).build());
+
+        formulaBox = null;
+        applyCellBtn = null;
+        toggleCheckBtn = null;
+        bindOutBtn = null;
+
+        if (hasLedger) {
+            if (localEditCol < 0 && be.getLedgerSelectedCol() >= 0) {
+                localEditCol = be.getLedgerSelectedCol();
+                localEditRow = be.getLedgerSelectedRow();
+            }
+            lastBeSelCol = be.getLedgerSelectedCol();
+            lastBeSelRow = be.getLedgerSelectedRow();
+
+            int barY = top + PANEL_H - 31;
+            int fx = left + 7;
+
+            formulaBox = new EditBox(font, fx + 26, barY, 116, 15,
+                    Component.translatable("screen.create_brasswire.touchscreen.ledger_formula_box"));
+            formulaBox.setMaxLength(WireScreenLedger.MAX_CELL_LEN);
+            addRenderableWidget(formulaBox);
+
+            applyCellBtn = Button.builder(Component.literal("✓"), btn -> commitLedgerCellEdit())
+                    .bounds(fx + 144, barY, 18, 15)
+                    .tooltip(Tooltip.create(Component.translatable("screen.create_brasswire.touchscreen.ledger_apply_tip")))
+                    .build();
+            addRenderableWidget(applyCellBtn);
+
+            toggleCheckBtn = Button.builder(Component.literal("[x]"), btn -> toggleSelectedCellCheckbox())
+                    .bounds(fx + 164, barY, 18, 15)
+                    .tooltip(Tooltip.create(Component.translatable("screen.create_brasswire.touchscreen.ledger_check_tip")))
+                    .build();
+            addRenderableWidget(toggleCheckBtn);
+
+            bindOutBtn = Button.builder(Component.literal("O:-"), btn -> cycleSelectedCellOutputBinding())
+                    .bounds(fx + 184, barY, 30, 15)
+                    .tooltip(Tooltip.create(Component.translatable("screen.create_brasswire.touchscreen.ledger_out_tip")))
+                    .build();
+            addRenderableWidget(bindOutBtn);
+
+            refreshLedgerEditorControls(true);
+        }
     }
 
     @Override
@@ -89,7 +159,101 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         super.tick();
         if (be.isRemoved()) {
             onClose();
+            return;
         }
+        if (activePageHasLedger()) {
+            int beCol = be.getLedgerSelectedCol();
+            int beRow = be.getLedgerSelectedRow();
+            if (beCol != lastBeSelCol || beRow != lastBeSelRow) {
+                lastBeSelCol = beCol;
+                lastBeSelRow = beRow;
+                if (beCol >= 0 && beRow >= 0 && (beCol != localEditCol || beRow != localEditRow)) {
+                    localEditCol = beCol;
+                    localEditRow = beRow;
+                    refreshLedgerEditorControls(true);
+                    return;
+                }
+            }
+            refreshLedgerEditorControls(false);
+        }
+    }
+
+    private boolean hasValidSelectedLedgerCell() {
+        var ledger = be.getDocument().ledger();
+        return localEditCol >= 0 && localEditCol < ledger.cols()
+                && localEditRow >= 0 && localEditRow < ledger.rows();
+    }
+
+    private void refreshLedgerEditorControls(boolean resetFormulaText) {
+        if (formulaBox == null) {
+            return;
+        }
+        boolean valid = hasValidSelectedLedgerCell();
+        formulaBox.active = valid;
+        formulaBox.setEditable(valid);
+        if (applyCellBtn != null) applyCellBtn.active = valid;
+        if (toggleCheckBtn != null) toggleCheckBtn.active = valid;
+        if (bindOutBtn != null) {
+            bindOutBtn.active = valid;
+            int outCh = valid ? be.getDocument().ledger().boundOutputChannel(localEditCol, localEditRow) : 0;
+            bindOutBtn.setMessage(Component.literal(outCh > 0 ? ("O:" + outCh) : "O:-"));
+        }
+        if (resetFormulaText) {
+            if (valid) {
+                formulaBox.setValue(be.getDocument().ledger().cellSpec(localEditCol, localEditRow).editorText());
+                formulaBox.moveCursorToEnd(false);
+            } else {
+                formulaBox.setValue("");
+            }
+        }
+    }
+
+    private void commitLedgerCellEdit() {
+        if (!hasValidSelectedLedgerCell() || formulaBox == null) {
+            return;
+        }
+        CompoundTag cfg = new CompoundTag();
+        cfg.putString("Op", "cell");
+        cfg.putInt("Col", localEditCol);
+        cfg.putInt("Row", localEditRow);
+        cfg.putString("Val", formulaBox.getValue());
+        PacketDistributor.sendToServer(new ModuleConfigPayload(be.getBlockPos(), 0, "touchscreen_ledger", cfg));
+        playLocalClick(1.25f);
+    }
+
+    private void toggleSelectedCellCheckbox() {
+        if (!hasValidSelectedLedgerCell()) {
+            return;
+        }
+        var curSpec = be.getDocument().ledger().cellSpec(localEditCol, localEditRow);
+        boolean nextChecked = !curSpec.checkbox() || !curSpec.isChecked();
+        if (formulaBox != null) {
+            formulaBox.setValue(nextChecked ? "[X]" : "[ ]");
+        }
+        CompoundTag cfg = new CompoundTag();
+        cfg.putString("Op", "toggle_cb");
+        cfg.putInt("Col", localEditCol);
+        cfg.putInt("Row", localEditRow);
+        PacketDistributor.sendToServer(new ModuleConfigPayload(be.getBlockPos(), 0, "touchscreen_ledger", cfg));
+        playLocalClick(1.15f);
+    }
+
+    private void cycleSelectedCellOutputBinding() {
+        if (!hasValidSelectedLedgerCell()) {
+            return;
+        }
+        int cur = be.getDocument().ledger().boundOutputChannel(localEditCol, localEditRow);
+        int next = (cur + 1) % (BentoCanvasLayout.MAX_CHANNELS + 1);
+        if (bindOutBtn != null) {
+            bindOutBtn.setMessage(Component.literal(next > 0 ? ("O:" + next) : "O:-"));
+        }
+        CompoundTag cfg = new CompoundTag();
+        cfg.putString("Op", "bind_out");
+        cfg.putInt("Col", localEditCol);
+        cfg.putInt("Row", localEditRow);
+        cfg.putInt("OutCh", next);
+        PacketDistributor.sendToServer(new ModuleConfigPayload(be.getBlockPos(), 0, "touchscreen_ledger", cfg));
+        playLocalClick(1.15f);
     }
 
     @Override
@@ -125,6 +289,18 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             boolean hovered = (activeDragWidgetId == w.id())
                     || (mouseX >= wx0 && mouseX < wx1 && mouseY >= wy0 && mouseY < wy1);
             renderWidget2D(graphics, w, wx0, wy0, wx1, wy1, themeRgb, hovered);
+        }
+
+        if (activePageHasLedger()) {
+            int bx = left + 7;
+            int by = top + PANEL_H - 31;
+            graphics.fill(bx, by, bx + 24, by + 15, 0xFF0A0F18);
+            graphics.renderOutline(bx, by, 24, 15, 0xFF475569);
+            boolean valid = hasValidSelectedLedgerCell();
+            String cellTag = valid
+                    ? (WireScreenLedger.CellRef.colName(localEditCol) + (localEditRow + 1))
+                    : "--";
+            graphics.drawCenteredString(font, cellTag, bx + 12, by + 4, valid ? 0xFFFBBF24 : 0xFF64748B);
         }
 
         String hint = Component.translatable("screen.create_brasswire.touchscreen.focus_hint").getString();
@@ -267,8 +443,8 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         int gridY0 = y0 + Math.round(vp.headerRowH() * sy);
         int gridX1 = x0 + Math.round((vp.headerColW() + vp.visibleCols() * vp.cellW()) * sx);
         int gridY1 = y0 + Math.round((vp.headerRowH() + vp.visibleRows() * vp.cellH()) * sy);
-        int selCol = snap.selectedCol1Based() - 1;
-        int selRow = snap.selectedRow1Based() - 1;
+        int selCol = localEditCol >= 0 ? localEditCol : (snap.selectedCol1Based() - 1);
+        int selRow = localEditRow >= 0 ? localEditRow : (snap.selectedRow1Based() - 1);
 
         g.enableScissor(x0 + 1, y0 + 1, x1 - 1, y1 - 1);
         if (vp.showHeaders()) {
@@ -504,11 +680,25 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
                 return true;
             }
         }
+        if (w.kind() == WidgetKind.LEDGER) {
+            var hit = WireScreenLedger.hitTestTouch(be.computeLedgerViewport(w), hr.localU(), hr.localV());
+            if (hit.kind() == WireScreenLedger.TouchHitKind.CELL) {
+                boolean switched = (hit.col() != localEditCol || hit.row() != localEditRow);
+                localEditCol = hit.col();
+                localEditRow = hit.row();
+                refreshLedgerEditorControls(switched);
+                if (formulaBox != null) {
+                    setFocused(formulaBox);
+                    formulaBox.setFocused(true);
+                }
+            }
+        }
         if (w.kind() == WidgetKind.BUTTON && w.action() == ButtonAction.GO_TO_PAGE) {
             localPage = BentoCanvasLayout.clampInt(w.targetPage(), 0, BentoCanvasLayout.MAX_PAGES - 1);
             activeDragWidgetId = -1;
             previewSliderWidgetId = -1;
             hasPreviewXY = false;
+            init();
         } else if (w.kind() == WidgetKind.SLIDER || w.kind() == WidgetKind.XY_PAD) {
             activeDragWidgetId = w.id();
             lastDragSendMs = Util.getMillis();
@@ -520,6 +710,16 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         ));
         playLocalClick(1.25f);
         return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (formulaBox != null && formulaBox.isFocused()
+                && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
+            commitLedgerCellEdit();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

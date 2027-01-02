@@ -104,6 +104,9 @@ public record ModuleConfigPayload(
             } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity touchBe
                     && "touchscreen".equals(payload.moduleId())) {
                 touchBe.applyClientConfig(payload.config(), sp);
+            } else if (level.getBlockEntity(payload.pos()) instanceof com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity touchLedgerBe
+                    && "touchscreen_ledger".equals(payload.moduleId())) {
+                touchLedgerBe.applyClientLedgerEdit(payload.config(), sp);
             }
         });
     }

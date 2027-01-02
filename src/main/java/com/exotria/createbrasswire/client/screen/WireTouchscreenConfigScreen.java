@@ -123,30 +123,31 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
     private void initSimpleMode() {
         int x0 = left + 12;
         int colW = 158;
-        int y = top + 34;
+        int y = top + 32;
 
-        titleBox = new EditBox(font, x0, y, 220, 16, Component.translatable("screen.create_brasswire.touchscreen.label"));
+        titleBox = new EditBox(font, x0, y, 220, 15, Component.translatable("screen.create_brasswire.touchscreen.label"));
         titleBox.setMaxLength(BentoCanvasLayout.MAX_LABEL_LEN);
         titleBox.setValue(draft.title());
         titleBox.setResponder(v -> draft = draft.withTitle(v));
         addRenderableWidget(titleBox);
 
-        int py = y + 32;
-        addPresetBtn(x0, py, colW, "screen.create_brasswire.touchscreen.preset_buttons", BentoCanvasLayout::presetFourButtons);
-        addPresetBtn(x0 + colW + 8, py, colW, "screen.create_brasswire.touchscreen.preset_radar", BentoCanvasLayout::presetRadarAndControls);
-        addPresetBtn(x0, py + 22, colW, "screen.create_brasswire.touchscreen.preset_telemetry", BentoCanvasLayout::presetTelemetryConsole);
-        addPresetBtn(x0 + colW + 8, py + 22, colW, "screen.create_brasswire.touchscreen.preset_terminal", BentoCanvasLayout::presetCompanionTerminal);
+        int py = top + 61;
+        addPresetBtn(x0, py, colW, 16, "screen.create_brasswire.touchscreen.preset_buttons", BentoCanvasLayout::presetFourButtons);
+        addPresetBtn(x0 + colW + 8, py, colW, 16, "screen.create_brasswire.touchscreen.preset_radar", BentoCanvasLayout::presetRadarAndControls);
+        addPresetBtn(x0, py + 18, colW, 16, "screen.create_brasswire.touchscreen.preset_telemetry", BentoCanvasLayout::presetTelemetryConsole);
+        addPresetBtn(x0 + colW + 8, py + 18, colW, 16, "screen.create_brasswire.touchscreen.preset_terminal", BentoCanvasLayout::presetCompanionTerminal);
+        addPresetBtn(x0, py + 36, colW * 2 + 8, 16, "screen.create_brasswire.touchscreen.preset_ledger", BentoCanvasLayout::presetLedgerSheet);
 
-        int sy = py + 54;
+        int sy = top + 119;
         addRenderableWidget(Button.builder(
                 Component.translatable("screen.create_brasswire.touchscreen.style_btn", draft.style().displayName()),
                 btn -> { draft = draft.withStyle(draft.style().next()); init(); }
-        ).bounds(x0, sy, colW, 18).build());
+        ).bounds(x0, sy, colW, 17).build());
 
         addRenderableWidget(Button.builder(
                 Component.translatable("screen.create_brasswire.touchscreen.depth_btn", draft.depth().displayName()),
                 btn -> { draft = draft.withDepth(draft.depth().next()); init(); }
-        ).bounds(x0 + colW + 8, sy, colW, 18).build());
+        ).bounds(x0 + colW + 8, sy, colW, 17).build());
 
         addRenderableWidget(Button.builder(
                 Component.translatable("screen.create_brasswire.touchscreen.theme_btn", draft.theme().displayName()),
@@ -156,7 +157,7 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                     draft = draft.withTheme(next);
                     init();
                 }
-        ).bounds(x0, sy + 22, colW, 18).build());
+        ).bounds(x0, sy + 20, colW, 17).build());
 
         Component lockVal = Component.translatable(draft.lockPageToWire()
                 ? "screen.create_brasswire.touchscreen.on"
@@ -164,7 +165,7 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
         addRenderableWidget(Button.builder(
                 Component.translatable("screen.create_brasswire.touchscreen.lock_page_btn", lockVal),
                 btn -> { draft = draft.withLockPageToWire(!draft.lockPageToWire()); init(); }
-        ).bounds(x0 + colW + 8, sy + 22, colW, 18).build());
+        ).bounds(x0 + colW + 8, sy + 20, colW, 17).build());
 
         if (draft.style() == PanelStyle.HUD_GLASS) {
             addRenderableWidget(Button.builder(
@@ -179,7 +180,7 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                         draft = draft.withTint(presets[idx], draft.glassOpacityPct());
                         init();
                     }
-            ).bounds(x0, sy + 46, colW, 18).build());
+            ).bounds(x0, sy + 40, colW, 17).build());
 
             addRenderableWidget(Button.builder(
                     Component.translatable("screen.create_brasswire.touchscreen.opacity_btn", draft.glassOpacityPct()),
@@ -189,7 +190,7 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                         draft = draft.withTint(draft.glassTintRgb(), nextOp);
                         init();
                     }
-            ).bounds(x0 + colW + 8, sy + 46, colW, 18).build());
+            ).bounds(x0 + colW + 8, sy + 40, colW, 17).build());
         }
 
         int btnY = top + PANEL_H - 24;
@@ -207,7 +208,7 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
         ).bounds(left + 114, btnY, 100, 18).build());
     }
 
-    private void addPresetBtn(int x, int y, int w, String key, java.util.function.Supplier<CanvasDocument> factory) {
+    private void addPresetBtn(int x, int y, int w, int h, String key, java.util.function.Supplier<CanvasDocument> factory) {
         addRenderableWidget(Button.builder(
                 Component.translatable(key),
                 btn -> {
@@ -222,7 +223,7 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                     selectedWidgetId = -1;
                     init();
                 }
-        ).bounds(x, y, w, 18).build());
+        ).bounds(x, y, w, h).build());
     }
 
     private void initAdvancedMode() {
@@ -353,6 +354,56 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
             nextRowY += 19;
         }
 
+        if (sel.kind() == WidgetKind.LEDGER) {
+            int halfW = (iw - 4) / 2;
+            var ledger = draft.ledger();
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.touchscreen.ledger_cols_btn", ledger.cols()),
+                    btn -> {
+                        var cur = draft.ledger();
+                        int delta = Screen.hasShiftDown() ? -1 : 1;
+                        int nextCols = ((cur.cols() - 1 + delta + com.exotria.createbrasswire.core.screen.WireScreenLedger.MAX_COLS)
+                                % com.exotria.createbrasswire.core.screen.WireScreenLedger.MAX_COLS) + 1;
+                        draft = draft.withLedger(cur.withDimensions(nextCols, cur.rows()));
+                        init();
+                    }
+            ).bounds(ix, nextRowY, halfW, 16).build());
+
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.touchscreen.ledger_rows_btn", ledger.rows()),
+                    btn -> {
+                        var cur = draft.ledger();
+                        int delta = Screen.hasShiftDown() ? -1 : 1;
+                        int nextRows = ((cur.rows() - 1 + delta + com.exotria.createbrasswire.core.screen.WireScreenLedger.MAX_ROWS)
+                                % com.exotria.createbrasswire.core.screen.WireScreenLedger.MAX_ROWS) + 1;
+                        draft = draft.withLedger(cur.withDimensions(cur.cols(), nextRows));
+                        init();
+                    }
+            ).bounds(ix + halfW + 4, nextRowY, halfW, 16).build());
+
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.touchscreen.ledger_dec_btn", ledger.decimals()),
+                    btn -> {
+                        var cur = draft.ledger();
+                        int nextDec = (cur.decimals() + 1) % 5;
+                        draft = draft.withLedger(cur.withDecimals(nextDec));
+                        init();
+                    }
+            ).bounds(ix, nextRowY + 19, halfW, 16).build());
+
+            Component hdrVal = Component.translatable(ledger.showHeaders()
+                    ? "screen.create_brasswire.touchscreen.on"
+                    : "screen.create_brasswire.touchscreen.off");
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.touchscreen.ledger_hdr_btn", hdrVal),
+                    btn -> {
+                        var cur = draft.ledger();
+                        draft = draft.withLedger(cur.withShowHeaders(!cur.showHeaders()));
+                        init();
+                    }
+            ).bounds(ix + halfW + 4, nextRowY + 19, halfW, 16).build());
+        }
+
         if (supportsRangeInputs(sel)) {
             int halfW = (iw - 6) / 2;
             minBox = new EditBox(font, ix, nextRowY + 10, halfW, 15, Component.translatable("screen.create_brasswire.touchscreen.min_label"));
@@ -471,10 +522,10 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
         if (!isAdvancedMode(advKey)) {
             graphics.drawString(font,
                     Component.translatable("screen.create_brasswire.touchscreen.label"),
-                    left + 12, top + 22, 0xFFCBD5E1, false);
+                    left + 12, top + 21, 0xFFCBD5E1, false);
             graphics.drawString(font,
                     Component.translatable("screen.create_brasswire.touchscreen.presets_header"),
-                    left + 12, top + 54, 0xFF94A3B8, false);
+                    left + 12, top + 50, 0xFF94A3B8, false);
             return;
         }
 
@@ -547,6 +598,12 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
             graphics.drawString(font,
                     Component.translatable("screen.create_brasswire.touchscreen.widget_label"),
                     ix, top + 20, 0xFFCBD5E1, false);
+            if (sel.kind() == WidgetKind.LEDGER) {
+                int maxHintW = Math.max(40, (left + PANEL_W - 10) - ix);
+                graphics.drawWordWrap(font,
+                        Component.translatable("screen.create_brasswire.touchscreen.ledger_edit_hint"),
+                        ix, top + 129, maxHintW, 0xFF94A3B8);
+            }
             if (supportsRangeInputs(sel)) {
                 int rangeLabelY = sel.kind() == WidgetKind.BUTTON ? (top + 106) : (top + 87);
                 int halfW = (PANEL_W - (ix - left) - 16) / 2;

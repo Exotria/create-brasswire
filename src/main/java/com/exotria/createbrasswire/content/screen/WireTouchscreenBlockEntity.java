@@ -953,6 +953,56 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
         applyDocument(nextDoc);
     }
 
+    public void applyClientLedgerEdit(CompoundTag cfg, ServerPlayer player) {
+        if (cfg == null || level == null || level.isClientSide) {
+            return;
+        }
+        WireTouchscreenBlockEntity master = resolveSpanMaster();
+        if (master != this) {
+            master.applyClientLedgerEdit(cfg, player);
+            return;
+        }
+        var curLedger = document.ledger();
+        int col = cfg.getInt("Col");
+        int row = cfg.getInt("Row");
+        if (col < 0 || col >= curLedger.cols() || row < 0 || row >= curLedger.rows()) {
+            return;
+        }
+        var nextLedger = curLedger;
+        switch (cfg.getString("Op")) {
+            case "cell" -> nextLedger = curLedger.withCellEdit(col, row, cfg.getString("Val"));
+            case "toggle_cb" -> nextLedger = curLedger.cellSpec(col, row).checkbox()
+                    ? curLedger.toggleCheckboxAt(col, row)
+                    : curLedger.withCheckbox(col, row, true);
+            case "bind_out" -> {
+                int existing = curLedger.boundOutputChannel(col, row);
+                if (existing >= 1 && existing <= BentoCanvasLayout.MAX_CHANNELS) {
+                    nextLedger = nextLedger.withOutputBinding(existing, null);
+                }
+                int outCh = cfg.getInt("OutCh");
+                if (outCh >= 1 && outCh <= BentoCanvasLayout.MAX_CHANNELS) {
+                    nextLedger = nextLedger.withOutputBinding(
+                            outCh, new com.exotria.createbrasswire.core.screen.WireScreenLedger.CellRef(col, row)
+                    );
+                }
+            }
+            default -> {
+                return;
+            }
+        }
+        this.ledgerSelectedCol = col;
+        this.ledgerSelectedRow = row;
+        if (!nextLedger.equals(curLedger)) {
+            this.document = document.withLedger(nextLedger);
+            this.userConfigured = true;
+            this.cachedPorts = buildPorts(this.document);
+            invalidateWireCapability();
+        }
+        syncLedgerOutputsToPorts(getLedgerSnapshot());
+        markDirtyAndSchedule(0);
+        syncLayoutImmediate();
+    }
+
     public void applyClientLiveState(TouchscreenStatePayload payload) {
         if (payload == null) {
             return;
