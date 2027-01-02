@@ -187,7 +187,7 @@ public final class BrasswireHudOverlay {
                 return;
             }
             PendingWireSelection pending = tool.get(ModDataComponents.PENDING_WIRE.get());
-            PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
+            PortDirection dir = PortSelectorState.resolveTargetDirection(aimed.node(), pending);
             PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
             List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
             if (ports.size() > 1) {
@@ -285,14 +285,16 @@ public final class BrasswireHudOverlay {
                             aimed.node().getPorts().size()).getString();
                     String action = Component.translatable(pending == null
                             ? "hud.create_brasswire.split_picker_action_in"
-                            : "hud.create_brasswire.split_picker_action_out").getString();
+                            : (pending.sourceFirst()
+                                    ? "hud.create_brasswire.split_picker_action_in"
+                                    : "hud.create_brasswire.split_picker_action_out")).getString();
                     int boxW = Math.max(font.width(title), font.width(action)) + 12;
                     graphics.fill(px - 4, py - 4, px - 4 + boxW, py + 22, 0xCC121418);
                     graphics.renderOutline(px - 4, py - 4, boxW, 26, 0xCCD97706);
                     graphics.drawString(font, title, px, py, 0xFFF59E0B, false);
                     graphics.drawString(font, action, px, py + 11, 0xFFE2E8F0, false);
                 } else {
-                    PortDirection dir = (pending == null) ? PortDirection.INPUT : PortDirection.OUTPUT;
+                    PortDirection dir = PortSelectorState.resolveTargetDirection(aimed.node(), pending);
                     PortSelectorState.ensureTarget(aimed.pos(), aimed.slot(), dir);
                     List<PortSpec> ports = PortSelectorState.getPortsFor(aimed.node(), dir, pending, mc.level);
                     int selectedIdx = PortSelectorState.getSelectedIndex(ports.size());

@@ -30,14 +30,21 @@ public final class PortSelectorState {
             PendingWireSelection pending,
             Level level
     ) {
-        PortType expectedInputType = null;
-        if (direction == PortDirection.OUTPUT && pending != null && level != null && level.isLoaded(pending.receiverPos())) {
-            if (level.getBlockEntity(pending.receiverPos()) instanceof AbstractWireBlockEntity recvBe) {
-                WireNode recv = recvBe.getNodeForSlot(pending.receiverSlot());
-                if (recv != null) {
-                    PortSpec inSpec = recv.findPort(pending.inputPortId(), PortDirection.INPUT);
+        PortType expectedType = null;
+        if (pending != null && level != null && level.isLoaded(pending.receiverPos())) {
+            com.exotria.createbrasswire.api.IWireNode ep =
+                    com.exotria.createbrasswire.api.BrasswireCapabilities.resolveAnySide(level, pending.receiverPos(), null);
+            WireNode other = ep != null ? ep.getNodeForSlot(pending.receiverSlot()) : null;
+            if (other != null) {
+                if (direction == PortDirection.OUTPUT && !pending.sourceFirst()) {
+                    PortSpec inSpec = other.findPort(pending.inputPortId(), PortDirection.INPUT);
                     if (inSpec != null) {
-                        expectedInputType = inSpec.type();
+                        expectedType = inSpec.type();
+                    }
+                } else if (direction == PortDirection.INPUT && pending.sourceFirst()) {
+                    PortSpec outSpec = other.findPort(pending.inputPortId(), PortDirection.OUTPUT);
+                    if (outSpec != null) {
+                        expectedType = outSpec.type();
                     }
                 }
             }
@@ -45,12 +52,39 @@ public final class PortSelectorState {
         List<PortSpec> result = new ArrayList<>();
         for (PortSpec spec : node.getPorts()) {
             if (spec.direction() == direction) {
-                if (expectedInputType == null || spec.type().isCompatibleWith(expectedInputType)) {
+                boolean compat = expectedType == null
+                        || (direction == PortDirection.OUTPUT
+                                ? spec.type().isCompatibleWith(expectedType)
+                                : expectedType.isCompatibleWith(spec.type()));
+                if (compat) {
                     result.add(spec);
                 }
             }
         }
         return result;
+    }
+
+    /** Resolves which port direction to target on {@code node} given {@code pending}. */
+    public static PortDirection resolveTargetDirection(WireNode node, PendingWireSelection pending) {
+        if (pending != null) {
+            return pending.sourceFirst() ? PortDirection.INPUT : PortDirection.OUTPUT;
+        }
+        // Source-only nodes (Levers, Buttons, Sensors, Constants) automatically start Sticky Source Fan-Out
+        if (node != null) {
+            boolean hasIn = false;
+            boolean hasOut = false;
+            for (PortSpec spec : node.getPorts()) {
+                if (spec.direction() == PortDirection.INPUT) {
+                    hasIn = true;
+                } else {
+                    hasOut = true;
+                }
+            }
+            if (!hasIn && hasOut) {
+                return PortDirection.OUTPUT;
+            }
+        }
+        return PortDirection.INPUT;
     }
 
     public static void ensureTarget(BlockPos pos, int slot, PortDirection dir) {

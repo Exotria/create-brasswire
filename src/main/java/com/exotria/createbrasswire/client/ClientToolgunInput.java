@@ -92,8 +92,28 @@ public final class ClientToolgunInput {
             return;
         }
 
-        // Plain Right-click in Utility (Conceal / Tidy / Linker-on-entity)
+        // Plain Right-click in Wire mode with Opt-In Allow Wire Splice enabled (off by default)
         ToolgunMode activeMode = WiringToolItem.getMode(tool);
+        if (event.isUseItem() && !shiftDown && activeMode == ToolgunMode.WIRE
+                && WiringToolItem.getSettings(tool).allowWireSplice()
+                && !tool.has(ModDataComponents.PENDING_WIRE.get())) {
+            double reach = WiringToolItem.getEffectiveReach(tool);
+            double maxPick = Math.min(reach, Math.max(5.5, player.blockInteractionRange() + 1.0));
+            double blockDist = (mc.hitResult instanceof BlockHitResult bhr)
+                    ? player.getEyePosition().distanceTo(bhr.getLocation())
+                    : maxPick + 1.0;
+            WireLevelRenderer.PickedWire picked = WireLevelRenderer.pickAimedWire(mc.level, player, maxPick);
+            if (picked != null && picked.rayDistance() <= blockDist + 0.12) {
+                PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
+                        com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.SPLICE_WIRE,
+                        picked.receiverPos(), picked.receiverSlot(), 0, picked.inputPortId()));
+                event.setCanceled(true);
+                event.setSwingHand(true);
+                return;
+            }
+        }
+
+        // Plain Right-click in Utility (Conceal / Tidy / Linker-on-entity)
         if (event.isUseItem() && !shiftDown && activeMode == ToolgunMode.UTILITY) {
             var sub = WiringToolItem.getSettings(tool).utilitySubMode();
             if (sub == com.exotria.createbrasswire.core.tool.ToolgunUtilitySubMode.CONCEAL

@@ -26,7 +26,10 @@ public record ToolPortSelectPayload(
         CLEAR_PORT,
         ADD_WAYPOINT,
         POP_WAYPOINT,
-        CANCEL_PENDING
+        CANCEL_PENDING,
+        SELECT_OUTPUT,
+        LINK_STICKY_INPUT,
+        AUTO_MATCH_LINK
     }
 
     public static final Type<ToolPortSelectPayload> TYPE =
@@ -37,7 +40,7 @@ public record ToolPortSelectPayload(
         public ToolPortSelectPayload decode(FriendlyByteBuf buf) {
             BlockPos pos = buf.readBlockPos();
             int slot = com.exotria.createbrasswire.content.base.ChipGridGeometry.clampSlot(buf.readVarInt());
-            String portId = buf.readUtf(64);
+            String portId = buf.readUtf(512);
             Action action = buf.readEnum(Action.class);
             double hx = buf.readDouble();
             double hy = buf.readDouble();
@@ -49,7 +52,7 @@ public record ToolPortSelectPayload(
         public void encode(FriendlyByteBuf buf, ToolPortSelectPayload value) {
             buf.writeBlockPos(value.pos());
             buf.writeVarInt(Math.max(0, value.slot()));
-            buf.writeUtf(value.portId() == null ? "" : value.portId(), 64);
+            buf.writeUtf(value.portId() == null ? "" : value.portId(), 512);
             buf.writeEnum(value.action());
             buf.writeDouble(value.hitX());
             buf.writeDouble(value.hitY());

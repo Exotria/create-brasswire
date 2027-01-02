@@ -22,13 +22,25 @@ public record PendingWireSelection(
         String inputPortId,
         String dimensionId,
         Optional<Vec3d> receiverAnchor,
-        List<Vec3d> waypoints
+        List<Vec3d> waypoints,
+        boolean sourceFirst
 ) {
     private static final Codec<Vec3d> VEC3D_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.DOUBLE.fieldOf("x").forGetter(Vec3d::x),
             Codec.DOUBLE.fieldOf("y").forGetter(Vec3d::y),
             Codec.DOUBLE.fieldOf("z").forGetter(Vec3d::z)
     ).apply(instance, Vec3d::new));
+
+    public PendingWireSelection(
+            BlockPos receiverPos,
+            int receiverSlot,
+            String inputPortId,
+            String dimensionId,
+            Optional<Vec3d> receiverAnchor,
+            List<Vec3d> waypoints
+    ) {
+        this(receiverPos, receiverSlot, inputPortId, dimensionId, receiverAnchor, waypoints, false);
+    }
 
     public PendingWireSelection {
         receiverAnchor = receiverAnchor == null ? Optional.empty() : receiverAnchor;
@@ -48,7 +60,7 @@ public record PendingWireSelection(
         List<Vec3d> next = new ArrayList<>(waypoints.size() + 1);
         next.addAll(waypoints);
         next.add(relWaypoint);
-        return new PendingWireSelection(receiverPos, receiverSlot, inputPortId, dimensionId, receiverAnchor, next);
+        return new PendingWireSelection(receiverPos, receiverSlot, inputPortId, dimensionId, receiverAnchor, next, sourceFirst);
     }
 
     public PendingWireSelection withPoppedWaypoint() {
@@ -57,7 +69,7 @@ public record PendingWireSelection(
         }
         return new PendingWireSelection(
                 receiverPos, receiverSlot, inputPortId, dimensionId, receiverAnchor,
-                waypoints.subList(0, waypoints.size() - 1)
+                waypoints.subList(0, waypoints.size() - 1), sourceFirst
         );
     }
 
@@ -67,7 +79,8 @@ public record PendingWireSelection(
             Codec.STRING.fieldOf("input_port").forGetter(PendingWireSelection::inputPortId),
             Codec.STRING.fieldOf("dimension").forGetter(PendingWireSelection::dimensionId),
             VEC3D_CODEC.optionalFieldOf("receiver_anchor").forGetter(PendingWireSelection::receiverAnchor),
-            VEC3D_CODEC.listOf().optionalFieldOf("waypoints", List.of()).forGetter(PendingWireSelection::waypoints)
+            VEC3D_CODEC.listOf().optionalFieldOf("waypoints", List.of()).forGetter(PendingWireSelection::waypoints),
+            Codec.BOOL.optionalFieldOf("source_first", false).forGetter(PendingWireSelection::sourceFirst)
     ).apply(instance, PendingWireSelection::new));
 
     public static final StreamCodec<FriendlyByteBuf, PendingWireSelection> STREAM_CODEC = new StreamCodec<>() {
@@ -85,7 +98,8 @@ public record PendingWireSelection(
             for (int i = 0; i < count; i++) {
                 wps.add(new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble()));
             }
-            return new PendingWireSelection(pos, slot, port, dim, anchor, wps);
+            boolean srcFirst = buf.readBoolean();
+            return new PendingWireSelection(pos, slot, port, dim, anchor, wps, srcFirst);
         }
 
         @Override
@@ -107,6 +121,7 @@ public record PendingWireSelection(
                 buf.writeDouble(wp.y());
                 buf.writeDouble(wp.z());
             }
+            buf.writeBoolean(p.sourceFirst());
         }
     };
 }

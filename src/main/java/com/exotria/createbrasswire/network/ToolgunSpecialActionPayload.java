@@ -29,7 +29,8 @@ public record ToolgunSpecialActionPayload(
         SET_QUICK_LABEL,
         LINK_ENTITY,
         TOGGLE_PRECISION_LENS,
-        COPY_CHIP_CONFIG
+        COPY_CHIP_CONFIG,
+        SPLICE_WIRE
     }
 
     public static final Type<ToolgunSpecialActionPayload> TYPE = new Type<>(
@@ -80,6 +81,8 @@ public record ToolgunSpecialActionPayload(
                 case TOGGLE_PRECISION_LENS -> ToolgunUtilityHandler.handleTogglePrecisionLens(player);
                 case COPY_CHIP_CONFIG -> ToolgunUtilityHandler.handleCopyChipConfig(
                         player, payload.targetPos(), payload.slot());
+                case SPLICE_WIRE -> com.exotria.createbrasswire.content.tool.WiringToolItem.handleSpliceWire(
+                        player, payload.targetPos(), payload.slot(), payload.textArg());
             }
         });
     }

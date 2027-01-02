@@ -68,10 +68,23 @@ public record PortPickerModel(
      *                          an input port of this {@link PortType}; {@code null} when idle
      */
     public static PortPickerModel build(WireNode node, boolean advancedMode, PortType draggingInputType) {
+        return build(node, advancedMode, draggingInputType, false, false);
+    }
+
+    /**
+     * Full overload supporting both normal input-first dragging and sticky source-first fan-out.
+     */
+    public static PortPickerModel build(
+            WireNode node,
+            boolean advancedMode,
+            PortType draggingPortType,
+            boolean draggingSourceFirst,
+            boolean allowSelectOutputWhileIdle
+    ) {
         if (node == null) {
-            return new PortPickerModel(List.of(), List.of(), 0, false, draggingInputType != null);
+            return new PortPickerModel(List.of(), List.of(), 0, false, draggingPortType != null);
         }
-        boolean dragging = draggingInputType != null;
+        boolean dragging = draggingPortType != null;
         List<PortEntry> inputs = new ArrayList<>();
         List<PortEntry> outputs = new ArrayList<>();
         int hiddenAdvanced = 0;
@@ -88,14 +101,23 @@ public record PortPickerModel(
                 continue;
             }
             if (isInput) {
-                // While idle, inputs are selectable to begin a wire; while dragging, inputs are dimmed
-                boolean selectable = !dragging;
-                inputs.add(new PortEntry(spec, wired, selectable, true));
+                if (dragging && draggingSourceFirst) {
+                    boolean compatible = draggingPortType.isCompatibleWith(spec.type());
+                    inputs.add(new PortEntry(spec, wired, compatible, compatible));
+                } else {
+                    // While idle, inputs are selectable to begin a wire; while dragging input-first, inputs are dimmed
+                    boolean selectable = !dragging;
+                    inputs.add(new PortEntry(spec, wired, selectable, true));
+                }
             } else {
-                // While dragging, only type-compatible outputs are selectable & highlighted
-                boolean compatible = !dragging || spec.type().isCompatibleWith(draggingInputType);
-                boolean selectable = dragging && compatible;
-                outputs.add(new PortEntry(spec, false, selectable, compatible));
+                if (dragging && draggingSourceFirst) {
+                    outputs.add(new PortEntry(spec, false, false, true));
+                } else if (dragging) {
+                    boolean compatible = spec.type().isCompatibleWith(draggingPortType);
+                    outputs.add(new PortEntry(spec, false, compatible, compatible));
+                } else {
+                    outputs.add(new PortEntry(spec, false, allowSelectOutputWhileIdle, true));
+                }
             }
         }
         return new PortPickerModel(

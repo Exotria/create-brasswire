@@ -36,7 +36,9 @@ public record WiringToolSettings(
         boolean magazineBarGraph,
         boolean xrayConcealedWires,
         int telemetryDisplayStyle,
-        boolean hoverFlowAnimation
+        boolean hoverFlowAnimation,
+        boolean stickySourceFanOut,
+        boolean allowWireSplice
 ) {
     public static final int ANCHOR_SMART = 0;       // Closest unoccupied edge/bezel on chips & screens
     public static final int ANCHOR_EXACT_CLICK = 1; // Always pin to exact clicked surface spot
@@ -65,7 +67,9 @@ public record WiringToolSettings(
                     true,
                     true,
                     TELEMETRY_NUMERIC,
-                    true
+                    true,
+                    false,
+                    false
             );
 
     public WiringToolSettings(
@@ -155,7 +159,31 @@ public record WiringToolSettings(
     ) {
         this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
                 selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, true);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, true, false, false);
+    }
+
+    public WiringToolSettings(
+            boolean invisible,
+            boolean customColor,
+            int colorRgb,
+            float thickness,
+            float sag,
+            int anchorMode,
+            ToolgunMode mode,
+            String selectedChipId,
+            List<String> favoriteChipIds,
+            boolean wholeBlockScope,
+            boolean pasteMode,
+            ToolgunUtilitySubMode utilitySubMode,
+            ToolgunScreenView screenView,
+            boolean magazineBarGraph,
+            boolean xrayConcealedWires,
+            int telemetryDisplayStyle,
+            boolean hoverFlowAnimation
+    ) {
+        this(invisible, customColor, colorRgb, thickness, sag, anchorMode, mode,
+                selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation, false, false);
     }
 
     public WiringToolSettings {
@@ -174,37 +202,43 @@ public record WiringToolSettings(
     public WiringToolSettings withMode(ToolgunMode nextMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 nextMode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withSelectedChip(String chipId) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, chipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withFavorites(List<String> favorites) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, selectedChipId, favorites, wholeBlockScope, pasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withWholeBlockScope(boolean nextWholeBlock) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, selectedChipId, favoriteChipIds, nextWholeBlock, pasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withPasteMode(boolean nextPasteMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, selectedChipId, favoriteChipIds, wholeBlockScope, nextPasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withUtilitySubMode(ToolgunUtilitySubMode nextSubMode) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, nextSubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withScreenPrefs(
@@ -215,13 +249,22 @@ public record WiringToolSettings(
     ) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
-                nextView, nextMagBar, nextXray, nextTeleStyle, hoverFlowAnimation);
+                nextView, nextMagBar, nextXray, nextTeleStyle, hoverFlowAnimation,
+                stickySourceFanOut, allowWireSplice);
     }
 
     public WiringToolSettings withHoverFlowAnimation(boolean nextHoverFlow) {
         return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
                 mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
-                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, nextHoverFlow);
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, nextHoverFlow,
+                stickySourceFanOut, allowWireSplice);
+    }
+
+    public WiringToolSettings withWiringQol(boolean nextStickyFanOut, boolean nextAllowSplice) {
+        return new WiringToolSettings(invisible, customColor, colorRgb, thickness, sag, anchorMode,
+                mode, selectedChipId, favoriteChipIds, wholeBlockScope, pasteMode, utilitySubMode,
+                screenView, magazineBarGraph, xrayConcealedWires, telemetryDisplayStyle, hoverFlowAnimation,
+                nextStickyFanOut, nextAllowSplice);
     }
 
     public String anchorModeLabel() {
@@ -274,7 +317,9 @@ public record WiringToolSettings(
             ToolgunScreenView screenView,
             boolean magazineBarGraph,
             boolean xrayConcealedWires,
-            int telemetryDisplayStyle
+            int telemetryDisplayStyle,
+            boolean stickySourceFanOut,
+            boolean allowWireSplice
     ) {}
 
     private static final com.mojang.serialization.MapCodec<StylePart> STYLE_MAP_CODEC =
@@ -307,22 +352,25 @@ public record WiringToolSettings(
                             .forGetter(StatePart::screenView),
                     Codec.BOOL.optionalFieldOf("magazine_bar_graph", true).forGetter(StatePart::magazineBarGraph),
                     Codec.BOOL.optionalFieldOf("xray_concealed_wires", true).forGetter(StatePart::xrayConcealedWires),
-                    Codec.INT.optionalFieldOf("telemetry_display_style", TELEMETRY_NUMERIC).forGetter(StatePart::telemetryDisplayStyle)
+                    Codec.INT.optionalFieldOf("telemetry_display_style", TELEMETRY_NUMERIC).forGetter(StatePart::telemetryDisplayStyle),
+                    Codec.BOOL.optionalFieldOf("sticky_source_fan_out", false).forGetter(StatePart::stickySourceFanOut),
+                    Codec.BOOL.optionalFieldOf("allow_wire_splice", false).forGetter(StatePart::allowWireSplice)
             ).apply(instance, StatePart::new));
 
     // Mojang DFU RecordCodecBuilder caps group() at 16 fields (Products.P16), so compose two flat
-    // MapCodecs to keep all 17 keys at the exact same root NBT/JSON level for existing saves.
+    // MapCodecs to keep all 19 keys at the exact same root NBT/JSON level for existing saves.
     public static final Codec<WiringToolSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             STYLE_MAP_CODEC.forGetter(s -> new StylePart(
                     s.invisible, s.customColor, s.colorRgb, s.thickness, s.sag, s.anchorMode, s.hoverFlowAnimation)),
             STATE_MAP_CODEC.forGetter(s -> new StatePart(
                     s.mode, s.selectedChipId, s.favoriteChipIds, s.wholeBlockScope, s.pasteMode,
-                    s.utilitySubMode, s.screenView, s.magazineBarGraph, s.xrayConcealedWires, s.telemetryDisplayStyle))
+                    s.utilitySubMode, s.screenView, s.magazineBarGraph, s.xrayConcealedWires,
+                    s.telemetryDisplayStyle, s.stickySourceFanOut, s.allowWireSplice))
     ).apply(instance, (style, state) -> new WiringToolSettings(
             style.invisible, style.customColor, style.colorRgb, style.thickness, style.sag, style.anchorMode,
             state.mode, state.selectedChipId, state.favoriteChipIds, state.wholeBlockScope, state.pasteMode,
             state.utilitySubMode, state.screenView, state.magazineBarGraph, state.xrayConcealedWires,
-            state.telemetryDisplayStyle, style.hoverFlowAnimation
+            state.telemetryDisplayStyle, style.hoverFlowAnimation, state.stickySourceFanOut, state.allowWireSplice
     )));
 
     public static final StreamCodec<FriendlyByteBuf, WiringToolSettings> STREAM_CODEC = new StreamCodec<>() {
@@ -349,8 +397,10 @@ public record WiringToolSettings(
             boolean xray = buf.readBoolean();
             int teleStyle = buf.readVarInt();
             boolean hoverFlow = buf.readBoolean();
+            boolean stickyFanOut = buf.readBoolean();
+            boolean allowSplice = buf.readBoolean();
             return new WiringToolSettings(inv, custom, rgb, thick, sagVal, anchor, m, selChip, favs,
-                    wholeBlock, paste, sub, view, magBar, xray, teleStyle, hoverFlow);
+                    wholeBlock, paste, sub, view, magBar, xray, teleStyle, hoverFlow, stickyFanOut, allowSplice);
         }
 
         @Override
@@ -377,6 +427,8 @@ public record WiringToolSettings(
             buf.writeBoolean(s.xrayConcealedWires());
             buf.writeVarInt(s.telemetryDisplayStyle());
             buf.writeBoolean(s.hoverFlowAnimation());
+            buf.writeBoolean(s.stickySourceFanOut());
+            buf.writeBoolean(s.allowWireSplice());
         }
     };
 }

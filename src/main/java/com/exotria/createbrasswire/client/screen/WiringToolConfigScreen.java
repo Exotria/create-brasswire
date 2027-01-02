@@ -50,6 +50,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
     private boolean xrayConcealedWires;
     private int telemetryDisplayStyle;
     private boolean hoverFlowAnimation;
+    private boolean stickySourceFanOut;
+    private boolean allowWireSplice;
 
     private EditBox hexBox;
     private Button colorModeBtn;
@@ -77,6 +79,8 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
         this.xrayConcealedWires = s.xrayConcealedWires();
         this.telemetryDisplayStyle = s.telemetryDisplayStyle();
         this.hoverFlowAnimation = s.hoverFlowAnimation();
+        this.stickySourceFanOut = s.stickySourceFanOut();
+        this.allowWireSplice = s.allowWireSplice();
     }
 
     private boolean hasLensInstalled() {
@@ -194,13 +198,23 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
             btn.setMessage(screenSubOptLabel());
         }).bounds(left + 164, top + 150, 150, 18).build());
 
-        // Tier 3 Precision Lens install / remove + X-Ray toggle
+        // Row: Precision Lens + Sticky Source Fan-Out + Opt-In Allow Wire Splice (off by default)
         lensBtn = addRenderableWidget(Button.builder(lensLabel(), btn -> {
             PacketDistributor.sendToServer(new com.exotria.createbrasswire.network.ToolgunSpecialActionPayload(
                     com.exotria.createbrasswire.network.ToolgunSpecialActionPayload.Action.TOGGLE_PRECISION_LENS,
                     net.minecraft.core.BlockPos.ZERO, 0, 0, ""));
             onClose();
-        }).bounds(left + 10, top + 172, 304, 18).build());
+        }).bounds(left + 10, top + 172, 100, 18).build());
+
+        addRenderableWidget(Button.builder(stickyFanOutLabel(), btn -> {
+            stickySourceFanOut = !stickySourceFanOut;
+            btn.setMessage(stickyFanOutLabel());
+        }).bounds(left + 114, top + 172, 98, 18).build());
+
+        addRenderableWidget(Button.builder(allowSpliceLabel(), btn -> {
+            allowWireSplice = !allowWireSplice;
+            btn.setMessage(allowSpliceLabel());
+        }).bounds(left + 216, top + 172, 98, 18).build());
 
         addRenderableWidget(Button.builder(Component.translatable("ui.create_brasswire.toolgun.open_browser"), btn -> {
             WiringToolSettings current = buildCurrentSettings(colorRgb);
@@ -272,8 +286,20 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
 
     private Component lensLabel() {
         return Component.translatable(hasLensInstalled()
-                ? "ui.create_brasswire.toolgun.lens_installed_btn"
-                : "ui.create_brasswire.toolgun.lens_install_btn");
+                ? "ui.create_brasswire.toolgun.lens_installed_short"
+                : "ui.create_brasswire.toolgun.lens_install_short");
+    }
+
+    private Component stickyFanOutLabel() {
+        return Component.translatable(stickySourceFanOut
+                ? "ui.create_brasswire.toolgun.sticky_fanout_on"
+                : "ui.create_brasswire.toolgun.sticky_fanout_off");
+    }
+
+    private Component allowSpliceLabel() {
+        return Component.translatable(allowWireSplice
+                ? "ui.create_brasswire.toolgun.splice_on"
+                : "ui.create_brasswire.toolgun.splice_off");
     }
 
     private WiringToolSettings buildCurrentSettings(int rgb) {
@@ -294,7 +320,9 @@ public class WiringToolConfigScreen extends AbstractBrasswireScreen {
                 magazineBarGraph,
                 xrayConcealedWires,
                 telemetryDisplayStyle,
-                hoverFlowAnimation
+                hoverFlowAnimation,
+                stickySourceFanOut,
+                allowWireSplice
         );
     }
 

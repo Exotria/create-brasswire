@@ -50,8 +50,13 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
 
     private PortPickerModel model = new PortPickerModel(List.of(), List.of(), 0, false, false);
     private String nodeTitle = "";
-    private String draggingInputName = "";
-    private PortType draggingInputType = null;
+    private String draggingPortName = "";
+    private PortType draggingPortType = null;
+    private boolean draggingSourceFirst = false;
+
+    private List<PortPickerModel.AutoMatchPair> autoMatchPairs = List.of();
+    private final java.util.Set<String> uncheckedAutoMatchInputs = new java.util.HashSet<>();
+    private boolean autoMatchMode = false;
 
     private int inputScroll = 0;
     private int outputScroll = 0;
@@ -86,18 +91,20 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
 
         panelW = Math.min(width - 16, 376);
         colW = (panelW - 20 - COL_GUTTER) / 2;
-        int maxRowsAvail = Math.max(4, Math.min(9, (height - 110) / ROW_H));
-        int neededRows = Math.max(1, Math.max(model.inputs().size(), model.outputs().size()));
+        int maxRowsAvail = Math.max(4, Math.min(8, (height - 110) / ROW_H));
+        int neededRows = autoMatchMode
+                ? Math.max(1, autoMatchPairs.size())
+                : Math.max(1, Math.max(model.inputs().size(), model.outputs().size()));
         visibleRows = Math.max(3, Math.min(maxRowsAvail, neededRows));
-        panelH = 52 + visibleRows * ROW_H + 34;
+        panelH = Math.min(228, 52 + visibleRows * ROW_H + 34);
 
         panelLeft = (width - panelW) / 2;
-        panelTop = (height - panelH) / 2;
+        panelTop = Math.max(4, (height - panelH) / 2);
         listTop = panelTop + 50;
         inputColX = panelLeft + 10;
         outputColX = inputColX + colW + COL_GUTTER;
 
-        inputScroll = clampScroll(inputScroll, model.inputs().size());
+        inputScroll = clampScroll(inputScroll, autoMatchMode ? autoMatchPairs.size() : model.inputs().size());
         outputScroll = clampScroll(outputScroll, model.outputs().size());
 
         // Keep live inspection subscribed while picker is open
@@ -115,31 +122,86 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         );
 
         int btnY = panelTop + panelH - 24;
-        if (model.draggingWire()) {
+        int nextX = panelLeft + 10;
+        if (autoMatchMode) {
+            int checkedCount = countCheckedAutoMatches();
             addRenderableWidget(Button.builder(
-                    Component.translatable("ui.create_brasswire.port_picker.cancel_wire"),
-                    btn -> {
-                        PacketDistributor.sendToServer(new ToolPortSelectPayload(
-                                BlockPos.ZERO, 0, "", ToolPortSelectPayload.Action.CANCEL_PENDING, 0, 0, 0));
-                        onClose();
-                    }
-            ).bounds(panelLeft + 10, btnY, 108, 18).build());
-        }
-        if (portBankFiltered) {
-            int showAllX = panelLeft + (model.draggingWire() ? 122 : 10);
+                    Component.translatable("ui.create_brasswire.port_picker.link_checked", checkedCount),
+                    btn -> sendAutoMatchLinks()
+            ).bounds(nextX, btnY, 118, 18).build());
+            nextX += 122;
             addRenderableWidget(Button.builder(
-                    Component.translatable("ui.create_brasswire.port_picker.show_all"),
+                    Component.translatable("ui.create_brasswire.port_picker.back_ports"),
                     btn -> {
-                        showAllPorts = true;
+                        autoMatchMode = false;
                         init();
                     }
-            ).bounds(showAllX, btnY, 96, 18).build());
+            ).bounds(nextX, btnY, 72, 18).build());
+        } else {
+            if (model.draggingWire()) {
+                addRenderableWidget(Button.builder(
+                        Component.translatable("ui.create_brasswire.port_picker.cancel_wire"),
+                        btn -> {
+                            PacketDistributor.sendToServer(new ToolPortSelectPayload(
+                                    BlockPos.ZERO, 0, "", ToolPortSelectPayload.Action.CANCEL_PENDING, 0, 0, 0));
+                            onClose();
+                        }
+                ).bounds(nextX, btnY, 92, 18).build());
+                nextX += 96;
+            }
+            if (model.draggingWire() && !autoMatchPairs.isEmpty()) {
+                addRenderableWidget(Button.builder(
+                        Component.translatable("ui.create_brasswire.port_picker.auto_match", autoMatchPairs.size()),
+                        btn -> {
+                            autoMatchMode = true;
+                            inputScroll = 0;
+                            init();
+                        }
+                ).bounds(nextX, btnY, 108, 18).build());
+                nextX += 112;
+            }
+            if (portBankFiltered) {
+                addRenderableWidget(Button.builder(
+                        Component.translatable("ui.create_brasswire.port_picker.show_all"),
+                        btn -> {
+                            showAllPorts = true;
+                            init();
+                        }
+                ).bounds(nextX, btnY, 78, 18).build());
+            }
         }
 
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.done"),
                 btn -> onClose()
         ).bounds(panelLeft + panelW - 68, btnY, 58, 18).build());
+    }
+
+    private int countCheckedAutoMatches() {
+        int count = 0;
+        for (PortPickerModel.AutoMatchPair p : autoMatchPairs) {
+            if (!uncheckedAutoMatchInputs.contains(p.inputPortId())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void sendAutoMatchLinks() {
+        java.util.Map<String, String> selected = new java.util.LinkedHashMap<>();
+        for (PortPickerModel.AutoMatchPair p : autoMatchPairs) {
+            if (!uncheckedAutoMatchInputs.contains(p.inputPortId())) {
+                selected.put(p.inputPortId(), p.outputPortId());
+            }
+        }
+        if (selected.isEmpty()) {
+            return;
+        }
+        String encoded = com.exotria.createbrasswire.core.tool.ToolgunSpliceMath.encodeAutoMatchPairs(selected);
+        PacketDistributor.sendToServer(new ToolPortSelectPayload(
+                targetPos, targetSlot, encoded, ToolPortSelectPayload.Action.AUTO_MATCH_LINK, localX, localY, localZ));
+        playClick(1.45f);
+        onClose();
     }
 
     @Override
@@ -170,17 +232,20 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
                 : rawTitle;
 
         PendingWireSelection pending = findPendingWire(mc.player);
-        this.draggingInputType = null;
-        this.draggingInputName = "";
+        this.draggingPortType = null;
+        this.draggingPortName = "";
+        this.draggingSourceFirst = pending != null && pending.sourceFirst();
+        WireNode otherNode = null;
         if (pending != null && mc.level.isLoaded(pending.receiverPos())) {
-            IWireNode recvEndpoint = BrasswireCapabilities.resolveAnySide(mc.level, pending.receiverPos(), null);
-            if (recvEndpoint != null) {
-                WireNode recvNode = recvEndpoint.getNodeForSlot(pending.receiverSlot());
-                if (recvNode != null) {
-                    PortSpec inSpec = recvNode.findPort(pending.inputPortId(), PortDirection.INPUT);
-                    if (inSpec != null) {
-                        this.draggingInputType = inSpec.type();
-                        this.draggingInputName = inSpec.displayName();
+            IWireNode otherEndpoint = BrasswireCapabilities.resolveAnySide(mc.level, pending.receiverPos(), null);
+            if (otherEndpoint != null) {
+                otherNode = otherEndpoint.getNodeForSlot(pending.receiverSlot());
+                if (otherNode != null) {
+                    PortDirection pendingDir = pending.sourceFirst() ? PortDirection.OUTPUT : PortDirection.INPUT;
+                    PortSpec spec = otherNode.findPort(pending.inputPortId(), pendingDir);
+                    if (spec != null) {
+                        this.draggingPortType = spec.type();
+                        this.draggingPortName = spec.displayName();
                     }
                 }
             }
@@ -212,8 +277,18 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         }
 
         boolean adv = isAdvancedMode(advMemoryKey);
-        this.model = PortPickerModel.build(modelNode, adv, draggingInputType);
-        this.inputScroll = clampScroll(this.inputScroll, model.inputs().size());
+        this.model = PortPickerModel.build(modelNode, adv, draggingPortType, draggingSourceFirst, true);
+        if (otherNode != null && pending != null) {
+            WireNode recv = pending.sourceFirst() ? modelNode : otherNode;
+            WireNode src = pending.sourceFirst() ? otherNode : modelNode;
+            this.autoMatchPairs = PortPickerModel.findAutoMatches(recv, src, adv);
+        } else {
+            this.autoMatchPairs = List.of();
+        }
+        if (this.autoMatchPairs.isEmpty()) {
+            this.autoMatchMode = false;
+        }
+        this.inputScroll = clampScroll(this.inputScroll, autoMatchMode ? autoMatchPairs.size() : model.inputs().size());
         this.outputScroll = clampScroll(this.outputScroll, model.outputs().size());
     }
 
@@ -236,21 +311,43 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         graphics.drawString(font, titleStr, panelLeft + 8, panelTop + 5, 0xFFFBBF24, false);
 
         // Sub-header status banner
-        if (model.draggingWire() && draggingInputType != null) {
-            String badge = PortPickerModel.shortTypeBadge(draggingInputType);
-            Component status = Component.translatable("ui.create_brasswire.port_picker.linking_status",
-                    draggingInputName, badge);
+        if (autoMatchMode) {
+            graphics.drawString(font,
+                    Component.translatable("ui.create_brasswire.port_picker.auto_match_hint", countCheckedAutoMatches(), autoMatchPairs.size()),
+                    panelLeft + 10, panelTop + 22, 0xFF4ADE80, false);
+        } else if (model.draggingWire() && draggingPortType != null) {
+            String badge = PortPickerModel.shortTypeBadge(draggingPortType);
+            String key = draggingSourceFirst
+                    ? "ui.create_brasswire.port_picker.linking_source_status"
+                    : "ui.create_brasswire.port_picker.linking_status";
+            Component status = Component.translatable(key, draggingPortName, badge);
             graphics.drawString(font, trim(status.getString(), panelW - 20),
-                    panelLeft + 10, panelTop + 22, 0xFF000000 | draggingInputType.colorRgb(), false);
+                    panelLeft + 10, panelTop + 22, 0xFF000000 | draggingPortType.colorRgb(), false);
         } else {
             graphics.drawString(font,
                     Component.translatable("ui.create_brasswire.port_picker.select_input_status"),
                     panelLeft + 10, panelTop + 22, 0xFFCBD5E1, false);
         }
 
+        int listH = visibleRows * ROW_H;
+        if (autoMatchMode) {
+            graphics.drawString(font,
+                    Component.translatable("ui.create_brasswire.port_picker.auto_match_header", autoMatchPairs.size()),
+                    inputColX, panelTop + 37, 0xFFF59E0B, false);
+            graphics.enableScissor(panelLeft + 8, listTop, panelLeft + panelW - 8, listTop + listH);
+            renderAutoMatchList(graphics, mouseX, mouseY);
+            graphics.disableScissor();
+            if (autoMatchPairs.size() > visibleRows) {
+                String sc = (inputScroll + 1) + "-" + Math.min(autoMatchPairs.size(), inputScroll + visibleRows)
+                        + "/" + autoMatchPairs.size();
+                graphics.drawString(font, sc, panelLeft + panelW - 10 - font.width(sc), panelTop + 37, 0xFF64748B, false);
+            }
+            return;
+        }
+
         // Column headers
-        int inHeaderColor = model.draggingWire() ? 0xFF64748B : 0xFFF59E0B;
-        int outHeaderColor = model.draggingWire() ? 0xFF4ADE80 : 0xFF94A3B8;
+        int inHeaderColor = (model.draggingWire() && !draggingSourceFirst) ? 0xFF64748B : 0xFFF59E0B;
+        int outHeaderColor = (model.draggingWire() && draggingSourceFirst) ? 0xFF64748B : 0xFF4ADE80;
         graphics.drawString(font,
                 Component.translatable("ui.create_brasswire.port_picker.inputs_header", model.inputs().size()),
                 inputColX, panelTop + 37, inHeaderColor, false);
@@ -272,7 +369,6 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         }
 
         // Render left (Inputs) & right (Outputs) columns with scissor clipping
-        int listH = visibleRows * ROW_H;
         graphics.enableScissor(panelLeft + 8, listTop, panelLeft + panelW - 8, listTop + listH);
         renderColumn(graphics, model.inputs(), inputColX, inputScroll, mouseX, mouseY, true, liveInputs);
         renderColumn(graphics, model.outputs(), outputColX, outputScroll, mouseX, mouseY, false, liveOutputs);
@@ -303,6 +399,31 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         }
     }
 
+    private void renderAutoMatchList(GuiGraphics graphics, int mouseX, int mouseY) {
+        int fullW = panelW - 20;
+        int end = Math.min(autoMatchPairs.size(), inputScroll + visibleRows);
+        for (int i = inputScroll; i < end; i++) {
+            PortPickerModel.AutoMatchPair pair = autoMatchPairs.get(i);
+            int rowY = listTop + (i - inputScroll) * ROW_H;
+            boolean checked = !uncheckedAutoMatchInputs.contains(pair.inputPortId());
+            boolean hovered = mouseX >= inputColX && mouseX < inputColX + fullW
+                    && mouseY >= rowY && mouseY < rowY + ROW_H - 2;
+            int bg = hovered ? 0xEE243044 : (checked ? 0xDD1A242E : 0xAA10131A);
+            int border = checked ? (0xBB000000 | pair.type().colorRgb()) : 0x55334155;
+            graphics.fill(inputColX, rowY, inputColX + fullW, rowY + ROW_H - 2, bg);
+            graphics.renderOutline(inputColX, rowY, fullW, ROW_H - 2, border);
+
+            String box = checked ? "[✓]" : "[ ]";
+            graphics.drawString(font, box, inputColX + 6, rowY + 4, checked ? 0xFF4ADE80 : 0xFF64748B, false);
+            String badge = PortPickerModel.shortTypeBadge(pair.type());
+            graphics.drawString(font, badge, inputColX + 28, rowY + 4, 0xFF000000 | pair.type().colorRgb(), false);
+            String pairText = pair.outputDisplayName() + "  ->  " + pair.inputDisplayName()
+                    + (pair.alreadyWired() ? " (replace)" : "");
+            graphics.drawString(font, trim(pairText, fullW - 60), inputColX + 54, rowY + 4,
+                    checked ? 0xFFF1F5F9 : 0xFF64748B, false);
+        }
+    }
+
     private void renderColumn(
             GuiGraphics graphics,
             List<PortPickerModel.PortEntry> entries,
@@ -327,7 +448,8 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
 
             PortSpec spec = entry.spec();
             int typeRgb = spec.type().colorRgb();
-            boolean dimmed = !entry.compatible() || (model.draggingWire() && isInputColumn);
+            boolean dimmed = !entry.compatible()
+                    || (model.draggingWire() && ((draggingSourceFirst && !isInputColumn) || (!draggingSourceFirst && isInputColumn)));
 
             int bg;
             int border;
@@ -382,6 +504,10 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int delta = scrollY > 0 ? -1 : 1;
+        if (autoMatchMode && autoMatchPairs.size() > visibleRows) {
+            inputScroll = clampScroll(inputScroll + delta, autoMatchPairs.size());
+            return true;
+        }
         if (mouseX >= inputColX && mouseX < inputColX + colW && model.inputs().size() > visibleRows) {
             inputScroll = clampScroll(inputScroll + delta, model.inputs().size());
             return true;
@@ -403,6 +529,23 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
         }
         int relRow = (int) ((mouseY - listTop) / ROW_H);
 
+        if (autoMatchMode) {
+            int fullW = panelW - 20;
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && mouseX >= inputColX && mouseX < inputColX + fullW) {
+                int idx = inputScroll + relRow;
+                if (idx >= 0 && idx < autoMatchPairs.size()) {
+                    String inId = autoMatchPairs.get(idx).inputPortId();
+                    if (!uncheckedAutoMatchInputs.remove(inId)) {
+                        uncheckedAutoMatchInputs.add(inId);
+                    }
+                    playClick(1.1f);
+                    init();
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // Input column click
         if (mouseX >= inputColX && mouseX < inputColX + colW) {
             int idx = inputScroll + relRow;
@@ -416,10 +559,12 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
                     return true;
                 }
                 if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && entry.selectable()) {
+                    ToolPortSelectPayload.Action act = (model.draggingWire() && draggingSourceFirst)
+                            ? ToolPortSelectPayload.Action.LINK_STICKY_INPUT
+                            : ToolPortSelectPayload.Action.SELECT_INPUT;
                     PacketDistributor.sendToServer(new ToolPortSelectPayload(
-                            targetPos, targetSlot, entry.spec().id(),
-                            ToolPortSelectPayload.Action.SELECT_INPUT, localX, localY, localZ));
-                    playClick(1.25f);
+                            targetPos, targetSlot, entry.spec().id(), act, localX, localY, localZ));
+                    playClick(act == ToolPortSelectPayload.Action.LINK_STICKY_INPUT ? 1.45f : 1.25f);
                     onClose();
                     return true;
                 }
@@ -433,10 +578,12 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
             if (idx >= 0 && idx < model.outputs().size()) {
                 PortPickerModel.PortEntry entry = model.outputs().get(idx);
                 if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && entry.selectable()) {
+                    ToolPortSelectPayload.Action act = model.draggingWire()
+                            ? ToolPortSelectPayload.Action.LINK_OUTPUT
+                            : ToolPortSelectPayload.Action.SELECT_OUTPUT;
                     PacketDistributor.sendToServer(new ToolPortSelectPayload(
-                            targetPos, targetSlot, entry.spec().id(),
-                            ToolPortSelectPayload.Action.LINK_OUTPUT, localX, localY, localZ));
-                    playClick(1.45f);
+                            targetPos, targetSlot, entry.spec().id(), act, localX, localY, localZ));
+                    playClick(act == ToolPortSelectPayload.Action.LINK_OUTPUT ? 1.45f : 1.25f);
                     onClose();
                     return true;
                 }
