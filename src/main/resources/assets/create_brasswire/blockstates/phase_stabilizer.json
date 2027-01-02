@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "create_brasswire:block/phase_stabilizer"
+    },
+    "active=true": {
+      "model": "create_brasswire:block/phase_stabilizer_active"
+    }
+  }
+}

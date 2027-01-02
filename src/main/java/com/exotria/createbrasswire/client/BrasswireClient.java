@@ -356,7 +356,8 @@ public final class BrasswireClient {
                         || "sculk_stasis_jar".equals(path)
                         || "warden_heart_jar".equals(path)
                         || "automaton_head".equals(path)
-                        || "replica_automaton_head".equals(path)) {
+                        || "replica_automaton_head".equals(path)
+                        || "phase_stabilizer".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

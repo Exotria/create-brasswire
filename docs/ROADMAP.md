@@ -713,7 +713,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Makers Supply Caches (Tier 1–2 Logic Locks)**: Expose two live, drifting output pins (`A`, `B`) alongside an etched brass plate showing the required math relation (`A + B`, `Abs(A - B)`, `Clamp(A * 2, 0, 100)`). Players wire 2–3 math gates on-site and hold the matching live result on `UnlockIn` for ~5 seconds to pop it open for **Brass Punchcards**, pre-etched chips, Resonant Dust, or Automaton memory fragments.
   * **Harmonic Vaults (Tier 2–3 Acoustic Lockpicking)**: Sealed brass vault doors humming with a faint, drifting chord; matching the frequency/waveform/phase with `Wave Generator` + `WireSpeaker` (or Sentinel) resonates them open for rare Brass Punchcards, pre-etched chips, and Makers lore.
 
-* [ ] **Out-of-Phase Mobs ("Harmonic Echoes") & 3-Tier Breadcrumb Trail** `[Orchestrator: Neon]`:
+* [x] **Out-of-Phase Mobs ("Harmonic Echoes") & 3-Tier Breadcrumb Trail** `[Orchestrator: Neon]`:
   * Intangible phase-shifted mobs visible as amber wireframes via `Periscope` / `WireHUD` / `Holo-Table` and injecting static into nearby `Oscilloscope`s; matching their frequency via `WireSpeaker` snaps them into physical space for **Harmonic Filaments / Phase Shards**.
   * 3-tier breadcrumb trail: Camera/HUD ghosts + Corrupted Punchcards → Synchronized Spikes & Oscilloscope Transits → Holo-Table Shadow + automatic Black-Box transit bookmarks.
 
@@ -733,7 +733,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Autonomous Agency Outputs (`Out_A`, `Out_B`, `Out_Freq`, `MediaURL`)**: Fires pins autonomously based on what it sees—players choose whether to grant real authority (turrets, klaxons, Supply Drop Pods, Warden Heart) or maliciously comply.
   * **Shared Consciousness (`HeadID`), Black-Box Archive Alerts & Cross-`HeadID` Banter**: Craftable Replica Heads sync to the same `HeadID`; mute-proof Black-Box archiving fires LED blink + `NewLogEntry` pulse + HUD toast; wiring two different `HeadID`s together triggers multiplayer owner-roasting banter.
 
-* [ ] **Endgame Capstone — "The Harmonic Leviathan" & `Phase-Shift Harness`** `[Orchestrator: Carbon]`:
+* [x] **Endgame Capstone — "The Harmonic Leviathan" & `Phase-Shift Harness`** `[Orchestrator: Carbon]`:
   * Zero-collision, non-hostile, pausable 3-phase engineering puzzle boss (Multiplayer-safe: **Repeatable Transits**, **Scoped 256–512 Block Engagement Theater**, **Natural Multi-Pilot Co-Op**):
     1. *Detection & Carrier Lock*: Triangulate with Resonant Dishes + `Warden Heart Jar` Bio-Amplifier.
     2. *Synchronized Node Pinning*: Fleet of **Clockwork Drones** (running `Brass IC`s) pinning 3–6 orbiting Resonance Nodes.

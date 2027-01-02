@@ -117,6 +117,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.SONIC_CHARGE.get());
                         output.accept(ModItems.AUTOMATON_HEAD.get());
                         output.accept(ModItems.REPLICA_AUTOMATON_HEAD.get());
+                        output.accept(ModItems.PHASE_STABILIZER.get());
+                        output.accept(ModItems.PHASE_SHIFT_HARNESS.get());
+                        output.accept(ModItems.PHASE_SHARD.get());
+                        output.accept(ModItems.HARMONIC_FILAMENT.get());
+                        output.accept(ModItems.PHASE_CORE.get());
                     })
                     .build());
 

@@ -677,6 +677,17 @@ public final class ModBlocks {
                             true
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.PhaseStabilizerBlock> PHASE_STABILIZER =
+            BLOCKS.register("phase_stabilizer", () ->
+                    new com.exotria.createbrasswire.content.resonance.PhaseStabilizerBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(4.0f, 12.0f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(s -> s.getValue(com.exotria.createbrasswire.content.resonance.PhaseStabilizerBlock.ACTIVE) ? 12 : 2)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

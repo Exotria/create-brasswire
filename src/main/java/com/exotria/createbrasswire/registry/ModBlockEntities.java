@@ -457,6 +457,13 @@ public final class ModBlockEntities {
                             ModBlocks.REPLICA_AUTOMATON_HEAD.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.PhaseStabilizerBlockEntity>> PHASE_STABILIZER =
+            BLOCK_ENTITIES.register("phase_stabilizer", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.PhaseStabilizerBlockEntity::new,
+                            ModBlocks.PHASE_STABILIZER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

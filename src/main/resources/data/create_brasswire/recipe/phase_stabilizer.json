@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BLB",
+    "RCR",
+    "BGB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "L": {
+      "item": "create_brasswire:calibrated_resonant_lens"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_core"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "G": {
+      "item": "create_brasswire:blank_precision_chip"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:phase_stabilizer",
+    "count": 1
+  }
+}

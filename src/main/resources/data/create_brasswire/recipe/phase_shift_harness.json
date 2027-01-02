@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B B",
+    "FPC",
+    "SBS"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "F": {
+      "item": "create_brasswire:harmonic_filament"
+    },
+    "P": {
+      "item": "create_brasswire:phase_core"
+    },
+    "C": {
+      "item": "create_brasswire:harmonic_filament"
+    },
+    "S": {
+      "item": "create_brasswire:phase_shard"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:phase_shift_harness",
+    "count": 1
+  }
+}

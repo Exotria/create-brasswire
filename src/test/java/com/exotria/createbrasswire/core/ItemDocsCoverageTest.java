@@ -100,7 +100,9 @@ class ItemDocsCoverageTest {
             "resonant_dish",
             "seismic_thumper",
             "sculk_stasis_jar",
-            "replica_automaton_head"
+            "replica_automaton_head",
+            "phase_stabilizer",
+            "phase_shift_harness"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

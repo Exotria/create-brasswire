@@ -96,6 +96,7 @@ public class CreateBrasswire {
     private void onServerTickPost(ServerTickEvent.Post event) {
         InspectSubscriptionManager.tickServer(event.getServer());
         com.exotria.createbrasswire.network.TraceSessionManager.tickServer(event.getServer());
+        com.exotria.createbrasswire.content.resonance.PhaseShiftHarnessItem.tickActivePlayers(event.getServer());
     }
 
     private void onChunkLoad(net.neoforged.neoforge.event.level.ChunkEvent.Load event) {
@@ -121,6 +122,7 @@ public class CreateBrasswire {
             com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity.clearDimension(dim);
             com.exotria.createbrasswire.core.bus.LocalGroupBusRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.acoustic.AcousticFieldRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.content.resonance.PhaseShiftHarnessItem.clearAll();
         }
     }
 

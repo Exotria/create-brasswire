@@ -479,6 +479,29 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.REPLICA_AUTOMATON_HEAD.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> PHASE_STABILIZER =
+            ITEMS.register("phase_stabilizer", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.PHASE_STABILIZER.get(), new Item.Properties()));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.resonance.PhaseShiftHarnessItem> PHASE_SHIFT_HARNESS =
+            ITEMS.register("phase_shift_harness", () ->
+                    new com.exotria.createbrasswire.content.resonance.PhaseShiftHarnessItem(
+                            new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> PHASE_SHARD =
+            ITEMS.register("phase_shard", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), true));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> HARMONIC_FILAMENT =
+            ITEMS.register("harmonic_filament", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), true));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> PHASE_CORE =
+            ITEMS.register("phase_core", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(
+                            new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC), true));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }
