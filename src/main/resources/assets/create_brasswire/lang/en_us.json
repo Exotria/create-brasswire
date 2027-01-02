@@ -922,5 +922,8 @@
   "item.create_brasswire.tag_sensor": "Tag Sensor",
   "item.create_brasswire.gps_compass": "GPS / Compass Chip",
   "message.create_brasswire.gps_target_set": "GPS Waypoint locked: (%s)",
-  "message.create_brasswire.gps_target_cleared": "GPS Waypoint cleared."
+  "message.create_brasswire.gps_target_cleared": "GPS Waypoint cleared.",
+  "item.create_brasswire.wireless_transceiver": "Keyed Wireless Transceiver",
+  "message.create_brasswire.wireless_key_stamped": "Stamped Sync Card: \"%s\" (Ch %s)",
+  "message.create_brasswire.wireless_key_paired": "Paired Wireless Transceiver to \"%s\" (Ch %s)"
 }

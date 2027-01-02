@@ -299,6 +299,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "gps_compass", "", "gps_compass_locked"
         ));
+        register(new ChipCatalogEntry(
+                "chip:wireless_transceiver", "Keyed Wireless Transceiver",
+                "Private short-range (8-128m) typed ANY bidirectional radio link keyed via Sync Punchcard, Label, or Key/Channel wire",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "wireless_transceiver", "", "wireless_transceiver_linked"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -417,7 +423,8 @@ public final class ChipCatalog {
                 || "filter_coupler".equalsIgnoreCase(slotKindName)
                 || "spline_track".equalsIgnoreCase(slotKindName)
                 || "accelerometer".equalsIgnoreCase(slotKindName)
-                || "tag_sensor".equalsIgnoreCase(slotKindName)) {
+                || "tag_sensor".equalsIgnoreCase(slotKindName)
+                || "wireless_transceiver".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

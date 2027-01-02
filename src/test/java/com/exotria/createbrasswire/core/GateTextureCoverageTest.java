@@ -72,7 +72,8 @@ class GateTextureCoverageTest {
                 "target_inspect_idle", "target_inspect_active",
                 "resonance_tag_on", "resonance_tag_off",
                 "tag_sensor_idle", "tag_sensor_detected",
-                "gps_compass_idle", "gps_compass_locked"
+                "gps_compass_idle", "gps_compass_locked",
+                "wireless_transceiver_idle", "wireless_transceiver_linked", "wireless_transceiver_tx"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

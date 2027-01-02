@@ -599,7 +599,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **`Resonance Tag` (3×3 Marker)**: Broadcasts its configured `TagName (String)` + `Color` while `Active` (`1` by default, wireable to toggle tags dynamically).
   * **`Tag Sensor` (3×3 Detector)**: Filters by `MatchTag (String)` / `Color` within `Radius (0.5–32 blocks)`, outputting `Detected (0/1)`, `MatchCount`, `Distance`, `WorldPos (Vec3)`, and `LocalOffset (Vec3)`—purpose-built for elevator floor alignment, crane/gantry end-stops, automated train/airship docking bays, and physical key-block puzzles.
 
-* [ ] **Short-Range Keyed Wireless Transceiver (Tier 2 — 1-to-1 — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **Short-Range Keyed Wireless Transceiver (Tier 2 — 1-to-1 — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * Pulled forward from P5A so survival Sable airships and moving Contraptions have clean typed (`Number`/`Vec3`/`String`/`Target`/`ANY`) wireless links before endgame (no degrading to 0–15 Redstone Links). Bidirectional TX/RX pins, keyed/private by default via Sync Punchcard, `Configure`, or `Punchcard Carousel` `Channel / NetworkKey` string, using `SpaceTransform` world-space range checks (Open-Band Pirate Radio, Interdimensional Relay, and Tier 3 8–16 Multiplexed Bundles follow in P5A).
 
 * [ ] **Redstone-Silent `Brass Pressure Plate`, `Brass Tripwire Hook` (`Spun Brass Wire`) & Bidirectional `Wired Brass Rail` (`[Low TPS]` — `0` Idle Cost, Door- & Booster-Safe)** `[Helium]`:

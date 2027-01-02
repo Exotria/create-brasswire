@@ -108,6 +108,8 @@ public class CreateBrasswire {
             com.exotria.createbrasswire.content.seat.PodSeatManager.onLevelUnload(serverLevel);
             com.exotria.createbrasswire.core.sensor.ResonanceTagRegistry.clearDimension(
                     serverLevel.dimension().location().toString());
+            com.exotria.createbrasswire.core.wireless.WirelessTransceiverRegistry.clearDimension(
+                    serverLevel.dimension().location().toString());
         }
     }
 

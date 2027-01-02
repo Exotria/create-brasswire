@@ -69,6 +69,7 @@ public interface ChipSlotModule {
             case RESONANCE_TAG -> new ResonanceTagSlotModule();
             case TAG_SENSOR -> new TagSensorSlotModule();
             case GPS_COMPASS -> new GpsCompassSlotModule();
+            case WIRELESS_TRANSCEIVER -> new WirelessTransceiverSlotModule();
         };
     }
 
