@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "BCB",
+    " O "
+  ],
+  "key": {
+    "L": {
+      "item": "create_brasswire:calibrated_resonant_lens"
+    },
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "O": {
+      "item": "create_brasswire:optical_brass_conduit"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:multiplexed_radio_mast",
+    "count": 1
+  }
+}

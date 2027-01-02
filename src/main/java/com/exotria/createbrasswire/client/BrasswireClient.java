@@ -325,7 +325,9 @@ public final class BrasswireClient {
                         || "wire_chunkloader".equals(path)
                         || "optical_brass_conduit".equals(path)
                         || "resonant_calibrator".equals(path)
-                        || "wire_speaker".equals(path)) {
+                        || "wire_speaker".equals(path)
+                        || "interdimensional_radio_relay".equals(path)
+                        || "multiplexed_radio_mast".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

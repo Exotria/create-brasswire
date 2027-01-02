@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " B ",
+    "RCR",
+    " P "
+  ],
+  "key": {
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "R": {
+      "item": "create_brasswire:interdimensional_radio_core"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "P": {
+      "item": "minecraft:ender_pearl"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:interdimensional_radio_relay",
+    "count": 1
+  }
+}

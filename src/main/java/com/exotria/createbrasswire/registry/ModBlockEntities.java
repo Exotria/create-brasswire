@@ -344,6 +344,20 @@ public final class ModBlockEntities {
                             ModBlocks.WIRE_SPEAKER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.wireless.InterdimensionalRadioRelayBlockEntity>> INTERDIMENSIONAL_RADIO_RELAY =
+            BLOCK_ENTITIES.register("interdimensional_radio_relay", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.wireless.InterdimensionalRadioRelayBlockEntity::new,
+                            ModBlocks.INTERDIMENSIONAL_RADIO_RELAY.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.wireless.MultiplexedRadioMastBlockEntity>> MULTIPLEXED_RADIO_MAST =
+            BLOCK_ENTITIES.register("multiplexed_radio_mast", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.wireless.MultiplexedRadioMastBlockEntity::new,
+                            ModBlocks.MULTIPLEXED_RADIO_MAST.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -37,6 +37,8 @@
     "create_brasswire:wire_chunkloader",
     "create_brasswire:optical_brass_conduit",
     "create_brasswire:resonant_calibrator",
-    "create_brasswire:wire_speaker"
+    "create_brasswire:wire_speaker",
+    "create_brasswire:interdimensional_radio_relay",
+    "create_brasswire:multiplexed_radio_mast"
   ]
 }

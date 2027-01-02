@@ -493,6 +493,27 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5A: Advanced Wireless Upgrades
+    public static final DeferredBlock<com.exotria.createbrasswire.content.wireless.InterdimensionalRadioRelayBlock> INTERDIMENSIONAL_RADIO_RELAY =
+            BLOCKS.register("interdimensional_radio_relay", () ->
+                    new com.exotria.createbrasswire.content.wireless.InterdimensionalRadioRelayBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(3.0f, 7.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.wireless.MultiplexedRadioMastBlock> MULTIPLEXED_RADIO_MAST =
+            BLOCKS.register("multiplexed_radio_mast", () ->
+                    new com.exotria.createbrasswire.content.wireless.MultiplexedRadioMastBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.8f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

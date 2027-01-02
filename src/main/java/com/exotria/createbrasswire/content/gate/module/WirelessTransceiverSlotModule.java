@@ -54,6 +54,7 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
             PortSpec.stringInput("Key"),
             PortSpec.numberInput("Channel", 0.0).asAdvanced(),
             PortSpec.numberInput("Range", WirelessTransceiverRegistry.DEFAULT_RANGE).asAdvanced(),
+            PortSpec.numberInput("OpenBand", 0.0).asAdvanced(),
 
             PortSpec.anyOutput("Rx"),
             PortSpec.numberOutput("SignalStrength"),
@@ -62,10 +63,12 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
 
     private String storedKey = "";
     private int storedChannel = 0;
+    private boolean storedOpenBand = false;
 
     private String wiredKey = "";
     private int effectiveChannel = 0;
     private double effectiveRange = WirelessTransceiverRegistry.DEFAULT_RANGE;
+    private boolean wiredOpenBand = false;
     private boolean txConnected = false;
     private WireValue lastTxValue = WireValue.ZERO;
 
@@ -107,10 +110,20 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
 
     @Override
     public boolean isStateful(String label, Map<String, WireValue> constants) {
-        return ChipStatePolicy.hasCustomLabel(label) || !storedKey.isEmpty() || storedChannel != 0;
+        return ChipStatePolicy.hasCustomLabel(label) || !storedKey.isEmpty() || storedChannel != 0 || storedOpenBand;
+    }
+
+    private boolean isEffectiveOpenBand(ChipModuleHost host, int slotIndex) {
+        if (host.hasSlotInputConnection(slotIndex, "OpenBand")) {
+            return wiredOpenBand;
+        }
+        return storedOpenBand || wiredOpenBand;
     }
 
     private String resolveEffectiveKey(ChipModuleHost host, int slotIndex) {
+        if (isEffectiveOpenBand(host, slotIndex)) {
+            return WirelessTransceiverRegistry.OPEN_BAND_KEY;
+        }
         String w = WirelessTransceiverRegistry.sanitizeKey(wiredKey);
         if (!w.isEmpty()) {
             return w;
@@ -125,6 +138,19 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
     @Override
     public InteractionResult onActivate(ChipModuleHost host, int slotIndex, Player player) {
         ItemStack held = player.getMainHandItem();
+        if (held.isEmpty() && player.isShiftKeyDown()) {
+            if (host.hostLevel() instanceof ServerLevel sl) {
+                storedOpenBand = !storedOpenBand;
+                syncBusAndOutputs(host, slotIndex, sl);
+                host.markPersistenceDirty();
+                host.syncClientsImmediate();
+                sl.playSound(null, host.hostPos(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.45f, storedOpenBand ? 1.35f : 0.85f);
+                player.displayClientMessage(Component.translatable(
+                        storedOpenBand ? "message.create_brasswire.wireless_open_band_on"
+                                : "message.create_brasswire.wireless_open_band_off"), true);
+            }
+            return InteractionResult.sidedSuccess(host.hostLevel() != null && host.hostLevel().isClientSide);
+        }
         if (!(held.getItem() instanceof BrassPunchcardItem)) {
             return InteractionResult.PASS;
         }
@@ -280,6 +306,7 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
         wiredKey = WirelessTransceiverRegistry.sanitizeKey(context.getInput("Key").asString());
         effectiveChannel = WirelessTransceiverRegistry.clampChannel(context.getInput("Channel").asNumber());
         effectiveRange = WirelessTransceiverRegistry.clampRange(context.getInput("Range").asNumber());
+        wiredOpenBand = context.getInput("OpenBand").asBoolean();
 
         if (host.hostLevel() instanceof ServerLevel sl) {
             syncBusAndOutputs(host, slotIndex, sl);
@@ -313,6 +340,9 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
         if (storedChannel != 0) {
             tag.putInt("WirelessChannel", storedChannel);
         }
+        if (storedOpenBand) {
+            tag.putBoolean("WirelessOpenBand", true);
+        }
         tag.putBoolean("WirelessLinked", linked);
         tag.putBoolean("WirelessTx", txConnected);
     }
@@ -323,6 +353,7 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
                 ? WirelessTransceiverRegistry.sanitizeKey(tag.getString("WirelessKey")) : "";
         storedChannel = tag.contains("WirelessChannel", Tag.TAG_INT)
                 ? WirelessTransceiverRegistry.clampChannel(tag.getInt("WirelessChannel")) : 0;
+        storedOpenBand = tag.getBoolean("WirelessOpenBand");
         linked = tag.getBoolean("WirelessLinked");
         txConnected = tag.getBoolean("WirelessTx");
     }
@@ -348,6 +379,10 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
             storedChannel = WirelessTransceiverRegistry.clampChannel(config.getInt("WirelessChannel"));
             changed = true;
         }
+        if (config.contains("WirelessOpenBand")) {
+            storedOpenBand = config.getBoolean("WirelessOpenBand");
+            changed = true;
+        }
         if (changed && host.hostLevel() instanceof ServerLevel sl) {
             syncBusAndOutputs(host, slotIndex, sl);
         }
@@ -356,11 +391,12 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
 
     @Override
     public boolean writeClipboard(CompoundTag tag, String label, Map<String, WireValue> constants) {
-        if (storedKey.isEmpty() && storedChannel == 0 && (label == null || label.isEmpty())) {
+        if (storedKey.isEmpty() && storedChannel == 0 && !storedOpenBand && (label == null || label.isEmpty())) {
             return false;
         }
         tag.putString("WirelessKey", storedKey);
         tag.putInt("WirelessChannel", storedChannel);
+        tag.putBoolean("WirelessOpenBand", storedOpenBand);
         if (label != null && !label.isEmpty()) {
             tag.putString("Label", label);
         }
@@ -375,7 +411,9 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
             @Nullable Player player,
             boolean simulate
     ) {
-        if (!tag.contains("WirelessKey", Tag.TAG_STRING) && !tag.contains("WirelessChannel", Tag.TAG_INT)) {
+        if (!tag.contains("WirelessKey", Tag.TAG_STRING)
+                && !tag.contains("WirelessChannel", Tag.TAG_INT)
+                && !tag.contains("WirelessOpenBand")) {
             return false;
         }
         if (simulate) {
@@ -386,6 +424,9 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
         }
         if (tag.contains("WirelessChannel", Tag.TAG_INT)) {
             storedChannel = WirelessTransceiverRegistry.clampChannel(tag.getInt("WirelessChannel"));
+        }
+        if (tag.contains("WirelessOpenBand")) {
+            storedOpenBand = tag.getBoolean("WirelessOpenBand");
         }
         if (tag.contains("Label", Tag.TAG_STRING)) {
             host.setSlotLabelInternal(slotIndex, ModuleConfigPolicy.sanitizeLabel(tag.getString("Label")));
@@ -409,8 +450,12 @@ public final class WirelessTransceiverSlotModule implements ChipSlotModule {
         int ch = host.hasSlotInputConnection(slotIndex, "Channel") ? effectiveChannel : storedChannel;
         String header = label.isEmpty() ? "Wireless Transceiver" : "Wireless (" + label + ")";
         lines.add(Component.literal(slotTag + header).withStyle(ChatFormatting.GOLD));
-        if (key.isEmpty()) {
-            lines.add(Component.literal("Key: <unset — click w/ Punchcard or label>").withStyle(ChatFormatting.GRAY));
+        if (WirelessTransceiverRegistry.isOpenBandKey(key)) {
+            lines.add(Component.literal("Mode: [OPEN BAND] Ch:" + ch
+                            + (linked ? String.format(Locale.ROOT, " [LINKED %.0f%%]", lastSignal * 100.0) : " [BROADCASTING]"))
+                    .withStyle(linked ? ChatFormatting.AQUA : ChatFormatting.YELLOW));
+        } else if (key.isEmpty()) {
+            lines.add(Component.literal("Key: <unset — click w/ Punchcard or Shift+Click for Open-Band>").withStyle(ChatFormatting.GRAY));
         } else {
             lines.add(Component.literal("Key: \"" + key + "\" Ch:" + ch
                             + (linked ? String.format(Locale.ROOT, " [LINKED %.0f%%]", lastSignal * 100.0) : " [SEARCHING]"))

@@ -1050,5 +1050,17 @@
   "tooltip.create_brasswire.wire_speaker.ports": "In: SoundId, FrequencyHz, Volume, Pitch, PhaseDeg, SteamPuff, TelegraphKey, TxMessage | Out: Active, Band, NetAmplitude, Cancelled, RxMessage, RxActive, SignalStrength",
   "tooltip.create_brasswire.wire_speaker.tip": "Pair two speakers at the same frequency with a 180-degree PhaseDeg offset to create a silent Active Noise Cancellation dead zone.",
   "message.create_brasswire.ultrasonic_cleaned_card": "Ultrasonic bath erased the brass punchcard clean.",
-  "message.create_brasswire.ultrasonic_bleached": "Ultrasonic bath bleached the dyed wool to white."
+  "message.create_brasswire.ultrasonic_bleached": "Ultrasonic bath bleached the dyed wool to white.",
+  "block.create_brasswire.interdimensional_radio_relay": "Interdimensional Radio Relay",
+  "tooltip.create_brasswire.interdimensional_radio_relay.summary": "Calibrated cross-dimension wireless transceiver bridging Overworld, Nether, and End on a private keyed channel.",
+  "tooltip.create_brasswire.interdimensional_radio_relay.usage": "Right-click with a blank Brass Punchcard to stamp a Sync Key Card, then right-click a partner relay in another dimension to bridge up to 4 typed streams instantaneously.",
+  "tooltip.create_brasswire.interdimensional_radio_relay.ports": "In: Tx, Key, [Adv] Channel, Tx_2..Tx_4 | Out: Rx, Linked, SignalStrength, CrossDim, PartnerDim, [Adv] Rx_2..Rx_4",
+  "tooltip.create_brasswire.interdimensional_radio_relay.tip": "Sable sublevels always inherit their host dimension automatically via SpaceTransform.",
+  "block.create_brasswire.multiplexed_radio_mast": "Multiplexed Radio Mast",
+  "tooltip.create_brasswire.multiplexed_radio_mast.summary": "Long-range Tier 3 brass antenna mast carrying 8 typed wireless telemetry channels up to 256 blocks.",
+  "tooltip.create_brasswire.multiplexed_radio_mast.usage": "Pair with a Brass Punchcard for private keyed telemetry, or Shift+Right-Click with an empty hand (or wire OpenBand=1) for public Open-Band Pirate Radio broadcasts.",
+  "tooltip.create_brasswire.multiplexed_radio_mast.ports": "In: Key, Tx_1..Tx_4, [Adv] Tx_5..Tx_8, Channel, Range, OpenBand | Out: Linked, SignalStrength, Rx_1..Rx_4, [Adv] Rx_5..Rx_8",
+  "tooltip.create_brasswire.multiplexed_radio_mast.tip": "Active Open-Band and Multiplexed masts can be triangulated using the Handheld Brass Spectrum Analyzer.",
+  "message.create_brasswire.wireless_open_band_on": "Wireless mode: Open-Band Pirate Radio (unkeyed public broadcast).",
+  "message.create_brasswire.wireless_open_band_off": "Wireless mode: Private Keyed channel."
 }

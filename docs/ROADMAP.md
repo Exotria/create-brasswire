@@ -681,7 +681,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Deep Dark / Warden Jammer & Lure**: Decoy or footstep-masking hum.
     * **Bidirectional `Subterranean Telegraph` & "Dead Man's Switch"**: Long-range infrasonic pulses punching through solid stone (accepts `Channel / NetworkKey` from a `Punchcard Carousel`); pairs with Sentinel telemetry to fire an automatic SOS pulse if the player drops to critical health or loses signal deep underground.
 
-* [ ] **Advanced Wireless Upgrades (`Open-Band Pirate Radio`, `Interdimensional Radio Relay` & `Multiplexed Bundle`)** `[Orchestrator: Neon]`:
+* [x] **Advanced Wireless Upgrades (`Open-Band Pirate Radio`, `Interdimensional Radio Relay` & `Multiplexed Bundle`)** `[Orchestrator: Neon]`:
   * Builds on P4's Tier 2 keyed 1-to-1 `Short-Range Wireless Transceiver`:
   * **Open-Band "Pirate Radio" Mode**: Unkeyed public broadcast toggle triangulatable via `Resonant Dish` + `Oscilloscope`.
   * **Interdimensional Radio Relay (Tier 2+ / Calibrated)**: Bridges Overworld, Nether, and End (Sable sublevels always inherit host dimension via `SpaceTransform`).

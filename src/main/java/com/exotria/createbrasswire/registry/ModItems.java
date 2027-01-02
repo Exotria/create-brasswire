@@ -374,6 +374,16 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.WIRE_SPEAKER.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> INTERDIMENSIONAL_RADIO_RELAY =
+            ITEMS.register("interdimensional_radio_relay", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.INTERDIMENSIONAL_RADIO_RELAY.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> MULTIPLEXED_RADIO_MAST =
+            ITEMS.register("multiplexed_radio_mast", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.MULTIPLEXED_RADIO_MAST.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }
