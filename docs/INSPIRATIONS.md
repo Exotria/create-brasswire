@@ -18,7 +18,7 @@
 
 ### 2. *Create* & *Create Aeronautics / Sable*
 *Host ecosystem and aesthetic spine—Brasswire is built as a Create-native nervous system rather than a competing tech mod.*
-* **Kinetic & Logistics Integration:** `Harmonic Dynamo` (Create-linked magnetic field bus replacing FE/RF grids), `Wired Speed Regulator`, `Wired Stepper`, `Precision Servo`, **`Wired Linear Controller`**, Survival **`Brass Flywheel Gyro`**, `Network Stock Link`, `Manifest Chip`, `Wired Stock Requester`, `Packager Route Writer`, and `Schematicannon` integration.
+* **Kinetic, Shipyard & Logistics Integration:** `Harmonic Dynamo` (Create-linked magnetic field bus & physical electromagnet), `Wired Speed Regulator`, `Wired Stepper`, `Precision Servo`, **`Wired Linear Controller`**, Survival **`Brass Flywheel Gyro`**, **`Wired Shipyard Gluer & Physics Assembler`** (Create Super Glue + *Create: Simulated / Aeronautics* Honey Glue & Physics Assembler integration), `Network Stock Link`, `Manifest Chip`, `Wired Stock Requester`, `Packager Route Writer`, and `Schematicannon` integration.
 * **UX & Motion Conventions:** Riveted-brass aesthetic, Engineer's Goggles overlays, `ClipboardCloneable`, Wrench fallback, Ponder scenes, relative-offset wiring for moving Create Contraptions, and `SpaceTransform` parity across moving **Sable** physics sublevels.
 
 ### 3. Minecraft — *GreenStone Wire Mod* (1.2.5) & *I/O* (1.12)
@@ -58,6 +58,7 @@
 
 ### 10. Minecraft Modding Ecosystem *(Soft-Compat Bridges & Logic)*
 * ***Project Red*:** **`Synchronizer`** ("All-Ready Barrier" gate) and optional soft-compat `Bundled Bus Bridge` (`IBundledTile` / `IBundledEmitter`).
+* ***Easy Glue (Create Aeronautics)* & *Create Propulsion: Simulated*:** Connected-structure recursive Honey Glue / Super Glue application lineage (adapted into Brasswire's bounded midair `Wired Shipyard Gluer` with atomic terrain-abort & `#brasswire:non_stick_pad` drydock cradles).
 * ***CC: Tweaked* / *OpenComputers*:** Optional unified `Computer Interface` peripheral shims.
 
 ### 11. Aesthetic / Diegetic Silhouette Reference
