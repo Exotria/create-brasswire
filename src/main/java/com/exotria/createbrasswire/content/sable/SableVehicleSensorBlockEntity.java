@@ -119,6 +119,12 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
                     snap.velocityBlocksPerTick().y() * unitScale,
                     snap.velocityBlocksPerTick().z() * unitScale
             );
+            Vec3d localVelRaw = snap.localVelocityBlocksPerTick() == null ? Vec3d.ZERO : snap.localVelocityBlocksPerTick();
+            Vec3d localVel = new Vec3d(
+                    localVelRaw.x() * unitScale,
+                    localVelRaw.y() * unitScale,
+                    localVelRaw.z() * unitScale
+            );
             double speed = Math.sqrt(vel.x() * vel.x() + vel.y() * vel.y() + vel.z() * vel.z());
             OrientationMath.EulerAngles angles = snap.orientation();
 
@@ -135,6 +141,8 @@ public class SableVehicleSensorBlockEntity extends AbstractWireBlockEntity imple
             changed |= setOutApprox("Roll", WireValue.ofNumber(angles.rollDeg()));
             changed |= setOutApprox("Heading", WireValue.ofNumber(angles.headingDeg()));
             changed |= setOutApprox("AngVel", WireValue.ofVector(snap.angularVelocityDegPerSec()));
+            changed |= setOutApprox("LocalVelocity", WireValue.ofVector(localVel));
+            changed |= setOutApprox("SubLevel", WireValue.ofTarget(snap.subLevelTarget()));
 
             if (changed) {
                 notifyOutputsChanged(slotIndex);

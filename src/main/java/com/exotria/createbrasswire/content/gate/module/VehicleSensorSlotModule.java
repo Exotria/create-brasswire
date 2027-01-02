@@ -67,7 +67,32 @@ public final class VehicleSensorSlotModule implements ChipSlotModule {
                 snap.globalPosition(),
                 snap.velocityBlocksPerTick(),
                 snap.orientation(),
-                snap.angularVelocityDegPerSec()
+                snap.angularVelocityDegPerSec(),
+                snap.localVelocityBlocksPerTick(),
+                snap.subLevelTarget()
+        );
+    }
+
+    /** Backwards-compatible overload for moving Create contraptions (derives LocalVelocity from Euler). */
+    public boolean applyTelemetry(
+            ChipModuleHost host,
+            int slotIndex,
+            boolean inSubLevel,
+            Vec3d globalPos,
+            Vec3d velocityBlocksPerTick,
+            OrientationMath.EulerAngles orientation,
+            Vec3d angularVelDegPerSec
+    ) {
+        return applyTelemetry(
+                host,
+                slotIndex,
+                inSubLevel,
+                globalPos,
+                velocityBlocksPerTick,
+                orientation,
+                angularVelDegPerSec,
+                OrientationMath.worldVectorToLocal(orientation, velocityBlocksPerTick),
+                com.exotria.createbrasswire.core.value.TargetRef.EMPTY
         );
     }
 
@@ -79,13 +104,21 @@ public final class VehicleSensorSlotModule implements ChipSlotModule {
             Vec3d globalPos,
             Vec3d velocityBlocksPerTick,
             OrientationMath.EulerAngles orientation,
-            Vec3d angularVelDegPerSec
+            Vec3d angularVelDegPerSec,
+            Vec3d localVelocityBlocksPerTick,
+            com.exotria.createbrasswire.core.value.TargetRef subLevelTarget
     ) {
         double unitScale = blocksPerSecond ? 20.0 : 1.0;
         Vec3d scaledVel = new Vec3d(
                 velocityBlocksPerTick.x() * unitScale,
                 velocityBlocksPerTick.y() * unitScale,
                 velocityBlocksPerTick.z() * unitScale
+        );
+        Vec3d safeLocalVel = localVelocityBlocksPerTick == null ? Vec3d.ZERO : localVelocityBlocksPerTick;
+        Vec3d scaledLocalVel = new Vec3d(
+                safeLocalVel.x() * unitScale,
+                safeLocalVel.y() * unitScale,
+                safeLocalVel.z() * unitScale
         );
         double speed = Math.sqrt(
                 scaledVel.x() * scaledVel.x()
@@ -105,6 +138,8 @@ public final class VehicleSensorSlotModule implements ChipSlotModule {
         changed |= setOutApprox(host, slotIndex, "Roll", WireValue.ofNumber(orientation.rollDeg()));
         changed |= setOutApprox(host, slotIndex, "Heading", WireValue.ofNumber(orientation.headingDeg()));
         changed |= setOutApprox(host, slotIndex, "AngVel", WireValue.ofVector(angularVelDegPerSec));
+        changed |= setOutApprox(host, slotIndex, "LocalVelocity", WireValue.ofVector(scaledLocalVel));
+        changed |= setOutApprox(host, slotIndex, "SubLevel", WireValue.ofTarget(subLevelTarget));
 
         if (changed) {
             host.notifySlotOutputsChanged(slotIndex);

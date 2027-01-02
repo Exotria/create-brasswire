@@ -170,6 +170,44 @@ public final class OrientationMath {
     }
 
     /**
+     * Computes body-frame angular velocity {@code (PitchRate, YawRate, RollRate)} in degrees/sec
+     * from two consecutive quaternions via {@code dq_body = conj(last) * current}, eliminating
+     * Euler {@code ±180°} wrap spikes for clean PID flight damping.
+     */
+    public static Vec3d bodyAngularVelocityDegPerSec(
+            double lx, double ly, double lz, double lw,
+            double cx, double cy, double cz, double cw,
+            double ticksElapsed
+    ) {
+        if (ticksElapsed <= 0.0 || !Double.isFinite(ticksElapsed)) {
+            return Vec3d.ZERO;
+        }
+        Quat lastQ = Quat.normalized(lx, ly, lz, lw);
+        Quat currQ = Quat.normalized(cx, cy, cz, cw);
+        ShortestArcDelta delta = shortestArcDelta(lastQ, currQ);
+        double rate = 20.0 / ticksElapsed;
+        Vec3d ld = delta.localDeltaDeg();
+        return new Vec3d(cleanZero(ld.x() * rate), cleanZero(ld.y() * rate), cleanZero(ld.z() * rate));
+    }
+
+    /**
+     * Rotates a world-space vector into the ship/contraption body frame {@code (Right, Up, Forward)}.
+     */
+    public static Vec3d worldVectorToLocal(double qx, double qy, double qz, double qw, Vec3d worldVec) {
+        return Quat.normalized(qx, qy, qz, qw).inverseRotate(worldVec);
+    }
+
+    /**
+     * Rotates a world-space vector into the ship/contraption body frame using Euler orientation.
+     */
+    public static Vec3d worldVectorToLocal(EulerAngles angles, Vec3d worldVec) {
+        if (angles == null) {
+            return worldVec == null ? Vec3d.ZERO : worldVec;
+        }
+        return fromEuler(angles.pitchDeg(), angles.yawDeg(), angles.rollDeg()).inverseRotate(worldVec);
+    }
+
+    /**
      * Unit quaternion {@code (x, y, z, w)} for gimbal-lock-free 3D rotations matching
      * {@link OrientationMath}'s intrinsic Y-X-Z (yaw, pitch, roll) convention.
      */

@@ -27,8 +27,24 @@ public final class SableHelper {
             Vec3d velocityBlocksPerTick,
             OrientationMath.EulerAngles orientation,
             Vec3d angularVelocityDegPerSec,
-            String subLevelName
-    ) {}
+            String subLevelName,
+            Vec3d localVelocityBlocksPerTick,
+            com.exotria.createbrasswire.core.value.TargetRef subLevelTarget
+    ) {
+        public TelemetrySnapshot(
+                boolean inSubLevel,
+                Vec3d globalPosition,
+                Vec3d velocityBlocksPerTick,
+                OrientationMath.EulerAngles orientation,
+                Vec3d angularVelocityDegPerSec,
+                String subLevelName
+        ) {
+            this(inSubLevel, globalPosition, velocityBlocksPerTick, orientation, angularVelocityDegPerSec,
+                    subLevelName,
+                    OrientationMath.worldVectorToLocal(orientation, velocityBlocksPerTick),
+                    com.exotria.createbrasswire.core.value.TargetRef.EMPTY);
+        }
+    }
 
     public static double distanceSquared(Level level, Vec3 a, Vec3 b) {
         if (level == null) {
@@ -206,12 +222,14 @@ public final class SableHelper {
 
         OrientationMath.EulerAngles angles = OrientationMath.EulerAngles.ZERO;
         Vec3d angVel = Vec3d.ZERO;
+        Vec3d localVelTick = velTick;
         if (currentPose != null && currentPose.orientation() != null) {
             Quaterniondc q = currentPose.orientation();
             angles = OrientationMath.fromQuaternion(q.x(), q.y(), q.z(), q.w());
+            localVelTick = OrientationMath.worldVectorToLocal(q.x(), q.y(), q.z(), q.w(), velTick);
             if (lastPose != null && lastPose.orientation() != null) {
                 Quaterniondc lq = lastPose.orientation();
-                angVel = OrientationMath.angularVelocityDegPerSec(
+                angVel = OrientationMath.bodyAngularVelocityDegPerSec(
                         lq.x(), lq.y(), lq.z(), lq.w(),
                         q.x(), q.y(), q.z(), q.w(),
                         1.0
@@ -220,13 +238,20 @@ public final class SableHelper {
         }
 
         String name = access.getName() != null ? access.getName() : "";
+        String dimId = level.dimension().location().toString();
+        com.exotria.createbrasswire.core.value.TargetRef subTarget =
+                access.getUniqueId() != null
+                        ? com.exotria.createbrasswire.core.value.TargetRef.ofSublevel(access.getUniqueId(), dimId, name)
+                        : com.exotria.createbrasswire.core.value.TargetRef.EMPTY;
         return new TelemetrySnapshot(
                 true,
                 new Vec3d(globalPos.x, globalPos.y, globalPos.z),
                 velTick,
                 angles,
                 angVel,
-                name
+                name,
+                localVelTick,
+                subTarget
         );
     }
 }

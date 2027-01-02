@@ -94,6 +94,11 @@
 - **Vanilla Disc Audio & Beat Envelope Reuse:** Playing an un-wiped Vanilla Music Disc fires Vanilla `1.21.1`'s official `LevelEvent.SOUND_PLAY_JUKEBOX_SONG` / `SOUND_STOP_JUKEBOX_SONG` (resolved via `JukeboxSong.fromStack` + `Registries.JUKEBOX_SONG`) while routing the synthesized rhythmic `BeatEnvelope (0..1)` out of `Out_1` (for zero-config music-reactive lamp arrays) and emitting the hidden Makers B-side waveform on `[Adv] SubCarrier`.
 - **Zero-Allocation Procedural Platter & Radial Tonearm BER:** `BrassPhonographRenderer` animates continuous client-side vinyl rotation (`speedInput`-scaled) with a visible brass index notch and sweeps the physical tonearm from `-26°` (outer rim) to `+4°` (inner label) with `Progress (0..1)`, shifting cartridge LED color (`Crimson` = Recording, `Cyan` = Playing, `Brass` = Standby) with `5 Hz` client progress sync while active and `0` packets when idle.
 
+### Priority 4 — `Sable Vehicle Sensor` Telemetry Upgrade (`SubLevel`, `AngVel`, `LocalVelocity`)
+- **Body-Frame `AngVel` via Quaternion Delta (`conj(last) * current`):** Switched `SableHelper.sampleTelemetry` from world-space angular velocity to `OrientationMath.bodyAngularVelocityDegPerSec(...)` (reusing `shortestArcDelta`) so `AngVel` directly outputs ship-body `(PitchRate, YawRate, RollRate)` in deg/s without Euler ±180° wrap spikes—ideal for direct PID flight damping.
+- **Backwards-Compatible `TelemetrySnapshot` & Contraption Parity:** Preserved the 6-arg `TelemetrySnapshot` constructor and 7-arg `VehicleSensorSlotModule.applyTelemetry` overload while automatically deriving `LocalVelocity (Right, Up, Forward)` from orientation on moving Create contraptions too, and exposing `SubLevel (Target)` via `SubLevelAccess#getUniqueId()`.
+
+
 
 
 

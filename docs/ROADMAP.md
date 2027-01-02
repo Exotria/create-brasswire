@@ -590,7 +590,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [ ] **GPS / Compass Navigation Chip** `[Helium]`: Compact 3×3 chip outputting Sable-aware `Position`, `Velocity`, `Facing`, plus a **Compass / Lodestone Slot** (`TargetPos`, `Direction`, `Heading`, `Distance`, `Valid`).
 
-* [ ] **Sable Vehicle Sensor Telemetry Upgrade (`SubLevel`, `AngVel` & `LocalVelocity`)** `[Helium]`: Expose `SubLevel (Target)`, body-frame **`AngVel (Vec3: PitchRate, YawRate, RollRate)`** (deg/s via quaternion delta for wobble-free PID flight damping without Euler ±180° wrap spikes), and ship-relative **`LocalVelocity (Vec3: Right, Up, Forward)`** on `SableVehicleSensor`.
+* [x] **Sable Vehicle Sensor Telemetry Upgrade (`SubLevel`, `AngVel` & `LocalVelocity`)** `[Helium]`: Expose `SubLevel (Target)`, body-frame **`AngVel (Vec3: PitchRate, YawRate, RollRate)`** (deg/s via quaternion delta for wobble-free PID flight damping without Euler ±180° wrap spikes), and ship-relative **`LocalVelocity (Vec3: Right, Up, Forward)`** on `SableVehicleSensor`.
 
 * [ ] **Sublevel / Contraption Proximity Sensor (`[Low TPS]`)** `[Orchestrator: Neon]`: Dedicated sensor for nearby Sable sublevels or Create contraptions (`Detected`, `ClosestSubLevel (Target)`, `Distance`, `RelativePos`).
 

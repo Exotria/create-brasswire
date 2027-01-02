@@ -99,4 +99,27 @@ class OrientationMathTest {
         assertEquals(270.0, OrientationMath.normalizeHeading(-90.0), TOL);
         assertEquals(0.0, OrientationMath.normalizeHeading(Double.POSITIVE_INFINITY), TOL);
     }
+
+    @Test
+    void bodyAngularVelocityAndLocalVelocityAvoidEulerWrapSpikes() {
+        // Ship yawed +90 deg (facing +X in world) moving along +X at 10 m/s -> local Forward (+Z) = +10
+        OrientationMath.Quat yaw90 = OrientationMath.fromEuler(0.0, 90.0, 0.0);
+        Vec3d localVel = OrientationMath.worldVectorToLocal(yaw90.x(), yaw90.y(), yaw90.z(), yaw90.w(), new Vec3d(10.0, 2.0, 0.0));
+        assertEquals(0.0, localVel.x(), 1e-3);
+        assertEquals(2.0, localVel.y(), 1e-3);
+        assertEquals(10.0, localVel.z(), 1e-3);
+
+        // Body-frame pitch rate of +4 deg/tick = +80 deg/sec while yawed across ±180 deg boundary
+        OrientationMath.Quat prev = OrientationMath.fromEuler(0.0, 179.0, 0.0);
+        OrientationMath.Quat pitchStep = OrientationMath.fromEuler(4.0, 0.0, 0.0);
+        OrientationMath.Quat curr = prev.multiply(pitchStep);
+        Vec3d bodyOmega = OrientationMath.bodyAngularVelocityDegPerSec(
+                prev.x(), prev.y(), prev.z(), prev.w(),
+                curr.x(), curr.y(), curr.z(), curr.w(),
+                1.0
+        );
+        assertEquals(80.0, bodyOmega.x(), 1e-2, "Body-frame pitch rate must stay +80 deg/s regardless of yaw");
+        assertEquals(0.0, bodyOmega.y(), 1e-2);
+        assertEquals(0.0, bodyOmega.z(), 1e-2);
+    }
 }

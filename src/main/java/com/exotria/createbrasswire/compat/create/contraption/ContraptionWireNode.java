@@ -140,7 +140,9 @@ public final class ContraptionWireNode implements WireNode {
             PortSpec.numberOutput("Yaw"),
             PortSpec.numberOutput("Roll"),
             PortSpec.numberOutput("Heading"),
-            PortSpec.vectorOutput("AngVel")
+            PortSpec.vectorOutput("AngVel"),
+            PortSpec.vectorOutput("LocalVelocity"),
+            PortSpec.targetOutput("SubLevel")
     );
 
     private final class ContraptionModuleHost implements ChipModuleHost {
