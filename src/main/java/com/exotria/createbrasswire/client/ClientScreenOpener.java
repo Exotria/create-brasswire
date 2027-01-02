@@ -196,4 +196,12 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.ButtonConfigScreen(be));
         }
     }
+
+    public static void openCardDeck(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.punchcard.BrassCardDeckBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.BrassCardDeckScreen(be));
+        }
+    }
 }

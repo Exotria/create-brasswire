@@ -154,6 +154,13 @@ public final class ModBlockEntities {
                             ModBlocks.RESONANT_MILL.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.punchcard.BrassCardDeckBlockEntity>> BRASS_CARD_DECK =
+            BLOCK_ENTITIES.register("brass_card_deck", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.punchcard.BrassCardDeckBlockEntity::new,
+                            ModBlocks.BRASS_CARD_DECK.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

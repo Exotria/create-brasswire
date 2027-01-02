@@ -58,6 +58,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RESONANT_SHARD.get());
                         output.accept(ModItems.PRISTINE_RESONANT_SHARD.get());
                         output.accept(ModItems.RESONANT_DUST.get());
+                        output.accept(ModItems.BRASS_PUNCHCARD.get());
+                        output.accept(ModItems.HIGH_DENSITY_PUNCHCARD.get());
+                        output.accept(ModItems.BRASS_CARD_DECK.get());
                     })
                     .build());
 

@@ -1,0 +1,140 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "create_brasswire:block/punchcard/card_deck_side",
+    "side": "create_brasswire:block/punchcard/card_deck_side",
+    "front": "create_brasswire:block/punchcard/card_deck_front",
+    "top": "create_brasswire:block/punchcard/card_deck_top_empty"
+  },
+  "elements": [
+    {
+      "name": "console_base",
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        7,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            9,
+            15,
+            16
+          ],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [
+            1,
+            9,
+            15,
+            16
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            1,
+            9,
+            15,
+            16
+          ],
+          "texture": "#side"
+        },
+        "east": {
+          "uv": [
+            1,
+            9,
+            15,
+            16
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "punch_arch",
+      "from": [
+        2,
+        7,
+        7
+      ],
+      "to": [
+        14,
+        11,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            5,
+            14,
+            9
+          ],
+          "texture": "#side"
+        },
+        "south": {
+          "uv": [
+            2,
+            5,
+            14,
+            9
+          ],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [
+            7,
+            5,
+            14,
+            9
+          ],
+          "texture": "#side"
+        },
+        "east": {
+          "uv": [
+            2,
+            5,
+            9,
+            9
+          ],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [
+            2,
+            7,
+            14,
+            14
+          ],
+          "texture": "#top"
+        }
+      }
+    }
+  ]
+}

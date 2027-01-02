@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create_brasswire:brass_punchcard"
+    },
+    {
+      "item": "create_brasswire:blank_precision_chip"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "id": "create_brasswire:high_density_punchcard",
+    "count": 1
+  }
+}

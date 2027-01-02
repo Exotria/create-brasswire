@@ -38,6 +38,11 @@ public final class ModCapabilities {
                 ModBlockEntities.RESONANT_MILL.get(),
                 (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.BRASS_CARD_DECK.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

@@ -62,7 +62,10 @@ public final class BrasswireItemDocs {
             "raw_resonant_ore",
             "resonant_shard",
             "pristine_resonant_shard",
-            "resonant_dust"
+            "resonant_dust",
+            "brass_punchcard",
+            "high_density_punchcard",
+            "brass_card_deck"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

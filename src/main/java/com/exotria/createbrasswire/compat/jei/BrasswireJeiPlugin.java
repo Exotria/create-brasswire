@@ -63,6 +63,9 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("resonant_shard", ModItems.RESONANT_SHARD.get());
         items.put("pristine_resonant_shard", ModItems.PRISTINE_RESONANT_SHARD.get());
         items.put("resonant_dust", ModItems.RESONANT_DUST.get());
+        items.put("brass_punchcard", ModItems.BRASS_PUNCHCARD.get());
+        items.put("high_density_punchcard", ModItems.HIGH_DENSITY_PUNCHCARD.get());
+        items.put("brass_card_deck", ModItems.BRASS_CARD_DECK.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

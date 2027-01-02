@@ -10,6 +10,7 @@
     "create_brasswire:precision_servo",
     "create_brasswire:harmonic_dynamo",
     "create_brasswire:resonant_mill",
-    "create_brasswire:resonant_crystal_cluster"
+    "create_brasswire:resonant_crystal_cluster",
+    "create_brasswire:brass_card_deck"
   ]
 }

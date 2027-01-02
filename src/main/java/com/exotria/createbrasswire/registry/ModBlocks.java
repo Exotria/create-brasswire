@@ -185,6 +185,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 3: Brass Punchcard System
+    public static final DeferredBlock<com.exotria.createbrasswire.content.punchcard.BrassCardDeckBlock> BRASS_CARD_DECK =
+            BLOCKS.register("brass_card_deck", () ->
+                    new com.exotria.createbrasswire.content.punchcard.BrassCardDeckBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 4.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

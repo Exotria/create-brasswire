@@ -53,7 +53,10 @@ class ItemDocsCoverageTest {
             "resonant_crystal_cluster",
             "raw_resonant_ore",
             "resonant_shard",
-            "resonant_dust"
+            "resonant_dust",
+            "brass_punchcard",
+            "high_density_punchcard",
+            "brass_card_deck"
     );
 
     @Test

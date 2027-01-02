@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "card_state=empty,facing=north": {
+      "model": "create_brasswire:block/brass_card_deck"
+    },
+    "card_state=blank,facing=north": {
+      "model": "create_brasswire:block/brass_card_deck_blank"
+    },
+    "card_state=punched,facing=north": {
+      "model": "create_brasswire:block/brass_card_deck_punched"
+    },
+    "card_state=corrupted,facing=north": {
+      "model": "create_brasswire:block/brass_card_deck_corrupted"
+    },
+    "card_state=macro,facing=north": {
+      "model": "create_brasswire:block/brass_card_deck_macro"
+    },
+    "card_state=empty,facing=east": {
+      "model": "create_brasswire:block/brass_card_deck",
+      "y": 90
+    },
+    "card_state=blank,facing=east": {
+      "model": "create_brasswire:block/brass_card_deck_blank",
+      "y": 90
+    },
+    "card_state=punched,facing=east": {
+      "model": "create_brasswire:block/brass_card_deck_punched",
+      "y": 90
+    },
+    "card_state=corrupted,facing=east": {
+      "model": "create_brasswire:block/brass_card_deck_corrupted",
+      "y": 90
+    },
+    "card_state=macro,facing=east": {
+      "model": "create_brasswire:block/brass_card_deck_macro",
+      "y": 90
+    },
+    "card_state=empty,facing=south": {
+      "model": "create_brasswire:block/brass_card_deck",
+      "y": 180
+    },
+    "card_state=blank,facing=south": {
+      "model": "create_brasswire:block/brass_card_deck_blank",
+      "y": 180
+    },
+    "card_state=punched,facing=south": {
+      "model": "create_brasswire:block/brass_card_deck_punched",
+      "y": 180
+    },
+    "card_state=corrupted,facing=south": {
+      "model": "create_brasswire:block/brass_card_deck_corrupted",
+      "y": 180
+    },
+    "card_state=macro,facing=south": {
+      "model": "create_brasswire:block/brass_card_deck_macro",
+      "y": 180
+    },
+    "card_state=empty,facing=west": {
+      "model": "create_brasswire:block/brass_card_deck",
+      "y": 270
+    },
+    "card_state=blank,facing=west": {
+      "model": "create_brasswire:block/brass_card_deck_blank",
+      "y": 270
+    },
+    "card_state=punched,facing=west": {
+      "model": "create_brasswire:block/brass_card_deck_punched",
+      "y": 270
+    },
+    "card_state=corrupted,facing=west": {
+      "model": "create_brasswire:block/brass_card_deck_corrupted",
+      "y": 270
+    },
+    "card_state=macro,facing=west": {
+      "model": "create_brasswire:block/brass_card_deck_macro",
+      "y": 270
+    }
+  }
+}

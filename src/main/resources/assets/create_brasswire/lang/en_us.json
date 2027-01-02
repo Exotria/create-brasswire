@@ -617,5 +617,30 @@
   "tooltip.create_brasswire.resonant_dust.summary": "Conductive crystalline powder milled from Raw Resonant Ore or Resonant Shards.",
   "tooltip.create_brasswire.resonant_dust.usage": "Core reagent for upcoming Resonance, Punchcard, and Tier 2–3 Brasswire electronics.",
   "tooltip.create_brasswire.resonant_dust.ports": "Material item (no wire ports).",
-  "tooltip.create_brasswire.resonant_dust.tip": "Matching your Resonant Mill's RPM triples dust yield from every Raw Resonant Ore chunk."
+  "tooltip.create_brasswire.resonant_dust.tip": "Matching your Resonant Mill's RPM triples dust yield from every Raw Resonant Ore chunk.",
+
+  "item.create_brasswire.brass_punchcard": "Brass Punchcard",
+  "tooltip.create_brasswire.brass_punchcard.summary": "Immutable 8-slot physical ROM card storing mixed Number, String, Vec3, and ItemFilter values.",
+  "tooltip.create_brasswire.brass_punchcard.usage": "Insert into a Brass Card Deck to stamp manually or from live wires. Duplicate by crafting Punched + Blank cards together; dye the edge stripe with any dye.",
+  "tooltip.create_brasswire.brass_punchcard.ports": "Up to 8 typed slots (Out_1..Out_8 when read in a Deck).",
+  "tooltip.create_brasswire.brass_punchcard.tip": "Stamped cards are read-only master ROMs — keeping a master safe prevents accidental overwrites!",
+
+  "item.create_brasswire.high_density_punchcard": "High-Density Punchcard",
+  "tooltip.create_brasswire.high_density_punchcard.summary": "Tier 3 gold-inlaid 32-slot punchcard supporting stepped Macro sequences.",
+  "tooltip.create_brasswire.high_density_punchcard.usage": "Insert into a Brass Card Deck and trigger Step (or AutoRun) to advance through stored step banks cleanly.",
+  "tooltip.create_brasswire.high_density_punchcard.ports": "Up to 32 typed slots (stepped across Out_1..Out_8).",
+  "tooltip.create_brasswire.high_density_punchcard.tip": "Ideal for multi-band acoustic sequences, coded handshakes, and preset banks.",
+
+  "block.create_brasswire.brass_card_deck": "Brass Card Deck",
+  "tooltip.create_brasswire.brass_card_deck.summary": "Bidirectional single-slot Reader / Writer console for Brass Punchcards.",
+  "tooltip.create_brasswire.brass_card_deck.usage": "Right-click with a Punchcard to insert; Shift+Right-click empty-handed to extract; Right-click to open the stamping & inspection console. Supports Create Funnels, Chutes, and Mechanical Arms.",
+  "tooltip.create_brasswire.brass_card_deck.ports": "In: Punch, Step, AutoRun, In_1..In_8 | Out: CardPresent, CardName, Out_1..Out_8, RawSignal, DriftKey, Multiplier, ActiveStep.",
+  "tooltip.create_brasswire.brass_card_deck.tip": "Slot a Corrupted card to output drifting RawSignal and DriftKey/Multiplier — subtract or divide to decode!",
+
+  "ui.create_brasswire.card_deck.name": "Card Name",
+  "ui.create_brasswire.card_deck.stamp": "Stamp",
+  "ui.create_brasswire.card_deck.stamp_live": "Live Stamp",
+  "ui.create_brasswire.card_deck.extract": "Extract",
+  "message.create_brasswire.card_deck_stamped": "Stamped %s slot(s) onto Punchcard.",
+  "message.create_brasswire.card_deck_readonly": "This Punchcard is already stamped (read-only ROM)."
 }

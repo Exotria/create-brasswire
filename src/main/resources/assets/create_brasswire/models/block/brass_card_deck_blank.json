@@ -1,0 +1,6 @@
+{
+  "parent": "create_brasswire:block/brass_card_deck",
+  "textures": {
+    "top": "create_brasswire:block/punchcard/card_deck_top_blank"
+  }
+}

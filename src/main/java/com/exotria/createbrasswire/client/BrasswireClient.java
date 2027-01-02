@@ -146,6 +146,13 @@ public final class BrasswireClient {
                     (stack, tintIndex) -> tintIndex == 0 ? 0xFFE11D48 : 0xFFFFFFFF,
                     com.exotria.createbrasswire.registry.ModItems.COCKPIT_BUTTON.get()
             );
+            event.register(
+                    (stack, tintIndex) -> tintIndex == 1
+                            ? (0xFF000000 | com.exotria.createbrasswire.content.punchcard.BrassPunchcardItem.getStripeColorRgb(stack))
+                            : 0xFFFFFFFF,
+                    com.exotria.createbrasswire.registry.ModItems.BRASS_PUNCHCARD.get(),
+                    com.exotria.createbrasswire.registry.ModItems.HIGH_DENSITY_PUNCHCARD.get()
+            );
         }
 
         @SubscribeEvent
@@ -206,7 +213,8 @@ public final class BrasswireClient {
                         || "precision_servo".equals(path)
                         || "harmonic_dynamo".equals(path)
                         || "resonant_crystal_cluster".equals(path)
-                        || "resonant_mill".equals(path)) {
+                        || "resonant_mill".equals(path)
+                        || "brass_card_deck".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

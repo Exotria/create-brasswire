@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "create_brasswire:item/brass_punchcard",
+    "layer1": "create_brasswire:item/brass_punchcard_stripe"
+  }
+}

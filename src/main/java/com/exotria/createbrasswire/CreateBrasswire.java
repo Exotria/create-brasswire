@@ -40,6 +40,7 @@ public class CreateBrasswire {
         ModItems.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         com.exotria.createbrasswire.registry.ModEntities.register(modEventBus);
+        com.exotria.createbrasswire.registry.ModRecipeSerializers.register(modEventBus);
         ModCreativeTabs.register(modEventBus);
         ModCreateCompat.register(modEventBus);
         WireCompatLoader.init(modEventBus);

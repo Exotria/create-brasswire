@@ -75,6 +75,11 @@ public final class ModDataComponents {
                     .persistent(com.mojang.serialization.Codec.FLOAT)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.exotria.createbrasswire.core.punchcard.PunchcardData>> PUNCHCARD_DATA =
+            DATA_COMPONENTS.registerComponentType("punchcard_data", builder -> builder
+                    .persistent(com.exotria.createbrasswire.content.punchcard.PunchcardDataNbt.CODEC)
+                    .networkSynchronized(com.exotria.createbrasswire.content.punchcard.PunchcardDataNbt.STREAM_CODEC));
+
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);
     }

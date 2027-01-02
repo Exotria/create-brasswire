@@ -183,6 +183,26 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.RESONANT_MILL.get(), new Item.Properties()));
 
+    // Priority 3: Brass Punchcard System
+    public static final DeferredItem<com.exotria.createbrasswire.content.punchcard.BrassPunchcardItem> BRASS_PUNCHCARD =
+            ITEMS.register("brass_punchcard", () ->
+                    new com.exotria.createbrasswire.content.punchcard.BrassPunchcardItem(
+                            new Item.Properties().stacksTo(16),
+                            com.exotria.createbrasswire.core.punchcard.PunchcardData.STANDARD_MAX_SLOTS,
+                            false));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.punchcard.BrassPunchcardItem> HIGH_DENSITY_PUNCHCARD =
+            ITEMS.register("high_density_punchcard", () ->
+                    new com.exotria.createbrasswire.content.punchcard.BrassPunchcardItem(
+                            new Item.Properties().stacksTo(16),
+                            com.exotria.createbrasswire.core.punchcard.PunchcardData.HIGH_DENSITY_MAX_SLOTS,
+                            true));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_CARD_DECK =
+            ITEMS.register("brass_card_deck", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_CARD_DECK.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }
