@@ -16,7 +16,7 @@ import java.util.Locale;
  */
 public final class BentoCanvasLayout {
 
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
     public static final int GRID_SIZE = 12;
     public static final int MAX_PAGES = 4;
     public static final int MAX_WIDGETS_PER_PAGE = 12;
@@ -356,8 +356,25 @@ public final class BentoCanvasLayout {
             int glassOpacityPct,
             boolean lockPageToWire,
             String title,
-            List<BentoPage> pages
+            List<BentoPage> pages,
+            boolean autoSpan,
+            ScreenSpanLayout.ScaleMode scaleMode
     ) {
+        public CanvasDocument(
+                int schemaVersion,
+                PanelStyle style,
+                PlacementDepth depth,
+                WireScreenLayout.PhosphorTheme theme,
+                int glassTintRgb,
+                int glassOpacityPct,
+                boolean lockPageToWire,
+                String title,
+                List<BentoPage> pages
+        ) {
+            this(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages,
+                    true, ScreenSpanLayout.ScaleMode.STRETCH);
+        }
+
         public CanvasDocument {
             schemaVersion = SCHEMA_VERSION;
             style = style == null ? PanelStyle.BRASS_CRT : style;
@@ -366,6 +383,7 @@ public final class BentoCanvasLayout {
             glassTintRgb = glassTintRgb & 0xFFFFFF;
             glassOpacityPct = clampInt(glassOpacityPct, 0, MAX_GLASS_OPACITY_PCT);
             title = sanitize(title, MAX_LABEL_LEN);
+            scaleMode = scaleMode == null ? ScreenSpanLayout.ScaleMode.STRETCH : scaleMode;
 
             List<BentoPage> normalized = new ArrayList<>(MAX_PAGES);
             for (int i = 0; i < MAX_PAGES; i++) {
@@ -394,31 +412,48 @@ public final class BentoCanvasLayout {
         public CanvasDocument withPage(BentoPage updated) {
             List<BentoPage> copy = new ArrayList<>(pages);
             copy.set(updated.index(), updated);
-            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, copy);
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, copy, autoSpan, scaleMode);
         }
 
         public CanvasDocument withStyle(PanelStyle newStyle) {
-            return new CanvasDocument(schemaVersion, newStyle, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages);
+            return new CanvasDocument(schemaVersion, newStyle, depth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, pages, autoSpan, scaleMode);
         }
 
         public CanvasDocument withDepth(PlacementDepth newDepth) {
-            return new CanvasDocument(schemaVersion, style, newDepth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages);
+            return new CanvasDocument(schemaVersion, style, newDepth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, pages, autoSpan, scaleMode);
         }
 
         public CanvasDocument withTheme(WireScreenLayout.PhosphorTheme newTheme) {
-            return new CanvasDocument(schemaVersion, style, depth, newTheme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages);
+            return new CanvasDocument(schemaVersion, style, depth, newTheme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, pages, autoSpan, scaleMode);
         }
 
         public CanvasDocument withTint(int rgb, int opacityPct) {
-            return new CanvasDocument(schemaVersion, style, depth, theme, rgb, opacityPct, lockPageToWire, title, pages);
+            return new CanvasDocument(schemaVersion, style, depth, theme, rgb, opacityPct,
+                    lockPageToWire, title, pages, autoSpan, scaleMode);
         }
 
         public CanvasDocument withLockPageToWire(boolean lock) {
-            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lock, title, pages);
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
+                    lock, title, pages, autoSpan, scaleMode);
         }
 
         public CanvasDocument withTitle(String newTitle) {
-            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, newTitle, pages);
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, newTitle, pages, autoSpan, scaleMode);
+        }
+
+        public CanvasDocument withAutoSpan(boolean newAutoSpan) {
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, pages, newAutoSpan, scaleMode);
+        }
+
+        public CanvasDocument withScaleMode(ScreenSpanLayout.ScaleMode newScaleMode) {
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct,
+                    lockPageToWire, title, pages, autoSpan, newScaleMode);
         }
 
         /** Looks up the first widget label bound to an output/input channel across all pages. */
@@ -732,16 +767,45 @@ public final class BentoCanvasLayout {
         return List.copyOf(out);
     }
 
-    /** Estimates character columns fitting in a widget width on the 120×120 virtual canvas. */
+    /** Estimates character columns fitting in a widget width on a 1×1 120×120 virtual canvas. */
     public static int estimateCharsPerLine(int widgetGridWidth, double fontScale) {
-        double innerW = Math.max(12.0, widgetGridWidth * 10.0 - 12.0);
-        return clampInt((int) Math.floor(innerW / Math.max(2.5, 5.4 * fontScale)), 6, 48);
+        return estimateCharsPerLine(widgetGridWidth, fontScale, 1, 1, ScreenSpanLayout.ScaleMode.STRETCH);
     }
 
-    /** Estimates visible wrapped line count for a widget height on the 120×120 virtual canvas. */
+    /** Estimates character columns fitting in a widget width on a spanned virtual canvas. */
+    public static int estimateCharsPerLine(
+            int widgetGridWidth,
+            double fontScale,
+            int spanW,
+            int spanH,
+            ScreenSpanLayout.ScaleMode scaleMode
+    ) {
+        ScreenSpanLayout.VirtualCanvasRect rect =
+                ScreenSpanLayout.computeVirtualCanvasRect(spanW, spanH, 0, 0, scaleMode);
+        double cellW = rect.activeW() / GRID_SIZE;
+        double innerW = Math.max(12.0, widgetGridWidth * cellW - 12.0);
+        return clampInt((int) Math.floor(innerW / Math.max(2.5, 5.4 * fontScale)), 6, 96);
+    }
+
+    /** Estimates visible wrapped line count for a widget height on a 1×1 120×120 virtual canvas. */
     public static int estimateVisibleLines(int widgetGridHeight, boolean hasHeader, double lineStepVirtualPx) {
-        double innerH = Math.max(6.0, widgetGridHeight * 10.0 - (hasHeader ? 12.0 : 4.0));
-        return Math.max(1, (int) Math.floor(innerH / Math.max(4.0, lineStepVirtualPx)));
+        return estimateVisibleLines(widgetGridHeight, hasHeader, lineStepVirtualPx, 1, 1, ScreenSpanLayout.ScaleMode.STRETCH);
+    }
+
+    /** Estimates visible wrapped line count for a widget height on a spanned virtual canvas. */
+    public static int estimateVisibleLines(
+            int widgetGridHeight,
+            boolean hasHeader,
+            double lineStepVirtualPx,
+            int spanW,
+            int spanH,
+            ScreenSpanLayout.ScaleMode scaleMode
+    ) {
+        ScreenSpanLayout.VirtualCanvasRect rect =
+                ScreenSpanLayout.computeVirtualCanvasRect(spanW, spanH, 0, 0, scaleMode);
+        double cellH = rect.activeH() / GRID_SIZE;
+        double innerH = Math.max(6.0, widgetGridHeight * cellH - (hasHeader ? 12.0 : 4.0));
+        return clampInt((int) Math.floor(innerH / Math.max(4.0, lineStepVirtualPx)), 1, MAX_WRAPPED_LINES);
     }
 
     public static int clampScrollOffset(int offset, int totalLines, int visibleLines) {

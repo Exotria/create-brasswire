@@ -59,7 +59,8 @@ import java.util.Map;
  * {@code Controls}, {@code Bus}) with bank-aware cable snapping, zero idle {@code BlockEntityTicker},
  * and lightweight 5 Hz delta sync via {@link TouchscreenStatePayload}.
  */
-public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable, BentoRenderAccess {
+public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity
+        implements ClipboardCloneable, BentoRenderAccess, ISpannableScreen {
 
     private static final int MAX_PERSISTED_SCROLLS = 48;
 
@@ -68,6 +69,15 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
 
     private int activePage = 0;
     private int lastWiredPage = Integer.MIN_VALUE;
+
+    // Multi-block auto-spanning state (solo 1x1 by default)
+    private boolean spanSlave = false;
+    private int spanWidth = 1;
+    private int spanHeight = 1;
+    private int spanTileCol = 0;
+    private int spanTileRow = 0;
+    private BlockPos spanMasterOffset = BlockPos.ZERO;
+    private boolean userConfigured = false;
 
     // Live channel outputs & pulse timers (1..8 stored at index 0..7)
     private final double[] outValues = new double[BentoCanvasLayout.MAX_CHANNELS];
@@ -232,10 +242,10 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     }
 
     private int scrollWidgetBy(int pageIndex, BentoWidget widget, String content, int deltaLines) {
-        int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58);
+        int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58, spanWidth, spanHeight, document.scaleMode());
         List<String> wrapped = BentoCanvasLayout.wrapText(content, cols);
         boolean hasHeader = !widget.label().isEmpty() && widget.h() >= 2;
-        int visible = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8);
+        int visible = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8, spanWidth, spanHeight, document.scaleMode());
         int key = scrollKey(pageIndex, widget.id());
         int current = widgetScrollOffsets.getOrDefault(key, 0);
         int next = BentoCanvasLayout.clampScrollOffset(current + deltaLines, wrapped.size(), visible);
@@ -291,10 +301,27 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     // ---- Interaction ----
 
     public void handleSurfaceClick(double localX, double localY, double localZ, Player player) {
+        WireTouchscreenBlockEntity master = resolveSpanMaster();
+        master.handleSpannedSurfaceClick(spanTileCol, spanTileRow, localX, localY, localZ, player);
+    }
+
+    public void handleSpannedSurfaceClick(
+            int tileCol,
+            int tileRow,
+            double localX,
+            double localY,
+            double localZ,
+            Player player
+    ) {
         BlockState state = getBlockState();
-        double[] uv = BentoCanvasLayout.projectHitToUv(
+        double[] uv = com.exotria.createbrasswire.core.screen.ScreenSpanLayout.projectSpannedHitToCanvasUv(
                 WireTouchscreenBlock.toMountFace(state.getValue(AbstractWireBlock.FACE)),
                 WireTouchscreenBlock.toMountFacing(state.getValue(AbstractWireBlock.FACING)),
+                tileCol,
+                tileRow,
+                spanWidth,
+                spanHeight,
+                document.scaleMode(),
                 localX, localY, localZ
         );
         if (uv == null) {
@@ -382,10 +409,10 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
                     sendLiveSyncImmediate(false);
                     return;
                 }
-                int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58);
+                int cols = BentoCanvasLayout.estimateCharsPerLine(widget.w(), 0.58, spanWidth, spanHeight, document.scaleMode());
                 List<String> wrapped = BentoCanvasLayout.wrapText(getScreenFeed(), cols);
                 boolean hasHeader = !widget.label().isEmpty() && widget.h() >= 2;
-                int visibleLines = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8);
+                int visibleLines = BentoCanvasLayout.estimateVisibleLines(widget.h(), hasHeader, 6.8, spanWidth, spanHeight, document.scaleMode());
                 int scroll = getWidgetScrollOffset(safePage, widget.id());
                 int row = BentoCanvasLayout.computeTerminalRow(v, scroll, visibleLines, Math.max(1, wrapped.size()));
                 outValues[chIdx] = row;
@@ -618,26 +645,78 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         if (nextDoc == null) {
             return;
         }
+        BlockState oldState = getBlockState();
+        PlacementDepth oldDepth = getSpanDepth();
+        List<BlockPos> prevTouchSiblings = List.of();
+        if (level instanceof ServerLevel sl && (spanWidth > 1 || spanHeight > 1) && !spanSlave
+                && ScreenSpanManager.hasOrientationProps(oldState)) {
+            com.exotria.createbrasswire.core.screen.ScreenSpanLayout.PlaneBasis basis =
+                    com.exotria.createbrasswire.core.screen.ScreenSpanLayout.PlaneBasis.forOrientation(
+                            WireTouchscreenBlock.toMountFace(oldState.getValue(AbstractWireBlock.FACE)),
+                            WireTouchscreenBlock.toMountFacing(oldState.getValue(AbstractWireBlock.FACING))
+                    );
+            prevTouchSiblings = new ArrayList<>();
+            for (int r = 0; r < spanHeight; r++) {
+                for (int c = 0; c < spanWidth; c++) {
+                    if (c == spanTileCol && r == spanTileRow) {
+                        continue;
+                    }
+                    int[] d = basis.offsetBlocks(c - spanTileCol, r - spanTileRow);
+                    BlockPos sp = worldPosition.offset(d[0], d[1], d[2]);
+                    if (level.isLoaded(sp) && level.getBlockEntity(sp) instanceof WireTouchscreenBlockEntity sibling
+                            && sibling.isSpanSlave()
+                            && ScreenSpanManager.resolveMasterPos(sp, sibling.spanSlave, sibling.spanMasterOffset).equals(worldPosition)) {
+                        prevTouchSiblings.add(sp);
+                    }
+                }
+            }
+        }
+
         this.document = nextDoc;
+        this.userConfigured = true;
         this.customLabel = nextDoc.title();
         this.cachedPorts = buildPorts(nextDoc);
         this.accentRgb = nextDoc.theme().primaryRgb();
         this.widgetScrollOffsets.clear();
         invalidateWireCapability();
 
+        boolean depthChanged = nextDoc.depth() != oldDepth;
         if (level != null && !level.isClientSide) {
             BlockState state = getBlockState();
             if (state.hasProperty(WireTouchscreenBlock.STYLE) && state.hasProperty(WireTouchscreenBlock.DEPTH)) {
+                WireTouchscreenBlock.StyleProp styleProp = WireTouchscreenBlock.StyleProp.fromModel(nextDoc.style());
+                WireTouchscreenBlock.DepthProp depthProp = WireTouchscreenBlock.DepthProp.fromModel(nextDoc.depth());
                 BlockState nextState = state
-                        .setValue(WireTouchscreenBlock.STYLE, WireTouchscreenBlock.StyleProp.fromModel(nextDoc.style()))
-                        .setValue(WireTouchscreenBlock.DEPTH, WireTouchscreenBlock.DepthProp.fromModel(nextDoc.depth()));
+                        .setValue(WireTouchscreenBlock.STYLE, styleProp)
+                        .setValue(WireTouchscreenBlock.DEPTH, depthProp);
                 if (!nextState.equals(state)) {
                     level.setBlock(worldPosition, nextState, Block.UPDATE_CLIENTS);
+                }
+                for (BlockPos sp : prevTouchSiblings) {
+                    if (level.isLoaded(sp) && level.getBlockEntity(sp) instanceof WireTouchscreenBlockEntity sibling) {
+                        sibling.document = sibling.document.withStyle(nextDoc.style()).withDepth(nextDoc.depth());
+                        BlockState sibState = sibling.getBlockState();
+                        if (sibState.hasProperty(WireTouchscreenBlock.STYLE) && sibState.hasProperty(WireTouchscreenBlock.DEPTH)) {
+                            BlockState nextSib = sibState
+                                    .setValue(WireTouchscreenBlock.STYLE, styleProp)
+                                    .setValue(WireTouchscreenBlock.DEPTH, depthProp);
+                            if (!nextSib.equals(sibState)) {
+                                level.setBlock(sp, nextSib, Block.UPDATE_CLIENTS);
+                            }
+                        }
+                        sibling.syncLayoutImmediate();
+                    }
                 }
             }
         }
         markDirtyAndSchedule(0);
         syncLayoutImmediate();
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.recomputeCluster(sl, worldPosition);
+            if (depthChanged) {
+                ScreenSpanManager.recomputeNeighbors(sl, worldPosition, oldState);
+            }
+        }
     }
 
     public void applyClientConfig(CompoundTag tag, ServerPlayer player) {
@@ -786,25 +865,187 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         if (slot != 0) {
             return SlotVisual.EMPTY;
         }
-        int tint = document.style() == PanelStyle.HUD_GLASS ? document.glassTintRgb() : 0xFFFFFF;
+        WireTouchscreenBlockEntity master = spanSlave ? resolveSpanMaster() : this;
+        CanvasDocument d = master.document;
+        int tint = d.style() == PanelStyle.HUD_GLASS ? d.glassTintRgb() : 0xFFFFFF;
         return SlotVisual.tinted("touchscreen", tint);
     }
 
     @Override
     public String getInspectTitle() {
+        if (spanSlave) {
+            WireTouchscreenBlockEntity master = resolveSpanMaster();
+            if (master != this) {
+                return master.getInspectTitle() + " (Linked)";
+            }
+        }
         String name = document.title().isEmpty() ? "Wire Touchscreen" : document.title();
         return name + " [P" + (activePage + 1) + "]";
     }
 
     @Override
     public String getExtraStatusBadge() {
-        return document.style() == PanelStyle.HUD_GLASS ? "HUD Glass" : "CRT";
+        String base = document.style() == PanelStyle.HUD_GLASS ? "HUD Glass" : "CRT";
+        if (spanSlave) {
+            return "Linked " + spanWidth + "x" + spanHeight;
+        }
+        if (spanWidth > 1 || spanHeight > 1) {
+            return base + " · " + spanWidth + "x" + spanHeight;
+        }
+        return base;
     }
 
     @Override
     public void appendJadeSummary(List<Component> lines, int slot) {
-        lines.add(Component.literal(document.style().displayName() + " | " + document.depth().displayName() + " | Page " + (activePage + 1) + "/4")
+        WireTouchscreenBlockEntity master = spanSlave ? resolveSpanMaster() : this;
+        CanvasDocument d = master.document;
+        String spanSuffix = (master.spanWidth > 1 || master.spanHeight > 1)
+                ? (" | " + master.spanWidth + "x" + master.spanHeight)
+                : "";
+        lines.add(Component.literal(d.style().displayName() + " | " + d.depth().displayName()
+                        + " | Page " + (master.activePage + 1) + "/4" + spanSuffix)
                 .withStyle(ChatFormatting.GOLD));
+    }
+
+    // ---- Spanning (ISpannableScreen) ----
+
+    public WireTouchscreenBlockEntity resolveSpanMaster() {
+        if (!spanSlave || level == null) {
+            return this;
+        }
+        BlockPos masterPos = ScreenSpanManager.resolveMasterPos(worldPosition, spanSlave, spanMasterOffset);
+        if (!level.isLoaded(masterPos)) {
+            return this;
+        }
+        return level.getBlockEntity(masterPos) instanceof WireTouchscreenBlockEntity master ? master : this;
+    }
+
+    @Override
+    public boolean isTouchscreenPanel() {
+        return true;
+    }
+
+    @Override
+    public boolean isAutoSpanEnabled() {
+        return document.autoSpan();
+    }
+
+    @Override
+    public boolean isWiredForSpanning() {
+        if (!inputConnections.isEmpty()) {
+            return true;
+        }
+        if (level instanceof ServerLevel sl) {
+            return com.exotria.createbrasswire.world.LevelWireGraphHost.get(sl).engine()
+                    .hasSubscribers(com.exotria.createbrasswire.core.port.NodeAddr.of(
+                            com.exotria.createbrasswire.world.PosUtil.toGrid(worldPosition), 0));
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isUserConfiguredForSpanning() {
+        return userConfigured;
+    }
+
+    @Override
+    public PlacementDepth getSpanDepth() {
+        BlockState st = getBlockState();
+        if (st.hasProperty(WireTouchscreenBlock.DEPTH)) {
+            return st.getValue(WireTouchscreenBlock.DEPTH).toModel();
+        }
+        return document.depth();
+    }
+
+    @Override
+    public BlockState getSpanBlockState() {
+        return getBlockState();
+    }
+
+    @Override
+    public BlockPos getSpanBlockPos() {
+        return worldPosition;
+    }
+
+    @Override
+    public boolean isSpanSlave() {
+        return spanSlave;
+    }
+
+    @Override
+    public int getSpanWidth() {
+        return spanWidth;
+    }
+
+    @Override
+    public int getSpanHeight() {
+        return spanHeight;
+    }
+
+    @Override
+    public int getSpanTileCol() {
+        return spanTileCol;
+    }
+
+    @Override
+    public int getSpanTileRow() {
+        return spanTileRow;
+    }
+
+    @Override
+    public BlockPos getSpanMasterOffset() {
+        return spanMasterOffset;
+    }
+
+    @Override
+    public boolean applySpanState(boolean slave, int width, int height, int tileCol, int tileRow, BlockPos masterOffset) {
+        BlockPos safeOff = (slave && masterOffset != null) ? masterOffset.immutable() : BlockPos.ZERO;
+        int safeW = Math.max(1, width);
+        int safeH = Math.max(1, height);
+        int safeC = Math.max(0, Math.min(safeW - 1, tileCol));
+        int safeR = Math.max(0, Math.min(safeH - 1, tileRow));
+        if (this.spanSlave == slave
+                && this.spanWidth == safeW
+                && this.spanHeight == safeH
+                && this.spanTileCol == safeC
+                && this.spanTileRow == safeR
+                && this.spanMasterOffset.equals(safeOff)) {
+            return false;
+        }
+        this.spanSlave = slave;
+        this.spanWidth = safeW;
+        this.spanHeight = safeH;
+        this.spanTileCol = safeC;
+        this.spanTileRow = safeR;
+        this.spanMasterOffset = safeOff;
+        syncLayoutImmediate();
+        return true;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.recomputeCluster(sl, worldPosition);
+        }
+    }
+
+    @Override
+    protected void onConnectionsMutated() {
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.recomputeCluster(sl, worldPosition);
+        }
+    }
+
+    @Override
+    public void transform(net.minecraft.world.level.block.entity.BlockEntity be, com.simibubi.create.content.contraptions.StructureTransform transform) {
+        super.transform(be, transform);
+        this.spanSlave = false;
+        this.spanWidth = 1;
+        this.spanHeight = 1;
+        this.spanTileCol = 0;
+        this.spanTileRow = 0;
+        this.spanMasterOffset = BlockPos.ZERO;
     }
 
     // ---- Sync Helpers ----
@@ -892,7 +1133,8 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
 
     @Override
     public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
-        tag.put("Canvas", BentoCanvasNbt.writeDocument(document));
+        WireTouchscreenBlockEntity master = resolveSpanMaster();
+        tag.put("Canvas", BentoCanvasNbt.writeDocument(master.document));
         return true;
     }
 
@@ -902,7 +1144,7 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
             return false;
         }
         if (!simulate) {
-            applyDocument(BentoCanvasNbt.readDocument(tag.getCompound("Canvas")));
+            resolveSpanMaster().applyDocument(BentoCanvasNbt.readDocument(tag.getCompound("Canvas")));
         }
         return true;
     }
@@ -919,6 +1161,10 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         tag.putInt("TouchPulse", touchPulseTicks);
         tag.putInt("AccentRgb", accentRgb & 0xFFFFFF);
         tag.putBoolean("CamLinked", cameraLinked);
+        if (userConfigured) {
+            tag.putBoolean("UserCfg", true);
+        }
+        ScreenSpanManager.writeSpanNbt(tag, spanSlave, spanWidth, spanHeight, spanTileCol, spanTileRow, spanMasterOffset);
         if (!isWritingClientUpdateTag()) {
             tag.putInt("LastWiredPage", lastWiredPage);
             tag.putString("LastEvt", lastTouchEvent);
@@ -967,6 +1213,14 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
         lastTouchEvent = tag.getString("LastEvt");
         accentRgb = tag.contains("AccentRgb") ? (tag.getInt("AccentRgb") & 0xFFFFFF) : document.theme().primaryRgb();
         cameraLinked = tag.getBoolean("CamLinked");
+        userConfigured = tag.getBoolean("UserCfg");
+        ScreenSpanManager.LoadedSpanState loadedSpan = ScreenSpanManager.readSpanNbt(tag);
+        spanSlave = loadedSpan.slave();
+        spanWidth = loadedSpan.width();
+        spanHeight = loadedSpan.height();
+        spanTileCol = loadedSpan.tileCol();
+        spanTileRow = loadedSpan.tileRow();
+        spanMasterOffset = loadedSpan.masterOffset();
         screenFeed = tag.getString("Feed");
 
         Arrays.fill(outValues, 0.0);

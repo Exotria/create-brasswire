@@ -54,6 +54,21 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
     }
 
     @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(WireScreenBlockEntity be) {
+        if (be != null && !be.isSpanSlave() && (be.getSpanWidth() > 1 || be.getSpanHeight() > 1)) {
+            return com.exotria.createbrasswire.content.screen.ScreenSpanManager.computeSpanBoundsAabb(
+                    be.getBlockPos(),
+                    be.getBlockState(),
+                    be.getSpanWidth(),
+                    be.getSpanHeight(),
+                    be.getSpanTileCol(),
+                    be.getSpanTileRow()
+            );
+        }
+        return new net.minecraft.world.phys.AABB(be != null ? be.getBlockPos() : net.minecraft.core.BlockPos.ZERO);
+    }
+
+    @Override
     public void render(
             WireScreenBlockEntity be,
             float partialTick,
@@ -62,6 +77,9 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             int packedLight,
             int packedOverlay
     ) {
+        if (be == null || be.isRemoved() || be.isSpanSlave()) {
+            return;
+        }
         int frameCap = BrasswireConfig.CLIENT_SPEC.isLoaded()
                 ? BrasswireConfig.CLIENT.maxRenderedScreensPerFrame.get()
                 : 64;
@@ -71,10 +89,16 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
 
         Minecraft mc = Minecraft.getInstance();
         Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
-        Vec3 screenWorld = SableHelper.projectToGlobal(be.getLevel(), Vec3.atCenterOf(be.getBlockPos()));
-        double maxDist = BrasswireConfig.CLIENT_SPEC.isLoaded()
+        net.minecraft.world.phys.AABB spanBounds = getRenderBoundingBox(be);
+        Vec3 screenWorld = SableHelper.projectToGlobal(be.getLevel(), spanBounds.getCenter());
+        double spanRadius = Math.sqrt(
+                spanBounds.getXsize() * spanBounds.getXsize()
+                        + spanBounds.getYsize() * spanBounds.getYsize()
+                        + spanBounds.getZsize() * spanBounds.getZsize()
+        ) * 0.5;
+        double maxDist = (BrasswireConfig.CLIENT_SPEC.isLoaded()
                 ? BrasswireConfig.CLIENT.screenRenderDistance.get()
-                : 32.0;
+                : 32.0) + spanRadius;
         if (camPos.distanceToSqr(screenWorld) > maxDist * maxDist) {
             return;
         }
@@ -90,7 +114,11 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
         }
 
         renderedThisFrame++;
-        renderFaceContent(font, state, be.getMode(), be.getSnapshot(), poseStack, bufferSource);
+        renderFaceContent(
+                font, state, be.getMode(), be.getSnapshot(),
+                be.getSpanWidth(), be.getSpanHeight(), be.getSpanTileCol(), be.getSpanTileRow(),
+                poseStack, bufferSource
+        );
     }
 
     /**
@@ -102,6 +130,21 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             BlockState state,
             WireScreenLayout.ScreenMode mode,
             WireScreenLayout.ScreenSnapshot snap,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource
+    ) {
+        renderFaceContent(font, state, mode, snap, 1, 1, 0, 0, poseStack, bufferSource);
+    }
+
+    public static void renderFaceContent(
+            Font font,
+            BlockState state,
+            WireScreenLayout.ScreenMode mode,
+            WireScreenLayout.ScreenSnapshot snap,
+            int spanW,
+            int spanH,
+            int masterTileCol,
+            int masterTileRow,
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
@@ -118,7 +161,24 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
         // Work in a clean 120x120 virtual pixel coordinate system across the 14/16 block inner glass
         float scale = (14.0f / 16.0f) / 120.0f;
         poseStack.scale(scale, -scale, scale);
-        poseStack.translate(-60.0f, -60.0f, 0.0f);
+
+        if (spanW > 1 || spanH > 1) {
+            com.exotria.createbrasswire.core.screen.ScreenSpanLayout.VirtualCanvasRect rect =
+                    com.exotria.createbrasswire.core.screen.ScreenSpanLayout.computeVirtualCanvasRect(
+                            spanW, spanH, masterTileCol, masterTileRow,
+                            com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode.STRETCH
+                    );
+            poseStack.translate(rect.originX(), rect.originY(), 0.0f);
+            // Bridge interior bezels with a solid dark glass backdrop
+            drawFlatRect(bufferSource, poseStack.last().pose(), 0, 0, rect.fullW(), rect.fullH(), 0xFF0A0F18);
+            float fit = Math.min(rect.fullW(), rect.fullH()) / 120.0f;
+            float cxOff = (rect.fullW() - 120.0f * fit) * 0.5f;
+            float cyOff = (rect.fullH() - 120.0f * fit) * 0.5f;
+            poseStack.translate(cxOff, cyOff, 0.02f);
+            poseStack.scale(fit, fit, 1.0f);
+        } else {
+            poseStack.translate(-60.0f, -60.0f, 0.0f);
+        }
 
         int accent = snap.accentRgb() | 0xFF000000;
         int dimAccent = dimColor(snap.accentRgb()) | 0xFF000000;

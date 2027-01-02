@@ -200,9 +200,11 @@ public class WireTouchscreenBlock extends AbstractWireBlock {
         if (!(level.getBlockEntity(pos) instanceof WireTouchscreenBlockEntity touchBe)) {
             return InteractionResult.PASS;
         }
+        WireTouchscreenBlockEntity master = touchBe.resolveSpanMaster();
+        BlockPos masterPos = master.getBlockPos();
         if (player.isShiftKeyDown()) {
             if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-                ClientScreenOpener.openTouchscreenConfig(pos);
+                ClientScreenOpener.openTouchscreenConfig(masterPos);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -211,24 +213,29 @@ public class WireTouchscreenBlock extends AbstractWireBlock {
         double lx = hit.x - pos.getX();
         double ly = hit.y - pos.getY();
         double lz = hit.z - pos.getZ();
-        double[] uv = BentoCanvasLayout.projectHitToUv(
+        double[] uv = com.exotria.createbrasswire.core.screen.ScreenSpanLayout.projectSpannedHitToCanvasUv(
                 toMountFace(state.getValue(FACE)),
                 toMountFacing(state.getValue(FACING)),
+                touchBe.getSpanTileCol(),
+                touchBe.getSpanTileRow(),
+                master.getSpanWidth(),
+                master.getSpanHeight(),
+                master.getDocument().scaleMode(),
                 lx, ly, lz
         );
         if (uv != null) {
-            HitResult hr = BentoCanvasLayout.hitTest(touchBe.getDocument().page(touchBe.getActivePage()), uv[0], uv[1]);
+            HitResult hr = BentoCanvasLayout.hitTest(master.getDocument().page(master.getActivePage()), uv[0], uv[1]);
             if (hr != null && (hr.widget().kind() == WidgetKind.FOCUS_BUTTON || hr.widget().kind() == WidgetKind.CAMERA_LINK)) {
                 // Player-local focus mode: zero wire fires and no other player is affected
                 if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-                    ClientScreenOpener.openTouchscreenFocus(pos);
+                    ClientScreenOpener.openTouchscreenFocus(masterPos);
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
         }
 
         if (!level.isClientSide) {
-            touchBe.handleSurfaceClick(lx, ly, lz, player);
+            master.handleSpannedSurfaceClick(touchBe.getSpanTileCol(), touchBe.getSpanTileRow(), lx, ly, lz, player);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -242,9 +249,21 @@ public class WireTouchscreenBlock extends AbstractWireBlock {
             BlockHitResult hitResult
     ) {
         if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-            ClientScreenOpener.openTouchscreenConfig(pos);
+            BlockPos targetPos = pos;
+            if (level.getBlockEntity(pos) instanceof WireTouchscreenBlockEntity touchBe) {
+                targetPos = touchBe.resolveSpanMaster().getBlockPos();
+            }
+            ClientScreenOpener.openTouchscreenConfig(targetPos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            ScreenSpanManager.recomputeNeighbors(sl, pos, state);
+        }
     }
 
     public static MountFace toMountFace(AttachFace face) {

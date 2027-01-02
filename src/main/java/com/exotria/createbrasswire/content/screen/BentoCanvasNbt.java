@@ -36,6 +36,8 @@ public final class BentoCanvasNbt {
         tag.putInt("GlassOpacity", safe.glassOpacityPct());
         tag.putBoolean("LockPage", safe.lockPageToWire());
         tag.putString("Title", safe.title());
+        tag.putBoolean("AutoSpan", safe.autoSpan());
+        tag.putString("Scale", safe.scaleMode().serializedName());
 
         ListTag pageList = new ListTag();
         for (int i = 0; i < BentoCanvasLayout.MAX_PAGES; i++) {
@@ -84,6 +86,9 @@ public final class BentoCanvasNbt {
         int opacity = tag.contains("GlassOpacity") ? tag.getInt("GlassOpacity") : 22;
         boolean lockPage = tag.getBoolean("LockPage");
         String title = tag.getString("Title");
+        boolean autoSpan = !tag.contains("AutoSpan") || tag.getBoolean("AutoSpan");
+        com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode scaleMode =
+                com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode.byName(tag.getString("Scale"));
 
         List<BentoPage> pages = new ArrayList<>(BentoCanvasLayout.MAX_PAGES);
         ListTag pageList = tag.getList("Pages", Tag.TAG_COMPOUND);
@@ -126,9 +131,11 @@ public final class BentoCanvasNbt {
                     .withTheme(theme)
                     .withTint(tint, opacity)
                     .withLockPageToWire(lockPage)
-                    .withTitle(title);
+                    .withTitle(title)
+                    .withAutoSpan(autoSpan)
+                    .withScaleMode(scaleMode);
         }
 
-        return new CanvasDocument(schema, style, depth, theme, tint, opacity, lockPage, title, pages);
+        return new CanvasDocument(schema, style, depth, theme, tint, opacity, lockPage, title, pages, autoSpan, scaleMode);
     }
 }

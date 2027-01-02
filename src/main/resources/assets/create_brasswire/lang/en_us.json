@@ -757,5 +757,7 @@
   "screen.create_brasswire.touchscreen.widget_label": "Widget Label",
   "screen.create_brasswire.touchscreen.delete_widget": "Delete Widget",
   "screen.create_brasswire.touchscreen.cam_ready": "CAM LINKED · FOCUS VIEW (P5A)",
-  "screen.create_brasswire.touchscreen.cam_none": "NO CAMERA LINKED"
+  "screen.create_brasswire.touchscreen.cam_none": "NO CAMERA LINKED",
+  "screen.create_brasswire.touchscreen.auto_span_btn": "Span: %s",
+  "screen.create_brasswire.touchscreen.scale_btn": "Scale: %s"
 }

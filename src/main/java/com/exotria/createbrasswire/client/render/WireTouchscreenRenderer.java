@@ -62,6 +62,21 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
     }
 
     @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(WireTouchscreenBlockEntity be) {
+        if (be != null && !be.isSpanSlave() && (be.getSpanWidth() > 1 || be.getSpanHeight() > 1)) {
+            return com.exotria.createbrasswire.content.screen.ScreenSpanManager.computeSpanBoundsAabb(
+                    be.getBlockPos(),
+                    be.getBlockState(),
+                    be.getSpanWidth(),
+                    be.getSpanHeight(),
+                    be.getSpanTileCol(),
+                    be.getSpanTileRow()
+            );
+        }
+        return new net.minecraft.world.phys.AABB(be != null ? be.getBlockPos() : net.minecraft.core.BlockPos.ZERO);
+    }
+
+    @Override
     public void render(
             WireTouchscreenBlockEntity be,
             float partialTick,
@@ -70,15 +85,22 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             int packedLight,
             int packedOverlay
     ) {
-        if (be == null || be.isRemoved()) {
+        if (be == null || be.isRemoved() || be.isSpanSlave()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
-        Vec3 worldCenter = SableHelper.projectToGlobal(be.getLevel(), Vec3.atCenterOf(be.getBlockPos()));
-        double maxDist = BrasswireConfig.CLIENT_SPEC.isLoaded()
+        net.minecraft.world.phys.AABB spanBounds = getRenderBoundingBox(be);
+        Vec3 localCenter = spanBounds.getCenter();
+        Vec3 worldCenter = SableHelper.projectToGlobal(be.getLevel(), localCenter);
+        double spanRadius = Math.sqrt(
+                spanBounds.getXsize() * spanBounds.getXsize()
+                        + spanBounds.getYsize() * spanBounds.getYsize()
+                        + spanBounds.getZsize() * spanBounds.getZsize()
+        ) * 0.5;
+        double maxDist = (BrasswireConfig.CLIENT_SPEC.isLoaded()
                 ? BrasswireConfig.CLIENT.screenRenderDistance.get()
-                : 32.0;
+                : 32.0) + spanRadius;
         if (camPos.distanceToSqr(worldCenter) > maxDist * maxDist) {
             return;
         }
@@ -126,6 +148,15 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
                 : doc.depth();
         boolean glass = effectiveStyle == PanelStyle.HUD_GLASS;
 
+        int spanW = view.getSpanWidth();
+        int spanH = view.getSpanHeight();
+        int masterCol = view.getSpanTileCol();
+        int masterRow = view.getSpanTileRow();
+        com.exotria.createbrasswire.core.screen.ScreenSpanLayout.VirtualCanvasRect rect =
+                com.exotria.createbrasswire.core.screen.ScreenSpanLayout.computeVirtualCanvasRect(
+                        spanW, spanH, masterCol, masterRow, doc.scaleMode()
+                );
+
         poseStack.pushPose();
         WireScreenRenderer.alignToScreenFace(
                 poseStack,
@@ -133,22 +164,30 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
                 state.getValue(AbstractWireBlock.FACING),
                 effectiveDepth.frontSurfaceZ()
         );
+        // Keep constant virtual pixel scale so ~1.5 mm Z-layer spacing stays identical across span sizes
         float scale = (14.0f / 16.0f) / 120.0f;
         poseStack.scale(scale, -scale, scale);
-        poseStack.translate(-60.0f, -60.0f, 0.0f);
+        poseStack.translate(rect.originX(), rect.originY(), 0.0f);
 
         Matrix4f mat = poseStack.last().pose();
         if (glass) {
             int alpha = Math.round((doc.glassOpacityPct() / 100.0f) * 255.0f);
             if (alpha > 0) {
-                drawRect(buffers, mat, 0, 0, 120, 120, Z_BACKDROP, (alpha << 24) | (doc.glassTintRgb() & 0xFFFFFF));
+                drawRect(buffers, mat, 0, 0, rect.fullW(), rect.fullH(), Z_BACKDROP,
+                        (alpha << 24) | (doc.glassTintRgb() & 0xFFFFFF));
             }
         } else {
-            drawRect(buffers, mat, 0, 0, 120, 120, Z_BACKDROP, 0xFF0A0F18);
+            drawRect(buffers, mat, 0, 0, rect.fullW(), rect.fullH(), Z_BACKDROP, 0xFF0A0F18);
         }
 
+        float cellW = rect.activeW() / BentoCanvasLayout.GRID_SIZE;
+        float cellH = rect.activeH() / BentoCanvasLayout.GRID_SIZE;
+        float offX = rect.activeX();
+        float offY = rect.activeY();
+
         for (BentoWidget w : page.widgets()) {
-            drawWidget(font, view, w, themeRgb, glass, poseStack, buffers, mat);
+            drawWidget(font, view, w, cellW, cellH, offX, offY, spanW, spanH, doc.scaleMode(),
+                    themeRgb, glass, poseStack, buffers, mat);
         }
 
         poseStack.popPose();
@@ -158,16 +197,23 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             Font font,
             BentoRenderAccess view,
             BentoWidget w,
+            float cellW,
+            float cellH,
+            float offX,
+            float offY,
+            int spanW,
+            int spanH,
+            com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode scaleMode,
             int themeRgb,
             boolean glass,
             PoseStack poseStack,
             MultiBufferSource buffers,
             Matrix4f mat
     ) {
-        float x0 = w.x() * CELL_PX + 1.0f;
-        float y0 = w.y() * CELL_PX + 1.0f;
-        float x1 = (w.x() + w.w()) * CELL_PX - 1.0f;
-        float y1 = (w.y() + w.h()) * CELL_PX - 1.0f;
+        float x0 = offX + w.x() * cellW + 1.0f;
+        float y0 = offY + w.y() * cellH + 1.0f;
+        float x1 = offX + (w.x() + w.w()) * cellW - 1.0f;
+        float y1 = offY + (w.y() + w.h()) * cellH - 1.0f;
         float cx = (x0 + x1) * 0.5f;
         float cy = (y0 + y1) * 0.5f;
         float ww = Math.max(4.0f, x1 - x0);
@@ -267,13 +313,13 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
                     font, view, w, view.getScreenFeed(),
                     w.label().isEmpty() ? "TERMINAL" : w.label(),
                     "TERMINAL EMPTY",
-                    x0, y0, x1, y1, ww, wh, argb, poseStack, buffers, mat
+                    x0, y0, x1, y1, ww, wh, spanW, spanH, scaleMode, argb, poseStack, buffers, mat
             );
             case TEXT_BOX -> drawWrappedScrollText(
                     font, view, w, view.resolveTextBoxContent(w),
                     w.label(),
                     "TEXT IN " + w.channel(),
-                    x0, y0, x1, y1, ww, wh, argb, poseStack, buffers, mat
+                    x0, y0, x1, y1, ww, wh, spanW, spanH, scaleMode, argb, poseStack, buffers, mat
             );
             case CAMERA_LINK -> {
                 String line1 = view.isCameraLinked() ? "CAM LINKED" : "NO CAM";
@@ -291,6 +337,8 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             String header,
             String emptyPlaceholder,
             float x0, float y0, float x1, float y1, float ww, float wh,
+            int spanW, int spanH,
+            com.exotria.createbrasswire.core.screen.ScreenSpanLayout.ScaleMode scaleMode,
             int argb,
             PoseStack poseStack,
             MultiBufferSource buffers,
@@ -303,7 +351,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             drawRect(buffers, mat, x0 + 2, y0 + 8.5f, x1 - 2, y0 + 9.2f, Z_TRACK, 0x88475569);
         }
 
-        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
+        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58, spanW, spanH, scaleMode);
         List<String> wrapped = BentoCanvasLayout.wrapText(rawContent, cols);
         if (wrapped.isEmpty()) {
             drawCentered(font, emptyPlaceholder, (x0 + x1) * 0.5f, textTop + Math.max(0.0f, (y1 - textTop) * 0.5f - 3.0f),
@@ -311,7 +359,7 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
             return;
         }
 
-        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
+        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8, spanW, spanH, scaleMode);
         int scroll = BentoCanvasLayout.clampScrollOffset(view.getWidgetScrollOffset(view.getActivePage(), w.id()), wrapped.size(), visible);
         boolean overflow = wrapped.size() > visible;
         float lineMaxW = ww - (overflow ? 10.0f : 6.0f);

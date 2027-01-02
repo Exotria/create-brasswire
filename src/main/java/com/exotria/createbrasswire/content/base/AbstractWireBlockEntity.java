@@ -756,6 +756,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity
         registerInHost();
         markDirtyAndSchedule();
         syncToClientsImmediate();
+        onConnectionsMutated();
     }
 
     public boolean removeConnection(String inputPortId) {
@@ -765,6 +766,7 @@ public abstract class AbstractWireBlockEntity extends BlockEntity
             registerInHost();
             markDirtyAndSchedule();
             syncToClientsImmediate();
+            onConnectionsMutated();
             return true;
         }
         return false;
@@ -775,7 +777,12 @@ public abstract class AbstractWireBlockEntity extends BlockEntity
             cachedInputs.remove(inputPortId);
             setChanged();
             syncToClientsImmediate();
+            onConnectionsMutated();
         }
+    }
+
+    /** Hook invoked whenever this node's incoming wire connection map changes. */
+    protected void onConnectionsMutated() {
     }
 
     public void onGraphOutputsUpdated() {

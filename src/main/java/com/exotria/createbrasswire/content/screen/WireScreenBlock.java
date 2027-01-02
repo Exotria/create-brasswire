@@ -74,9 +74,86 @@ public class WireScreenBlock extends AbstractWireBlock {
             Player player,
             BlockHitResult hitResult
     ) {
+        if (level.getBlockEntity(pos) instanceof WireScreenBlockEntity screenBe) {
+            WireTouchscreenBlockEntity touchMaster = screenBe.resolveTouchscreenMaster();
+            if (touchMaster != null) {
+                BlockPos masterPos = touchMaster.getBlockPos();
+                if (player.isShiftKeyDown()) {
+                    if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+                        ClientScreenOpener.openTouchscreenConfig(masterPos);
+                    }
+                    return InteractionResult.sidedSuccess(level.isClientSide);
+                }
+                net.minecraft.world.phys.Vec3 hit = hitResult.getLocation();
+                double lx = hit.x - pos.getX();
+                double ly = hit.y - pos.getY();
+                double lz = hit.z - pos.getZ();
+                double[] uv = com.exotria.createbrasswire.core.screen.ScreenSpanLayout.projectSpannedHitToCanvasUv(
+                        WireTouchscreenBlock.toMountFace(state.getValue(FACE)),
+                        WireTouchscreenBlock.toMountFacing(state.getValue(FACING)),
+                        screenBe.getSpanTileCol(),
+                        screenBe.getSpanTileRow(),
+                        touchMaster.getSpanWidth(),
+                        touchMaster.getSpanHeight(),
+                        touchMaster.getDocument().scaleMode(),
+                        lx, ly, lz
+                );
+                if (uv != null) {
+                    com.exotria.createbrasswire.core.screen.BentoCanvasLayout.HitResult hr =
+                            com.exotria.createbrasswire.core.screen.BentoCanvasLayout.hitTest(
+                                    touchMaster.getDocument().page(touchMaster.getActivePage()), uv[0], uv[1]);
+                    if (hr != null && (hr.widget().kind() == com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind.FOCUS_BUTTON
+                            || hr.widget().kind() == com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind.CAMERA_LINK)) {
+                        if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+                            ClientScreenOpener.openTouchscreenFocus(masterPos);
+                        }
+                        return InteractionResult.sidedSuccess(level.isClientSide);
+                    }
+                }
+                if (!level.isClientSide) {
+                    touchMaster.handleSpannedSurfaceClick(screenBe.getSpanTileCol(), screenBe.getSpanTileRow(), lx, ly, lz, player);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
+            if (level.isClientSide) {
+                ClientScreenOpener.openWireScreen(screenBe.resolveScreenMaster().getBlockPos());
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.isClientSide) {
             ClientScreenOpener.openWireScreen(pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public InteractionResult onToolgunConfigure(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            BlockHitResult hitResult
+    ) {
+        if (level.isClientSide && net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            if (level.getBlockEntity(pos) instanceof WireScreenBlockEntity screenBe) {
+                WireTouchscreenBlockEntity touchMaster = screenBe.resolveTouchscreenMaster();
+                if (touchMaster != null) {
+                    ClientScreenOpener.openTouchscreenConfig(touchMaster.getBlockPos());
+                } else {
+                    ClientScreenOpener.openWireScreen(screenBe.resolveScreenMaster().getBlockPos());
+                }
+            } else {
+                ClientScreenOpener.openWireScreen(pos);
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (!state.is(newState.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            ScreenSpanManager.recomputeNeighbors(sl, pos, state);
+        }
     }
 }

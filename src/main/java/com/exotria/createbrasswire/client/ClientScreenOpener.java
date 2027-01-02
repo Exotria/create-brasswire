@@ -108,7 +108,12 @@ public final class ClientScreenOpener {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null
                 && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.WireScreenBlockEntity be) {
-            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireScreenConfigScreen(be));
+            com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity touchMaster = be.resolveTouchscreenMaster();
+            if (touchMaster != null) {
+                mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenConfigScreen(touchMaster));
+            } else {
+                mc.setScreen(new com.exotria.createbrasswire.client.screen.WireScreenConfigScreen(be.resolveScreenMaster()));
+            }
         }
     }
 
@@ -236,7 +241,7 @@ public final class ClientScreenOpener {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null
                 && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity be) {
-            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenConfigScreen(be));
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenConfigScreen(be.resolveSpanMaster()));
         }
     }
 
@@ -244,7 +249,7 @@ public final class ClientScreenOpener {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null
                 && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity be) {
-            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenFocusScreen(be));
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenFocusScreen(be.resolveSpanMaster()));
         }
     }
 }

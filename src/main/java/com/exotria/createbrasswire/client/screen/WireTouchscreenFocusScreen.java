@@ -34,8 +34,8 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
 
     private static final int PANEL_W = 228;
     private static final int PANEL_H = 224;
-    private static final int CANVAS_SIZE = 192;
-    private static final int CELL_PX = CANVAS_SIZE / BentoCanvasLayout.GRID_SIZE; // 16px
+    private static final int MAX_CANVAS_W = 204;
+    private static final int MAX_CANVAS_H = 186;
     private static final long DRAG_PACKET_INTERVAL_MS = 50L; // <= 20 Hz while dragging
 
     private final WireTouchscreenBlockEntity be;
@@ -44,6 +44,8 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     private int top;
     private int canvasX;
     private int canvasY;
+    private int canvasW = 192;
+    private int canvasH = 192;
     private int localPage;
 
     // Smooth cursor drag state for SLIDER / XY_PAD
@@ -66,8 +68,15 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         clearWidgets();
         left = (width - PANEL_W) / 2;
         top = Math.max(4, (height - PANEL_H) / 2);
-        canvasX = left + (PANEL_W - CANVAS_SIZE) / 2;
-        canvasY = top + 20;
+        int[] dims = com.exotria.createbrasswire.core.screen.ScreenSpanLayout.computeFocusCanvasSize(
+                MAX_CANVAS_W, MAX_CANVAS_H,
+                be.getSpanWidth(), be.getSpanHeight(),
+                be.getDocument().scaleMode()
+        );
+        canvasW = dims[0];
+        canvasH = dims[1];
+        canvasX = left + (PANEL_W - canvasW) / 2;
+        canvasY = top + 20 + (MAX_CANVAS_H - canvasH) / 2;
 
         addRenderableWidget(Button.builder(
                 Component.literal("×"),
@@ -94,20 +103,25 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
 
         CanvasDocument doc = be.getDocument();
         BentoPage page = doc.page(localPage);
-        String header = doc.title().isEmpty()
+        String spanSuffix = (be.getSpanWidth() > 1 || be.getSpanHeight() > 1)
+                ? (" [" + be.getSpanWidth() + "×" + be.getSpanHeight() + "]")
+                : "";
+        String header = (doc.title().isEmpty()
                 ? title.getString()
-                : doc.title() + " · P" + (localPage + 1);
+                : doc.title() + " · P" + (localPage + 1)) + spanSuffix;
         graphics.drawString(font, header, left + 8, top + 6, 0xFFFBBF24, false);
 
-        graphics.fill(canvasX - 1, canvasY - 1, canvasX + CANVAS_SIZE + 1, canvasY + CANVAS_SIZE + 1, 0xFF0A0F18);
-        graphics.renderOutline(canvasX - 1, canvasY - 1, CANVAS_SIZE + 2, CANVAS_SIZE + 2, 0xFF475569);
+        graphics.fill(canvasX - 1, canvasY - 1, canvasX + canvasW + 1, canvasY + canvasH + 1, 0xFF0A0F18);
+        graphics.renderOutline(canvasX - 1, canvasY - 1, canvasW + 2, canvasH + 2, 0xFF475569);
 
+        double cellW = (double) canvasW / BentoCanvasLayout.GRID_SIZE;
+        double cellH = (double) canvasH / BentoCanvasLayout.GRID_SIZE;
         int themeRgb = be.getAccentRgb() & 0xFFFFFF;
         for (BentoWidget w : page.widgets()) {
-            int wx0 = canvasX + w.x() * CELL_PX + 1;
-            int wy0 = canvasY + w.y() * CELL_PX + 1;
-            int wx1 = canvasX + (w.x() + w.w()) * CELL_PX - 1;
-            int wy1 = canvasY + (w.y() + w.h()) * CELL_PX - 1;
+            int wx0 = canvasX + (int) Math.round(w.x() * cellW) + 1;
+            int wy0 = canvasY + (int) Math.round(w.y() * cellH) + 1;
+            int wx1 = canvasX + (int) Math.round((w.x() + w.w()) * cellW) - 1;
+            int wy1 = canvasY + (int) Math.round((w.y() + w.h()) * cellH) - 1;
             boolean hovered = (activeDragWidgetId == w.id())
                     || (mouseX >= wx0 && mouseX < wx1 && mouseY >= wy0 && mouseY < wy1);
             renderWidget2D(graphics, w, wx0, wy0, wx1, wy1, themeRgb, hovered);
@@ -242,10 +256,10 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
 
     private int scrollLocalBy(BentoWidget w, int deltaLines) {
         String raw = w.kind() == WidgetKind.TEXT_BOX ? be.resolveTextBoxContent(w) : be.getScreenFeed();
-        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
+        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58, be.getSpanWidth(), be.getSpanHeight(), be.getDocument().scaleMode());
         List<String> wrapped = BentoCanvasLayout.wrapText(raw, cols);
         boolean hasHeader = (w.kind() == WidgetKind.TERMINAL || !w.label().isEmpty()) && w.h() >= 2;
-        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
+        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8, be.getSpanWidth(), be.getSpanHeight(), be.getDocument().scaleMode());
         int next = BentoCanvasLayout.clampScrollOffset(getLocalScroll(w) + deltaLines, wrapped.size(), visible);
         localScrollOffsets.put(scrollKey(localPage, w.id()), next);
         return next;
@@ -270,7 +284,7 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             g.fill(x0 + 2, y0 + 12, x1 - 2, y0 + 13, 0x88475569);
         }
 
-        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58);
+        int cols = BentoCanvasLayout.estimateCharsPerLine(w.w(), 0.58, be.getSpanWidth(), be.getSpanHeight(), be.getDocument().scaleMode());
         List<String> wrapped = BentoCanvasLayout.wrapText(rawContent, cols);
         if (wrapped.isEmpty()) {
             g.drawCenteredString(font, emptyPlaceholder, (x0 + x1) / 2, (textTop + y1) / 2 - 4, 0xFF64748B);
@@ -278,7 +292,7 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
             return;
         }
 
-        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8);
+        int visible = BentoCanvasLayout.estimateVisibleLines(w.h(), hasHeader, 6.8, be.getSpanWidth(), be.getSpanHeight(), be.getDocument().scaleMode());
         int scroll = BentoCanvasLayout.clampScrollOffset(getLocalScroll(w), wrapped.size(), visible);
         boolean overflow = wrapped.size() > visible;
 
@@ -306,9 +320,9 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (mouseX >= canvasX && mouseX < canvasX + CANVAS_SIZE && mouseY >= canvasY && mouseY < canvasY + CANVAS_SIZE) {
-            double u = (mouseX - canvasX) / CANVAS_SIZE;
-            double v = (mouseY - canvasY) / CANVAS_SIZE;
+        if (mouseX >= canvasX && mouseX < canvasX + canvasW && mouseY >= canvasY && mouseY < canvasY + canvasH) {
+            double u = (mouseX - canvasX) / canvasW;
+            double v = (mouseY - canvasY) / canvasH;
             HitResult hr = BentoCanvasLayout.hitTest(be.getDocument().page(localPage), u, v);
             if (hr != null && (hr.widget().kind() == WidgetKind.TEXT_BOX || hr.widget().kind() == WidgetKind.TERMINAL)) {
                 int delta = scrollY > 0 ? -1 : 1;
@@ -327,11 +341,11 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
         }
-        if (mouseX < canvasX || mouseX >= canvasX + CANVAS_SIZE || mouseY < canvasY || mouseY >= canvasY + CANVAS_SIZE) {
+        if (mouseX < canvasX || mouseX >= canvasX + canvasW || mouseY < canvasY || mouseY >= canvasY + canvasH) {
             return false;
         }
-        double u = (mouseX - canvasX) / CANVAS_SIZE;
-        double v = (mouseY - canvasY) / CANVAS_SIZE;
+        double u = (mouseX - canvasX) / canvasW;
+        double v = (mouseY - canvasY) / canvasH;
         HitResult hr = BentoCanvasLayout.hitTest(be.getDocument().page(localPage), u, v);
         if (hr == null) {
             return false;
@@ -419,10 +433,12 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
     }
 
     private double[] computeClampedWidgetUv(BentoWidget w, double mouseX, double mouseY) {
-        double wx0 = canvasX + w.x() * CELL_PX;
-        double wy0 = canvasY + w.y() * CELL_PX;
-        double ww = Math.max(1.0, w.w() * CELL_PX);
-        double wh = Math.max(1.0, w.h() * CELL_PX);
+        double cellW = (double) canvasW / BentoCanvasLayout.GRID_SIZE;
+        double cellH = (double) canvasH / BentoCanvasLayout.GRID_SIZE;
+        double wx0 = canvasX + w.x() * cellW;
+        double wy0 = canvasY + w.y() * cellH;
+        double ww = Math.max(1.0, w.w() * cellW);
+        double wh = Math.max(1.0, w.h() * cellH);
         return new double[]{
                 BentoCanvasLayout.clamp01((mouseX - wx0) / ww),
                 BentoCanvasLayout.clamp01((mouseY - wy0) / wh)

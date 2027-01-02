@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -33,7 +34,7 @@ import java.util.List;
  * and defers rapid bursts via {@link LevelWireGraphHost#scheduleDeferredScreenSync(BlockPos)} so
  * idle screens consume zero server ticks and client rendering performs zero per-frame formatting.
  */
-public class WireScreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+public class WireScreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable, ISpannableScreen {
 
     public static final List<PortSpec> PORTS = List.of(
             PortSpec.anyInput("ValA"),
@@ -55,6 +56,15 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
     private double barMax = 100.0;
 
     private WireScreenLayout.ScreenSnapshot snapshot = WireScreenLayout.ScreenSnapshot.EMPTY;
+
+    // Multi-block auto-spanning state (solo 1x1 by default)
+    private boolean spanSlave = false;
+    private int spanWidth = 1;
+    private int spanHeight = 1;
+    private int spanTileCol = 0;
+    private int spanTileRow = 0;
+    private BlockPos spanMasterOffset = BlockPos.ZERO;
+    private boolean userConfigured = false;
 
     private long lastScreenSyncTick = Long.MIN_VALUE;
     private boolean pendingDeferredSync = false;
@@ -96,8 +106,12 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         this.decimals = Math.max(0, Math.min(4, newDecimals));
         this.barMin = Double.isFinite(newBarMin) ? newBarMin : 0.0;
         this.barMax = Double.isFinite(newBarMax) ? newBarMax : 100.0;
+        this.userConfigured = true;
         markDirtyAndSchedule(0);
         syncScreenImmediate();
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.recomputeCluster(sl, worldPosition);
+        }
     }
 
     @Override
@@ -249,25 +263,198 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
 
     @Override
     public String getInspectTitle() {
-        return customLabel.isEmpty()
-                ? "Wire Screen [" + mode.displayName() + "]"
-                : customLabel + " [" + mode.displayName() + "]";
+        WireTouchscreenBlockEntity touchMaster = resolveTouchscreenMaster();
+        if (touchMaster != null) {
+            return "Linked to " + touchMaster.getInspectTitle();
+        }
+        WireScreenBlockEntity master = resolveScreenMaster();
+        String base = master.customLabel.isEmpty()
+                ? "Wire Screen [" + master.mode.displayName() + "]"
+                : master.customLabel + " [" + master.mode.displayName() + "]";
+        return base;
     }
 
     @Override
     public String getExtraStatusBadge() {
+        WireTouchscreenBlockEntity touchMaster = resolveTouchscreenMaster();
+        if (touchMaster != null) {
+            return "Linked " + spanWidth + "x" + spanHeight;
+        }
+        if (spanSlave) {
+            return "Linked " + spanWidth + "x" + spanHeight;
+        }
+        if (spanWidth > 1 || spanHeight > 1) {
+            return pendingDeferredSync ? (spanWidth + "x" + spanHeight + " · Throttled") : (spanWidth + "x" + spanHeight);
+        }
         return pendingDeferredSync ? "Sync Throttled" : "";
     }
 
     @Override
     public void appendJadeSummary(List<Component> lines, int slot) {
-        lines.add(Component.literal("Mode: " + mode.displayName() + " | Theme: " + theme.displayName())
+        WireTouchscreenBlockEntity touchMaster = resolveTouchscreenMaster();
+        if (touchMaster != null) {
+            lines.add(Component.literal("Shared Touchscreen Canvas (" + spanWidth + "x" + spanHeight + ")")
+                    .withStyle(ChatFormatting.GOLD));
+            touchMaster.appendJadeSummary(lines, slot);
+            return;
+        }
+        String spanSuffix = (spanWidth > 1 || spanHeight > 1) ? (" | " + spanWidth + "x" + spanHeight) : "";
+        lines.add(Component.literal("Mode: " + mode.displayName() + " | Theme: " + theme.displayName() + spanSuffix)
                 .withStyle(ChatFormatting.GOLD));
         if (!snapshot.line1().isEmpty()) {
             String prefix = snapshot.header().isEmpty() ? "Value" : snapshot.header();
             lines.add(Component.literal(prefix + ": " + snapshot.line1())
                     .withStyle(ChatFormatting.AQUA));
         }
+    }
+
+    // ---- Spanning (ISpannableScreen) ----
+
+    @Nullable
+    public WireTouchscreenBlockEntity resolveTouchscreenMaster() {
+        if (!spanSlave || level == null) {
+            return null;
+        }
+        BlockPos masterPos = ScreenSpanManager.resolveMasterPos(worldPosition, spanSlave, spanMasterOffset);
+        if (!level.isLoaded(masterPos)) {
+            return null;
+        }
+        return level.getBlockEntity(masterPos) instanceof WireTouchscreenBlockEntity touch ? touch : null;
+    }
+
+    public WireScreenBlockEntity resolveScreenMaster() {
+        if (!spanSlave || level == null) {
+            return this;
+        }
+        BlockPos masterPos = ScreenSpanManager.resolveMasterPos(worldPosition, spanSlave, spanMasterOffset);
+        if (!level.isLoaded(masterPos)) {
+            return this;
+        }
+        return level.getBlockEntity(masterPos) instanceof WireScreenBlockEntity screen ? screen : this;
+    }
+
+    @Override
+    public boolean isTouchscreenPanel() {
+        return false;
+    }
+
+    @Override
+    public boolean isAutoSpanEnabled() {
+        return true;
+    }
+
+    @Override
+    public boolean isWiredForSpanning() {
+        if (!inputConnections.isEmpty()) {
+            return true;
+        }
+        if (level instanceof ServerLevel sl) {
+            return LevelWireGraphHost.get(sl).engine()
+                    .hasSubscribers(com.exotria.createbrasswire.core.port.NodeAddr.of(
+                            com.exotria.createbrasswire.world.PosUtil.toGrid(worldPosition), 0));
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isUserConfiguredForSpanning() {
+        return userConfigured;
+    }
+
+    @Override
+    public com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PlacementDepth getSpanDepth() {
+        return com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PlacementDepth.BACK;
+    }
+
+    @Override
+    public BlockState getSpanBlockState() {
+        return getBlockState();
+    }
+
+    @Override
+    public BlockPos getSpanBlockPos() {
+        return worldPosition;
+    }
+
+    @Override
+    public boolean isSpanSlave() {
+        return spanSlave;
+    }
+
+    @Override
+    public int getSpanWidth() {
+        return spanWidth;
+    }
+
+    @Override
+    public int getSpanHeight() {
+        return spanHeight;
+    }
+
+    @Override
+    public int getSpanTileCol() {
+        return spanTileCol;
+    }
+
+    @Override
+    public int getSpanTileRow() {
+        return spanTileRow;
+    }
+
+    @Override
+    public BlockPos getSpanMasterOffset() {
+        return spanMasterOffset;
+    }
+
+    @Override
+    public boolean applySpanState(boolean slave, int width, int height, int tileCol, int tileRow, BlockPos masterOffset) {
+        BlockPos safeOff = (slave && masterOffset != null) ? masterOffset.immutable() : BlockPos.ZERO;
+        int safeW = Math.max(1, width);
+        int safeH = Math.max(1, height);
+        int safeC = Math.max(0, Math.min(safeW - 1, tileCol));
+        int safeR = Math.max(0, Math.min(safeH - 1, tileRow));
+        if (this.spanSlave == slave
+                && this.spanWidth == safeW
+                && this.spanHeight == safeH
+                && this.spanTileCol == safeC
+                && this.spanTileRow == safeR
+                && this.spanMasterOffset.equals(safeOff)) {
+            return false;
+        }
+        this.spanSlave = slave;
+        this.spanWidth = safeW;
+        this.spanHeight = safeH;
+        this.spanTileCol = safeC;
+        this.spanTileRow = safeR;
+        this.spanMasterOffset = safeOff;
+        syncScreenImmediate();
+        return true;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.recomputeCluster(sl, worldPosition);
+        }
+    }
+
+    @Override
+    protected void onConnectionsMutated() {
+        if (level instanceof ServerLevel sl) {
+            ScreenSpanManager.recomputeCluster(sl, worldPosition);
+        }
+    }
+
+    @Override
+    public void transform(net.minecraft.world.level.block.entity.BlockEntity be, com.simibubi.create.content.contraptions.StructureTransform transform) {
+        super.transform(be, transform);
+        this.spanSlave = false;
+        this.spanWidth = 1;
+        this.spanHeight = 1;
+        this.spanTileCol = 0;
+        this.spanTileRow = 0;
+        this.spanMasterOffset = BlockPos.ZERO;
     }
 
     // ---- Create Clipboard ----
@@ -328,6 +515,10 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         tag.putInt("Decimals", decimals);
         tag.putDouble("BarMin", barMin);
         tag.putDouble("BarMax", barMax);
+        if (userConfigured) {
+            tag.putBoolean("UserCfg", true);
+        }
+        ScreenSpanManager.writeSpanNbt(tag, spanSlave, spanWidth, spanHeight, spanTileCol, spanTileRow, spanMasterOffset);
         writeSnapshotTag(tag, snapshot);
     }
 
@@ -343,6 +534,14 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         decimals = tag.contains("Decimals") ? Math.max(0, Math.min(4, tag.getInt("Decimals"))) : 2;
         barMin = tag.contains("BarMin") ? tag.getDouble("BarMin") : 0.0;
         barMax = tag.contains("BarMax") ? tag.getDouble("BarMax") : 100.0;
+        userConfigured = tag.getBoolean("UserCfg");
+        ScreenSpanManager.LoadedSpanState loadedSpan = ScreenSpanManager.readSpanNbt(tag);
+        spanSlave = loadedSpan.slave();
+        spanWidth = loadedSpan.width();
+        spanHeight = loadedSpan.height();
+        spanTileCol = loadedSpan.tileCol();
+        spanTileRow = loadedSpan.tileRow();
+        spanMasterOffset = loadedSpan.masterOffset();
         snapshot = readSnapshotTag(tag, theme.primaryRgb());
     }
 

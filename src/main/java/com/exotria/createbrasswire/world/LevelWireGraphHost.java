@@ -276,6 +276,13 @@ public final class LevelWireGraphHost implements WireGraphHost {
     @Override
     public void onSourceSubscriptionChanged(NodeAddr sourceAddr, boolean hasSubscribers) {
         foreignPollTracker.onSourceSubscriptionChanged(sourceAddr, hasSubscribers, foreignNodeAccess);
+        if (sourceAddr.slot() == 0) {
+            BlockPos bp = PosUtil.toBlock(sourceAddr.pos());
+            if (level.isLoaded(bp)
+                    && level.getBlockEntity(bp) instanceof com.exotria.createbrasswire.content.screen.ISpannableScreen) {
+                com.exotria.createbrasswire.content.screen.ScreenSpanManager.recomputeCluster(level, bp);
+            }
+        }
     }
 
     @Override

@@ -32,4 +32,20 @@ public interface BentoRenderAccess {
     String getScreenFeed();
 
     int getWidgetScrollOffset(int pageIndex, int widgetId);
+
+    default int getSpanWidth() {
+        return 1;
+    }
+
+    default int getSpanHeight() {
+        return 1;
+    }
+
+    default int getSpanTileCol() {
+        return 0;
+    }
+
+    default int getSpanTileRow() {
+        return 0;
+    }
 }

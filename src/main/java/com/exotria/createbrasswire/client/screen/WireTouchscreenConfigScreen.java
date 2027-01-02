@@ -191,6 +191,20 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                     }
             ).bounds(x0 + colW + 8, sy + 46, colW, 18).build());
         }
+
+        int btnY = top + PANEL_H - 24;
+        Component spanVal = Component.translatable(draft.autoSpan()
+                ? "screen.create_brasswire.touchscreen.on"
+                : "screen.create_brasswire.touchscreen.off");
+        addRenderableWidget(Button.builder(
+                Component.translatable("screen.create_brasswire.touchscreen.auto_span_btn", spanVal),
+                btn -> { draft = draft.withAutoSpan(!draft.autoSpan()); init(); }
+        ).bounds(left + 12, btnY, 98, 18).build());
+
+        addRenderableWidget(Button.builder(
+                Component.translatable("screen.create_brasswire.touchscreen.scale_btn", draft.scaleMode().displayName()),
+                btn -> { draft = draft.withScaleMode(draft.scaleMode().next()); init(); }
+        ).bounds(left + 114, btnY, 100, 18).build());
     }
 
     private void addPresetBtn(int x, int y, int w, String key, java.util.function.Supplier<CanvasDocument> factory) {
@@ -202,7 +216,9 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                             .withStyle(draft.style())
                             .withDepth(draft.depth())
                             .withTint(draft.glassTintRgb(), draft.glassOpacityPct())
-                            .withLockPageToWire(draft.lockPageToWire());
+                            .withLockPageToWire(draft.lockPageToWire())
+                            .withAutoSpan(draft.autoSpan())
+                            .withScaleMode(draft.scaleMode());
                     selectedWidgetId = -1;
                     init();
                 }
@@ -447,7 +463,10 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawString(font, title, left + 10, top + 6, 0xFFFBBF24, false);
+        Component header = (be.getSpanWidth() > 1 || be.getSpanHeight() > 1)
+                ? Component.literal(title.getString() + " [" + be.getSpanWidth() + "×" + be.getSpanHeight() + "]")
+                : title;
+        graphics.drawString(font, header, left + 10, top + 6, 0xFFFBBF24, false);
 
         if (!isAdvancedMode(advKey)) {
             graphics.drawString(font,
