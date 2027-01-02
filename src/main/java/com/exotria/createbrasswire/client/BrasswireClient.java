@@ -112,6 +112,8 @@ public final class BrasswireClient {
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_SCREEN.get(), WireScreenRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_GATE.get(), WireGateNeedleRenderer::new);
+            event.registerBlockEntityRenderer(ModBlockEntities.HOLO_PROJECTOR.get(),
+                    com.exotria.createbrasswire.client.render.HoloProjectorRenderer::new);
             event.registerBlockEntityRenderer(
                     ModBlockEntities.WIRED_SPEED_REGULATOR.get(),
                     com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer::new
@@ -340,7 +342,8 @@ public final class BrasswireClient {
                         || "multiplexed_radio_mast".equals(path)
                         || "personal_transceiver".equals(path)
                         || "hud_transmitter".equals(path)
-                        || "wire_camera".equals(path)) {
+                        || "wire_camera".equals(path)
+                        || "holo_projector".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

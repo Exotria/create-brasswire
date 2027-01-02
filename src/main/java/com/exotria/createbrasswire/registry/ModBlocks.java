@@ -547,6 +547,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5A: Brass Hologram Emitter & Topographic Holo-Table
+    public static final DeferredBlock<com.exotria.createbrasswire.content.holo.HoloProjectorBlock> HOLO_PROJECTOR =
+            BLOCKS.register("holo_projector", () ->
+                    new com.exotria.createbrasswire.content.holo.HoloProjectorBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

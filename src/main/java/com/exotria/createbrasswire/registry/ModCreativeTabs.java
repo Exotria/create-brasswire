@@ -102,6 +102,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HUD_TRANSMITTER.get());
                         output.accept(ModItems.AVIATOR_MONOCLE.get());
                         output.accept(ModItems.WIRE_CAMERA.get());
+                        output.accept(ModItems.HOLO_PROJECTOR.get());
                     })
                     .build());
 

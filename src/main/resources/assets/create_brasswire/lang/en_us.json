@@ -1094,5 +1094,12 @@
   "tooltip.create_brasswire.wire_camera.usage": "Right-click to view through the Full-Screen Periscope Viewport (press Shift or ESC to exit). Wire Yaw, Pitch, Zoom, or [Adv] DollyOffset + LookAtPos from a Spline Track.",
   "tooltip.create_brasswire.wire_camera.ports": "In: Active, Yaw, Pitch, Zoom, [Adv] Roll, DollyOffset, LookAtPos, Label | Out: CameraRef, CamPos, ViewDir, Viewers, [Adv] LosClamped",
   "tooltip.create_brasswire.wire_camera.tip": "DollyOffset is server-clamped and raycast-blocked against solid walls so camera rails stay cinematic without through-wall X-ray.",
-  "message.create_brasswire.camera_offline": "Wired Camera is currently offline (Active = 0)."
+  "message.create_brasswire.camera_offline": "Wired Camera is currently offline (Active = 0).",
+  "block.create_brasswire.holo_projector": "Brass Hologram Emitter",
+  "tooltip.create_brasswire.holo_projector.summary": "High-FPS 3D brass hologram projector supporting 3D primitives, Floating Billboard Text, Topographic Holo-Table terrain relief, and 60s Black-Box Flight-Recorder Playback.",
+  "tooltip.create_brasswire.holo_projector.usage": "Shift+Right-Click with bare hand to cycle modes (Primitive, Billboard Text, Topo Holo-Table, Flight Playback). Wire Text for instant 3D floating labels, or install a Calibrated Resonant Lens to double Holo-Table scan radius to 64m.",
+  "tooltip.create_brasswire.holo_projector.ports": "In: Active, Mode, Text, Offset, Color, Scale, [Adv] Yaw, Pitch, Shape, FaceCamera, Pin1..3, TrackPos, Record, Scrub, ClearTrack | Out: ActiveOut, ModeId, [Adv] TrackSamples",
+  "tooltip.create_brasswire.holo_projector.tip": "Feed Offset (Vec3) from a Spline Track to glide holograms or floating text labels smoothly through your factory.",
+  "message.create_brasswire.holo_lens_installed": "Calibrated Resonant Lens installed: Topo Holo-Table scan radius doubled to 64m.",
+  "message.create_brasswire.holo_mode": "Hologram Emitter mode: %s."
 }

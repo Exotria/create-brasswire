@@ -217,6 +217,11 @@
 - **100% Mixin-Free Periscope Viewport with Server-Authoritative Anti-X-Ray LOS Clamping:** Implemented the Full-Screen Periscope Viewport using a transient client-only invisible proxy `ArmorStand` (never added to the level entity list, so zero save leaks or entity collisions) passed to `Minecraft#setCameraEntity` paired with NeoForge's official `ViewportEvent.ComputeCameraAngles` and `ViewportEvent.ComputeFov`. All `[Adv] DollyOffset` movement is clamped on the server to `camera.maxCameraTetherRadius` (default `24m`, max `32m`) AND raycast via `ServerLevel#clip` with `0.25m` backoff (`LosClamped = 1`) so camera rails can never peek through solid walls.
 - **Zero-Idle-Tick Cost & Safe Exit Guarantee:** `WireCameraBlockEntity#serverTick` exits immediately when `viewerIds` is empty; pressing `Shift`, opening any pause/ESC screen, unloading the camera, toggling `Active = 0`, or moving past `maxPeriscopeViewRange` (`128m`) cleanly restores `mc.setCameraEntity(mc.player)` and notifies the server via `PeriscopeExitPayload`.
 
+### Priority 5A — `Brass Hologram Emitter & Topographic Holo-Table` (`holo_projector` — Priority 5A 100% Complete!)
+- **Auto-Selecting 3D Floating Billboard Text Mode & Zero-Server-Cost Topographic Relief:** When `Text` is wired and `Mode` is left unset, `HoloProjectorLogic#resolveMode` automatically selects `BILLBOARD_TEXT` so players get instant diegetic floating bay numbers/status callouts with a single wire. In `TOPO_TABLE` mode, `HoloProjectorRenderer` samples `Heightmap.Types.WORLD_SURFACE` strictly from already-loaded client chunks (`level.hasChunkAt`), spending zero server CPU and zero network bandwidth on terrain meshes while projecting live `Pin1..Pin3` (`Vec3`) beacons and 60s `FLIGHT_PLAYBACK` trajectories right onto the amber wireframe relief.
+- **Expanded Frustum Bounds & Optional 64m Lens Upgrade:** Overrode `HoloProjectorRenderer#getRenderBoundingBox` to `±16` blocks around the projector so `SplineTrack`-offset holograms never pop out at screen edges, and allowed right-clicking with a `Calibrated Resonant Lens` to double the Holo-Table terrain scan radius from `32m` to `64m`.
+
+
 
 
 
