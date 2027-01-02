@@ -83,6 +83,11 @@ public final class ModCapabilities {
                 ModBlockEntities.PRECISION_ETCHER.get(),
                 (be, side) -> !be.isRemoved() ? be : null
         );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.LIGHTNING_HARVESTER.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

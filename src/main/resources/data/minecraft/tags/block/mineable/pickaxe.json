@@ -44,6 +44,7 @@
     "create_brasswire:hud_transmitter",
     "create_brasswire:wire_camera",
     "create_brasswire:holo_projector",
-    "create_brasswire:precision_etcher"
+    "create_brasswire:precision_etcher",
+    "create_brasswire:lightning_harvester"
   ]
 }

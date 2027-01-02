@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "charged=false": {
+      "model": "create_brasswire:block/lightning_harvester"
+    },
+    "charged=true": {
+      "model": "create_brasswire:block/lightning_harvester_charged"
+    }
+  }
+}

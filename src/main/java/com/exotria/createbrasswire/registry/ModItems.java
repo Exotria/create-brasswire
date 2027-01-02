@@ -421,6 +421,15 @@ public final class ModItems {
             ITEMS.register("fouled_chip", () ->
                     new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), false));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> LIGHTNING_HARVESTER =
+            ITEMS.register("lightning_harvester", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.LIGHTNING_HARVESTER.get(), new Item.Properties()));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> BOTTLED_STORM_CHARGE =
+            ITEMS.register("bottled_storm_charge", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties().stacksTo(16), true));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

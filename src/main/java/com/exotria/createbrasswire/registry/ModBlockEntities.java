@@ -393,6 +393,13 @@ public final class ModBlockEntities {
                             ModBlocks.PRECISION_ETCHER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.weather.LightningHarvesterBlockEntity>> LIGHTNING_HARVESTER =
+            BLOCK_ENTITIES.register("lightning_harvester", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.weather.LightningHarvesterBlockEntity::new,
+                            ModBlocks.LIGHTNING_HARVESTER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

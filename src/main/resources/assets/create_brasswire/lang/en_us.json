@@ -1115,5 +1115,16 @@
   "item.create_brasswire.brass_ic": "Etched Brass IC",
   "message.create_brasswire.ultrasonic_cleaned_chip": "Ultrasonic bath stripped the fouled chip back into a clean Blank Electron Chip.",
   "message.create_brasswire.ic_exported": "Exported Etched Brass IC '%s' onto Brass Punchcard.",
-  "message.create_brasswire.ic_loaded": "Loaded Etched Brass IC program: %s."
+  "message.create_brasswire.ic_loaded": "Loaded Etched Brass IC program: %s.",
+  "block.create_brasswire.lightning_harvester": "Atmospheric Lightning Harvester",
+  "tooltip.create_brasswire.lightning_harvester.summary": "Brass Tesla spire and storm battery that harvests rain and thunderstorm energy into Bottled Storm-Charge and rotational surge power.",
+  "tooltip.create_brasswire.lightning_harvester.usage": "Place under open sky. Right-click with a Glass Bottle (or feed Glass Bottles via Funnel/Hopper) at >= 250 charge to draw Bottled Storm-Charge. Wire Ground=1 to bleed excess charge safely.",
+  "tooltip.create_brasswire.lightning_harvester.ports": "In: Ground, [Adv] AutoBottle | Out: Charge, ChargeRatio, SurgePower, BottleReady, Overload, [Adv] StormActive",
+  "tooltip.create_brasswire.lightning_harvester.tip": "Pair with a Weather Sensor to ground your spire automatically before Overload arcs.",
+  "item.create_brasswire.bottled_storm_charge": "Bottled Storm-Charge",
+  "tooltip.create_brasswire.bottled_storm_charge.summary": "Captured high-voltage thunderstorm plasma drawn from an Atmospheric Lightning Harvester.",
+  "tooltip.create_brasswire.bottled_storm_charge.usage": "Used to jump-start Sculk-Stasis Bell Jars and recharge high-tier Resonant Phase gear.",
+  "tooltip.create_brasswire.bottled_storm_charge.ports": "High-Energy Storm Reagent",
+  "tooltip.create_brasswire.bottled_storm_charge.tip": "Automate bottle filling by feeding Glass Bottles into an Atmospheric Lightning Harvester during thunderstorms.",
+  "message.create_brasswire.harvester_low_charge": "Lightning Harvester needs at least 250 storm charge to fill a bottle."
 }

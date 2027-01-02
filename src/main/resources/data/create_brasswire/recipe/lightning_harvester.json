@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "BCB",
+    " R "
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_capacitor"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:lightning_harvester",
+    "count": 1
+  }
+}

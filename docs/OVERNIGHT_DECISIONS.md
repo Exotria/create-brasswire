@@ -225,6 +225,10 @@
 - **Zero-Waste Overclocking Loop with Ultrasonic Bath Reclamation:** `PrecisionEtcherBlockEntity` never destroys input chips on overclock rejects or noisy Harmonic Dynamo fields—it emits a reusable `fouled_chip` that players strip right back into a clean `blank_electron_chip` via an active Ultrasonic `WireSpeakerBlock`, while rewarding Pure Field operation with 2× yield and zero rejects.
 - **Strict Depth-3 & 32-Node IC Guardrails + Default-Value Fidelity:** `BrassIcEngine#validate` strictly caps recursive sub-circuit nesting at depth `3` and flattened internal gates at `32`, bypasses evaluation at `0` CPU cost when `Enable = 0`, and falls back to each internal `WireGateOp`'s `PortSpec#defaultValue()` (caught immediately by `PrecisionEtcherAndBrassIcTest` where `multiply` expects `C=1, D=1`).
 
+### Priority 6 — `Atmospheric Lightning Harvester & Storm Battery` (`lightning_harvester` + `bottled_storm_charge`)
+- **Automated + Manual Storm Bottling & Safe Grounding Loop:** Equipped `LightningHarvesterBlockEntity` with a 2-slot `IItemHandler` (Slot 0: `minecraft:glass_bottle` -> Slot 1: `bottled_storm_charge` at `250` charge per bottle when `AutoBottle=1`) alongside hand right-clicking, polled sky weather at a light `1 Hz`, and exposed `Overload` + `Ground` so players can pair it with a `Weather Sensor` for automated storm grounding without destroying blocks.
+
+
 
 
 

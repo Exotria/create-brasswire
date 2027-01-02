@@ -105,6 +105,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HOLO_PROJECTOR.get());
                         output.accept(ModItems.PRECISION_ETCHER.get());
                         output.accept(ModItems.FOULED_CHIP.get());
+                        output.accept(ModItems.LIGHTNING_HARVESTER.get());
+                        output.accept(ModItems.BOTTLED_STORM_CHARGE.get());
                     })
                     .build());
 

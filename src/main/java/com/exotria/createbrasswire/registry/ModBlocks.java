@@ -569,6 +569,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 6: Atmospheric Lightning Harvester & Storm Battery
+    public static final DeferredBlock<com.exotria.createbrasswire.content.weather.LightningHarvesterBlock> LIGHTNING_HARVESTER =
+            BLOCKS.register("lightning_harvester", () ->
+                    new com.exotria.createbrasswire.content.weather.LightningHarvesterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.8f, 7.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }
