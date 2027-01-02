@@ -62,6 +62,7 @@ public class CreateBrasswire {
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onAddReloadListeners);
         NeoForge.EVENT_BUS.addListener(this::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
         NeoForge.EVENT_BUS.addListener(this::onLevelTickPost);
         NeoForge.EVENT_BUS.addListener(this::onServerTickPost);
         NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
@@ -74,17 +75,25 @@ public class CreateBrasswire {
         NeoForge.EVENT_BUS.addListener(com.exotria.createbrasswire.content.seat.PodSeatManager::onEntityMount);
     }
 
+    private void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            com.exotria.createbrasswire.world.ShowcaseMuseumBuilder.onServerLevelLoad(serverLevel);
+        }
+    }
+
     private void onPlayerLoggedIn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
         if (BrasswireConfig.SERVER_SPEC.isLoaded()) {
             com.exotria.createbrasswire.core.compat.CompatQuarantine.setConfigDisabledModules(
                     BrasswireConfig.SERVER.disabledCompatModules.get());
         }
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp
-                && com.exotria.createbrasswire.core.compat.CompatQuarantine.shouldNotifyPlayerOnJoin(sp.getUUID())) {
-            String notice = com.exotria.createbrasswire.core.compat.CompatQuarantine.formatJoinNotice();
-            if (!notice.isBlank()) {
-                sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(notice)
-                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.exotria.createbrasswire.world.ShowcaseMuseumBuilder.onPlayerJoinShowcase(sp);
+            if (com.exotria.createbrasswire.core.compat.CompatQuarantine.shouldNotifyPlayerOnJoin(sp.getUUID())) {
+                String notice = com.exotria.createbrasswire.core.compat.CompatQuarantine.formatJoinNotice();
+                if (!notice.isBlank()) {
+                    sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(notice)
+                            .withStyle(net.minecraft.ChatFormatting.YELLOW));
+                }
             }
         }
     }
@@ -109,6 +118,7 @@ public class CreateBrasswire {
 
     private void onLevelTickPost(LevelTickEvent.Post event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
+            com.exotria.createbrasswire.world.ShowcaseMuseumBuilder.onServerLevelTick(serverLevel);
             LevelWireGraphHost.get(serverLevel).tickServer();
         }
     }

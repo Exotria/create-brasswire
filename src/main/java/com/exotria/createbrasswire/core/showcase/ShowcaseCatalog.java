@@ -25,9 +25,51 @@ public final class ShowcaseCatalog {
     public static final int BOARDWALK_VERTICAL_CLEARANCE = 6;    // >= 4..5 open flight clearance
     public static final String FRANK_DISPLAY_NAME = "Frank the Volunteer";
     public static final String TOUR_DRONE_KEY = "wire_convention_tour_drone";
+    public static final String TOUR_BRAIN_WIRELESS_KEY = "TOUR-BRAIN";
     public static final String TOUR_DRONE_MARQUEE = "NO FAKE AI - 100% WIRED! See my Brain Room!";
+    public static final String PRESET_MARKER_BLOCK_ID = "create:brass_casing";
 
     private ShowcaseCatalog() {}
+
+    /**
+     * Pure-Java detector matching {@code create_brasswire:flatgrass_showcase}'s superflat layer
+     * stack (recognizing the buried {@code create:brass_casing} foundation marker, plus the
+     * 64-block {@code [1 bedrock, 62 dirt, 1 grass_block]} structureless signature) while never
+     * matching Vanilla Classic Flat ({@code height = 4}) or custom survival superflat worlds.
+     */
+    public static boolean isShowcaseFlatLayerSignature(
+            List<String> layerBlockIds,
+            List<Integer> layerHeights,
+            boolean hasStructureOverrides
+    ) {
+        if (layerBlockIds == null || layerHeights == null || layerBlockIds.size() != layerHeights.size()) {
+            return false;
+        }
+        if (hasStructureOverrides || layerBlockIds.isEmpty()) {
+            return false;
+        }
+        int totalHeight = 0;
+        boolean hasMarker = false;
+        for (int i = 0; i < layerBlockIds.size(); i++) {
+            String id = layerBlockIds.get(i);
+            int h = layerHeights.get(i) == null ? 0 : layerHeights.get(i);
+            totalHeight += h;
+            if (PRESET_MARKER_BLOCK_ID.equals(id) && h == 1) {
+                hasMarker = true;
+            }
+        }
+        String topBlock = layerBlockIds.get(layerBlockIds.size() - 1);
+        if (!"minecraft:grass_block".equals(topBlock) || totalHeight != 64) {
+            return false;
+        }
+        if (hasMarker) {
+            return true;
+        }
+        return layerBlockIds.size() == 3
+                && "minecraft:bedrock".equals(layerBlockIds.get(0)) && layerHeights.get(0) == 1
+                && "minecraft:dirt".equals(layerBlockIds.get(1)) && layerHeights.get(1) == 62
+                && layerHeights.get(2) == 1;
+    }
 
     public enum AisleId {
         ENTRANCE("entrance", "Welcome Marquee & Tour Drone Pad", 0),

@@ -14,8 +14,12 @@
               "height": 1
             },
             {
+              "block": "create:brass_casing",
+              "height": 1
+            },
+            {
               "block": "minecraft:dirt",
-              "height": 62
+              "height": 61
             },
             {
               "block": "minecraft:grass_block",
