@@ -11,7 +11,7 @@
       "item": "create_brasswire:blank_brass_chip"
     },
     "C": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "E": {
       "item": "create:electron_tube"

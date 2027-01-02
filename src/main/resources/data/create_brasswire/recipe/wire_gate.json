@@ -11,13 +11,13 @@
       "item": "minecraft:redstone"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "E": {
       "item": "create:electron_tube"
     },
     "C": {
-      "item": "create:copper_sheet"
+      "tag": "c:plates/copper"
     }
   },
   "result": {

@@ -10,7 +10,7 @@
       "item": "minecraft:gunpowder"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "R": {
       "item": "create_brasswire:resonant_dust"

@@ -11,7 +11,7 @@
       "item": "create:shaft"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "C": {
       "item": "create:brass_casing"

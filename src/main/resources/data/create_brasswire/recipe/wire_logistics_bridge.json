@@ -3,7 +3,7 @@
   "category": "redstone",
   "ingredients": [
     {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     {
       "item": "create:stock_link"

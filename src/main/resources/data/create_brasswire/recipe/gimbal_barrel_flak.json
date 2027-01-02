@@ -7,7 +7,7 @@
   ],
   "key": {
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "A": {
       "item": "minecraft:gunpowder"

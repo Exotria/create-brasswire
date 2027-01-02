@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": {
+    "#c:honey": {
+      "glue_kind": "HONEY",
+      "mb_per_block": 15
+    },
+    "#c:slime": {
+      "glue_kind": "SUPER",
+      "mb_per_block": 15
+    },
+    "create_brasswire:liquid_slime": {
+      "glue_kind": "SUPER",
+      "mb_per_block": 12
+    }
+  }
+}

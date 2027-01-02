@@ -11,7 +11,7 @@
       "item": "minecraft:stone_button"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "R": {
       "item": "minecraft:redstone"

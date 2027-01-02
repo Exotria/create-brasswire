@@ -11,13 +11,13 @@
       "item": "create:fluid_pipe"
     },
     "I": {
-      "item": "create:iron_sheet"
+      "tag": "c:plates/iron"
     },
     "C": {
       "item": "minecraft:cauldron"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     }
   },
   "result": {

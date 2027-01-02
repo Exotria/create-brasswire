@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "presets": [
+    {
+      "id": "spark",
+      "particle": "minecraft:electric_spark",
+      "count": 6,
+      "spread": 0.25,
+      "speed": 0.12,
+      "allowed_in_survival": true
+    },
+    {
+      "id": "steam",
+      "particle": "minecraft:cloud",
+      "count": 5,
+      "spread": 0.3,
+      "speed": 0.06,
+      "allowed_in_survival": true
+    },
+    {
+      "id": "brass_glint",
+      "particle": "minecraft:wax_on",
+      "count": 4,
+      "spread": 0.2,
+      "speed": 0.05,
+      "allowed_in_survival": true
+    },
+    {
+      "id": "beacon_flare",
+      "particle": "minecraft:campfire_cosy_smoke",
+      "count": 8,
+      "spread": 0.15,
+      "speed": 0.08,
+      "allowed_in_survival": true
+    },
+    {
+      "id": "sonic_ring",
+      "particle": "minecraft:sonic_boom",
+      "count": 1,
+      "spread": 0.0,
+      "speed": 0.0,
+      "allowed_in_survival": true
+    }
+  ]
+}

@@ -140,12 +140,12 @@
   * **Dormant Stub Nodes (`COMPAT OFFLINE` — No False Pruning)**: When a loaded block's namespace belongs to a quarantined or config-disabled compat mod, `LevelWireGraphHost` returns a lightweight **Dormant Stub `IWireNode`** rather than `null`—keeping existing wires physically attached (rendered dimmed/dashed) so builds auto-heal when patched, while still pruning wires normally if a player mines the block to air.
   * **Fail-Safe `0` Defaults & PID Freeze**: Dormant compat ports emit safe port defaults (`0` / empty) rather than holding stale pre-crash active signals, trigger downstream PID/integrator freeze (`hasAnyUnloadedOrDormantInput()`) so vehicles never wind up, and surface `COMPAT OFFLINE` badges on Goggles, `Trace`, and `WireScreen`s.
   * **Non-Nagging Join Notice & `/brasswire compat`**: Send at most one concise 1-line chat summary per client session on initial login when ≥1 installed optional integration is quarantined (never re-firing on Nether portals, dimension hops, or respawns; toggleable via client config `notifyDegradedCompatOnJoin = true`), paired with `/brasswire compat` for full module health details.
-* [ ] **Extension Registries & Data Maps** `[Orchestrator: Neon]`:
+* [x] **Extension Registries & Data Maps** `[Orchestrator: Neon]`:
   * `IToolgunLinkable` capability for external seats, turrets, or machines to opt into the Toolgun Linker mode.
-  * NeoForge **Data Maps** (always `"replace": false`) for **Survival Thruster Fluid Fuels**, **Shipyard Glue Nozzle Fluids** (`#c:honey` → Honey Glue, `#c:slime` / `Liquid Slime` → Super Glue, plus per-block mB spray rates), and **FX Emitter** presets/allowlists, plus data-driven **Foreign-Block Wire Anchor Overrides** (`data/brasswire/anchors/*.json`) and **Automaton Self-Test Bounties** (`data/brasswire/bounties/*.json`), so modpacks can customize via datapacks and `/reload`.
-* [ ] **Modpack & Inter-Mod Etiquette** `[Helium]`:
+  * NeoForge **Data Maps** (always `"replace": false`) for **Survival Thruster Fluid Fuels** (`create_brasswire:thruster_fuels`), **Shipyard Glue Nozzle Fluids** (`create_brasswire:shipyard_glue_fluids`: `#c:honey` → Honey Glue, `#c:slime` / `create_brasswire:liquid_slime` → Super Glue, plus per-block mB spray rates), and **FX Emitter** presets/allowlists (`data/brasswire/fx_presets/*.json`), plus data-driven **Foreign-Block Wire Anchor Overrides** (`data/brasswire/anchors/*.json`) and **Automaton Self-Test Bounties** (`data/brasswire/bounties/*.json`), so modpacks can customize via datapacks and `/reload`.
+* [x] **Modpack & Inter-Mod Etiquette** `[Helium]`:
   * Maintain **`docs/INTEGRATIONS.md`** as the living per-mod catalog of all Vanilla, Create, Aeronautics/Sable, and third-party read-only & curated writable (`DataAttachment`) ports, status flags, and license guardrails.
-  * Use standard `c:` common tags in all recipes (`c:ingots/brass`, `c:plates/iron`, etc.).
+  * Use standard `c:` common tags in all recipes (`c:ingots/brass`, `c:plates/brass`, `c:plates/iron`, `c:plates/copper`, etc. — audited across all 105 recipes by `DataMapsAndEtiquetteTest`).
   * Mark all optional integrations as `type="optional"` in `neoforge.mods.toml`.
   * Support **Create Wrench**, **Create Clipboard** (`ClipboardCloneable`), **Create Engineer's Goggles** (`IHaveGoggleInformation`), **Create Schematicannon** (`ISpecialBlockItemRequirement`), and **Jade / WTHIT** live port tooltips.
   * Keep custom rendering on standard NeoForge render stages for **Iris / Embeddium / Flywheel** compatibility.
@@ -230,7 +230,7 @@
     * [x] Inline **`?` Help Popover, 5 clickable 1-click example templates & Live Preview** in `GatePickerScreen`.
   * [x] **Multiplexer (`Mux`) & Sample-and-Hold (`HoldValue`) Gates**: `mux2`, `mux4`, `mux8`, and `demux` route any `WireValue` type (including `TARGET_REF` camera feeds), and `hold_value` snapshots any value on a rising `Hold` edge with live `Track` pass-through, `Held` indicator, and `Reset`.
 
-* [ ] **Pure-Java Unit Tests (`./gradlew test`)** `[Helium]`:
+* [x] **Pure-Java Unit Tests (`./gradlew test`)** `[Helium]` *(115 JUnit 5 suites green!)*:
   * Add fast JUnit test suites alongside `GateTextureCoverageTest` covering the **Harmonic Dynamo field equation**, **Formula Gate & Ledger parser** (divide-by-zero, `NaN`, malformed syntax, DFS `#CYCLE!` detection), **String Formatter**, **Rate/ETA math**, **Wave Generator & Drift Blocker math**, **Quaternion / Coordinate Transform math**, **Signal-Conditioning, Conditional Rule, & Fault Latch gates**, **IC pinout spillover / angular sorting**, **sub-grid rotation/mirroring**, **Resonance Cell hashing**, and **graph cycle-breaking / thermal-trip logic**.
 
 ---

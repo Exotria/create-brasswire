@@ -14,7 +14,7 @@
       "tag": "c:nuggets/brass"
     },
     "C": {
-      "item": "create:copper_sheet"
+      "tag": "c:plates/copper"
     }
   },
   "result": {

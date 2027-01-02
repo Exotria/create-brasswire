@@ -7,7 +7,7 @@
   ],
   "key": {
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "L": {
       "item": "create_brasswire:calibrated_resonant_lens"

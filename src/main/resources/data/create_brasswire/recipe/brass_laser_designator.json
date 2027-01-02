@@ -10,7 +10,7 @@
       "item": "create_brasswire:precision_lens"
     },
     "B": {
-      "item": "create:brass_ingot"
+      "tag": "c:ingots/brass"
     },
     "T": {
       "item": "create:electron_tube"

@@ -10,7 +10,7 @@
       "item": "create:propeller"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "E": {
       "item": "create_brasswire:blank_precision_chip"

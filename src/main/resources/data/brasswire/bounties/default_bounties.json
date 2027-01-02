@@ -1,0 +1,53 @@
+{
+  "replace": false,
+  "bounties": [
+    {
+      "id": "t1_dynamo_lock",
+      "tier": 1,
+      "title": "Harmonic Lock",
+      "prompt": "Hold a Harmonic Dynamo at 16.0 Hz within ±0.25 Hz.",
+      "target": 16.0,
+      "tolerance": 0.25
+    },
+    {
+      "id": "t1_comparator_gate",
+      "tier": 1,
+      "title": "Threshold Gate",
+      "prompt": "Feed an exact 7.5 V signal into SensorIn.",
+      "target": 7.5,
+      "tolerance": 0.1
+    },
+    {
+      "id": "t2_pid_settle",
+      "tier": 2,
+      "title": "Closed-Loop Damping",
+      "prompt": "Stabilize a Servo or Stepper at 90.0° within ±0.5°.",
+      "target": 90.0,
+      "tolerance": 0.5
+    },
+    {
+      "id": "t2_acoustic_ping",
+      "tier": 2,
+      "title": "Acoustic Echo",
+      "prompt": "Deliver a 22.0 kHz ultrasonic resonance pulse.",
+      "target": 22.0,
+      "tolerance": 0.5
+    },
+    {
+      "id": "t3_bside_decode",
+      "tier": 3,
+      "title": "B-Side Groove",
+      "prompt": "Route a cleaned Brass Phonograph SubCarrier signal to SensorIn.",
+      "target": 1.0,
+      "tolerance": 0.05
+    },
+    {
+      "id": "t3_leviathan_pin",
+      "tier": 3,
+      "title": "Phase Pinning",
+      "prompt": "Maintain 32.0 kHz phase lock across all 3 Leviathan harmonic stages.",
+      "target": 32.0,
+      "tolerance": 1.0
+    }
+  ]
+}

@@ -7,11 +7,21 @@
     " B "
   ],
   "key": {
-    "G": { "item": "create:cogwheel" },
-    "S": { "item": "create:shaft" },
-    "C": { "item": "create:brass_casing" },
-    "E": { "item": "create_brasswire:blank_electron_chip" },
-    "B": { "item": "create:brass_sheet" }
+    "G": {
+      "item": "create:cogwheel"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "B": {
+      "tag": "c:plates/brass"
+    }
   },
   "result": {
     "id": "create_brasswire:wired_stepper",

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": {
+    "minecraft:lava": {
+      "thrust_multiplier": 1.0,
+      "burn_mb_per_tick": 1.0,
+      "label": "Molten Lava"
+    },
+    "#c:lava": {
+      "thrust_multiplier": 1.0,
+      "burn_mb_per_tick": 1.0,
+      "label": "Lava"
+    }
+  }
+}

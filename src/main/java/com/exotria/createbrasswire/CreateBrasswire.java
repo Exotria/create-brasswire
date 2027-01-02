@@ -51,6 +51,7 @@ public class CreateBrasswire {
 
         modEventBus.addListener(ModNetworking::register);
         modEventBus.addListener(com.exotria.createbrasswire.registry.ModCapabilities::register);
+        modEventBus.addListener(com.exotria.createbrasswire.registry.ModDataMaps::register);
         modEventBus.addListener((net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent e) ->
                 e.register(com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity.TICKET_CONTROLLER));
         modEventBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
@@ -94,6 +95,8 @@ public class CreateBrasswire {
 
     private void onAddReloadListeners(net.neoforged.neoforge.event.AddReloadListenerEvent event) {
         event.addListener(new com.exotria.createbrasswire.content.foreign.AnchorOverrideRegistry());
+        event.addListener(new com.exotria.createbrasswire.content.data.AutomatonBountyRegistry());
+        event.addListener(new com.exotria.createbrasswire.content.data.FxEmitterPresetRegistry());
     }
 
     private void onDatapackSync(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {

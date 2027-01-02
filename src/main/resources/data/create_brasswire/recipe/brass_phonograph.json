@@ -7,11 +7,21 @@
     "BJB"
   ],
   "key": {
-    "B": { "item": "create:brass_sheet" },
-    "N": { "item": "create:brass_nugget" },
-    "C": { "item": "create:brass_casing" },
-    "E": { "item": "create_brasswire:blank_electron_chip" },
-    "J": { "item": "minecraft:jukebox" }
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "N": {
+      "item": "create:brass_nugget"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "J": {
+      "item": "minecraft:jukebox"
+    }
   },
   "result": {
     "id": "create_brasswire:brass_phonograph",

@@ -10,10 +10,10 @@
       "item": "minecraft:quartz"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "C": {
-      "item": "create:copper_sheet"
+      "tag": "c:plates/copper"
     }
   },
   "result": {

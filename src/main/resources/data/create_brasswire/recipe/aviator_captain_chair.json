@@ -11,7 +11,7 @@
       "item": "minecraft:leather"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "W": {
       "item": "minecraft:dark_oak_planks"

@@ -10,7 +10,7 @@
       "item": "create_brasswire:resonant_shard"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "G": {
       "tag": "c:glass_panes"

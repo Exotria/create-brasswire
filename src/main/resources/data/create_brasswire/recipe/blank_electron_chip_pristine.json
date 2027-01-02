@@ -6,7 +6,7 @@
       "item": "create_brasswire:pristine_resonant_shard"
     },
     {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     {
       "item": "minecraft:redstone"

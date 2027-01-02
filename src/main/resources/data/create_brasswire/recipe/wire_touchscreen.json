@@ -7,11 +7,21 @@
     "BCB"
   ],
   "key": {
-    "B": { "item": "create:brass_sheet" },
-    "G": { "item": "minecraft:tinted_glass" },
-    "P": { "item": "create:electron_tube" },
-    "S": { "item": "create_brasswire:wire_screen" },
-    "C": { "item": "create:copper_sheet" }
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "G": {
+      "item": "minecraft:tinted_glass"
+    },
+    "P": {
+      "item": "create:electron_tube"
+    },
+    "S": {
+      "item": "create_brasswire:wire_screen"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    }
   },
   "result": {
     "id": "create_brasswire:wire_touchscreen",

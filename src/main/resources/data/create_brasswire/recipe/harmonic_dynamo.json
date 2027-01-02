@@ -20,7 +20,7 @@
       "item": "create:shaft"
     },
     "I": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "G": {
       "item": "create:precision_mechanism"

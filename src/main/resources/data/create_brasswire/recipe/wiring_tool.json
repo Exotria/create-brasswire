@@ -8,10 +8,10 @@
   ],
   "key": {
     "C": {
-      "item": "create:copper_sheet"
+      "tag": "c:plates/copper"
     },
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "S": {
       "item": "minecraft:stick"

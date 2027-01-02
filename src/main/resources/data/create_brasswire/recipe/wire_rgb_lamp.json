@@ -8,7 +8,7 @@
   ],
   "key": {
     "B": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     },
     "G": {
       "item": "minecraft:glass"
