@@ -118,14 +118,20 @@ public final class WireTouchscreenRenderer implements BlockEntityRenderer<WireTo
         CanvasDocument doc = view.getDocument();
         BentoPage page = doc.page(view.getActivePage());
         int themeRgb = view.getAccentRgb() & 0xFFFFFF;
-        boolean glass = doc.style() == PanelStyle.HUD_GLASS;
+        PanelStyle effectiveStyle = state.hasProperty(com.exotria.createbrasswire.content.screen.WireTouchscreenBlock.STYLE)
+                ? state.getValue(com.exotria.createbrasswire.content.screen.WireTouchscreenBlock.STYLE).toModel()
+                : doc.style();
+        BentoCanvasLayout.PlacementDepth effectiveDepth = state.hasProperty(com.exotria.createbrasswire.content.screen.WireTouchscreenBlock.DEPTH)
+                ? state.getValue(com.exotria.createbrasswire.content.screen.WireTouchscreenBlock.DEPTH).toModel()
+                : doc.depth();
+        boolean glass = effectiveStyle == PanelStyle.HUD_GLASS;
 
         poseStack.pushPose();
         WireScreenRenderer.alignToScreenFace(
                 poseStack,
                 state.getValue(AbstractWireBlock.FACE),
                 state.getValue(AbstractWireBlock.FACING),
-                doc.depth().frontSurfaceZ()
+                effectiveDepth.frontSurfaceZ()
         );
         float scale = (14.0f / 16.0f) / 120.0f;
         poseStack.scale(scale, -scale, scale);

@@ -114,6 +114,10 @@ public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
         }
 
         String hint = Component.translatable("screen.create_brasswire.touchscreen.focus_hint").getString();
+        int maxHintW = PANEL_W - 12;
+        if (font.width(hint) > maxHintW) {
+            hint = font.plainSubstrByWidth(hint, maxHintW);
+        }
         graphics.drawCenteredString(font, hint, left + PANEL_W / 2, top + PANEL_H - 10, 0xFF94A3B8);
     }
 

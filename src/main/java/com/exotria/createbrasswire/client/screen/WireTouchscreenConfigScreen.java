@@ -485,6 +485,17 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
                 graphics.fill(x1 - 4, y1 - 4, x1, y1, 0xFFFDE68A);
             }
             String txt = w.label().isEmpty() ? w.kind().displayName() : w.label();
+            int innerW = Math.max(4, (x1 - x0) - 4);
+            if (font.width(txt) > innerW) {
+                if (w.kind() == WidgetKind.FOCUS_BUTTON) {
+                    txt = "[+]";
+                }
+                if (font.width(txt) > innerW) {
+                    txt = innerW <= 12
+                            ? font.plainSubstrByWidth(txt, innerW)
+                            : font.plainSubstrByWidth(txt, Math.max(4, innerW - font.width("…"))) + "…";
+                }
+            }
             graphics.drawCenteredString(font, txt, (x0 + x1) / 2, (y0 + y1) / 2 - 4, 0xFFF8FAFC);
         }
 
@@ -507,12 +518,12 @@ public class WireTouchscreenConfigScreen extends AbstractBrasswireScreen {
         int ix = gridX + GRID_PX + 10;
         BentoWidget sel = page.findById(selectedWidgetId);
         if (sel == null) {
-            graphics.drawString(font,
-                    Component.translatable("screen.create_brasswire.touchscreen.drag_hint"),
-                    ix, top + 44, 0xFF94A3B8, false);
-            graphics.drawString(font,
-                    Component.translatable("screen.create_brasswire.touchscreen.move_resize_hint"),
-                    ix, top + 58, 0xFF64748B, false);
+            int maxHintW = Math.max(40, (left + PANEL_W - 10) - ix);
+            Component dragHint = Component.translatable("screen.create_brasswire.touchscreen.drag_hint");
+            Component moveHint = Component.translatable("screen.create_brasswire.touchscreen.move_resize_hint");
+            graphics.drawWordWrap(font, dragHint, ix, top + 44, maxHintW, 0xFF94A3B8);
+            int nextY = top + 44 + font.wordWrapHeight(dragHint, maxHintW) + 6;
+            graphics.drawWordWrap(font, moveHint, ix, nextY, maxHintW, 0xFF64748B);
         } else {
             graphics.drawString(font,
                     Component.translatable("screen.create_brasswire.touchscreen.widget_label"),

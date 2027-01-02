@@ -451,6 +451,24 @@ public final class BentoCanvasLayout {
         return presetFourButtons();
     }
 
+    /**
+     * Aligns {@code doc}'s style and mounting depth to match the owning block's {@code BlockState}
+     * properties when placed via {@code /setblock}, schematics, or older saves without a Canvas tag.
+     */
+    public static CanvasDocument reconcileDocumentState(
+            CanvasDocument doc,
+            PanelStyle stateStyle,
+            PlacementDepth stateDepth
+    ) {
+        CanvasDocument base = doc != null ? doc : defaultDocument();
+        PanelStyle targetStyle = stateStyle != null ? stateStyle : base.style();
+        PlacementDepth targetDepth = stateDepth != null ? stateDepth : base.depth();
+        if (base.style() == targetStyle && base.depth() == targetDepth) {
+            return base;
+        }
+        return base.withStyle(targetStyle).withDepth(targetDepth);
+    }
+
     public static CanvasDocument presetFourButtons() {
         List<BentoWidget> p0 = List.of(
                 new BentoWidget(1, WidgetKind.READOUT, 0, 0, 10, 2, "Status", 1, ButtonAction.MOMENTARY, 0, 0, 100, 0),

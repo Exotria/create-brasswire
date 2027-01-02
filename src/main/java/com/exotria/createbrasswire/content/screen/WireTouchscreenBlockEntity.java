@@ -94,7 +94,28 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     public WireTouchscreenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRE_TOUCHSCREEN.get(), pos, state);
         Arrays.fill(inText, "");
+        reconcileDocumentFromState(state);
         seedDefaultOutputs();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        reconcileDocumentFromState(state);
+    }
+
+    private void reconcileDocumentFromState(BlockState state) {
+        if (state == null
+                || !state.hasProperty(WireTouchscreenBlock.STYLE)
+                || !state.hasProperty(WireTouchscreenBlock.DEPTH)) {
+            return;
+        }
+        this.document = BentoCanvasLayout.reconcileDocumentState(
+                this.document,
+                state.getValue(WireTouchscreenBlock.STYLE).toModel(),
+                state.getValue(WireTouchscreenBlock.DEPTH).toModel()
+        );
     }
 
     private void seedDefaultOutputs() {
@@ -931,9 +952,12 @@ public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implemen
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        document = tag.contains("Canvas", CompoundTag.TAG_COMPOUND)
-                ? BentoCanvasNbt.readDocument(tag.getCompound("Canvas"))
-                : BentoCanvasLayout.defaultDocument();
+        if (tag.contains("Canvas", CompoundTag.TAG_COMPOUND)) {
+            document = BentoCanvasNbt.readDocument(tag.getCompound("Canvas"));
+        } else {
+            document = BentoCanvasLayout.defaultDocument();
+            reconcileDocumentFromState(getBlockState());
+        }
         cachedPorts = buildPorts(document);
         activePage = BentoCanvasLayout.clampInt(tag.getInt("ActivePage"), 0, BentoCanvasLayout.MAX_PAGES - 1);
         lastWiredPage = tag.contains("LastWiredPage") ? tag.getInt("LastWiredPage") : Integer.MIN_VALUE;

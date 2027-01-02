@@ -273,4 +273,66 @@ class TouchscreenCanvasTest {
             }
         }
     }
+
+    @Test
+    void touchscreenUiTranslationKeysExistAndHintsStayCompact() throws Exception {
+        Path langPath = Path.of("src/main/resources/assets/create_brasswire/lang/en_us.json");
+        assertTrue(Files.isRegularFile(langPath), "en_us.json must exist");
+
+        Pattern entryPattern = Pattern.compile("\"([^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+        java.util.Map<String, String> entries = new java.util.HashMap<>();
+        Matcher entryMatcher = entryPattern.matcher(Files.readString(langPath));
+        while (entryMatcher.find()) {
+            entries.put(entryMatcher.group(1), entryMatcher.group(2));
+        }
+
+        Pattern keyPattern = Pattern.compile("Component\\.translatable\\(\\s*\"((?:screen|ui)\\.create_brasswire\\.[^\"]+)\"");
+        List<Path> screenFiles = List.of(
+                Path.of("src/main/java/com/exotria/createbrasswire/client/screen/WireTouchscreenConfigScreen.java"),
+                Path.of("src/main/java/com/exotria/createbrasswire/client/screen/WireTouchscreenFocusScreen.java")
+        );
+        for (Path screenPath : screenFiles) {
+            assertTrue(Files.isRegularFile(screenPath), "Missing screen source: " + screenPath);
+            Matcher m = keyPattern.matcher(Files.readString(screenPath));
+            while (m.find()) {
+                String key = m.group(1);
+                String val = entries.get(key);
+                assertNotNull(val, "Missing translation key " + key + " referenced in " + screenPath.getFileName());
+                assertFalse(val.isBlank(), "Blank translation value for " + key);
+            }
+        }
+
+        String focusHint = entries.get("screen.create_brasswire.touchscreen.focus_hint");
+        assertNotNull(focusHint, "focus_hint translation must exist");
+        assertTrue(focusHint.length() <= 38,
+                "focus_hint (" + focusHint.length() + " chars) overflows 228px focus panel: " + focusHint);
+    }
+
+    @Test
+    void reconcileDocumentStatePreservesPagesAndAlignsStyleAndDepth() {
+        CanvasDocument base = BentoCanvasLayout.presetRadarAndControls()
+                .withTint(0x12AB34, 45)
+                .withLockPageToWire(true);
+        assertSame(base, BentoCanvasLayout.reconcileDocumentState(
+                base,
+                BentoCanvasLayout.PanelStyle.BRASS_CRT,
+                BentoCanvasLayout.PlacementDepth.BACK
+        ));
+        assertSame(base, BentoCanvasLayout.reconcileDocumentState(base, null, null));
+
+        CanvasDocument updated = BentoCanvasLayout.reconcileDocumentState(
+                base,
+                BentoCanvasLayout.PanelStyle.HUD_GLASS,
+                BentoCanvasLayout.PlacementDepth.FRONT
+        );
+        assertEquals(BentoCanvasLayout.PanelStyle.HUD_GLASS, updated.style());
+        assertEquals(BentoCanvasLayout.PlacementDepth.FRONT, updated.depth());
+        assertEquals(base.title(), updated.title());
+        assertEquals(base.theme(), updated.theme());
+        assertEquals(0x12AB34, updated.glassTintRgb());
+        assertEquals(45, updated.glassOpacityPct());
+        assertTrue(updated.lockPageToWire());
+        assertEquals(base.pages(), updated.pages());
+    }
 }
+
