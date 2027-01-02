@@ -141,7 +141,7 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
-            case BLOCK_READER, GPS_COMPASS, WIRELESS_TRANSCEIVER -> {
+            case BLOCK_READER, GPS_COMPASS, WIRELESS_TRANSCEIVER, BREACH_DETECTOR, ZONE_CENSUS -> {
                 return boardBe.activateSlotModule(slot, player);
             }
             case CAM_SEQUENCER -> {

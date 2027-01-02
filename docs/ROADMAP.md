@@ -586,7 +586,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [x] **Accelerometer / Impact Sensor (3×3 Chip — `[Low TPS]`)** `[Helium]`: `AccelVec`, `GForce`, `Impact (Pulse)`.
 
-* [ ] **Hull / Perimeter Breach Detector (Event-Driven — `[Low TPS]`)** `[Helium]`: NeoForge block-break/explosion event listener (`Breached`, `BreachPos`, `BreachCount`).
+* [x] **Hull / Perimeter Breach Detector (Event-Driven — `[Low TPS]`)** `[Helium]`: NeoForge block-break/explosion event listener (`Breached`, `BreachPos`, `BreachCount`).
 
 * [x] **GPS / Compass Navigation Chip** `[Helium]`: Compact 3×3 chip outputting Sable-aware `Position`, `Velocity`, `Facing`, plus a **Compass / Lodestone Slot** (`TargetPos`, `Direction`, `Heading`, `Distance`, `Valid`).
 
@@ -618,7 +618,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 * [x] **`Target Inspector` (`target_inspect` — 3×3 Tier 1 Chip — Pure `O(1)` UUID Lookup, `0` World Scanning, `[Low TPS]`)** `[Helium]`:
   * Unpacks a single **`In (Target)`** wire (from a `Brass Pressure Plate`, `Brass Tripwire`, `Wired Brass Rail`, `Ranger`, or `Zone Census`) via direct `ServerLevel#getEntity(uuid)` hash lookup (`0` `AABB` volume queries): outputs `Valid (0/1)`, `Name (String)`, `Type (String)`, `Position (Vec3)`, `Velocity (Vec3)`, `LookDir (Vec3)`, `Health`, `IsPlayer (0/1)`, and `IsHostile (0/1)` (throttled to `4–5 Hz` only while `In` holds a non-empty `Target`; automatically drops remote tracking if a player enters `Spectator` mode, unloads, or turns `Invisible` outside physical plate/wire contact).
 
-* [ ] **Pared-Down `Zone Census` (`[Med TPS]` — Bounded Room/Belt Count & Nearest-Target Finder)** `[Orchestrator: Neon]`:
+* [x] **Pared-Down `Zone Census` (`[Med TPS]` — Bounded Room/Belt Count & Nearest-Target Finder)** `[Orchestrator: Neon]`:
   * Focused room-occupancy and Create belt-spill watchdog delegating narrow doorway checks to `Brass Pressure Plate` / `Brass Tripwire`, line-of-sight checks to `Ranger`, crop updates to Vanilla `Observers` (zero crop wiring), and detailed single-entity stats to `O(1)` `Target Inspector`.
   * **5 Streamlined Outputs**: `Count (0..64)`, `Triggered (0/1)`, `ClosestTarget (Target)`, `[Adv] ClosestPos (Vec3)`, and `[Adv] ClosestDist (Number)`.
   * **Hard TPS & Multiplayer Fairness Guardrails**: Tighter **`8 × 5 × 8`** default box (clamped to **`16m` max radius**, no `32³` sweeps), **1 simple category selector** (*Hostiles*, *Passives/Animals*, *Players* [strictly excluding `Spectator` and `isInvisible()` players so through-wall sensors never defeat Invisibility Potions], *Loose Items* [fast raw `ItemEntity` count for Create belt-spill emergency stops with **zero** per-entity `ItemFilter`/tag/NBT matching], or *All Living*), **hard `64`-entity early exit** (capping worst-case 2,000-item belt explosions to microseconds), **`1–2 Hz` (`10–20` tick) staggered poll** (`ForeignPollTracker` sleeps at `0` cost when unwired), and shared per-tick spatial snapshot cache.

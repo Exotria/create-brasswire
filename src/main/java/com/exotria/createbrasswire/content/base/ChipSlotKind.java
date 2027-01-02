@@ -41,7 +41,9 @@ public enum ChipSlotKind {
     RESONANCE_TAG("resonance_tag"),
     TAG_SENSOR("tag_sensor"),
     GPS_COMPASS("gps_compass"),
-    WIRELESS_TRANSCEIVER("wireless_transceiver");
+    WIRELESS_TRANSCEIVER("wireless_transceiver"),
+    BREACH_DETECTOR("breach_detector"),
+    ZONE_CENSUS("zone_census");
 
     private final String serializedName;
 

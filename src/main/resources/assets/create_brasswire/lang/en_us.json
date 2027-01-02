@@ -925,5 +925,9 @@
   "message.create_brasswire.gps_target_cleared": "GPS Waypoint cleared.",
   "item.create_brasswire.wireless_transceiver": "Keyed Wireless Transceiver",
   "message.create_brasswire.wireless_key_stamped": "Stamped Sync Card: \"%s\" (Ch %s)",
-  "message.create_brasswire.wireless_key_paired": "Paired Wireless Transceiver to \"%s\" (Ch %s)"
+  "message.create_brasswire.wireless_key_paired": "Paired Wireless Transceiver to \"%s\" (Ch %s)",
+  "item.create_brasswire.breach_detector": "Hull / Perimeter Breach Detector",
+  "message.create_brasswire.breach_reset": "Breach Detector alarm reset.",
+  "item.create_brasswire.zone_census": "Zone Census",
+  "message.create_brasswire.zone_census_mode": "Zone Census Filter: %s"
 }

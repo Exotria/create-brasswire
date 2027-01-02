@@ -70,6 +70,8 @@ public interface ChipSlotModule {
             case TAG_SENSOR -> new TagSensorSlotModule();
             case GPS_COMPASS -> new GpsCompassSlotModule();
             case WIRELESS_TRANSCEIVER -> new WirelessTransceiverSlotModule();
+            case BREACH_DETECTOR -> new BreachDetectorSlotModule();
+            case ZONE_CENSUS -> new ZoneCensusSlotModule();
         };
     }
 

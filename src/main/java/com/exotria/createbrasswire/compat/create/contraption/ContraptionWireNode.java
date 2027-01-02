@@ -112,6 +112,8 @@ public final class ContraptionWireNode implements WireNode {
         TAG_SENSOR,
         GPS_COMPASS,
         WIRELESS_TRANSCEIVER,
+        BREACH_DETECTOR,
+        ZONE_CENSUS,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -510,6 +512,8 @@ public final class ContraptionWireNode implements WireNode {
             case TAG_SENSOR -> NodeKind.TAG_SENSOR;
             case GPS_COMPASS -> NodeKind.GPS_COMPASS;
             case WIRELESS_TRANSCEIVER -> NodeKind.WIRELESS_TRANSCEIVER;
+            case BREACH_DETECTOR -> NodeKind.BREACH_DETECTOR;
+            case ZONE_CENSUS -> NodeKind.ZONE_CENSUS;
             default -> NodeKind.GATE;
         };
     }

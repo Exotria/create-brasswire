@@ -148,6 +148,8 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case TAG_SENSOR -> "tag_sensor";
                         case GPS_COMPASS -> "gps_compass";
                         case WIRELESS_TRANSCEIVER -> "wireless_transceiver";
+                        case BREACH_DETECTOR -> "breach_detector";
+                        case ZONE_CENSUS -> "zone_census";
                     };
                 }
             }

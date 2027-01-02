@@ -91,6 +91,8 @@ public class ChipBlockItem extends BlockItem {
                 case TAG_SENSOR -> "item.create_brasswire.tag_sensor";
                 case GPS_COMPASS -> "item.create_brasswire.gps_compass";
                 case WIRELESS_TRANSCEIVER -> "item.create_brasswire.wireless_transceiver";
+                case BREACH_DETECTOR -> "item.create_brasswire.breach_detector";
+                case ZONE_CENSUS -> "item.create_brasswire.zone_census";
             };
         }
         return super.getDescriptionId();

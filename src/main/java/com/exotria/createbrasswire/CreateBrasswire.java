@@ -62,6 +62,8 @@ public class CreateBrasswire {
         NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(this::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(this::onBlockBreak);
+        NeoForge.EVENT_BUS.addListener(this::onExplosionDetonate);
         NeoForge.EVENT_BUS.addListener(com.exotria.createbrasswire.content.seat.PodSeatManager::onEntityMount);
     }
 
@@ -106,10 +108,42 @@ public class CreateBrasswire {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             LevelWireGraphHost.clearLevel(serverLevel);
             com.exotria.createbrasswire.content.seat.PodSeatManager.onLevelUnload(serverLevel);
-            com.exotria.createbrasswire.core.sensor.ResonanceTagRegistry.clearDimension(
-                    serverLevel.dimension().location().toString());
-            com.exotria.createbrasswire.core.wireless.WirelessTransceiverRegistry.clearDimension(
-                    serverLevel.dimension().location().toString());
+            String dim = serverLevel.dimension().location().toString();
+            com.exotria.createbrasswire.core.sensor.ResonanceTagRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.core.wireless.WirelessTransceiverRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.clearDimension(dim);
+        }
+    }
+
+    private void onBlockBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel sl)) {
+            return;
+        }
+        String dim = sl.dimension().location().toString();
+        if (!com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.hasListenersInDimension(dim)) {
+            return;
+        }
+        var global = com.exotria.createbrasswire.compat.sable.SableHelper.projectToGlobal(
+                sl, net.minecraft.world.phys.Vec3.atCenterOf(event.getPos()));
+        com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.notifyBreach(
+                dim, new com.exotria.createbrasswire.core.value.Vec3d(global.x, global.y, global.z));
+    }
+
+    private void onExplosionDetonate(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel sl)) {
+            return;
+        }
+        String dim = sl.dimension().location().toString();
+        if (!com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.hasListenersInDimension(dim)) {
+            return;
+        }
+        var affected = event.getAffectedBlocks();
+        if (!affected.isEmpty()) {
+            // Notify once at the closest/center affected block position (or explosion center) to avoid N-spam per blast
+            var center = com.exotria.createbrasswire.compat.sable.SableHelper.projectToGlobal(
+                    sl, event.getExplosion().center());
+            com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.notifyBreach(
+                    dim, new com.exotria.createbrasswire.core.value.Vec3d(center.x, center.y, center.z));
         }
     }
 

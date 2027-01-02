@@ -305,6 +305,18 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "wireless_transceiver", "", "wireless_transceiver_linked"
         ));
+        register(new ChipCatalogEntry(
+                "chip:breach_detector", "Hull / Perimeter Breach Detector",
+                "Event-driven block-break & explosion alarm (0 idle TPS; Breached, BreachPos, BreachCount, Reset)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "breach_detector", "", "breach_detector_armed"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:zone_census", "Zone Census",
+                "Bounded room/belt occupancy sensor (8x5x8 default, max 16m, 64-cap, 1 category selector, Spectator/Invisible-safe)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "zone_census", "", "zone_census_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -424,7 +436,8 @@ public final class ChipCatalog {
                 || "spline_track".equalsIgnoreCase(slotKindName)
                 || "accelerometer".equalsIgnoreCase(slotKindName)
                 || "tag_sensor".equalsIgnoreCase(slotKindName)
-                || "wireless_transceiver".equalsIgnoreCase(slotKindName)) {
+                || "wireless_transceiver".equalsIgnoreCase(slotKindName)
+                || "zone_census".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;
