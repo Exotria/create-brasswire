@@ -74,6 +74,10 @@ public interface ChipSlotModule {
             case ZONE_CENSUS -> new ZoneCensusSlotModule();
             case SUBLEVEL_PROXIMITY -> new SublevelProximitySlotModule();
             case ULTRASONIC_RANGEFINDER -> new UltrasonicRangefinderSlotModule();
+            case APPLY_FORCE -> new ApplyForceSlotModule();
+            case APPLY_ANG_FORCE -> new ApplyAngForceSlotModule();
+            case KEEP_UPRIGHT -> new KeepUprightSlotModule();
+            case SABLE_DIRECTORY -> new SableDirectorySlotModule();
         };
     }
 

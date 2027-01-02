@@ -45,7 +45,11 @@ public enum ChipSlotKind {
     BREACH_DETECTOR("breach_detector"),
     ZONE_CENSUS("zone_census"),
     SUBLEVEL_PROXIMITY("sublevel_proximity"),
-    ULTRASONIC_RANGEFINDER("ultrasonic_rangefinder");
+    ULTRASONIC_RANGEFINDER("ultrasonic_rangefinder"),
+    APPLY_FORCE("apply_force"),
+    APPLY_ANG_FORCE("apply_ang_force"),
+    KEEP_UPRIGHT("keep_upright"),
+    SABLE_DIRECTORY("sable_directory");
 
     private final String serializedName;
 

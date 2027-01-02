@@ -116,6 +116,10 @@ public final class ContraptionWireNode implements WireNode {
         ZONE_CENSUS,
         SUBLEVEL_PROXIMITY,
         ULTRASONIC_RANGEFINDER,
+        APPLY_FORCE,
+        APPLY_ANG_FORCE,
+        KEEP_UPRIGHT,
+        SABLE_DIRECTORY,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -518,6 +522,10 @@ public final class ContraptionWireNode implements WireNode {
             case ZONE_CENSUS -> NodeKind.ZONE_CENSUS;
             case SUBLEVEL_PROXIMITY -> NodeKind.SUBLEVEL_PROXIMITY;
             case ULTRASONIC_RANGEFINDER -> NodeKind.ULTRASONIC_RANGEFINDER;
+            case APPLY_FORCE -> NodeKind.APPLY_FORCE;
+            case APPLY_ANG_FORCE -> NodeKind.APPLY_ANG_FORCE;
+            case KEEP_UPRIGHT -> NodeKind.KEEP_UPRIGHT;
+            case SABLE_DIRECTORY -> NodeKind.SABLE_DIRECTORY;
             default -> NodeKind.GATE;
         };
     }

@@ -61,6 +61,10 @@ public final class ChipPlacerHandler {
 
         WiringToolSettings settings = WiringToolItem.getSettings(tool);
         ChipCatalogEntry entry = ChipCatalog.getOrDefault(settings.selectedChipId());
+        if (entry.creativeOnly() && !player.getAbilities().instabuild && !player.hasPermissions(2)) {
+            player.displayClientMessage(Component.translatable("message.create_brasswire.creative_only_chip"), true);
+            return InteractionResult.CONSUME;
+        }
         Block targetBlock = resolveTargetBlock(entry);
         if (targetBlock == null) {
             return InteractionResult.CONSUME;

@@ -18,9 +18,24 @@ public record ChipCatalogEntry(
         String targetBlockId,
         String slotKindId,
         String gateId,
-        String spriteKey
+        String spriteKey,
+        boolean creativeOnly
 ) {
     public static final String BLOCK_WIRE_GATE = "wire_gate";
+
+    public ChipCatalogEntry(
+            String id,
+            String displayName,
+            String description,
+            ChipCategory category,
+            ChipTier tier,
+            String targetBlockId,
+            String slotKindId,
+            String gateId,
+            String spriteKey
+    ) {
+        this(id, displayName, description, category, tier, targetBlockId, slotKindId, gateId, spriteKey, false);
+    }
 
     public ChipCatalogEntry {
         id = id == null ? "" : id.trim();

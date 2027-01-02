@@ -77,6 +77,14 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxNearbySublevels;
         public final ModConfigSpec.IntValue glueMbPerBlock;
         public final ModConfigSpec.BooleanValue allowTargetingOtherSublevels;
+        public final ModConfigSpec.BooleanValue enableCreativePhysicsChips;
+        public final ModConfigSpec.DoubleValue maxCreativeForceMagnitude;
+        public final ModConfigSpec.DoubleValue maxCreativeTorqueMagnitude;
+        public final ModConfigSpec.BooleanValue enableWirePortal;
+        public final ModConfigSpec.DoubleValue wirePortalMaxDistance;
+        public final ModConfigSpec.BooleanValue enableWireChunkloader;
+        public final ModConfigSpec.IntValue maxChunkloaderRadius;
+        public final ModConfigSpec.IntValue maxActiveChunkloadersPerDimension;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -176,6 +184,33 @@ public final class BrasswireConfig {
             allowTargetingOtherSublevels = b
                     .comment("If false, Wired Shipyard Nozzles cannot target blocks belonging to another Sable sublevel.")
                     .define("allowTargetingOtherSublevels", false);
+            b.pop();
+
+            b.push("admin");
+            enableCreativePhysicsChips = b
+                    .comment("Enable Creative/OP-only physics chips & blocks (ApplyForce, ApplyAngForce, KeepUpright, Hoverball, Creative Thrusters).")
+                    .define("enableCreativePhysicsChips", true);
+            maxCreativeForceMagnitude = b
+                    .comment("Maximum clamped force magnitude for Creative ApplyForce / Hoverball / Creative Thruster blocks.")
+                    .defineInRange("maxCreativeForceMagnitude", 120.0, 1.0, 1000.0);
+            maxCreativeTorqueMagnitude = b
+                    .comment("Maximum clamped angular torque magnitude for Creative ApplyAngForce / KeepUpright chips.")
+                    .defineInRange("maxCreativeTorqueMagnitude", 90.0, 1.0, 1000.0);
+            enableWirePortal = b
+                    .comment("Enable Creative/Admin Wired Admin Portal (WirePortal) entity teleportation.")
+                    .define("enableWirePortal", true);
+            wirePortalMaxDistance = b
+                    .comment("Maximum teleport distance (in blocks) allowed for Wired Admin Portal.")
+                    .defineInRange("wirePortalMaxDistance", 512.0, 16.0, 10000.0);
+            enableWireChunkloader = b
+                    .comment("Enable Creative/Admin Wired Chunkloader (WireChunkloader) ticket forcing.")
+                    .define("enableWireChunkloader", true);
+            maxChunkloaderRadius = b
+                    .comment("Maximum chunk radius (0 = 1x1, 1 = 3x3, 2 = 5x5, 3 = 7x7) allowed per WireChunkloader.")
+                    .defineInRange("maxChunkloaderRadius", 1, 0, 3);
+            maxActiveChunkloadersPerDimension = b
+                    .comment("Maximum number of active WireChunkloaders allowed per dimension.")
+                    .defineInRange("maxActiveChunkloadersPerDimension", 16, 0, 128);
             b.pop();
         }
     }

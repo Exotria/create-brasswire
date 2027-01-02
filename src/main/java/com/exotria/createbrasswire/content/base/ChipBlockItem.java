@@ -95,6 +95,10 @@ public class ChipBlockItem extends BlockItem {
                 case ZONE_CENSUS -> "item.create_brasswire.zone_census";
                 case SUBLEVEL_PROXIMITY -> "item.create_brasswire.sublevel_proximity";
                 case ULTRASONIC_RANGEFINDER -> "item.create_brasswire.ultrasonic_rangefinder";
+                case APPLY_FORCE -> "item.create_brasswire.apply_force";
+                case APPLY_ANG_FORCE -> "item.create_brasswire.apply_ang_force";
+                case KEEP_UPRIGHT -> "item.create_brasswire.keep_upright";
+                case SABLE_DIRECTORY -> "item.create_brasswire.sable_directory";
             };
         }
         return super.getDescriptionId();

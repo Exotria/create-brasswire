@@ -952,5 +952,10 @@
   "tooltip.create_brasswire.phase_block.ports": "In: Solid (0/1), Color (Hex/Name/Vec3/Index) [, Light (0-15, <=2 Hz), Invert (0/1)] | Out: IsSolid, CurrentLight [, MimicBlock].",
   "tooltip.create_brasswire.phase_block.tip": "100% chunk-baked with zero BER cost—safe for huge airship hangar forcefields and secret hidden staircases!",
   "message.create_brasswire.phase_mimic_set": "Phase Block mimicking %s.",
-  "message.create_brasswire.phase_mimic_cleared": "Cleared Phase Block mimic."
+  "message.create_brasswire.phase_mimic_cleared": "Cleared Phase Block mimic.",
+  "item.create_brasswire.apply_force": "ApplyForce [Creative]",
+  "item.create_brasswire.apply_ang_force": "ApplyAngForce [Creative]",
+  "item.create_brasswire.keep_upright": "Keep Upright Gyro [Creative]",
+  "item.create_brasswire.sable_directory": "Sable Directory [Creative]",
+  "message.create_brasswire.creative_only_chip": "This chip is Creative / OP-only."
 }

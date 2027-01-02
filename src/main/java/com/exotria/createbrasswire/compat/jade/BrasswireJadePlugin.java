@@ -152,6 +152,10 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case ZONE_CENSUS -> "zone_census";
                         case SUBLEVEL_PROXIMITY -> "sublevel_proximity";
                         case ULTRASONIC_RANGEFINDER -> "ultrasonic_rangefinder";
+                        case APPLY_FORCE -> "apply_force";
+                        case APPLY_ANG_FORCE -> "apply_ang_force";
+                        case KEEP_UPRIGHT -> "keep_upright";
+                        case SABLE_DIRECTORY -> "sable_directory";
                     };
                 }
             }

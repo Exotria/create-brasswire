@@ -329,6 +329,30 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "ultrasonic_rangefinder", "", "ultrasonic_hit"
         ));
+        register(new ChipCatalogEntry(
+                "chip:apply_force", "ApplyForce [Creative]",
+                "Creative/OP server-clamped linear impulse injector for entities & Sable testbeds",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "apply_force", "", "creative_force_active", true
+        ));
+        register(new ChipCatalogEntry(
+                "chip:apply_ang_force", "ApplyAngForce [Creative]",
+                "Creative/OP server-clamped angular torque injector for Sable testbeds",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "apply_ang_force", "", "creative_ang_active", true
+        ));
+        register(new ChipCatalogEntry(
+                "chip:keep_upright", "Keep Upright Gyro [Creative]",
+                "Creative/OP instant zero-fuel attitude stabilizer keeping test platforms dead level",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "keep_upright", "", "creative_upright_active", true
+        ));
+        register(new ChipCatalogEntry(
+                "chip:sable_directory", "Sable Directory [Creative]",
+                "Creative/OP directory enumerating nearby Sable sublevels by optional name filter & index",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "sable_directory", "", "sable_directory_active", true
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -432,7 +456,11 @@ public final class ChipCatalog {
         if ("gate".equalsIgnoreCase(slotKindName)) {
             return tierForGate(gateId);
         }
-        if ("block_reader".equalsIgnoreCase(slotKindName)) {
+        if ("block_reader".equalsIgnoreCase(slotKindName)
+                || "apply_force".equalsIgnoreCase(slotKindName)
+                || "apply_ang_force".equalsIgnoreCase(slotKindName)
+                || "keep_upright".equalsIgnoreCase(slotKindName)
+                || "sable_directory".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_3;
         }
         if ("fx_emitter".equalsIgnoreCase(slotKindName)
