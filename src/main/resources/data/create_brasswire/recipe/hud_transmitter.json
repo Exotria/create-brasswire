@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "BCB",
+    " E "
+  ],
+  "key": {
+    "L": {
+      "item": "create_brasswire:calibrated_resonant_lens"
+    },
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:hud_transmitter",
+    "count": 1
+  }
+}

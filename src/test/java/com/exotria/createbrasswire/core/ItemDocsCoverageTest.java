@@ -89,7 +89,9 @@ class ItemDocsCoverageTest {
             "interdimensional_radio_relay",
             "multiplexed_radio_mast",
             "personal_transceiver",
-            "brass_transponder"
+            "brass_transponder",
+            "hud_transmitter",
+            "aviator_monocle"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

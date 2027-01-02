@@ -209,5 +209,10 @@
 - **Strict Opt-In Privacy & Zero-Cost Unbound Idle:** `PersonalTransceiverBlockEntity` performs zero server-tick work while unbound and uses O(1) `ServerPlayerList#getPlayer(UUID)` at `4 Hz` when bound. If the player does not carry an unmuted `BrassTransponderItem` (toggled via right-click in air as an instant privacy kill-switch), `Linked` drops to `0` and `Pos`/`Health`/`Food`/`Dimension` immediately zero out so multiplayer players always control their own tracking.
 - **Rate-Limited Downlinks & Built-in 60s Black-Box Ring Buffer:** Hard-clamped `Chime` and `Toast` downlinks to `<= 1 Hz` (`MIN_DOWNLINK_COOLDOWN_TICKS = 20`) on rising edges / text changes so miswired clocks can never spam a player's ears or action bar, while recording a bounded 240-sample (60s @ 4 Hz) `BlackBoxBuffer` directly to the `[Adv] BlackBoxLog` (`LogBuffer`) output.
 
+### Priority 5A — `Wired HUD` (`aviator_monocle` + `hud_transmitter`, Slice A)
+- **Standalone Head-Slot `Equipable` + Offhand Support (Zero Curios Dependency):** Made `AviatorMonocleItem` implement vanilla `Equipable` (`EquipmentSlot.HEAD`) and also activate when held in the offhand so players get the full client-side Wired HUD without needing Curios installed, while Shift+Right-Click cycles `Top-Right -> Top-Left -> Bottom-Right -> Hidden` cleanly without adding any global keybind.
+- **Zero-Waste Viewer Targeting & Green/Amber/Red `NO LINK`:** `HudTransmitterBlockEntity` only sends `WireHudSyncPayload` to `ServerPlayer`s within `Range` who are actively wearing/holding a monocle with a matching `Key`, while `WireHudOverlay` classifies link age (`<= 40t GREEN`, `<= 100t AMBER`, `> 100t RED NO LINK`) and projects `[Adv] ArPos` into a live compass bearing & distance callout.
+
+
 
 

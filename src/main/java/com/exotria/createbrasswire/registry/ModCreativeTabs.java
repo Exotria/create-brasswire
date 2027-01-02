@@ -99,6 +99,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.MULTIPLEXED_RADIO_MAST.get());
                         output.accept(ModItems.PERSONAL_TRANSCEIVER.get());
                         output.accept(ModItems.BRASS_TRANSPONDER.get());
+                        output.accept(ModItems.HUD_TRANSMITTER.get());
+                        output.accept(ModItems.AVIATOR_MONOCLE.get());
                     })
                     .build());
 

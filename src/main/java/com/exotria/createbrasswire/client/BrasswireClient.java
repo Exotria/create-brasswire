@@ -96,6 +96,11 @@ public final class BrasswireClient {
                     ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "hud_overlay"),
                     BrasswireHudOverlay::render
             );
+            event.registerAbove(
+                    VanillaGuiLayers.HOTBAR,
+                    ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "aviator_monocle_hud"),
+                    com.exotria.createbrasswire.client.hud.WireHudOverlay::render
+            );
         }
 
         @SubscribeEvent
@@ -328,7 +333,8 @@ public final class BrasswireClient {
                         || "wire_speaker".equals(path)
                         || "interdimensional_radio_relay".equals(path)
                         || "multiplexed_radio_mast".equals(path)
-                        || "personal_transceiver".equals(path)) {
+                        || "personal_transceiver".equals(path)
+                        || "hud_transmitter".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

@@ -1076,5 +1076,17 @@
   "message.create_brasswire.transponder_muted": "Brass Transponder: MUTED (personal telemetry halted).",
   "message.create_brasswire.transponder_active": "Brass Transponder: ACTIVE (ready for bound Personal Transceivers).",
   "message.create_brasswire.transceiver_bound": "Personal Transceiver bound to %s.",
-  "message.create_brasswire.transceiver_unbound": "Personal Transceiver unbound."
+  "message.create_brasswire.transceiver_unbound": "Personal Transceiver unbound.",
+  "block.create_brasswire.hud_transmitter": "HUD Telemetry Transmitter",
+  "tooltip.create_brasswire.hud_transmitter.summary": "Wireless visor transmitter streaming live wired telemetry lines, bar gauges, and 3D Tactical AR bearings straight to paired Aviator Monocles.",
+  "tooltip.create_brasswire.hud_transmitter.usage": "Right-click with an Aviator Monocle to pair it to this transmitter's key. Wire Title, Line1-3, BarValue (0-1), or [Adv] ArPos for compass waypoint bearings.",
+  "tooltip.create_brasswire.hud_transmitter.ports": "In: Title, Line1, Line2, BarValue, Key, [Adv] Line3, BarLabel, Color, ArPos, ArLabel, Range, Enable | Out: Viewers, Active",
+  "tooltip.create_brasswire.hud_transmitter.tip": "Sends zero network packets when no player wearing a paired Aviator Monocle is in range.",
+  "item.create_brasswire.aviator_monocle": "Aviator Monocle",
+  "tooltip.create_brasswire.aviator_monocle.summary": "Wearable brass HUD visor displaying live wired telemetry, bar gauges, green/amber/red link status, and Tactical AR waypoint bearings.",
+  "tooltip.create_brasswire.aviator_monocle.usage": "Right-click to equip in your head slot (or hold in offhand). Shift+Right-Click to cycle HUD corner (Top-Right, Top-Left, Bottom-Right, Hidden). Right-click a HUD Telemetry Transmitter to pair.",
+  "tooltip.create_brasswire.aviator_monocle.ports": "Head / Offhand Wearable Visor (100% Client-Side Render)",
+  "tooltip.create_brasswire.aviator_monocle.tip": "Rename in an Anvil or right-click a HUD Telemetry Transmitter to switch telemetry feeds.",
+  "message.create_brasswire.monocle_paired": "Aviator Monocle paired to HUD key \"%s\".",
+  "message.create_brasswire.monocle_corner": "Aviator Monocle HUD position: %s."
 }

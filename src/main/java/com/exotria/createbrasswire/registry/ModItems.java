@@ -393,6 +393,15 @@ public final class ModItems {
             ITEMS.register("brass_transponder", () ->
                     new com.exotria.createbrasswire.content.telemetry.BrassTransponderItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> HUD_TRANSMITTER =
+            ITEMS.register("hud_transmitter", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.HUD_TRANSMITTER.get(), new Item.Properties()));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.hud.AviatorMonocleItem> AVIATOR_MONOCLE =
+            ITEMS.register("aviator_monocle", () ->
+                    new com.exotria.createbrasswire.content.hud.AviatorMonocleItem(new Item.Properties().stacksTo(1)));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

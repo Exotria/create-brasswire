@@ -525,6 +525,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5A: Wired HUD
+    public static final DeferredBlock<com.exotria.createbrasswire.content.hud.HudTransmitterBlock> HUD_TRANSMITTER =
+            BLOCKS.register("hud_transmitter", () ->
+                    new com.exotria.createbrasswire.content.hud.HudTransmitterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.4f, 5.5f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

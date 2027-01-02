@@ -365,6 +365,13 @@ public final class ModBlockEntities {
                             ModBlocks.PERSONAL_TRANSCEIVER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.hud.HudTransmitterBlockEntity>> HUD_TRANSMITTER =
+            BLOCK_ENTITIES.register("hud_transmitter", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.hud.HudTransmitterBlockEntity::new,
+                            ModBlocks.HUD_TRANSMITTER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
