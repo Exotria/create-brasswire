@@ -106,7 +106,9 @@ class ItemDocsCoverageTest {
             "creative_vector_thruster",
             "creative_hoverball",
             "wire_portal",
-            "wire_chunkloader"
+            "wire_chunkloader",
+            "makers_cache",
+            "harmonic_vault"
     );
 
     @Test

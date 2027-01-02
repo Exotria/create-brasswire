@@ -350,7 +350,9 @@ public final class BrasswireClient {
                         || "lightning_harvester".equals(path)
                         || "wired_articulated_arm".equals(path)
                         || "resonant_dish".equals(path)
-                        || "seismic_thumper".equals(path)) {
+                        || "seismic_thumper".equals(path)
+                        || "makers_cache".equals(path)
+                        || "harmonic_vault".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

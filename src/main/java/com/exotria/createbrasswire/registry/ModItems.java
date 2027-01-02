@@ -445,6 +445,16 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.SEISMIC_THUMPER.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> MAKERS_CACHE =
+            ITEMS.register("makers_cache", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.MAKERS_CACHE.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> HARMONIC_VAULT =
+            ITEMS.register("harmonic_vault", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.HARMONIC_VAULT.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

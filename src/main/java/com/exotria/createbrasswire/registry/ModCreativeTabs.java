@@ -110,6 +110,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRED_ARTICULATED_ARM.get());
                         output.accept(ModItems.RESONANT_DISH.get());
                         output.accept(ModItems.SEISMIC_THUMPER.get());
+                        output.accept(ModItems.MAKERS_CACHE.get());
+                        output.accept(ModItems.HARMONIC_VAULT.get());
                     })
                     .build());
 

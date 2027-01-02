@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "unlocked=false": {
+      "model": "create_brasswire:block/makers_cache"
+    },
+    "unlocked=true": {
+      "model": "create_brasswire:block/makers_cache_unlocked"
+    }
+  }
+}

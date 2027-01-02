@@ -612,6 +612,25 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5B: Makers Supply Cache & Harmonic Vault
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.MakersCacheBlock> MAKERS_CACHE =
+            BLOCKS.register("makers_cache", () ->
+                    new com.exotria.createbrasswire.content.resonance.MakersCacheBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(5.0f, 12.0f)
+                                    .sound(SoundType.COPPER)
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.HarmonicVaultBlock> HARMONIC_VAULT =
+            BLOCKS.register("harmonic_vault", () ->
+                    new com.exotria.createbrasswire.content.resonance.HarmonicVaultBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(8.0f, 20.0f)
+                                    .sound(SoundType.COPPER)
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

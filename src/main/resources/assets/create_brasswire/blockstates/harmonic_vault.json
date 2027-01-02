@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "unlocked=false": {
+      "model": "create_brasswire:block/harmonic_vault"
+    },
+    "unlocked=true": {
+      "model": "create_brasswire:block/harmonic_vault_unlocked"
+    }
+  }
+}

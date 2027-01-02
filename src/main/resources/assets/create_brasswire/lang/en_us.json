@@ -1149,5 +1149,15 @@
   "message.create_brasswire.dish_card_stamped": "Stamped %s bearing & frequency onto Brass Punchcard.",
   "message.create_brasswire.thumper_no_vein": "Seismic Thumper: No active Latent Resonant Veins within scan radius.",
   "message.create_brasswire.thumper_vein_found": "Seismic Thumper locked Latent Vein! Sustain %s Hz on a Wire Speaker and pulse again to crystallize.",
-  "message.create_brasswire.thumper_crystallized": "Resonant Vein crystallized into %d Raw Resonant Ore (cell permanently depleted)."
+  "message.create_brasswire.thumper_crystallized": "Resonant Vein crystallized into %d Raw Resonant Ore (cell permanently depleted).",
+  "block.create_brasswire.makers_cache": "Makers Supply Cache",
+  "tooltip.create_brasswire.makers_cache.summary": "Sealed Makers supply box featuring a live drifting Tier 1-2 Logic Lock puzzle.",
+  "tooltip.create_brasswire.makers_cache.usage": "Inspect with Create Goggles to read the etched math Formula, wire gates from A and B into UnlockIn, and hold the live matching result for 5 seconds to pop it open for chips, Resonant Dust, and stamped Brass Punchcards.",
+  "tooltip.create_brasswire.makers_cache.ports": "In: UnlockIn | Out: A, B, Formula, HoldProgress, Unlocked",
+  "tooltip.create_brasswire.makers_cache.tip": "Locatable underground via Resonant Dish sweeps; once unlocked its sector beacon goes permanently silent.",
+  "block.create_brasswire.harmonic_vault": "Harmonic Vault",
+  "tooltip.create_brasswire.harmonic_vault.summary": "Sealed Tier 2-3 brass vault door locked by a drifting ultrasonic harmonic chord.",
+  "tooltip.create_brasswire.harmonic_vault.usage": "Read TargetFreqHz and sustain the matching ultrasonic wave on a nearby Wire Speaker for 5 seconds to resonate the vault open for Blank Precision Chips, Pristine Resonant Shards, and Makers Archive Punchcards.",
+  "tooltip.create_brasswire.harmonic_vault.ports": "Out: TargetFreqHz, ResonanceMatch, HoldProgress, Unlocked",
+  "tooltip.create_brasswire.harmonic_vault.tip": "Active Noise Cancellation (180-degree opposite speaker) will block lockpicking—ensure a clean uncancelled field!"
 }

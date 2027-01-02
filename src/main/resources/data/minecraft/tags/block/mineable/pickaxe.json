@@ -48,6 +48,8 @@
     "create_brasswire:lightning_harvester",
     "create_brasswire:wired_articulated_arm",
     "create_brasswire:resonant_dish",
-    "create_brasswire:seismic_thumper"
+    "create_brasswire:seismic_thumper",
+    "create_brasswire:makers_cache",
+    "create_brasswire:harmonic_vault"
   ]
 }

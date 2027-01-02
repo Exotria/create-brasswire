@@ -115,6 +115,8 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("wired_articulated_arm", ModItems.WIRED_ARTICULATED_ARM.get());
         items.put("resonant_dish", ModItems.RESONANT_DISH.get());
         items.put("seismic_thumper", ModItems.SEISMIC_THUMPER.get());
+        items.put("makers_cache", ModItems.MAKERS_CACHE.get());
+        items.put("harmonic_vault", ModItems.HARMONIC_VAULT.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

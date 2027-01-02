@@ -236,6 +236,10 @@
 - **Zero-Chunk-Load Deterministic 3D Resonance Cell Grid & Config Gate:** Gated all Priority 5B resonance beacons and Latent Resonant Veins cleanly behind Server Config `resonance.enableResonanceExpansion` (default `true`; when `false`, `Resonant Dish` still scans live Open-Band Pirate Radio broadcasts cleanly). Both 32-block Latent Resonant Veins and 128-block Cache/Vault beacons derive deterministically from `(worldSeed, cellCoord)` and track depletion in per-dimension `ResonanceSavedData` (`long[]` NBT) with zero chunk force-loading.
 - **Acoustic Crystallization Integration:** `SeismicThumperBlockEntity` checks `AcousticFieldRegistry#computeNetAmplitudeAt` for an active uncancelled `WireSpeaker` matching `VeinFreqHz` (`±250 Hz`); pulsing while matched crystallizes 2–4 `raw_resonant_ore` and permanently marks that vein cell depleted.
 
+### Priority 5B — `Makers Supply Caches` (`makers_cache`) & `Harmonic Vaults` (`harmonic_vault`)
+- **Zero-Craft Exploration Puzzle Blocks & Diegetic Breadcrumb Rewards:** Placed `makers_cache` and `harmonic_vault` in `CREATIVE_ONLY_ITEMS` (full JEI/tooltip docs, zero survival crafting recipes) so they remain true discovery/adventure puzzle blocks. Solving a `MakersCacheBlock` drops the diegetic `"Creeper Repel (28kHz)"` stamped Punchcard alongside Electron Chips and Resonant Dust, while resonating open a `HarmonicVaultBlock` via `AcousticFieldRegistry` drops a Makers Archive Punchcard hinting at 12 Hz Warden pacification and permanently silences its 128m sector beacon in `ResonanceSavedData` (0 idle tick cost once unlocked).
+
+
 
 
 

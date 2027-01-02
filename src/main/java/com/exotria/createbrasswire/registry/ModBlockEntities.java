@@ -421,6 +421,20 @@ public final class ModBlockEntities {
                             ModBlocks.SEISMIC_THUMPER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.MakersCacheBlockEntity>> MAKERS_CACHE =
+            BLOCK_ENTITIES.register("makers_cache", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.MakersCacheBlockEntity::new,
+                            ModBlocks.MAKERS_CACHE.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.HarmonicVaultBlockEntity>> HARMONIC_VAULT =
+            BLOCK_ENTITIES.register("harmonic_vault", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.HarmonicVaultBlockEntity::new,
+                            ModBlocks.HARMONIC_VAULT.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
