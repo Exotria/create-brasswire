@@ -50,6 +50,12 @@ public final class ForeignAdapterMath {
             double remainingStress
     ) {}
 
+    public record StageMetrics(double stageRatio, boolean atMaxStage) {
+        public static final StageMetrics NONE = new StageMetrics(0.0, false);
+    }
+
+    public record ThresholdSwitchMetrics(boolean powered, double fillRatio, int currentLevel) {}
+
     private ForeignAdapterMath() {}
 
     /**
@@ -295,5 +301,52 @@ public final class ForeignAdapterMath {
     /** Converts a non-negative tick count to seconds at 20 TPS. */
     public static double ticksToSeconds(int ticks) {
         return Math.max(0, ticks) / 20.0;
+    }
+
+    /**
+     * Returns priority index ({@code 0} = highest, {@code -1} = unrecognized) for standard Vanilla
+     * integer growth/fill stage properties observed through an {@code ObserverBlock}.
+     */
+    public static int stagePropertyPriority(String propertyName) {
+        if (propertyName == null || propertyName.isBlank()) {
+            return -1;
+        }
+        return switch (propertyName) {
+            case "age" -> 0;
+            case "honey_level" -> 1;
+            case "level" -> 2;
+            case "charges" -> 3;
+            case "moisture" -> 4;
+            case "bites" -> 5;
+            default -> -1;
+        };
+    }
+
+    /** Computes normalized {@code [0.0..1.0]} growth/fill ratio and {@code atMaxStage} for an integer stage property. */
+    public static StageMetrics computeStageMetrics(int current, int min, int max) {
+        if (max <= min) {
+            return StageMetrics.NONE;
+        }
+        double ratio = clampRatio(current - min, max - min);
+        return new StageMetrics(ratio, current >= max);
+    }
+
+    /** Computes Create Threshold Switch normalized fill ratio and sanitized level metrics. */
+    public static ThresholdSwitchMetrics computeThresholdSwitchMetrics(
+            boolean powered,
+            int currentLevel,
+            int minLevel,
+            int maxLevel,
+            float displayLevel
+    ) {
+        double ratio;
+        if (maxLevel > minLevel) {
+            ratio = clampRatio(currentLevel - minLevel, maxLevel - minLevel);
+        } else if (Float.isFinite(displayLevel) && displayLevel > 0.0f) {
+            ratio = clampRatio(displayLevel, 1.0);
+        } else {
+            ratio = 0.0;
+        }
+        return new ThresholdSwitchMetrics(powered, ratio, Math.max(0, currentLevel));
     }
 }

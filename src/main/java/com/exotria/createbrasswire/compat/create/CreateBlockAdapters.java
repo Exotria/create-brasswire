@@ -10,7 +10,9 @@ import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.ItemMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.SlotSample;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.StressMetrics;
 import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.TankSample;
+import com.exotria.createbrasswire.core.foreign.ForeignAdapterMath.ThresholdSwitchMetrics;
 import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.value.MatchSpec;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.simibubi.create.AllBlockEntityTypes;
@@ -29,9 +31,11 @@ import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.redstone.link.LinkBehaviour;
 import com.simibubi.create.content.redstone.link.RedstoneLinkBlock;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler;
+import com.simibubi.create.content.redstone.smartObserver.SmartObserverBlock;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.observer.TrackObserver;
 import com.simibubi.create.content.trains.station.GlobalStation;
+import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -173,6 +177,17 @@ public final class CreateBlockAdapters {
             PortSpec.numberOutput("Busy")
     );
 
+    private static final List<PortSpec> SMART_OBSERVER_PORTS = List.of(
+            PortSpec.numberOutput("Powered"),
+            PortSpec.itemFilterOutput("Filter")
+    );
+
+    private static final List<PortSpec> THRESHOLD_SWITCH_PORTS = List.of(
+            PortSpec.numberOutput("Powered"),
+            PortSpec.numberOutput("FillRatio"),
+            PortSpec.numberOutput("CurrentLevel")
+    );
+
     private CreateBlockAdapters() {}
 
     public static void register(RegisterCapabilitiesEvent event) {
@@ -182,6 +197,8 @@ public final class CreateBlockAdapters {
         registerStressometer(event);
         registerEncasedFan(event);
         registerRedstoneLink(event);
+        registerSmartObserver(event);
+        registerThresholdSwitch(event);
         registerFluidTank(event, AllBlockEntityTypes.FLUID_TANK.get());
         registerFluidTank(event, AllBlockEntityTypes.CREATIVE_FLUID_TANK.get());
         registerBasin(event);
@@ -202,7 +219,7 @@ public final class CreateBlockAdapters {
         registerCrushingWheelController(event);
 
         CreateBrasswire.LOGGER.info(
-                "[Brasswire] Registered Create 6.0 dedicated read-only IWireNode adapters (18 block entity families)"
+                "[Brasswire] Registered Create 6.0 dedicated read-only IWireNode adapters (20 block entity families)"
         );
     }
 
@@ -995,5 +1012,79 @@ public final class CreateBlockAdapters {
             }
         }
         return 0.0;
+    }
+
+    private static void registerSmartObserver(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                AllBlockEntityTypes.SMART_OBSERVER.get(),
+                (be, side) -> {
+                    Level level = be.getLevel();
+                    if (level == null || be.isRemoved()) {
+                        return null;
+                    }
+                    return AbstractReadOnlyForeignNode.of(
+                            level,
+                            be.getBlockPos(),
+                            blockTitle(level, be.getBlockPos()),
+                            SMART_OBSERVER_PORTS,
+                            AbstractReadOnlyForeignNode.POLL_FAST_TICKS,
+                            portId -> switch (portId) {
+                                case "Powered" -> {
+                                    BlockState s = level.getBlockState(be.getBlockPos());
+                                    boolean powered = (s.hasProperty(SmartObserverBlock.POWERED)
+                                            && s.getValue(SmartObserverBlock.POWERED))
+                                            || be.turnOffTicks > 0;
+                                    yield WireValue.ofBoolean(powered);
+                                }
+                                case "Filter" -> {
+                                    FilteringBehaviour filtering = be.getBehaviour(FilteringBehaviour.TYPE);
+                                    ItemStack stack = filtering != null ? filtering.getFilter() : ItemStack.EMPTY;
+                                    if (stack == null || stack.isEmpty()) {
+                                        yield WireValue.EMPTY_ITEM_FILTER;
+                                    }
+                                    String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                                    yield WireValue.ofItemFilter(MatchSpec.ofItem(itemId, Math.max(1, stack.getCount())));
+                                }
+                                default -> null;
+                            }
+                    );
+                }
+        );
+    }
+
+    private static void registerThresholdSwitch(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                AllBlockEntityTypes.THRESHOLD_SWITCH.get(),
+                (be, side) -> {
+                    Level level = be.getLevel();
+                    if (level == null || be.isRemoved()) {
+                        return null;
+                    }
+                    return AbstractReadOnlyForeignNode.of(
+                            level,
+                            be.getBlockPos(),
+                            blockTitle(level, be.getBlockPos()),
+                            THRESHOLD_SWITCH_PORTS,
+                            AbstractReadOnlyForeignNode.POLL_STANDARD_TICKS,
+                            portId -> {
+                                ThresholdSwitchMetrics m = ForeignAdapterMath.computeThresholdSwitchMetrics(
+                                        be.isPowered(),
+                                        be.getStockLevel(),
+                                        be.getMinLevel(),
+                                        be.getMaxLevel(),
+                                        be.getLevelForDisplay()
+                                );
+                                return switch (portId) {
+                                    case "Powered" -> WireValue.ofBoolean(m.powered());
+                                    case "FillRatio" -> WireValue.ofNumber(m.fillRatio());
+                                    case "CurrentLevel" -> WireValue.ofNumber(m.currentLevel());
+                                    default -> null;
+                                };
+                            }
+                    );
+                }
+        );
     }
 }

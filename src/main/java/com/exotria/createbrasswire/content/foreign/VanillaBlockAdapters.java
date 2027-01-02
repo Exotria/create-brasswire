@@ -26,7 +26,9 @@ import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.ChiseledBookShelfBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.CrafterBlock;
+import net.minecraft.world.level.block.DetectorRailBlock;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.ObserverBlock;
 import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.SculkSensorBlock;
@@ -46,10 +48,13 @@ import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SculkSensorPhase;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 import javax.annotation.Nullable;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -129,10 +134,18 @@ public final class VanillaBlockAdapters {
             PortSpec.numberOutput("Charges")
     );
 
+    private static final List<PortSpec> OBSERVER_PORTS = List.of(
+            PortSpec.numberOutput("Powered"),
+            PortSpec.stringOutput("ObservedBlock"),
+            PortSpec.numberOutput("StageRatio").asAdvanced(),
+            PortSpec.numberOutput("AtMaxStage").asAdvanced()
+    );
+
     private VanillaBlockAdapters() {}
 
     public static void register(RegisterCapabilitiesEvent event) {
         int redstoneControlCount = registerRedstoneControls(event);
+        int observerCount = registerObservers(event);
         registerCrafter(event);
         registerSculkSensors(event);
         registerChiseledBookshelf(event);
@@ -146,8 +159,9 @@ public final class VanillaBlockAdapters {
         registerRespawnAnchor(event);
 
         CreateBrasswire.LOGGER.info(
-                "[Brasswire] Registered Vanilla 1.21.1 dedicated read-only IWireNode adapters ({} redstone control blocks + 11 block/BE families)",
-                redstoneControlCount
+                "[Brasswire] Registered Vanilla 1.21.1 dedicated read-only IWireNode adapters ({} redstone control blocks + {} observers + 11 block/BE families)",
+                redstoneControlCount,
+                observerCount
         );
     }
 
@@ -161,7 +175,8 @@ public final class VanillaBlockAdapters {
                     || block instanceof ButtonBlock
                     || block instanceof PressurePlateBlock
                     || block instanceof WeightedPressurePlateBlock
-                    || block instanceof ComparatorBlock)) {
+                    || block instanceof ComparatorBlock
+                    || block instanceof DetectorRailBlock)) {
                 continue;
             }
             event.registerBlock(
@@ -189,6 +204,22 @@ public final class VanillaBlockAdapters {
         return count;
     }
 
+    private static int registerObservers(RegisterCapabilitiesEvent event) {
+        int count = 0;
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (event.isBlockRegistered(BrasswireCapabilities.WIRE_NODE, block) || !(block instanceof ObserverBlock)) {
+                continue;
+            }
+            event.registerBlock(
+                    BrasswireCapabilities.WIRE_NODE,
+                    (level, pos, state, be, side) -> new ObserverWireNode(level, pos),
+                    block
+            );
+            count++;
+        }
+        return count;
+    }
+
     private static int readRedstoneControlPower(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         Block block = state.getBlock();
@@ -205,6 +236,9 @@ public final class VanillaBlockAdapters {
             return state.hasProperty(WeightedPressurePlateBlock.POWER)
                     ? ForeignAdapterMath.clampAnalog(state.getValue(WeightedPressurePlateBlock.POWER))
                     : 0;
+        }
+        if (block instanceof DetectorRailBlock) {
+            return state.hasProperty(DetectorRailBlock.POWERED) && state.getValue(DetectorRailBlock.POWERED) ? 15 : 0;
         }
         if (block instanceof ComparatorBlock) {
             if (level.getBlockEntity(pos) instanceof ComparatorBlockEntity cbe) {
@@ -751,6 +785,80 @@ public final class VanillaBlockAdapters {
             cachedSecondary = tag.getString("secondary_effect");
             cachedActive = tier > 0 && !beacon.getBeamSections().isEmpty();
             cachedTick = tick;
+        }
+    }
+
+    private static final class ObserverWireNode extends AbstractReadOnlyForeignNode {
+        private long cachedTick = Long.MIN_VALUE;
+        private boolean cachedPowered = false;
+        private String cachedObservedBlock = "";
+        private ForeignAdapterMath.StageMetrics cachedStage = ForeignAdapterMath.StageMetrics.NONE;
+
+        ObserverWireNode(Level level, BlockPos pos) {
+            super(level, pos, level.getBlockState(pos).getBlock().getName().getString(), OBSERVER_PORTS, POLL_FAST_TICKS);
+        }
+
+        @Override
+        @Nullable
+        protected WireValue readOutput(String portId) {
+            refreshIfNeeded();
+            return switch (portId) {
+                case "Powered" -> WireValue.ofBoolean(cachedPowered);
+                case "ObservedBlock" -> WireValue.ofString(cachedObservedBlock);
+                case "StageRatio" -> WireValue.ofNumber(cachedStage.stageRatio());
+                case "AtMaxStage" -> WireValue.ofBoolean(cachedStage.atMaxStage());
+                default -> null;
+            };
+        }
+
+        private void refreshIfNeeded() {
+            long tick = level.getGameTime();
+            if (tick == cachedTick) {
+                return;
+            }
+            BlockState state = level.getBlockState(pos);
+            cachedPowered = state.hasProperty(ObserverBlock.POWERED) && state.getValue(ObserverBlock.POWERED);
+            cachedObservedBlock = "";
+            cachedStage = ForeignAdapterMath.StageMetrics.NONE;
+
+            if (state.hasProperty(ObserverBlock.FACING)) {
+                BlockPos targetPos = pos.relative(state.getValue(ObserverBlock.FACING));
+                if (level.isLoaded(targetPos)) {
+                    BlockState targetState = level.getBlockState(targetPos);
+                    cachedObservedBlock = BuiltInRegistries.BLOCK.getKey(targetState.getBlock()).toString();
+                    cachedStage = inspectStageProperty(targetState);
+                }
+            }
+            cachedTick = tick;
+        }
+
+        private static ForeignAdapterMath.StageMetrics inspectStageProperty(BlockState state) {
+            int bestPriority = Integer.MAX_VALUE;
+            IntegerProperty bestProp = null;
+            for (Property<?> prop : state.getProperties()) {
+                if (prop instanceof IntegerProperty intProp) {
+                    int prio = ForeignAdapterMath.stagePropertyPriority(intProp.getName());
+                    if (prio >= 0 && prio < bestPriority) {
+                        bestPriority = prio;
+                        bestProp = intProp;
+                    }
+                }
+            }
+            if (bestProp == null) {
+                return ForeignAdapterMath.StageMetrics.NONE;
+            }
+            Collection<Integer> possible = bestProp.getPossibleValues();
+            int min = Integer.MAX_VALUE;
+            int max = Integer.MIN_VALUE;
+            for (int v : possible) {
+                if (v < min) min = v;
+                if (v > max) max = v;
+            }
+            if (min == Integer.MAX_VALUE) {
+                return ForeignAdapterMath.StageMetrics.NONE;
+            }
+            int current = state.getValue(bestProp);
+            return ForeignAdapterMath.computeStageMetrics(current, min, max);
         }
     }
 }

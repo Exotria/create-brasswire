@@ -336,4 +336,56 @@ class ForeignAdapterMathTest {
         assertEquals(0.0, ForeignAdapterMath.ticksToSeconds(0), 1e-9);
         assertEquals(10.0, ForeignAdapterMath.ticksToSeconds(200), 1e-9);
     }
+
+    @Test
+    void observerStageMetricsPrioritizeStandardPropertiesAndComputeNormalizedRipeness() {
+        assertEquals(0, ForeignAdapterMath.stagePropertyPriority("age"));
+        assertTrue(ForeignAdapterMath.stagePropertyPriority("age") < ForeignAdapterMath.stagePropertyPriority("honey_level"));
+        assertTrue(ForeignAdapterMath.stagePropertyPriority("honey_level") < ForeignAdapterMath.stagePropertyPriority("level"));
+        assertEquals(-1, ForeignAdapterMath.stagePropertyPriority("facing"));
+        assertEquals(-1, ForeignAdapterMath.stagePropertyPriority(""));
+        assertEquals(-1, ForeignAdapterMath.stagePropertyPriority(null));
+
+        // Wheat crop age 0..7
+        var unripe = ForeignAdapterMath.computeStageMetrics(0, 0, 7);
+        assertEquals(0.0, unripe.stageRatio(), 1e-9);
+        assertFalse(unripe.atMaxStage());
+
+        var mid = ForeignAdapterMath.computeStageMetrics(3, 0, 7);
+        assertEquals(3.0 / 7.0, mid.stageRatio(), 1e-9);
+        assertFalse(mid.atMaxStage());
+
+        var ripe = ForeignAdapterMath.computeStageMetrics(7, 0, 7);
+        assertEquals(1.0, ripe.stageRatio(), 1e-9);
+        assertTrue(ripe.atMaxStage());
+
+        // Cauldron level 1..3 (non-zero min)
+        var cauldronHalf = ForeignAdapterMath.computeStageMetrics(2, 1, 3);
+        assertEquals(0.5, cauldronHalf.stageRatio(), 1e-9);
+        assertFalse(cauldronHalf.atMaxStage());
+
+        // Degenerate range
+        var invalid = ForeignAdapterMath.computeStageMetrics(5, 5, 5);
+        assertEquals(0.0, invalid.stageRatio(), 1e-9);
+        assertFalse(invalid.atMaxStage());
+    }
+
+    @Test
+    void thresholdSwitchMetricsComputeRangeRatioAndFallbackDisplayLevelSafely() {
+        var normal = ForeignAdapterMath.computeThresholdSwitchMetrics(true, 32, 0, 64, 0.5f);
+        assertTrue(normal.powered());
+        assertEquals(0.5, normal.fillRatio(), 1e-9);
+        assertEquals(32, normal.currentLevel());
+
+        // Fallback to displayLevel when min==max
+        var fallback = ForeignAdapterMath.computeThresholdSwitchMetrics(false, 12, 0, 0, 0.75f);
+        assertFalse(fallback.powered());
+        assertEquals(0.75, fallback.fillRatio(), 1e-9);
+        assertEquals(12, fallback.currentLevel());
+
+        // NaN/negative sanitization
+        var bad = ForeignAdapterMath.computeThresholdSwitchMetrics(false, -10, 0, 0, Float.NaN);
+        assertEquals(0.0, bad.fillRatio(), 1e-9);
+        assertEquals(0, bad.currentLevel());
+    }
 }
