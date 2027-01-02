@@ -3,6 +3,7 @@ package com.exotria.createbrasswire.content.sensor;
 import com.exotria.createbrasswire.api.IWireNode;
 import com.exotria.createbrasswire.compat.sable.SableHelper;
 import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.core.acoustic.AcousticFieldRegistry;
 import com.exotria.createbrasswire.core.port.NodeAddr;
 import com.exotria.createbrasswire.core.port.OffsetTransformUtil;
 import com.exotria.createbrasswire.core.port.PortDirection;
@@ -10,6 +11,9 @@ import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireEvaluationContext;
 import com.exotria.createbrasswire.core.sable.OrientationMath;
+import com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic;
+import com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind;
+import com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.FireDecision;
 import com.exotria.createbrasswire.core.sensor.RangerGimbalMath;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireValue;
@@ -24,15 +28,27 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -52,8 +68,9 @@ import java.util.Objects;
  * {@code [Adv] AnglesIn (Vec3)}) and {@code [Adv] Offset (Vec3)} while outputting live
  * {@code WorldOrigin}, {@code MountAngles}, {@code CurrentAngles}, and {@code OnTarget}—acting
  * as Brasswire's hands-on Quaternion & Frame-Transform teaching anchor ({@code world_to_local},
- * {@code quat_compose}, {@code quat_angle_delta}, {@code quat_slerp}). When a {@code Ranger + Laser 2.0}
- * is socketed in its wrist, exposes all Ranger ports right on its static baseplate.
+ * {@code quat_compose}, {@code quat_angle_delta}, {@code quat_slerp}). Supports socketing either a
+ * {@code Ranger + Laser 2.0} or any of the 5 Tier 3 Precision Point-Defense &amp; Utility Barrels
+ * right into its wrist socket.
  */
 public class BrassGimbalAimerBlockEntity extends BlockEntity
         implements IWireNode, TransformableBlockEntity, IHaveGoggleInformation {
@@ -61,19 +78,28 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
     private static final int RANGER_POLL_INTERVAL_TICKS = 4;
 
     public enum PayloadKind {
-        NONE("none", "Empty"),
-        RANGER("ranger", "Ranger + Laser 2.0");
+        NONE("none", "Empty", null),
+        RANGER("ranger", "Ranger + Laser 2.0", null),
+        FLAK_BARREL("flak_barrel", "Point-Defense Flak Barrel", BarrelKind.FLAK),
+        SEARCHLIGHT_BARREL("searchlight_barrel", "Brass Searchlight Barrel", BarrelKind.SEARCHLIGHT),
+        GRAPPLE_BARREL("grapple_barrel", "Grapple / Net Barrel", BarrelKind.GRAPPLE_NET),
+        EXTINGUISHER_BARREL("extinguisher_barrel", "Potion / Extinguisher Barrel", BarrelKind.EXTINGUISHER),
+        RESONANT_BARREL("resonant_barrel", "Focused Resonant Emitter", BarrelKind.RESONANT_EMITTER);
 
         private final String id;
         private final String displayName;
+        private final BarrelKind barrelKind;
 
-        PayloadKind(String id, String displayName) {
+        PayloadKind(String id, String displayName, BarrelKind barrelKind) {
             this.id = id;
             this.displayName = displayName;
+            this.barrelKind = barrelKind;
         }
 
         public String id() { return id; }
         public String displayName() { return displayName; }
+        public BarrelKind barrelKind() { return barrelKind; }
+        public boolean isBarrel() { return barrelKind != null; }
 
         public static PayloadKind byId(String raw) {
             if (raw != null) {
@@ -82,6 +108,14 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
                         return k;
                     }
                 }
+            }
+            return NONE;
+        }
+
+        public static PayloadKind fromBarrel(BarrelKind bk) {
+            if (bk == null) return NONE;
+            for (PayloadKind k : values()) {
+                if (k.barrelKind == bk) return k;
             }
             return NONE;
         }
@@ -101,12 +135,29 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
             PortSpec.numberOutput("HasPayload")
     );
 
+    private static final List<PortSpec> BARREL_PORTS = List.of(
+            PortSpec.numberInput("Fire", 0.0),
+            PortSpec.numberInput("FreqHz", 28_000.0).asAdvanced(),
+            PortSpec.numberInput("Pull", 0.0).asAdvanced(),
+
+            PortSpec.numberOutput("Ready"),
+            PortSpec.numberOutput("Charge"),
+            PortSpec.numberOutput("Fired"),
+            PortSpec.numberOutput("TargetHit")
+    );
+
     private static final List<PortSpec> RANGER_COMBINED_PORTS;
+    private static final List<PortSpec> BARREL_COMBINED_PORTS;
     static {
         List<PortSpec> combined = new ArrayList<>(BASE_PORTS.size() + BrassRangerBlockEntity.RANGER_PORTS.size());
         combined.addAll(BASE_PORTS);
         combined.addAll(BrassRangerBlockEntity.RANGER_PORTS);
         RANGER_COMBINED_PORTS = List.copyOf(combined);
+
+        List<PortSpec> barrelCombined = new ArrayList<>(BASE_PORTS.size() + BARREL_PORTS.size());
+        barrelCombined.addAll(BASE_PORTS);
+        barrelCombined.addAll(BARREL_PORTS);
+        BARREL_COMBINED_PORTS = List.copyOf(barrelCombined);
     }
 
     private final Map<String, WireConnection> inputConnections = new LinkedHashMap<>();
@@ -133,6 +184,16 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
     private double beamLength = RangerGimbalMath.DEFAULT_RANGE;
     private boolean lastHit = false;
 
+    // Socketed Barrel state
+    private boolean fireRequested = false;
+    private double barrelFreqHz = 28_000.0;
+    private double grapplePull = 0.0;
+    private int barrelCharge = 100;
+    private long lastBarrelFireTick = -100L;
+    private boolean barrelFiredLastTick = false;
+    private boolean barrelTargetHit = false;
+    private String activeResonantNodeId = null;
+
     private double lastSyncedYaw = Double.NaN;
     private double lastSyncedPitch = Double.NaN;
     private double lastSyncedBeam = -1.0;
@@ -145,7 +206,8 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
     }
 
     public static boolean isCompatiblePayload(ItemStack stack) {
-        return stack != null && stack.is(ModItems.BRASS_RANGER.get());
+        if (stack == null || stack.isEmpty()) return false;
+        return stack.is(ModItems.BRASS_RANGER.get()) || stack.getItem() instanceof GimbalBarrelItem;
     }
 
     public boolean hasPayload() { return payload != PayloadKind.NONE; }
@@ -161,15 +223,26 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
     public boolean isLastHit() { return lastHit; }
 
     public ItemStack createPayloadItemStack() {
-        return payload == PayloadKind.RANGER
-                ? new ItemStack(ModItems.BRASS_RANGER.get())
-                : ItemStack.EMPTY;
+        return switch (payload) {
+            case RANGER -> new ItemStack(ModItems.BRASS_RANGER.get());
+            case FLAK_BARREL -> new ItemStack(ModItems.GIMBAL_BARREL_FLAK.get());
+            case SEARCHLIGHT_BARREL -> new ItemStack(ModItems.GIMBAL_BARREL_SEARCHLIGHT.get());
+            case GRAPPLE_BARREL -> new ItemStack(ModItems.GIMBAL_BARREL_GRAPPLE.get());
+            case EXTINGUISHER_BARREL -> new ItemStack(ModItems.GIMBAL_BARREL_EXTINGUISHER.get());
+            case RESONANT_BARREL -> new ItemStack(ModItems.GIMBAL_BARREL_RESONANT.get());
+            case NONE -> ItemStack.EMPTY;
+        };
     }
 
     public ItemStack socketPayload(ItemStack stack) {
         ItemStack previous = createPayloadItemStack();
+        clearResonantEmitter();
         if (stack.is(ModItems.BRASS_RANGER.get())) {
             payload = PayloadKind.RANGER;
+        } else if (stack.getItem() instanceof GimbalBarrelItem barrelItem) {
+            payload = PayloadKind.fromBarrel(barrelItem.getBarrelKind());
+            barrelCharge = barrelItem.getBarrelKind().maxCharge();
+            lastBarrelFireTick = -100L;
         }
         onPayloadSchemaChanged();
         return previous;
@@ -177,6 +250,7 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
 
     public ItemStack ejectPayload() {
         ItemStack previous = createPayloadItemStack();
+        clearResonantEmitter();
         if (payload != PayloadKind.NONE) {
             payload = PayloadKind.NONE;
             onPayloadSchemaChanged();
@@ -248,6 +322,8 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
         boolean changed = refreshBaseTelemetry(sl);
         if (payload == PayloadKind.RANGER && pollTick) {
             changed |= runSocketedRanger(sl);
+        } else if (payload.isBarrel() && pollTick) {
+            changed |= runSocketedBarrel(sl);
         }
         if (changed) {
             NodeAddr addr = NodeAddr.of(PosUtil.toGrid(worldPosition), 0);
@@ -318,6 +394,140 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
         return changed;
     }
 
+    private boolean runSocketedBarrel(ServerLevel sl) {
+        BarrelKind bk = payload.barrelKind();
+        if (bk == null) return false;
+        long now = sl.getGameTime();
+        FireDecision dec = GimbalBarrelLogic.evaluateFire(bk, fireRequested, barrelCharge, lastBarrelFireTick, now);
+        barrelCharge = dec.nextCharge();
+        lastBarrelFireTick = dec.nextLastFireTick();
+        barrelFiredLastTick = dec.shouldFire();
+        barrelTargetHit = false;
+
+        if (dec.shouldFire()) {
+            Vec3d localDir = computeLocalAimDir();
+            Vec3 globalDir = SableHelper.localDirToGlobal(sl, worldPosition,
+                    new Vec3(localDir.x(), localDir.y(), localDir.z())).normalize();
+            Vec3 headLocal = new Vec3(
+                    worldPosition.getX() + 0.5 + offsetLocal.x(),
+                    worldPosition.getY() + 0.5 + offsetLocal.y(),
+                    worldPosition.getZ() + 0.5 + offsetLocal.z()
+            );
+            Vec3 origin = SableHelper.projectToGlobal(sl, headLocal);
+            Vec3d o = new Vec3d(origin.x, origin.y, origin.z);
+            Vec3d d = new Vec3d(globalDir.x, globalDir.y, globalDir.z);
+            AABB searchBox = new AABB(origin, origin).inflate(bk.rangeMeters());
+
+            switch (bk) {
+                case FLAK -> {
+                    int intercepts = 0;
+                    for (Projectile proj : sl.getEntitiesOfClass(Projectile.class, searchBox, Entity::isAlive)) {
+                        Vec3 p = proj.position();
+                        if (GimbalBarrelLogic.isPointInBarrelCone(o, d, new Vec3d(p.x, p.y, p.z), bk.rangeMeters(), bk.halfConeDeg())) {
+                            proj.discard();
+                            sl.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                            intercepts++;
+                        }
+                    }
+                    if (intercepts == 0) {
+                        for (Monster m : sl.getEntitiesOfClass(Monster.class, searchBox, LivingEntity::isAlive)) {
+                            Vec3 p = m.getEyePosition();
+                            if (GimbalBarrelLogic.isPointInBarrelCone(o, d, new Vec3d(p.x, p.y, p.z), bk.rangeMeters(), bk.halfConeDeg())) {
+                                m.hurt(sl.damageSources().magic(), 4.0f);
+                                sl.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 6, 0.3, 0.3, 0.3, 0.1);
+                                intercepts++;
+                                break;
+                            }
+                        }
+                    }
+                    barrelTargetHit = intercepts > 0;
+                    sl.playSound(null, worldPosition, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.BLOCKS, 0.65f, 1.35f);
+                }
+                case SEARCHLIGHT -> {
+                    for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, searchBox, LivingEntity::isAlive)) {
+                        Vec3 p = e.getEyePosition();
+                        if (GimbalBarrelLogic.isPointInBarrelCone(o, d, new Vec3d(p.x, p.y, p.z), bk.rangeMeters(), bk.halfConeDeg())) {
+                            e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, true, false));
+                            barrelTargetHit = true;
+                        }
+                    }
+                    Vec3 beamPt = origin.add(globalDir.scale(Math.min(12.0, bk.rangeMeters())));
+                    sl.sendParticles(ParticleTypes.END_ROD, beamPt.x, beamPt.y, beamPt.z, 2, 0.1, 0.1, 0.1, 0.0);
+                }
+                case GRAPPLE_NET -> {
+                    for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, searchBox, LivingEntity::isAlive)) {
+                        Vec3 p = e.getEyePosition();
+                        if (GimbalBarrelLogic.isPointInBarrelCone(o, d, new Vec3d(p.x, p.y, p.z), bk.rangeMeters(), bk.halfConeDeg())) {
+                            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 3, false, true));
+                            if (grapplePull > 0.05) {
+                                Vec3d pull = GimbalBarrelLogic.computeGrapplePullVelocity(o, new Vec3d(p.x, p.y, p.z), grapplePull);
+                                e.push(pull.x(), pull.y(), pull.z());
+                                e.hurtMarked = true;
+                            }
+                            sl.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 8, 0.25, 0.25, 0.25, 0.05);
+                            barrelTargetHit = true;
+                            break;
+                        }
+                    }
+                    sl.playSound(null, worldPosition, SoundEvents.FISHING_BOBBER_THROW, SoundSource.BLOCKS, 0.7f, 0.85f);
+                }
+                case EXTINGUISHER -> {
+                    for (int step = 1; step <= 14; step++) {
+                        Vec3 pt = origin.add(globalDir.scale(step));
+                        BlockPos bp = BlockPos.containing(pt);
+                        if (sl.getBlockState(bp).getBlock() instanceof FireBlock) {
+                            sl.setBlock(bp, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                            barrelTargetHit = true;
+                        }
+                        if (step % 3 == 0) {
+                            sl.sendParticles(ParticleTypes.SPLASH, pt.x, pt.y, pt.z, 5, 0.35, 0.35, 0.35, 0.05);
+                        }
+                    }
+                    for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, searchBox, LivingEntity::isAlive)) {
+                        Vec3 p = e.getEyePosition();
+                        if (GimbalBarrelLogic.isPointInBarrelCone(o, d, new Vec3d(p.x, p.y, p.z), bk.rangeMeters(), bk.halfConeDeg())
+                                && e.isOnFire()) {
+                            e.clearFire();
+                            barrelTargetHit = true;
+                        }
+                    }
+                    sl.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.3f);
+                }
+                case RESONANT_EMITTER -> {
+                    BrassRangerBlockEntity.RaycastSample hit = BrassRangerBlockEntity.performRaycast(
+                            sl, origin.add(globalDir.scale(0.35)), globalDir, bk.rangeMeters(), false, false);
+                    Vec3 targetPt = hit.hitPos();
+                    String dim = sl.dimension().location().toString();
+                    activeResonantNodeId = "gimbal_res_" + worldPosition.asLong();
+                    AcousticFieldRegistry.upsertEmitter(dim, new AcousticFieldRegistry.Emitter(
+                            activeResonantNodeId,
+                            new Vec3d(targetPt.x, targetPt.y, targetPt.z),
+                            barrelFreqHz, 0.95, 0.0, 8.0, "", ""
+                    ));
+                    sl.sendParticles(ParticleTypes.SONIC_BOOM, targetPt.x, targetPt.y, targetPt.z, 1, 0, 0, 0, 0);
+                    barrelTargetHit = hit.hit();
+                }
+            }
+        } else if (bk == BarrelKind.RESONANT_EMITTER && !fireRequested && activeResonantNodeId != null) {
+            clearResonantEmitter();
+        }
+
+        boolean ready = (now - lastBarrelFireTick) >= bk.cooldownTicks() && barrelCharge >= bk.fireCost();
+        boolean changed = false;
+        changed |= setOut("Ready", WireValue.ofBoolean(ready));
+        changed |= setOut("Charge", WireValue.ofNumber((double) barrelCharge / bk.maxCharge()));
+        changed |= setOut("Fired", WireValue.ofBoolean(barrelFiredLastTick));
+        changed |= setOut("TargetHit", WireValue.ofBoolean(barrelTargetHit));
+        return changed;
+    }
+
+    private void clearResonantEmitter() {
+        if (activeResonantNodeId != null && level instanceof ServerLevel sl) {
+            AcousticFieldRegistry.removeEmitter(sl.dimension().location().toString(), activeResonantNodeId);
+            activeResonantNodeId = null;
+        }
+    }
+
     private boolean setOut(String portId, WireValue value) {
         WireValue prev = outputs.get(portId);
         if (Objects.equals(prev, value)) {
@@ -350,6 +560,7 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
     @Override
     public void onChunkUnloaded() {
         chunkUnloaded = true;
+        clearResonantEmitter();
         if (level != null) {
             if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
                 com.exotria.createbrasswire.client.render.ClientWireRegistry.unregister(level, worldPosition);
@@ -362,6 +573,7 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
 
     @Override
     public void setRemoved() {
+        clearResonantEmitter();
         if (level != null) {
             if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
                 com.exotria.createbrasswire.client.render.ClientWireRegistry.unregister(level, worldPosition);
@@ -393,7 +605,9 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
 
     @Override
     public List<PortSpec> getPorts() {
-        return payload == PayloadKind.RANGER ? RANGER_COMBINED_PORTS : BASE_PORTS;
+        if (payload == PayloadKind.RANGER) return RANGER_COMBINED_PORTS;
+        if (payload.isBarrel()) return BARREL_COMBINED_PORTS;
+        return BASE_PORTS;
     }
 
     @Override
@@ -483,6 +697,10 @@ public class BrassGimbalAimerBlockEntity extends BlockEntity
             laserColorIndex = RangerGimbalMath.clampLaserColorIndex(context.getInput("LaserColor").asNumber());
             detectEntities = context.getInput("DetectEntities").asBoolean();
             detectFluids = context.getInput("DetectFluids").asBoolean();
+        } else if (payload.isBarrel()) {
+            fireRequested = context.getInput("Fire").asBoolean();
+            barrelFreqHz = GimbalBarrelLogic.clampResonantFrequency(context.getInput("FreqHz").asNumber());
+            grapplePull = context.getInput("Pull").asNumber();
         }
         return false;
     }

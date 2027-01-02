@@ -251,6 +251,9 @@
 - **Zero-Entity-Lag Echo Field & Pausable 3-Phase Leviathan Anchor (`phase_stabilizer`):** Rather than spawning intangible entity swarms across unloaded chunks, `PhaseAndLeviathanLogic#sampleNearbyEcho` projects deterministic 64×64 sector Echo transits (`24–44 kHz`, 3-tier breadcrumb static spikes) only while a `PhaseStabilizerBlockEntity` has `Enable = 1` (`0` idle CPU otherwise), materializing `phase_shard` + `harmonic_filament` via `AcousticFieldRegistry` speaker matching and advancing the pausable, repeatable 3-phase Leviathan encounter (`CARRIER_LOCK` -> `NODE_PINNING` (3 orbiting `Node1Pos..Node3Pos`) -> `HARMONIC_COLLAPSE` -> `phase_core`).
 - **Safe Survival Hull-Phasing (`phase_shift_harness`):** Reused existing `ModDataComponents.RESONANT_CHARGE` (max `1000`, refilled `+250` by `Bottled Storm-Charge` or `+150` by `Sonic Charge`), enforced a `32m` anchor tether and `4.7×` accelerated charge drain (`28/s` vs `6/s`) inside solid blocks, and snapped players safely back to their activation anchor on tether overflow, `0` charge, or unequipping (`0` server tick cost when `ACTIVE_HARNESSES` is empty).
 
+### Priority 5C — `Precision Point-Defense & Utility Barrels` (for `Brass Gimbal Aimer`)
+- **Zero Duplicate Turret Block & Shared Capacitor Mechanics:** Extended `BrassGimbalAimerBlockEntity.PayloadKind` directly with `FLAK_BARREL`, `SEARCHLIGHT_BARREL`, `GRAPPLE_BARREL`, `EXTINGUISHER_BARREL`, and `RESONANT_BARREL` (snapped via right-click, popped via Wrench/Shift+Right-Click, preserved in Create Schematics via `SpecialBlockItemRequirement`). Every barrel inherits the gimbal's full quaternion/pantograph aiming while exposing `Fire`, `[Adv] FreqHz`, `[Adv] Pull` -> `Ready`, `Charge`, `Fired`, `TargetHit` powered by a self-recharging internal capacitor so players get responsive point-defense, 48m spotlighting, non-destructive firefighting, mob snaring, and 32m focused ultrasonic projection without ammo-chest boilerplate.
+
 
 
 

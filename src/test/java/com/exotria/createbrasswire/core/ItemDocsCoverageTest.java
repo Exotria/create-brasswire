@@ -102,7 +102,12 @@ class ItemDocsCoverageTest {
             "sculk_stasis_jar",
             "replica_automaton_head",
             "phase_stabilizer",
-            "phase_shift_harness"
+            "phase_shift_harness",
+            "gimbal_barrel_flak",
+            "gimbal_barrel_searchlight",
+            "gimbal_barrel_grapple",
+            "gimbal_barrel_extinguisher",
+            "gimbal_barrel_resonant"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

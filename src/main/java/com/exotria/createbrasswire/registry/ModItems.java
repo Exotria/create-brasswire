@@ -502,6 +502,36 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.create.ResonantMaterialItem(
                             new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC), true));
 
+    public static final DeferredItem<com.exotria.createbrasswire.content.sensor.GimbalBarrelItem> GIMBAL_BARREL_FLAK =
+            ITEMS.register("gimbal_barrel_flak", () ->
+                    new com.exotria.createbrasswire.content.sensor.GimbalBarrelItem(
+                            new Item.Properties().stacksTo(1),
+                            com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind.FLAK));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.sensor.GimbalBarrelItem> GIMBAL_BARREL_SEARCHLIGHT =
+            ITEMS.register("gimbal_barrel_searchlight", () ->
+                    new com.exotria.createbrasswire.content.sensor.GimbalBarrelItem(
+                            new Item.Properties().stacksTo(1),
+                            com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind.SEARCHLIGHT));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.sensor.GimbalBarrelItem> GIMBAL_BARREL_GRAPPLE =
+            ITEMS.register("gimbal_barrel_grapple", () ->
+                    new com.exotria.createbrasswire.content.sensor.GimbalBarrelItem(
+                            new Item.Properties().stacksTo(1),
+                            com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind.GRAPPLE_NET));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.sensor.GimbalBarrelItem> GIMBAL_BARREL_EXTINGUISHER =
+            ITEMS.register("gimbal_barrel_extinguisher", () ->
+                    new com.exotria.createbrasswire.content.sensor.GimbalBarrelItem(
+                            new Item.Properties().stacksTo(1),
+                            com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind.EXTINGUISHER));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.sensor.GimbalBarrelItem> GIMBAL_BARREL_RESONANT =
+            ITEMS.register("gimbal_barrel_resonant", () ->
+                    new com.exotria.createbrasswire.content.sensor.GimbalBarrelItem(
+                            new Item.Properties().stacksTo(1),
+                            com.exotria.createbrasswire.core.sensor.GimbalBarrelLogic.BarrelKind.RESONANT_EMITTER));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

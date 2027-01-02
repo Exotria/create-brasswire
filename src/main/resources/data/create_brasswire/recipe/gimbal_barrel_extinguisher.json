@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " BB",
+    "BAB",
+    "CB "
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "A": {
+      "item": "minecraft:water_bucket"
+    },
+    "C": {
+      "item": "create:fluid_pipe"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:gimbal_barrel_extinguisher",
+    "count": 1
+  }
+}

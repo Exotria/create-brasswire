@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " BB",
+    "BAB",
+    "CB "
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "A": {
+      "item": "minecraft:chain"
+    },
+    "C": {
+      "item": "minecraft:slime_ball"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:gimbal_barrel_grapple",
+    "count": 1
+  }
+}

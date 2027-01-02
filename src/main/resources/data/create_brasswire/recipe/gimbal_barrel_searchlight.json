@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " BB",
+    "BAB",
+    "CB "
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "A": {
+      "item": "minecraft:glowstone"
+    },
+    "C": {
+      "item": "create_brasswire:calibrated_resonant_lens"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:gimbal_barrel_searchlight",
+    "count": 1
+  }
+}

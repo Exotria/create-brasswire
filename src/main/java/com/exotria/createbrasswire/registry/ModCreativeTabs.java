@@ -122,6 +122,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PHASE_SHARD.get());
                         output.accept(ModItems.HARMONIC_FILAMENT.get());
                         output.accept(ModItems.PHASE_CORE.get());
+                        output.accept(ModItems.GIMBAL_BARREL_FLAK.get());
+                        output.accept(ModItems.GIMBAL_BARREL_SEARCHLIGHT.get());
+                        output.accept(ModItems.GIMBAL_BARREL_GRAPPLE.get());
+                        output.accept(ModItems.GIMBAL_BARREL_EXTINGUISHER.get());
+                        output.accept(ModItems.GIMBAL_BARREL_RESONANT.get());
                     })
                     .build());
 

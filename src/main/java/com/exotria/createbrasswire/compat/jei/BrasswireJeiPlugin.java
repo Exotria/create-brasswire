@@ -127,6 +127,11 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("phase_shard", ModItems.PHASE_SHARD.get());
         items.put("harmonic_filament", ModItems.HARMONIC_FILAMENT.get());
         items.put("phase_core", ModItems.PHASE_CORE.get());
+        items.put("gimbal_barrel_flak", ModItems.GIMBAL_BARREL_FLAK.get());
+        items.put("gimbal_barrel_searchlight", ModItems.GIMBAL_BARREL_SEARCHLIGHT.get());
+        items.put("gimbal_barrel_grapple", ModItems.GIMBAL_BARREL_GRAPPLE.get());
+        items.put("gimbal_barrel_extinguisher", ModItems.GIMBAL_BARREL_EXTINGUISHER.get());
+        items.put("gimbal_barrel_resonant", ModItems.GIMBAL_BARREL_RESONANT.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(
