@@ -47,6 +47,7 @@ class ItemDocsCoverageTest {
             "wired_speed_regulator",
             "wired_stepper",
             "precision_servo",
+            "wired_linear_controller",
             "harmonic_dynamo",
             "resonant_capacitor",
             "resonant_mill",

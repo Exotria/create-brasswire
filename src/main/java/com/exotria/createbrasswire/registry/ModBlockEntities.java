@@ -141,6 +141,13 @@ public final class ModBlockEntities {
                             ModBlocks.PRECISION_SERVO.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.WiredLinearControllerBlockEntity>> WIRED_LINEAR_CONTROLLER =
+            BLOCK_ENTITIES.register("wired_linear_controller", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.WiredLinearControllerBlockEntity::new,
+                            ModBlocks.WIRED_LINEAR_CONTROLLER.get()
+                    ).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.HarmonicDynamoBlockEntity>> HARMONIC_DYNAMO =
             BLOCK_ENTITIES.register("harmonic_dynamo", () ->
                     BlockEntityType.Builder.of(

@@ -158,6 +158,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.WiredLinearControllerBlock> WIRED_LINEAR_CONTROLLER =
+            BLOCKS.register("wired_linear_controller", () ->
+                    new com.exotria.createbrasswire.content.create.WiredLinearControllerBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 4.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static final DeferredBlock<com.exotria.createbrasswire.content.create.HarmonicDynamoBlock> HARMONIC_DYNAMO =
             BLOCKS.register("harmonic_dynamo", () ->
                     new com.exotria.createbrasswire.content.create.HarmonicDynamoBlock(

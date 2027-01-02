@@ -520,7 +520,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 * [x] **Brass Curve / LUT Chip (`curve_lut` — 3×3 Panel Chip — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * Visual 1D transfer-curve / lookup-table chip flashed onto a **Tier 2 `Blank Electron Chip`** (`In`, `Reset` → `Out`) with a tactile 2–8 draggable `(X, Y)` control-point graph (Step vs. Linear/Smooth interpolation, `InMin/InMax` & `OutMin/OutMax`, `ClipboardCloneable` support). Ideal for **Harmonic Dynamo** load-feedforward curves, nonlinear thrust/pitch gain scheduling, boiler curves, and sensor linearization.
 
-* [ ] **Create Dynamic Actuators (`Wired Filter Coupler` & `Wired Linear Controller` — `[Low TPS]`)** `[Orchestrator: Neon]`:
+* [x] **Create Dynamic Actuators (`Wired Filter Coupler` & `Wired Linear Controller` — `[Low TPS]`)** `[Orchestrator: Neon]`:
   * **`Wired Filter Coupler`**: Accepts Brasswire's native `ItemFilter` (`MatchSpec`) wire to dynamically set or override the filter slot on an adjacent Create **Brass Funnel**, **Smart Chute**, **Filter**, or **Deployer** (rate-limited, restores safely when unwired)—enabling live recipe-switching production lines driven by a `Brass Punchcard Carousel` or `Manifest Chip`.
   * **`Wired Linear Controller`**: Exact-extension counterpart to `Wired Stepper` / `Precision Servo` driving Create **Mechanical Pistons**, **Gantries**, and **Rope / Elevator Pulleys** to an exact `TargetExtension (Blocks)` with `CurrentExtension`, `AtTarget`, and `Moving` telemetry for multi-floor elevators, hangar doors, and crane trolleys.
 

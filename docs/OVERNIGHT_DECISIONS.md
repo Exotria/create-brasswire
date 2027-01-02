@@ -73,3 +73,8 @@
 - **Non-Destructive Backup/Restore & 4 Hz Rate Limit:** Before applying the first wired override, the target's manually placed filter `ItemStack` is saved via `ItemStack.saveOptional` in module NBT (surviving server restarts). Dropping `Enable`, clearing/unwiring `Filter`, re-linking, or removing the chip automatically restores the exact original filter. Writes are rate-limited to `5` ticks (`4 Hz`) with deferred completion on the next poll tick.
 - **Tier Consistency Fix:** Updated `ChipCatalog.tierForWireGateSlot(...)` so Toolgun Wipe returns the exact Blank Chip tier for `block_reader` (Tier 3) and `manifest_chip`, `cam_sequencer`, `curve_lut`, and `filter_coupler` (Tier 2).
 
+### Priority 3 — Create Dynamic Actuators Slice B (`Wired Linear Controller`, `wired_linear_controller`)
+- **Hybrid Direct-Feedback + Integrated Split-Shaft Architecture:** Built `WiredLinearControllerBlock` / `BlockEntity` on the proven `AbstractEncasedShaftBlock` + `AbstractWiredSplitShaftBlockEntity` foundation (reusing Create's `SplitShaftVisual` & `SplitShaftRenderer`). When directly coupled to a Create `LinearActuatorBlockEntity` (Mechanical Piston, Rope Pulley, or Elevator Pulley) on its output face, it automatically reads live `actuator.offset` for zero-drift closed-loop control; when driving a Gantry Shaft or indirect shaft chain, it seamlessly falls back to Create's exact verified `KineticBlockEntity.convertToLinear` (`rpm / 512.0` blocks/tick, clamped to `±0.49`) with `[Adv] Zero` homing.
+- **`[Adv] Invert` Direction Pin:** Added an optional `[Adv] Invert` input (`0/1`) so players can match any piston/pulley/gantry shaft handedness with a single constant override instead of rebuilding gearboxes.
+
+

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " P ",
+    "SCE",
+    " B "
+  ],
+  "key": {
+    "P": { "item": "create:piston_extension_pole" },
+    "S": { "item": "create:shaft" },
+    "C": { "item": "create:brass_casing" },
+    "E": { "item": "create_brasswire:blank_electron_chip" },
+    "B": { "item": "create:brass_sheet" }
+  },
+  "result": {
+    "id": "create_brasswire:wired_linear_controller",
+    "count": 1
+  }
+}

@@ -152,6 +152,11 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.PRECISION_SERVO.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRED_LINEAR_CONTROLLER =
+            ITEMS.register("wired_linear_controller", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRED_LINEAR_CONTROLLER.get(), new Item.Properties()));
+
     public static final DeferredItem<net.minecraft.world.item.BlockItem> HARMONIC_DYNAMO =
             ITEMS.register("harmonic_dynamo", () ->
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
