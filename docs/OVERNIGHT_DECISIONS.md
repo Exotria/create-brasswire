@@ -86,6 +86,11 @@
 - **16 Pre-Trigger / 48 Post-Trigger Window:** When armed on `Rise` or `Fall`, the client-side `WireScreenOscilloscope` continues rolling until CH1 crosses `scopeTriggerThreshold`, then captures `48` post-trigger samples (leaving `16` pre-trigger baseline samples visible before the vertical gold edge line) before transitioning to `FROZEN` (`HOLD` badge) so players can inspect PID step responses and Dynamo surges calmly without streaming arrays over the network.
 - **Zero-Reopen `Arm / Resume` Button Right on Simple Tab:** Placed `Trig: Free/Rise/Fall`, `Lvl:` threshold input, and `Arm / Resume` (or `Hold / Live` in Free mode) on Row 5 of `WireScreenConfigScreen` (strictly inside the existing `336×224 ≤ 228px` panel), syncing an additive `scopeArmNonce` so every watching client re-arms cleanly on click.
 
+### Priority 3 — `Brass Phonograph / Record Lathe` Slice A (`Resurfaced Vinyl Disc` & Analog Core)
+- **Strict `< 2 KB` Douglas-Peucker Keyframe Compaction:** Quantizes 4-channel `10 Hz` recordings (up to `60s` / `600` frames) into per-channel `[min, max]` + 16-bit samples and applies iterative Douglas-Peucker linear simplification capped at `180` keyframes (`1,800` bytes hard cap), guaranteeing packet-safe `DataComponent` storage while smoothly linearly interpolating at 20 TPS during playback and turntable scrubbing.
+- **Dual Acquisition Paths:** Ships both a Create `sandpaper_polishing` recipe converting any `#c:music_discs` dungeon duplicate into a `Resurfaced Vinyl Disc` AND a skyblock/peaceful crafting fallback (coal + honeycomb + brass nugget) so no world type is locked out.
+
+
 
 
 

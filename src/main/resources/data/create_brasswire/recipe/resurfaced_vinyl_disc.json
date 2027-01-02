@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "HNH",
+    " C "
+  ],
+  "key": {
+    "C": { "tag": "minecraft:coals" },
+    "H": { "item": "minecraft:honeycomb" },
+    "N": { "item": "create:brass_nugget" }
+  },
+  "result": {
+    "id": "create_brasswire:resurfaced_vinyl_disc",
+    "count": 1
+  }
+}

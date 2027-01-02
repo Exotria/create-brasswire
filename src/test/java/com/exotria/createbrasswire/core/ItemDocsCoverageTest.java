@@ -59,6 +59,7 @@ class ItemDocsCoverageTest {
             "high_density_punchcard",
             "brass_card_deck",
             "brass_punchcard_carousel",
+            "resurfaced_vinyl_disc",
             "network_stock_link",
             "wire_touchscreen"
     );

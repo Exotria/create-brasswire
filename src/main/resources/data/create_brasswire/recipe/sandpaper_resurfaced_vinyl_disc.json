@@ -1,0 +1,13 @@
+{
+  "type": "create:sandpaper_polishing",
+  "ingredients": [
+    {
+      "tag": "c:music_discs"
+    }
+  ],
+  "results": [
+    {
+      "id": "create_brasswire:resurfaced_vinyl_disc"
+    }
+  ]
+}

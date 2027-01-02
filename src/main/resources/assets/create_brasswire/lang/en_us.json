@@ -902,5 +902,11 @@
   "screen.create_brasswire.wire_screen.scope_trig_btn": "Trig: %s",
   "screen.create_brasswire.wire_screen.scope_trig_lvl": "Lvl:",
   "screen.create_brasswire.wire_screen.scope_arm_btn": "Arm / Resume",
-  "screen.create_brasswire.wire_screen.scope_hold_btn": "Hold / Live"
+  "screen.create_brasswire.wire_screen.scope_hold_btn": "Hold / Live",
+  "item.create_brasswire.resurfaced_vinyl_disc": "Resurfaced Vinyl Disc",
+  "tooltip.create_brasswire.resurfaced_vinyl_disc.blank": "Blank smooth vinyl — ready to cut 4-ch analog curves",
+  "tooltip.create_brasswire.resurfaced_vinyl_disc.summary": "Polished analog recording disc storing up to 60s of smooth 4-channel continuous wire curves.",
+  "tooltip.create_brasswire.resurfaced_vinyl_disc.usage": "Polish any music disc with Create Sandpaper (or press from coal & honeycomb), then insert into a Brass Phonograph / Record Lathe.",
+  "tooltip.create_brasswire.resurfaced_vinyl_disc.ports": "Data: VINYL_RECORD_DATA (4 channels, 10 Hz keyframe-compacted, interpolated at 20 TPS).",
+  "tooltip.create_brasswire.resurfaced_vinyl_disc.tip": "Ideal for recording live Pod Controller maneuvers, articulated arm choreography, or smooth synth curves!"
 }

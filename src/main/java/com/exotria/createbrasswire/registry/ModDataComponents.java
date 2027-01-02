@@ -85,6 +85,11 @@ public final class ModDataComponents {
                     .persistent(com.exotria.createbrasswire.content.logistics.CompiledManifestDataNbt.CODEC)
                     .networkSynchronized(com.exotria.createbrasswire.content.logistics.CompiledManifestDataNbt.STREAM_CODEC));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.exotria.createbrasswire.core.phonograph.VinylRecordData>> VINYL_RECORD_DATA =
+            DATA_COMPONENTS.registerComponentType("vinyl_record_data", builder -> builder
+                    .persistent(com.exotria.createbrasswire.content.phonograph.VinylRecordDataNbt.CODEC)
+                    .networkSynchronized(com.exotria.createbrasswire.content.phonograph.VinylRecordDataNbt.STREAM_CODEC));
+
     public static void register(IEventBus modBus) {
         DATA_COMPONENTS.register(modBus);
     }
