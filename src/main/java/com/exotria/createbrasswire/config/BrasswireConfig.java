@@ -68,6 +68,7 @@ public final class BrasswireConfig {
         public final ModConfigSpec.DoubleValue fxMaxEffectRadius;
         public final ModConfigSpec.DoubleValue dynamoBusRadius;
         public final ModConfigSpec.DoubleValue dynamoStressImpact;
+        public final ModConfigSpec.DoubleValue electromagnetMaxVelocity;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -137,6 +138,9 @@ public final class BrasswireConfig {
             dynamoStressImpact = b
                     .comment("Base Create rotational stress impact (SU per RPM) of the Harmonic Dynamo.")
                     .defineInRange("dynamoStressImpact", 4.0, 0.0, 64.0);
+            electromagnetMaxVelocity = b
+                    .comment("Maximum per-tick velocity impulse (blocks/tick) applied by Harmonic Dynamo's variable electromagnet mode.")
+                    .defineInRange("electromagnetMaxVelocity", 0.65, 0.05, 2.0);
             b.pop();
         }
     }

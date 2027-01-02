@@ -567,8 +567,8 @@
   "block.create_brasswire.harmonic_dynamo": "Harmonic Dynamo",
   "tooltip.create_brasswire.harmonic_dynamo.summary": "Create-driven spinning electromagnet supplying a local magnetic field bus with Pure Field bonuses.",
   "tooltip.create_brasswire.harmonic_dynamo.usage": "Connect rotational power to the rear shaft. Wire TargetDelta (Setpoint 0) through a PID Controller into a Wired Speed Regulator to hold the narrow resonance sweet-spot for 3s and lock Pure Field. Right-click with a Resonant Capacitor to charge it.",
-  "tooltip.create_brasswire.harmonic_dynamo.ports": "Out: FieldStrength (0..1), TargetDelta (Number), FieldNoise (0..1), PureField (0/1). Link bus machines via Toolgun Linker.",
-  "tooltip.create_brasswire.harmonic_dynamo.tip": "Turning on linked machines shifts the target RPM upward! Pure Field grants a 1.5x bonus yield and zero-reject lock on connected Etchers.",
+  "tooltip.create_brasswire.harmonic_dynamo.ports": "In: Polarity (-1 Repel / 0 Off / +1 Attract) [, Radius (2-16), ItemFilter] | Out: FieldStrength (0..1), TargetDelta, FieldNoise (0..1), PureField (0/1).",
+  "tooltip.create_brasswire.harmonic_dynamo.tip": "Wire Polarity (+1/-1) to physically pull or repel items, minecarts, and mobs (FieldNoise makes objects shudder until your PID locks Pure Field!).",
 
   "item.create_brasswire.resonant_capacitor": "Resonant Capacitor",
   "tooltip.create_brasswire.resonant_capacitor.charge": "Charge: %s%% (%s / %s)",

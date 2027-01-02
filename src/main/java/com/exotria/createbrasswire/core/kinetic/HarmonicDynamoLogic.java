@@ -211,6 +211,92 @@ public final class HarmonicDynamoLogic {
         );
     }
 
+    // ---- Priority 4: Physical Variable Electromagnet Mode ----
+
+    public static final double ELECTROMAGNET_MIN_RADIUS = 2.0;
+    public static final double ELECTROMAGNET_MAX_RADIUS = 16.0;
+    public static final double ELECTROMAGNET_DEFAULT_RADIUS = 8.0;
+    public static final double ELECTROMAGNET_DEFAULT_MAX_VEL = 0.65;
+
+    /** Clamps raw polarity wire input into {@code [-1.0, +1.0]} (0 = off, +1 = attract, -1 = repel). */
+    public static double sanitizePolarity(double raw) {
+        if (!Double.isFinite(raw) || Math.abs(raw) < 0.05) {
+            return 0.0;
+        }
+        return clamp(raw, -1.0, 1.0);
+    }
+
+    public static double clampElectromagnetRadius(double raw) {
+        if (!Double.isFinite(raw) || raw <= 0.0) {
+            return ELECTROMAGNET_DEFAULT_RADIUS;
+        }
+        return clamp(raw, ELECTROMAGNET_MIN_RADIUS, ELECTROMAGNET_MAX_RADIUS);
+    }
+
+    /**
+     * Computes a bounded per-tick velocity delta ({@code Vec3d}) applied by the spinning Harmonic
+     * Dynamo to an entity at {@code entityPos}. Positive {@code polarity} attracts toward
+     * {@code dynamoPos}; negative repels. Whenever {@code fieldNoise > 0}, injects deterministic
+     * surging and transverse shudder proportional to noise until PID restores {@code PureField}.
+     */
+    public static com.exotria.createbrasswire.core.value.Vec3d computeElectromagnetImpulse(
+            com.exotria.createbrasswire.core.value.Vec3d dynamoPos,
+            com.exotria.createbrasswire.core.value.Vec3d entityPos,
+            double polarity,
+            double fieldStrength,
+            double fieldNoise,
+            double radius,
+            double maxVelocityPerTick,
+            long gameTick
+    ) {
+        double pol = sanitizePolarity(polarity);
+        if (pol == 0.0 || !Double.isFinite(fieldStrength) || fieldStrength <= 0.02
+                || dynamoPos == null || entityPos == null) {
+            return com.exotria.createbrasswire.core.value.Vec3d.ZERO;
+        }
+        double rad = clampElectromagnetRadius(radius);
+        double dx = dynamoPos.x() - entityPos.x();
+        double dy = dynamoPos.y() - entityPos.y();
+        double dz = dynamoPos.z() - entityPos.z();
+        double distSq = dx * dx + dy * dy + dz * dz;
+        if (distSq < 1e-4 || distSq > rad * rad) {
+            return com.exotria.createbrasswire.core.value.Vec3d.ZERO;
+        }
+        double dist = Math.sqrt(distSq);
+        double nx = dx / dist;
+        double ny = dy / dist;
+        double nz = dz / dist;
+
+        // Smooth linear-quadratic radial falloff scaled by FieldStrength and Polarity
+        double falloff = 1.0 - (dist / rad);
+        double baseAccel = 0.095 * clamp(fieldStrength, 0.0, 1.0) * pol * (0.35 + 0.65 * falloff);
+
+        // Fluctuating FieldNoise injects physical surging + lateral shudder!
+        double noise = Double.isFinite(fieldNoise) ? clamp(fieldNoise, 0.0, 1.0) : 0.0;
+        double surge = 1.0 + noise * 0.65 * Math.sin(gameTick * 0.85 + dist * 1.7);
+        double jitterAmp = noise * 0.045 * clamp(fieldStrength, 0.0, 1.0) * falloff;
+        double jx = jitterAmp * Math.cos(gameTick * 1.3 + entityPos.z());
+        double jy = jitterAmp * 0.5 * Math.sin(gameTick * 1.1 + entityPos.x());
+        double jz = jitterAmp * Math.sin(gameTick * 1.7 + entityPos.x());
+
+        double vx = nx * baseAccel * surge + jx;
+        double vy = ny * baseAccel * surge + jy;
+        double vz = nz * baseAccel * surge + jz;
+
+        // Server-config safety velocity clamp
+        double cap = Double.isFinite(maxVelocityPerTick) && maxVelocityPerTick > 0.0
+                ? Math.min(2.0, maxVelocityPerTick)
+                : ELECTROMAGNET_DEFAULT_MAX_VEL;
+        double mag = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (mag > cap) {
+            double s = cap / mag;
+            vx *= s;
+            vy *= s;
+            vz *= s;
+        }
+        return new com.exotria.createbrasswire.core.value.Vec3d(vx, vy, vz);
+    }
+
     private static double clamp(double value, double min, double max) {
         if (!Double.isFinite(value)) {
             return min;

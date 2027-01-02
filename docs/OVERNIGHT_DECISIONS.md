@@ -140,6 +140,11 @@
 - **Zero-Idle Event-Driven Vibration Hook & Native Wool Occlusion:** Subscribes to NeoForge `VanillaGameEvent` behind an `O(1)` `SculkAcousticRegistry.hasListeners(dim)` early-out and tests `ServerLevel#isBlockInLine(..., BlockTags.OCCLUDES_VIBRATION_SIGNALS)` only for sensors actually within radius, matching Vanilla Sculk wool occlusion while costing `0` ticks when silent.
 - **Three-Band Physical Frequency Classifier & Warden Heartbeat Telemetry:** Classifies explosions/roars/heartbeats into Infrasound (`< 20 Hz`), footsteps/doors/instruments into Audible (`20..20,000 Hz`), and Sculk shrieks/ultrasonic pings/wing-flaps into Ultrasound (`> 20,000 Hz`), reading `Warden#getClientAngerLevel()` for `[Adv] HeartbeatFreq (0.8..3.2 Hz)` and `Agitation (0..1)` across 4 concurrent overlapping slots.
 
+### Priority 4 — `Harmonic Dynamo` Physical Variable Electromagnet Mode
+- **Default-Off Zero-Scan Guard & Server Velocity Clamp:** Default `Polarity = 0.0` skips all entity scanning completely (`0` overhead on existing Dynamos). When wired (`-1..+1`), applies radial forces to items, minecarts, and living entities (skipping Creative/Spectator players and filtering strictly to matching `ItemEntity` stacks when `[Adv] ItemFilter` is non-empty), hard-clamped by Server Config `dynamo.electromagnetMaxVelocity` (default `0.65` blocks/tick).
+- **Deterministic `FieldNoise` Surging & Shudder:** Whenever `FieldNoise > 0`, injects deterministic radial surging + orthogonal jitter scaled by `FieldNoise`, rewarding PID-stabilized `PureField` locks with rock-steady magnetic handling.
+
+
 
 
 

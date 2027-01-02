@@ -68,6 +68,10 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
     private static final double TELEMETRY_EPSILON = 1e-3;
 
     private static final List<PortSpec> PORTS = List.of(
+            PortSpec.numberInput("Polarity", 0.0),
+            PortSpec.numberInput("Radius", HarmonicDynamoLogic.ELECTROMAGNET_DEFAULT_RADIUS).asAdvanced(),
+            PortSpec.itemFilterInput("ItemFilter").asAdvanced(),
+
             PortSpec.numberOutput("FieldStrength"),
             PortSpec.numberOutput("TargetDelta"),
             PortSpec.numberOutput("FieldNoise"),
@@ -76,9 +80,18 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
 
     private record LoadLease(double loadUnits, long expiresAtTick) {}
 
+    private final Map<String, com.exotria.createbrasswire.core.port.WireConnection> inputConnections = new LinkedHashMap<>();
+    private final Map<String, WireValue> cachedInputs = new LinkedHashMap<>();
+    private final Map<String, WireValue> constantOverrides = new LinkedHashMap<>();
     private final Map<String, WireValue> outputs = new LinkedHashMap<>();
     private final Map<BlockPos, LoadLease> activeLeases = new LinkedHashMap<>();
     private final List<BlockPos> linkedConsumerOffsets = new ArrayList<>();
+
+    // Physical Variable Electromagnet state (off by default when Polarity == 0 -> 0 entity scan cost)
+    private double magnetPolarity = 0.0;
+    private double magnetRadius = HarmonicDynamoLogic.ELECTROMAGNET_DEFAULT_RADIUS;
+    private com.exotria.createbrasswire.core.value.MatchSpec magnetItemFilter =
+            com.exotria.createbrasswire.core.value.MatchSpec.EMPTY;
 
     private final ItemStackHandler capacitorInventory = new ItemStackHandler(1) {
         @Override
@@ -351,6 +364,71 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
         }
 
         refreshWireOutputs(step);
+
+        if (magnetPolarity != 0.0 && step.fieldStrength() > 0.02 && level instanceof ServerLevel sl) {
+            stepPhysicalElectromagnet(sl, step, now);
+        }
+    }
+
+    private void stepPhysicalElectromagnet(ServerLevel sl, DynamoStepResult step, long gameTick) {
+        net.minecraft.world.phys.Vec3 center = com.exotria.createbrasswire.compat.sable.SableHelper
+                .projectToGlobal(sl, net.minecraft.world.phys.Vec3.atCenterOf(worldPosition));
+        var dynamoPos = new com.exotria.createbrasswire.core.value.Vec3d(center.x, center.y, center.z);
+        double rad = HarmonicDynamoLogic.clampElectromagnetRadius(magnetRadius);
+        double maxVel = BrasswireConfig.SERVER_SPEC.isLoaded()
+                ? BrasswireConfig.SERVER.electromagnetMaxVelocity.get()
+                : HarmonicDynamoLogic.ELECTROMAGNET_DEFAULT_MAX_VEL;
+
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(
+                center.x - rad, center.y - rad, center.z - rad,
+                center.x + rad, center.y + rad, center.z + rad
+        );
+        boolean filterItems = !magnetItemFilter.isEmpty();
+        List<net.minecraft.world.entity.Entity> targets = new ArrayList<>();
+        sl.getEntities(
+                net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
+                box,
+                e -> {
+                    if (!e.isAlive() || e.isRemoved() || e.isSpectator()) {
+                        return false;
+                    }
+                    if (e instanceof Player p && (p.isCreative() || p.isSpectator())) {
+                        return false;
+                    }
+                    if (filterItems) {
+                        if (!(e instanceof net.minecraft.world.entity.item.ItemEntity itemEnt)) {
+                            return false;
+                        }
+                        ItemStack st = itemEnt.getItem();
+                        String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString();
+                        List<String> tags = st.getTags().map(tk -> tk.location().toString()).toList();
+                        return magnetItemFilter.matches(id, tags);
+                    }
+                    return (e instanceof net.minecraft.world.entity.item.ItemEntity)
+                            || (e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart)
+                            || (e instanceof net.minecraft.world.entity.LivingEntity);
+                },
+                targets,
+                32
+        );
+
+        for (net.minecraft.world.entity.Entity e : targets) {
+            net.minecraft.world.phys.Vec3 ep = e.position().add(0.0, e.getBbHeight() * 0.5, 0.0);
+            var delta = HarmonicDynamoLogic.computeElectromagnetImpulse(
+                    dynamoPos,
+                    new com.exotria.createbrasswire.core.value.Vec3d(ep.x, ep.y, ep.z),
+                    magnetPolarity,
+                    step.fieldStrength(),
+                    step.fieldNoise(),
+                    rad,
+                    maxVel,
+                    gameTick
+            );
+            if (delta.x() != 0.0 || delta.y() != 0.0 || delta.z() != 0.0) {
+                e.push(delta.x(), delta.y(), delta.z());
+                e.hurtMarked = true;
+            }
+        }
     }
 
     private void syncClientNow(long now) {
@@ -511,6 +589,76 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
     }
 
     @Override
+    public Map<String, com.exotria.createbrasswire.core.port.WireConnection> getInputConnections() {
+        return java.util.Collections.unmodifiableMap(inputConnections);
+    }
+
+    @Override
+    public WireValue getCachedInputValue(String inputPortId) {
+        return cachedInputs.get(inputPortId);
+    }
+
+    @Override
+    public void setCachedInputValue(String inputPortId, WireValue value) {
+        if (value == null) cachedInputs.remove(inputPortId);
+        else cachedInputs.put(inputPortId, value);
+    }
+
+    @Override
+    public WireValue getConstantOverride(String inputPortId) {
+        return constantOverrides.get(inputPortId);
+    }
+
+    @Override
+    public void setConnection(int slot, String inputPortId, com.exotria.createbrasswire.core.port.WireConnection connection) {
+        if (connection == null) {
+            inputConnections.remove(inputPortId);
+            cachedInputs.remove(inputPortId);
+        } else {
+            inputConnections.put(inputPortId, connection);
+        }
+        if (level instanceof ServerLevel sl) {
+            NodeAddr addr = NodeAddr.of(PosUtil.toGrid(worldPosition), 0);
+            LevelWireGraphHost.get(sl).engine().registerNodeWithGrace(addr, this);
+            LevelWireGraphHost.get(sl).engine().scheduleDirty(addr);
+        }
+        setChanged();
+        sendData();
+    }
+
+    @Override
+    public boolean removeConnection(int slot, String inputPortId) {
+        var rem = inputConnections.remove(inputPortId);
+        cachedInputs.remove(inputPortId);
+        if (rem != null) {
+            if (level instanceof ServerLevel sl) {
+                LevelWireGraphHost.get(sl).engine().scheduleDirty(NodeAddr.of(PosUtil.toGrid(worldPosition), 0));
+            }
+            setChanged();
+            sendData();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void removeConnectionInternal(int slot, String inputPortId) {
+        if (inputConnections.remove(inputPortId) != null) {
+            cachedInputs.remove(inputPortId);
+            setChanged();
+            sendData();
+        }
+    }
+
+    @Override
+    public boolean evaluate(com.exotria.createbrasswire.core.port.WireEvaluationContext context) {
+        magnetPolarity = HarmonicDynamoLogic.sanitizePolarity(context.getInput("Polarity").asNumber());
+        magnetRadius = HarmonicDynamoLogic.clampElectromagnetRadius(context.getInput("Radius").asNumber());
+        magnetItemFilter = context.getInput("ItemFilter").asItemFilter();
+        return false;
+    }
+
+    @Override
     public String getInspectTitle(int slot) {
         return "Harmonic Dynamo";
     }
@@ -558,6 +706,12 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("    State: ").withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(stateLabel).withStyle(stateColor)));
+        if (Math.abs(magnetPolarity) > 0.05) {
+            tooltip.add(Component.literal(String.format(Locale.ROOT,
+                            "    Electromagnet: %s (%.0f%% | %.0fm)",
+                            magnetPolarity > 0 ? "ATTRACT" : "REPEL", Math.abs(magnetPolarity) * 100.0, magnetRadius))
+                    .withStyle(magnetPolarity > 0 ? ChatFormatting.AQUA : ChatFormatting.LIGHT_PURPLE));
+        }
 
         ItemStack cap = capacitorInventory.getStackInSlot(0);
         if (!cap.isEmpty()) {
@@ -578,6 +732,11 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
         tag.putFloat("SyncedStrength", syncedFieldStrength);
         tag.putBoolean("SyncedPure", syncedPureField);
         tag.putInt("SyncedCapCharge", syncedCapCharge);
+        tag.putDouble("MagPol", magnetPolarity);
+        tag.putDouble("MagRad", magnetRadius);
+        if (!inputConnections.isEmpty()) {
+            tag.put("Connections", AbstractWireBlockEntity.writeConnectionsTag(inputConnections));
+        }
 
         ItemStack cap = capacitorInventory.getStackInSlot(0);
         if (!cap.isEmpty()) {
@@ -589,6 +748,12 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
             tag.putInt("PureCycleTicks", pureCycleTicks);
             if (!outputs.isEmpty()) {
                 tag.put("Outputs", AbstractWireBlockEntity.writeValueMapTag(outputs));
+            }
+            if (!constantOverrides.isEmpty()) {
+                tag.put("Constants", AbstractWireBlockEntity.writeValueMapTag(constantOverrides));
+            }
+            if (!cachedInputs.isEmpty()) {
+                tag.put("CachedInputs", AbstractWireBlockEntity.writeValueMapTag(cachedInputs));
             }
             if (!linkedConsumerOffsets.isEmpty()) {
                 ListTag list = new ListTag();
@@ -611,6 +776,12 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
         syncedFieldStrength = tag.contains("SyncedStrength") ? tag.getFloat("SyncedStrength") : 0.0f;
         syncedPureField = tag.getBoolean("SyncedPure");
         syncedCapCharge = tag.getInt("SyncedCapCharge");
+        magnetPolarity = HarmonicDynamoLogic.sanitizePolarity(tag.getDouble("MagPol"));
+        magnetRadius = tag.contains("MagRad")
+                ? HarmonicDynamoLogic.clampElectromagnetRadius(tag.getDouble("MagRad"))
+                : HarmonicDynamoLogic.ELECTROMAGNET_DEFAULT_RADIUS;
+        inputConnections.clear();
+        AbstractWireBlockEntity.readConnectionsTag(tag, "Connections", inputConnections);
 
         if (tag.contains("Capacitor", Tag.TAG_COMPOUND)) {
             capacitorInventory.deserializeNBT(registries, tag.getCompound("Capacitor"));
@@ -623,6 +794,10 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
             pureCycleTicks = Math.max(0, Math.min(HarmonicDynamoLogic.PURE_FIELD_HOLD_TICKS, tag.getInt("PureCycleTicks")));
             outputs.clear();
             AbstractWireBlockEntity.readValueMapTag(tag, "Outputs", outputs);
+            constantOverrides.clear();
+            cachedInputs.clear();
+            AbstractWireBlockEntity.readValueMapTag(tag, "Constants", constantOverrides);
+            AbstractWireBlockEntity.readValueMapTag(tag, "CachedInputs", cachedInputs);
             linkedConsumerOffsets.clear();
             if (tag.contains("LinkedConsumers", Tag.TAG_LIST)) {
                 ListTag list = tag.getList("LinkedConsumers", Tag.TAG_COMPOUND);
@@ -640,15 +815,26 @@ public class HarmonicDynamoBlockEntity extends KineticBlockEntity
 
     @Override
     public void transform(BlockEntity be, StructureTransform transform) {
-        if (transform == null || linkedConsumerOffsets.isEmpty()) {
+        if (transform == null) {
             return;
         }
-        List<BlockPos> rotated = new ArrayList<>(linkedConsumerOffsets.size());
-        for (BlockPos rel : linkedConsumerOffsets) {
-            rotated.add(transform.applyWithoutOffset(rel).immutable());
+        com.exotria.createbrasswire.core.port.OffsetTransformUtil.transformConnectionMap(
+                inputConnections,
+                offset -> PosUtil.toGrid(transform.applyWithoutOffset(PosUtil.toBlock(offset))),
+                vec -> {
+                    net.minecraft.world.phys.Vec3 r = transform.applyWithoutOffsetUncentered(
+                            new net.minecraft.world.phys.Vec3(vec.x(), vec.y(), vec.z()));
+                    return new com.exotria.createbrasswire.core.value.Vec3d(r.x, r.y, r.z);
+                }
+        );
+        if (!linkedConsumerOffsets.isEmpty()) {
+            List<BlockPos> rotated = new ArrayList<>(linkedConsumerOffsets.size());
+            for (BlockPos rel : linkedConsumerOffsets) {
+                rotated.add(transform.applyWithoutOffset(rel).immutable());
+            }
+            linkedConsumerOffsets.clear();
+            linkedConsumerOffsets.addAll(rotated);
         }
-        linkedConsumerOffsets.clear();
-        linkedConsumerOffsets.addAll(rotated);
         lastConsumerScanTick = Long.MIN_VALUE;
         setChanged();
     }

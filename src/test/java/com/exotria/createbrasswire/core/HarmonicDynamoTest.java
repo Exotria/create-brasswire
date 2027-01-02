@@ -226,4 +226,30 @@ class HarmonicDynamoTest {
         assertNotNull(capImg);
         assertTrue(capImg.getWidth() >= 32 && capImg.getHeight() >= 32);
     }
+
+    @Test
+    void electromagnetModeAttractionRepulsionNoiseJitterAndSafetyClamp() {
+        var dynamoPos = new com.exotria.createbrasswire.core.value.Vec3d(0, 64, 0);
+        var targetPos = new com.exotria.createbrasswire.core.value.Vec3d(4, 64, 0);
+
+        // Polarity 0 -> zero force
+        assertEquals(com.exotria.createbrasswire.core.value.Vec3d.ZERO,
+                HarmonicDynamoLogic.computeElectromagnetImpulse(dynamoPos, targetPos, 0.0, 1.0, 0.0, 8.0, 0.65, 10));
+
+        // Polarity +1 attracts (-X toward dynamo), Polarity -1 repels (+X away from dynamo)
+        var pull = HarmonicDynamoLogic.computeElectromagnetImpulse(dynamoPos, targetPos, 1.0, 1.0, 0.0, 8.0, 0.65, 10);
+        var push = HarmonicDynamoLogic.computeElectromagnetImpulse(dynamoPos, targetPos, -1.0, 1.0, 0.0, 8.0, 0.65, 10);
+        assertTrue(pull.x() < -0.04, "Expected negative X pull toward dynamo, got " + pull.x());
+        assertTrue(push.x() > 0.04, "Expected positive X push away from dynamo, got " + push.x());
+        assertEquals(0.0, pull.z(), 1e-9, "PureField (noise=0) should have zero transverse jitter");
+
+        // Noisy field injects lateral shudder/jitter
+        var noisy = HarmonicDynamoLogic.computeElectromagnetImpulse(dynamoPos, targetPos, 1.0, 1.0, 0.8, 8.0, 0.65, 10);
+        assertTrue(Math.abs(noisy.z()) > 1e-4 || Math.abs(noisy.y()) > 1e-4, "FieldNoise > 0 should inject transverse jitter");
+
+        // Hard safety clamp bounds output magnitude strictly <= maxVelocityPerTick
+        var clamped = HarmonicDynamoLogic.computeElectromagnetImpulse(dynamoPos, targetPos, 1.0, 1.0, 0.9, 8.0, 0.02, 10);
+        double mag = Math.sqrt(clamped.x() * clamped.x() + clamped.y() * clamped.y() + clamped.z() * clamped.z());
+        assertTrue(mag <= 0.02 + 1e-6);
+    }
 }
