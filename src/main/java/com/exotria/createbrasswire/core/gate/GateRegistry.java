@@ -43,6 +43,7 @@ public final class GateRegistry {
         registerMemoryAndTime();
         registerString();
         registerVector();
+        RoutingAndMixerGates.registerAll();
     }
 
     private GateRegistry() {}
@@ -1601,6 +1602,8 @@ public final class GateRegistry {
                         numberInput("TargetPitch"),
                         numberInput("TargetYaw"),
                         numberInput("TargetRoll"),
+                        vectorInput("Angles").asAdvanced(),
+                        vectorInput("TargetAngles").asAdvanced(),
                         vectorOutput("LocalDelta"),
                         numberOutput("PitchErr"),
                         numberOutput("YawErr"),
@@ -1608,8 +1611,8 @@ public final class GateRegistry {
                         numberOutput("Angle")
                 ),
                 ctx -> {
-                    OrientationMath.Quat curr = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
-                    OrientationMath.Quat target = OrientationMath.fromEuler(ctx.num("TargetPitch"), ctx.num("TargetYaw"), ctx.num("TargetRoll"));
+                    OrientationMath.Quat curr = RoutingAndMixerGates.resolveQuaternionInput(ctx, "Angles", "Pitch", "Yaw", "Roll");
+                    OrientationMath.Quat target = RoutingAndMixerGates.resolveQuaternionInput(ctx, "TargetAngles", "TargetPitch", "TargetYaw", "TargetRoll");
                     OrientationMath.ShortestArcDelta delta = OrientationMath.shortestArcDelta(curr, target);
                     Vec3d local = delta.localDeltaDeg();
                     ctx.outVector("LocalDelta", local);
@@ -1619,17 +1622,18 @@ public final class GateRegistry {
                     ctx.outNumber("Angle", delta.angleDeg());
                 });
 
-        add("vec_rotate_angles", "Rotate Vec by Angles", "Rotates Vec by Pitch/Yaw/Roll (deg), or inverse if Invert truthy", GateCategory.VECTOR,
+        add("vec_rotate_angles", "Rotate Vec by Angles", "Rotates Vec by Pitch/Yaw/Roll (deg) or Angles Vec3, or inverse if Invert truthy", GateCategory.VECTOR,
                 List.of(
                         vectorInput("Vec"),
                         numberInput("Pitch"),
                         numberInput("Yaw"),
                         numberInput("Roll"),
+                        vectorInput("Angles").asAdvanced(),
                         numberInput("Invert", 0.0),
                         vectorOutput("Out")
                 ),
                 ctx -> {
-                    OrientationMath.Quat q = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    OrientationMath.Quat q = RoutingAndMixerGates.resolveQuaternionInput(ctx, "Angles", "Pitch", "Yaw", "Roll");
                     Vec3d v = ctx.vec("Vec");
                     ctx.outVector("Out", ctx.bool("Invert") ? q.inverseRotate(v) : q.rotate(v));
                 });
@@ -1642,6 +1646,8 @@ public final class GateRegistry {
                         numberInput("PitchB"),
                         numberInput("YawB"),
                         numberInput("RollB"),
+                        vectorInput("AnglesA").asAdvanced(),
+                        vectorInput("AnglesB").asAdvanced(),
                         numberInput("T", 0.5),
                         numberOutput("Pitch"),
                         numberOutput("Yaw"),
@@ -1649,8 +1655,8 @@ public final class GateRegistry {
                         vectorOutput("Angles")
                 ),
                 ctx -> {
-                    OrientationMath.Quat qa = OrientationMath.fromEuler(ctx.num("PitchA"), ctx.num("YawA"), ctx.num("RollA"));
-                    OrientationMath.Quat qb = OrientationMath.fromEuler(ctx.num("PitchB"), ctx.num("YawB"), ctx.num("RollB"));
+                    OrientationMath.Quat qa = RoutingAndMixerGates.resolveQuaternionInput(ctx, "AnglesA", "PitchA", "YawA", "RollA");
+                    OrientationMath.Quat qb = RoutingAndMixerGates.resolveQuaternionInput(ctx, "AnglesB", "PitchB", "YawB", "RollB");
                     OrientationMath.EulerAngles out = OrientationMath.slerp(qa, qb, ctx.num("T")).toEuler();
                     ctx.outNumber("Pitch", out.pitchDeg());
                     ctx.outNumber("Yaw", out.yawDeg());
@@ -1665,6 +1671,7 @@ public final class GateRegistry {
                         numberInput("Pitch"),
                         numberInput("Yaw"),
                         numberInput("Roll"),
+                        vectorInput("Angles").asAdvanced(),
                         vectorOutput("Local"),
                         numberOutput("Right"),
                         numberOutput("Up"),
@@ -1672,7 +1679,7 @@ public final class GateRegistry {
                         numberOutput("Distance")
                 ),
                 ctx -> {
-                    OrientationMath.Quat q = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    OrientationMath.Quat q = RoutingAndMixerGates.resolveQuaternionInput(ctx, "Angles", "Pitch", "Yaw", "Roll");
                     Vec3d rel = ctx.vec("TargetPos").subtract(ctx.vec("OriginPos"));
                     Vec3d local = q.inverseRotate(rel);
                     ctx.outVector("Local", local);
@@ -1689,13 +1696,14 @@ public final class GateRegistry {
                         numberInput("Pitch"),
                         numberInput("Yaw"),
                         numberInput("Roll"),
+                        vectorInput("Angles").asAdvanced(),
                         vectorOutput("World"),
                         numberOutput("X"),
                         numberOutput("Y"),
                         numberOutput("Z")
                 ),
                 ctx -> {
-                    OrientationMath.Quat q = OrientationMath.fromEuler(ctx.num("Pitch"), ctx.num("Yaw"), ctx.num("Roll"));
+                    OrientationMath.Quat q = RoutingAndMixerGates.resolveQuaternionInput(ctx, "Angles", "Pitch", "Yaw", "Roll");
                     Vec3d world = ctx.vec("OriginPos").add(q.rotate(ctx.vec("LocalPos")));
                     ctx.outVector("World", world);
                     ctx.outNumber("X", world.x());

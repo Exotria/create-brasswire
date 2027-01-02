@@ -54,7 +54,8 @@ public final class ChipCatalog {
             "world_to_local",
             "local_to_world",
             "vec_rotate_angles",
-            "format"
+            "format",
+            "control_mixer"
     );
 
     private static final Map<String, ChipCatalogEntry> ENTRIES = new LinkedHashMap<>();
