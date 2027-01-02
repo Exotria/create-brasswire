@@ -63,11 +63,14 @@ public record WireScreenConfigPayload(
                     double thrWarn = buf.readDouble();
                     double thrCrit = buf.readDouble();
                     boolean thrInv = buf.readBoolean();
+                    int scopeTb = buf.readVarInt();
+                    boolean scopeAuto = buf.readBoolean();
 
                     WireScreenLayout.ScreenConfig cfg = new WireScreenLayout.ScreenConfig(
                             mode, theme, title, labels, decimals, barMin, barMax,
                             autoBind, autoBindPorts, autoSpan, maxSpanW, maxSpanH,
-                            scaleMode, fmt, quant, syncTicks, thrOn, thrWarn, thrCrit, thrInv
+                            scaleMode, fmt, quant, syncTicks, thrOn, thrWarn, thrCrit, thrInv,
+                            scopeTb, scopeAuto
                     );
                     return new WireScreenConfigPayload(pos, cfg);
                 }
@@ -108,6 +111,8 @@ public record WireScreenConfigPayload(
                     buf.writeDouble(c.warnThreshold());
                     buf.writeDouble(c.critThreshold());
                     buf.writeBoolean(c.thresholdInvert());
+                    buf.writeVarInt(c.scopeTimebaseTicks());
+                    buf.writeBoolean(c.scopeAutoRange());
                 }
             };
 

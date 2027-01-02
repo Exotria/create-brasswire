@@ -77,9 +77,23 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
 
     private long lastScreenSyncTick = Long.MIN_VALUE;
     private boolean pendingDeferredSync = false;
+    private transient com.exotria.createbrasswire.core.screen.WireScreenOscilloscope clientScopeBuffer;
 
     public WireScreenBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WIRE_SCREEN.get(), pos, state);
+    }
+
+    @Nullable
+    public com.exotria.createbrasswire.core.screen.WireScreenOscilloscope sampleClientOscilloscope(long gameTime) {
+        if (snapshot.resolvedMode() != WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+            clientScopeBuffer = null;
+            return null;
+        }
+        if (clientScopeBuffer == null) {
+            clientScopeBuffer = new com.exotria.createbrasswire.core.screen.WireScreenOscilloscope();
+        }
+        clientScopeBuffer.sampleAtGameTick(gameTime, config.scopeTimebaseTicks(), snapshot.scopeSample());
+        return clientScopeBuffer;
     }
 
     public WireScreenLayout.ScreenConfig getConfig() { return config; }
@@ -148,7 +162,9 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                 config.thresholdEnabled(),
                 config.warnThreshold(),
                 config.critThreshold(),
-                config.thresholdInvert()
+                config.thresholdInvert(),
+                config.scopeTimebaseTicks(),
+                config.scopeAutoRange()
         ));
     }
 
@@ -249,10 +265,17 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         WireValue textVal = context != null ? context.getInput("Text") : cachedInputs.getOrDefault("Text", WireValue.EMPTY_STRING);
         boolean colorConn = context != null ? context.isConnected("Color") : inputConnections.containsKey("Color");
         WireValue colorVal = context != null ? context.getInput("Color") : cachedInputs.getOrDefault("Color", WireValue.ZERO);
+        boolean tMinConn = context != null ? context.isConnected("TargetMin") : inputConnections.containsKey("TargetMin");
+        WireValue tMinVal = context != null ? context.getInput("TargetMin") : cachedInputs.getOrDefault("TargetMin", WireValue.ZERO);
+        boolean tMaxConn = context != null ? context.isConnected("TargetMax") : inputConnections.containsKey("TargetMax");
+        WireValue tMaxVal = context != null ? context.getInput("TargetMax") : cachedInputs.getOrDefault("TargetMax", WireValue.ZERO);
+        boolean clarityConn = context != null ? context.isConnected("SignalClarity") : inputConnections.containsKey("SignalClarity");
+        WireValue clarityVal = context != null ? context.getInput("SignalClarity") : cachedInputs.getOrDefault("SignalClarity", WireValue.ZERO);
 
         return WireScreenLayout.compute(
                 config, vals, active, null, "", false, anyUnloaded,
-                textVal, textConn, colorConn, colorVal
+                textVal, textConn, colorConn, colorVal,
+                tMinConn, tMinVal, tMaxConn, tMaxVal, clarityConn, clarityVal
         );
     }
 
@@ -291,23 +314,71 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                         snapshot.resolvedMode(),
                         snapshot.autoBound(),
                         true,
-                        snapshot.gridLines()
+                        snapshot.gridLines(),
+                        snapshot.scopeSample(),
+                        snapshot.manifestBoard(),
+                        snapshot.primaryIconToken()
                 );
             }
             return computeUnwiredSnapshot();
         }
 
-        List<BoundOutput> outputs = collectBoundOutputs(target.cap());
+        List<BoundOutput> outputs = new ArrayList<>(collectBoundOutputs(target.cap()));
+        if (config.autoBindPortIds().isEmpty() && !outputs.isEmpty()) {
+            if (config.mode() == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+                for (int i = 0; i < outputs.size(); i++) {
+                    BoundOutput bo = outputs.get(i);
+                    if ("Debug".equalsIgnoreCase(bo.spec().id())
+                            && bo.spec().type() == com.exotria.createbrasswire.core.value.PortType.VECTOR) {
+                        outputs.remove(i);
+                        outputs.add(0, bo);
+                        break;
+                    }
+                }
+            } else if (config.mode() == WireScreenLayout.ScreenMode.MANIFEST_BOARD
+                    || config.mode() == WireScreenLayout.ScreenMode.AUTO) {
+                for (int i = 0; i < outputs.size(); i++) {
+                    BoundOutput bo = outputs.get(i);
+                    if ("Manifest".equalsIgnoreCase(bo.spec().id())
+                            && bo.spec().type() == com.exotria.createbrasswire.core.value.PortType.STRING) {
+                        outputs.remove(i);
+                        outputs.add(0, bo);
+                        break;
+                    }
+                }
+            }
+        }
+
         WireValue[] vals = new WireValue[WireScreenLayout.MAX_INPUT_CHANNELS];
         boolean[] active = new boolean[WireScreenLayout.MAX_INPUT_CHANNELS];
         String[] labels = new String[WireScreenLayout.MAX_INPUT_CHANNELS];
+        boolean tMinConn = false;
+        WireValue tMinVal = WireValue.ZERO;
+        boolean tMaxConn = false;
+        WireValue tMaxVal = WireValue.ZERO;
+        boolean clarityConn = false;
+        WireValue clarityVal = WireValue.ZERO;
 
         int count = Math.min(WireScreenLayout.MAX_INPUT_CHANNELS, outputs.size());
         for (int i = 0; i < count; i++) {
             BoundOutput bo = outputs.get(i);
-            vals[i] = bo.node().getOutputValue(bo.spec().id());
+            WireValue outVal = bo.node().getOutputValue(bo.spec().id());
+            vals[i] = outVal;
             active[i] = true;
             labels[i] = bo.spec().displayName();
+        }
+        for (BoundOutput bo : collectAllOutputPorts(target.cap())) {
+            String id = bo.spec().id();
+            if ("TargetMin".equalsIgnoreCase(id)) {
+                tMinConn = true;
+                tMinVal = bo.node().getOutputValue(id);
+            } else if ("TargetMax".equalsIgnoreCase(id)) {
+                tMaxConn = true;
+                tMaxVal = bo.node().getOutputValue(id);
+            } else if ("SignalClarity".equalsIgnoreCase(id)) {
+                clarityConn = true;
+                clarityVal = bo.node().getOutputValue(id);
+            }
         }
 
         String header = target.cap().getInspectTitle(0);
@@ -317,7 +388,8 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
 
         return WireScreenLayout.compute(
                 config, vals, active, labels, header, count > 0, false,
-                WireValue.EMPTY_STRING, false, false, WireValue.ZERO
+                WireValue.EMPTY_STRING, false, false, WireValue.ZERO,
+                tMinConn, tMinVal, tMaxConn, tMaxVal, clarityConn, clarityVal
         );
     }
 
@@ -979,6 +1051,12 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             tag.putDouble("ThrCrit", cfg.critThreshold());
             tag.putBoolean("ThrInv", cfg.thresholdInvert());
         }
+        if (cfg.scopeTimebaseTicks() != com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS) {
+            tag.putInt("ScopeTb", cfg.scopeTimebaseTicks());
+        }
+        if (!cfg.scopeAutoRange()) {
+            tag.putBoolean("ScopeAuto", false);
+        }
     }
 
     public static WireScreenLayout.ScreenConfig readConfigTag(CompoundTag tag, String fallbackTitle) {
@@ -1028,11 +1106,16 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         double thrWarn = tag.contains("ThrWarn") ? tag.getDouble("ThrWarn") : 75.0;
         double thrCrit = tag.contains("ThrCrit") ? tag.getDouble("ThrCrit") : 90.0;
         boolean thrInv = tag.getBoolean("ThrInv");
+        int scopeTb = tag.contains("ScopeTb")
+                ? tag.getInt("ScopeTb")
+                : com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS;
+        boolean scopeAuto = !tag.contains("ScopeAuto") || tag.getBoolean("ScopeAuto");
 
         return new WireScreenLayout.ScreenConfig(
                 mode, theme, title, labels, decimals, barMin, barMax,
                 autoBind, autoBindPorts, autoSpan, maxSpanW, maxSpanH,
-                scaleMode, fmt, quant, syncTicks, thrOn, thrWarn, thrCrit, thrInv
+                scaleMode, fmt, quant, syncTicks, thrOn, thrWarn, thrCrit, thrInv,
+                scopeTb, scopeAuto
         );
     }
 
@@ -1062,6 +1145,51 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             }
             st.put("GL", gl);
         }
+        if (!snap.primaryIconToken().isEmpty()) {
+            st.putString("Icon", snap.primaryIconToken());
+        }
+        if (snap.resolvedMode() == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+            com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.ScopeSample sc = snap.scopeSample();
+            CompoundTag scTag = new CompoundTag();
+            scTag.putInt("N", sc.channelCount());
+            scTag.putDouble("V1", sc.ch1());
+            scTag.putDouble("V2", sc.ch2());
+            scTag.putDouble("V3", sc.ch3());
+            scTag.putString("L1", sc.label1());
+            scTag.putString("L2", sc.label2());
+            scTag.putString("L3", sc.label3());
+            if (sc.hasTargetBand()) {
+                scTag.putBoolean("TB", true);
+                scTag.putDouble("TMin", sc.targetMin());
+                scTag.putDouble("TMax", sc.targetMax());
+            }
+            if (sc.hasClarity()) {
+                scTag.putBoolean("HC", true);
+                scTag.putDouble("Cl", sc.signalClarity());
+            }
+            st.put("Scope", scTag);
+        }
+        if (snap.resolvedMode() == WireScreenLayout.ScreenMode.MANIFEST_BOARD && !snap.manifestBoard().isEmpty()) {
+            com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestBoardSnapshot mb = snap.manifestBoard();
+            CompoundTag mbTag = new CompoundTag();
+            mbTag.putInt("Comp", mb.completedRows());
+            mbTag.putInt("Tot", mb.totalRows());
+            mbTag.putDouble("Prog", mb.overallProgress());
+            mbTag.putBoolean("Done", mb.allComplete());
+            ListTag rowsTag = new ListTag();
+            for (com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestRowEntry row : mb.rows()) {
+                CompoundTag rt = new CompoundTag();
+                String prefix = row.spec().isTag() ? "#" : "";
+                rt.putString("S", prefix + row.spec().id());
+                rt.putLong("K", row.inStock());
+                rt.putInt("T", row.targetCount());
+                if (row.craftable()) rt.putBoolean("C", true);
+                if (row.crafting()) rt.putBoolean("G", true);
+                rowsTag.add(rt);
+            }
+            mbTag.put("Rows", rowsTag);
+            st.put("Man", mbTag);
+        }
         parent.put("Snap", st);
     }
 
@@ -1082,6 +1210,56 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
             }
             grid = tmp;
         }
+        String iconTok = st.getString("Icon");
+
+        com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.ScopeSample scopeSample =
+                com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.ScopeSample.EMPTY;
+        if (st.contains("Scope", Tag.TAG_COMPOUND)) {
+            CompoundTag scTag = st.getCompound("Scope");
+            scopeSample = new com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.ScopeSample(
+                    scTag.contains("N") ? scTag.getInt("N") : 1,
+                    scTag.getDouble("V1"),
+                    scTag.getDouble("V2"),
+                    scTag.getDouble("V3"),
+                    scTag.getString("L1"),
+                    scTag.getString("L2"),
+                    scTag.getString("L3"),
+                    scTag.getBoolean("TB"),
+                    scTag.getDouble("TMin"),
+                    scTag.getDouble("TMax"),
+                    scTag.getBoolean("HC"),
+                    scTag.getDouble("Cl")
+            );
+        }
+
+        com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestBoardSnapshot manifestBoard =
+                com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY;
+        if (st.contains("Man", Tag.TAG_COMPOUND)) {
+            CompoundTag mbTag = st.getCompound("Man");
+            List<com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestRowEntry> rows = new ArrayList<>();
+            if (mbTag.contains("Rows", Tag.TAG_LIST)) {
+                ListTag rowsTag = mbTag.getList("Rows", Tag.TAG_COMPOUND);
+                for (int i = 0; i < Math.min(com.exotria.createbrasswire.core.logistics.CompiledManifestData.MAX_ROWS, rowsTag.size()); i++) {
+                    CompoundTag rt = rowsTag.getCompound(i);
+                    com.exotria.createbrasswire.core.value.MatchSpec spec =
+                            com.exotria.createbrasswire.core.value.MatchSpec.parse(rt.getString("S"));
+                    if (!spec.isEmpty()) {
+                        rows.add(new com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestRowEntry(
+                                spec, rt.getLong("K"), rt.contains("T") ? rt.getInt("T") : 1,
+                                rt.getBoolean("C"), rt.getBoolean("G")
+                        ));
+                    }
+                }
+            }
+            manifestBoard = new com.exotria.createbrasswire.core.screen.WireScreenManifestBoard.ManifestBoardSnapshot(
+                    rows,
+                    mbTag.getInt("Comp"),
+                    mbTag.contains("Tot") ? mbTag.getInt("Tot") : rows.size(),
+                    mbTag.getDouble("Prog"),
+                    mbTag.getBoolean("Done")
+            );
+        }
+
         return new WireScreenLayout.ScreenSnapshot(
                 st.getString("H"),
                 st.getString("L1"),
@@ -1093,7 +1271,10 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                 rm,
                 ab,
                 ul,
-                grid
+                grid,
+                scopeSample,
+                manifestBoard,
+                iconTok
         );
     }
 }

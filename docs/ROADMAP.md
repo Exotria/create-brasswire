@@ -473,8 +473,8 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 * [ ] **Wire Screen Upgrades (Shared `12 × 12` Bento Canvas, Single-Master Auto-Spanning, Direct-Mount Auto-Bind, 16-Input Progressive Ports & Phased Display Modes)** `[High FPS — Oscilloscope / Icon Widgets]` `[Orchestrator: Carbon → Neon → Helium]` *(`Orchestrator: Carbon` for multi-block master auto-spanning, chunk/schematic merge-split & Ledger `#CYCLE!` AST; `Orchestrator: Neon` for Oscilloscope, Manifest Board, Tactical Radar & icon widgets; `Helium` for Annunciator Grid, Book, Event Log & Bargraph modes)*:
   * [x] **Connected Bezels, Master Auto-Spanning & Direct-Mount Auto-Bind**: Auto-spans across adjacent unwired coplanar screens sharing the `12 × 12` Bento Canvas engine with `WireTouchscreen`; when `0` manual wires are attached, auto-binds to the mounted backing block's `IWireNode` outputs with a crisp diegetic `AUTO` badge. Supports up to **16 inputs** (`In_1`..`In_16`) with progressive port reveal and `Auto` dynamic layout adaptation.
   * **Phase 1 Display Modes (Core v1)**:
-    * **Universal Multi-Channel Oscilloscope / Strip-Chart**: Client-side rolling buffer plotting **any** 2–3 numeric float inputs (`RPM`, `Stress`, `Dynamo Field`, `Agitation`, `Altitude`, `PID Debug`, or acoustic waveforms), with configurable Timebase, Y-Axis Range, and faint green **target amplitude band + `SignalClarity`** overlay when wired to a `Resonant Calibrator` or `Decoder`.
-    * **Live Manifest Completion Board**: Renders compiled `Manifest Chip` + `Network Stock Link` rows with cycling tag icons.
+    * [x] **Universal Multi-Channel Oscilloscope / Strip-Chart**: Client-side rolling buffer plotting **any** 2–3 numeric float inputs (`RPM`, `Stress`, `Dynamo Field`, `Agitation`, `Altitude`, `PID Debug`, or acoustic waveforms), with configurable Timebase, Y-Axis Range, and faint green **target amplitude band + `SignalClarity`** overlay when wired to a `Resonant Calibrator` or `Decoder`.
+    * [x] **Live Manifest Completion Board**: Renders compiled `Manifest Chip` + `Network Stock Link` rows with cycling tag icons.
     * **Annunciator / Master Caution Grid**: 8–16 digital inputs or 16-bit bitmask → backlit industrial fault tiles + `AnyAlarm (0/1)`.
   * **Phase 2 Display Modes (v2+ Rollout)**:
     * **Ledger / Sheet Mode (Touchscreen-Native)**: Reactive spreadsheet up to `8×16`, compiled AST formula engine, bidirectional wire binding, `0` idle tick cost. Runs natively on `WireTouchscreen` either as a full-canvas page or as a Bento widget rectangle on multi-block spanned screens:
@@ -485,7 +485,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Static Art / Punchcard Backgrounds (Resource-Pack Safe)**: No arbitrary URLs/uploads; built-in `32×32`–`64×64` retro art + server/modpack resource-pack `textures/screen_art/*.png` referenced by ID (e.g., stamped onto a Brass Punchcard).
     * **Event Log / Black-Box Display Mode** (pure consumer for `LogBuffer`).
     * **Primary Flight Display (Artificial Horizon)**, **Bargraph / Tank Bank**, **Split-Flap / Station Board**, and **Grid-Slot / Quadrant MFD Layout Editor**.
-  * **Shared Item, Fluid & Effect Icon Widgets**: Cached flat-glass rendering for `ItemFilter`, `FluidId`, and `EffectId` with distance culling (~32–48 blocks).
+  * [x] **Shared Item, Fluid & Effect Icon Widgets**: Cached flat-glass rendering for `ItemFilter`, `FluidId`, and `EffectId` with distance culling (~32–48 blocks).
 
 * [ ] **Wired Articulated Arm (Coordinate-Driven Item, Block & Sublevel Manipulator — `[Low TPS]`)** `[Orchestrator: Carbon]`:
   * Standalone `Vec3`-driven manipulator with client-side IK, zero idle cost, and Tier 3 **High-Speed Wired Arm** upgrade.

@@ -2,6 +2,7 @@ package com.exotria.createbrasswire.core.screen;
 
 import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.value.MatchSpec;
 import com.exotria.createbrasswire.core.value.PortType;
 import com.exotria.createbrasswire.core.value.Vec3d;
 import com.exotria.createbrasswire.core.value.WireColor;
@@ -80,7 +81,9 @@ public final class WireScreenLayout {
         DUAL_VALUE("dual", "Dual Channel"),
         QUAD_TELEMETRY("quad", "Quad Telemetry"),
         MULTI_GRID("grid", "Multi-Channel (16)"),
-        ANALOG_BAR("bar", "Analog Gauge");
+        ANALOG_BAR("bar", "Analog Gauge"),
+        OSCILLOSCOPE("scope", "Oscilloscope"),
+        MANIFEST_BOARD("manifest", "Manifest Board");
 
         private final String serializedName;
         private final String displayName;
@@ -172,7 +175,9 @@ public final class WireScreenLayout {
             boolean thresholdEnabled,
             double warnThreshold,
             double critThreshold,
-            boolean thresholdInvert
+            boolean thresholdInvert,
+            int scopeTimebaseTicks,
+            boolean scopeAutoRange
     ) {
         public static final ScreenConfig DEFAULT = new ScreenConfig(
                 ScreenMode.AUTO,
@@ -194,8 +199,39 @@ public final class WireScreenLayout {
                 false,
                 75.0,
                 90.0,
-                false
+                false,
+                WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS,
+                true
         );
+
+        public ScreenConfig(
+                ScreenMode mode,
+                PhosphorTheme theme,
+                String title,
+                List<String> channelLabels,
+                int decimals,
+                double barMin,
+                double barMax,
+                boolean autoBindMounted,
+                List<String> autoBindPortIds,
+                boolean autoSpan,
+                int maxSpanW,
+                int maxSpanH,
+                DisplayScaleMode scaleMode,
+                String formatPattern,
+                double quantizeStep,
+                int syncIntervalTicks,
+                boolean thresholdEnabled,
+                double warnThreshold,
+                double critThreshold,
+                boolean thresholdInvert
+        ) {
+            this(mode, theme, title, channelLabels, decimals, barMin, barMax,
+                    autoBindMounted, autoBindPortIds, autoSpan, maxSpanW, maxSpanH,
+                    scaleMode, formatPattern, quantizeStep, syncIntervalTicks,
+                    thresholdEnabled, warnThreshold, critThreshold, thresholdInvert,
+                    WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS, true);
+        }
 
         public ScreenConfig {
             mode = mode == null ? ScreenMode.SINGLE_VALUE : mode;
@@ -214,6 +250,9 @@ public final class WireScreenLayout {
             syncIntervalTicks = Math.max(0, Math.min(40, syncIntervalTicks));
             warnThreshold = Double.isFinite(warnThreshold) ? warnThreshold : 75.0;
             critThreshold = Double.isFinite(critThreshold) ? critThreshold : 90.0;
+            scopeTimebaseTicks = scopeTimebaseTicks <= 0
+                    ? WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS
+                    : Math.max(1, Math.min(40, scopeTimebaseTicks));
         }
 
         public String channelLabel(int ch1Based) {
@@ -232,12 +271,15 @@ public final class WireScreenLayout {
                     || quantizeStep > 0.0
                     || syncIntervalTicks > 0
                     || thresholdEnabled
-                    || !autoBindPortIds.isEmpty();
+                    || !autoBindPortIds.isEmpty()
+                    || scopeTimebaseTicks != WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS
+                    || !scopeAutoRange;
         }
     }
 
     /**
-     * Immutable pre-rendered text, gauge & state snapshot cached on the screen and synced only on change.
+     * Immutable pre-rendered text, gauge, oscilloscope, manifest &amp; icon snapshot cached on the
+     * screen and synced only on change.
      */
     public record ScreenSnapshot(
             String header,
@@ -250,7 +292,10 @@ public final class WireScreenLayout {
             ScreenMode resolvedMode,
             boolean autoBound,
             boolean staleUnloaded,
-            List<String> gridLines
+            List<String> gridLines,
+            WireScreenOscilloscope.ScopeSample scopeSample,
+            WireScreenManifestBoard.ManifestBoardSnapshot manifestBoard,
+            String primaryIconToken
     ) {
         public static final ScreenSnapshot EMPTY =
                 new ScreenSnapshot("", "0", "", "", "", 0.0, PhosphorTheme.WHITE.primaryRgb());
@@ -264,6 +309,9 @@ public final class WireScreenLayout {
             accentRgb &= 0xFFFFFF;
             resolvedMode = resolvedMode == null ? ScreenMode.SINGLE_VALUE : resolvedMode;
             gridLines = (gridLines == null || gridLines.isEmpty()) ? List.of() : List.copyOf(gridLines);
+            scopeSample = scopeSample == null ? WireScreenOscilloscope.ScopeSample.EMPTY : scopeSample;
+            manifestBoard = manifestBoard == null ? WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY : manifestBoard;
+            primaryIconToken = primaryIconToken == null ? "" : primaryIconToken;
         }
 
         public ScreenSnapshot(
@@ -276,7 +324,28 @@ public final class WireScreenLayout {
                 int accentRgb
         ) {
             this(header, line1, line2, line3, line4, barFraction, accentRgb,
-                    ScreenMode.SINGLE_VALUE, false, false, List.of());
+                    ScreenMode.SINGLE_VALUE, false, false, List.of(),
+                    WireScreenOscilloscope.ScopeSample.EMPTY,
+                    WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "");
+        }
+
+        public ScreenSnapshot(
+                String header,
+                String line1,
+                String line2,
+                String line3,
+                String line4,
+                double barFraction,
+                int accentRgb,
+                ScreenMode resolvedMode,
+                boolean autoBound,
+                boolean staleUnloaded,
+                List<String> gridLines
+        ) {
+            this(header, line1, line2, line3, line4, barFraction, accentRgb,
+                    resolvedMode, autoBound, staleUnloaded, gridLines,
+                    WireScreenOscilloscope.ScopeSample.EMPTY,
+                    WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "");
         }
 
         public boolean visuallyEquals(ScreenSnapshot other) {
@@ -291,7 +360,10 @@ public final class WireScreenLayout {
                     && autoBound == other.autoBound
                     && staleUnloaded == other.staleUnloaded
                     && Objects.equals(gridLines, other.gridLines)
-                    && Math.abs(barFraction - other.barFraction) < 0.005;
+                    && Math.abs(barFraction - other.barFraction) < 0.005
+                    && scopeSample.visuallyEquals(other.scopeSample)
+                    && manifestBoard.visuallyEquals(other.manifestBoard)
+                    && Objects.equals(primaryIconToken, other.primaryIconToken);
         }
     }
 
@@ -376,6 +448,15 @@ public final class WireScreenLayout {
         }
         ports.add(PortSpec.stringInput("Text"));
         ports.add(PortSpec.numberInput("Color", safeCfg.theme().primaryRgb()));
+        boolean showScopePorts = safeCfg.mode() == ScreenMode.OSCILLOSCOPE
+                || wired.contains("TargetMin") || consts.contains("TargetMin")
+                || wired.contains("TargetMax") || consts.contains("TargetMax")
+                || wired.contains("SignalClarity") || consts.contains("SignalClarity");
+        if (showScopePorts) {
+            ports.add(PortSpec.numberInput("TargetMin", 0.0));
+            ports.add(PortSpec.numberInput("TargetMax", 0.0));
+            ports.add(PortSpec.numberInput("SignalClarity", 0.0));
+        }
         return List.copyOf(ports);
     }
 
@@ -473,6 +554,30 @@ public final class WireScreenLayout {
             boolean colorConnected,
             WireValue colorInput
     ) {
+        return compute(cfg, values, activeMask, autoLabels, autoHeader, autoBound, staleUnloaded,
+                textInput, textConnected, colorConnected, colorInput,
+                false, WireValue.ZERO, false, WireValue.ZERO, false, WireValue.ZERO);
+    }
+
+    public static ScreenSnapshot compute(
+            ScreenConfig cfg,
+            WireValue[] values,
+            boolean[] activeMask,
+            String[] autoLabels,
+            String autoHeader,
+            boolean autoBound,
+            boolean staleUnloaded,
+            WireValue textInput,
+            boolean textConnected,
+            boolean colorConnected,
+            WireValue colorInput,
+            boolean targetMinConn,
+            WireValue targetMinVal,
+            boolean targetMaxConn,
+            WireValue targetMaxVal,
+            boolean clarityConn,
+            WireValue clarityVal
+    ) {
         ScreenConfig safeCfg = cfg == null ? ScreenConfig.DEFAULT : cfg;
         WireValue safeText = textInput == null ? WireValue.EMPTY_STRING : textInput;
         int dec = safeCfg.decimals();
@@ -507,9 +612,16 @@ public final class WireScreenLayout {
             }
         }
 
-        ScreenMode resolvedMode = safeCfg.mode() == ScreenMode.AUTO
-                ? resolveAutoMode(activeCount)
-                : safeCfg.mode();
+        ScreenMode resolvedMode;
+        if (safeCfg.mode() == ScreenMode.AUTO) {
+            if (WireScreenManifestBoard.hasStructuredFeedInput(safeVals, activeMask, safeText, textConnected)) {
+                resolvedMode = ScreenMode.MANIFEST_BOARD;
+            } else {
+                resolvedMode = resolveAutoMode(activeCount);
+            }
+        } else {
+            resolvedMode = safeCfg.mode();
+        }
 
         String header = !safeCfg.title().isEmpty()
                 ? sanitize(safeCfg.title(), MAX_LABEL_LEN)
@@ -524,8 +636,12 @@ public final class WireScreenLayout {
             case SINGLE_VALUE, AUTO -> {
                 String primary = textConnected && !fText.isEmpty() ? fText : formatted[0];
                 String sub = sanitize(effLabels[0], MAX_LABEL_LEN);
+                String iconTok = extractPrimaryIconToken(safeVals[0], effLabels[0]);
                 yield new ScreenSnapshot(header, primary, sub, "", "", barFrac, accent,
-                        ScreenMode.SINGLE_VALUE, autoBound, staleUnloaded, List.of());
+                        ScreenMode.SINGLE_VALUE, autoBound, staleUnloaded, List.of(),
+                        WireScreenOscilloscope.ScopeSample.EMPTY,
+                        WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY,
+                        iconTok);
             }
             case DUAL_VALUE -> {
                 String l1 = formatLabeled(effLabels[0], defaultChannelKey(1), textConnected && !fText.isEmpty() ? fText : formatted[0]);
@@ -571,7 +687,65 @@ public final class WireScreenLayout {
                 yield new ScreenSnapshot(header, sub, pct, sanitize(effLabels[0], MAX_LABEL_LEN), "", barFrac, accent,
                         ScreenMode.ANALOG_BAR, autoBound, staleUnloaded, List.of());
             }
+            case OSCILLOSCOPE -> {
+                WireScreenOscilloscope.ScopeSample sample = WireScreenOscilloscope.extractScopeSample(
+                        safeCfg, safeVals, activeMask, autoLabels, autoBound,
+                        targetMinConn, targetMinVal, targetMaxConn, targetMaxVal, clarityConn, clarityVal
+                );
+                String l1 = sample.label1() + ": " + formatNumber(sample.ch1(), dec)
+                        + (sample.channelCount() >= 2 ? (" | " + formatNumber(sample.ch2(), dec)) : "");
+                String l2 = sample.hasClarity()
+                        ? ("Clarity " + Math.round(sample.signalClarity() * 100.0) + "%")
+                        : "";
+                yield new ScreenSnapshot(header, sanitize(l1, MAX_LINE_LEN), l2, "", "", barFrac, accent,
+                        ScreenMode.OSCILLOSCOPE, autoBound, staleUnloaded, List.of(),
+                        sample, WireScreenManifestBoard.ManifestBoardSnapshot.EMPTY, "");
+            }
+            case MANIFEST_BOARD -> {
+                WireScreenManifestBoard.ManifestBoardSnapshot board =
+                        WireScreenManifestBoard.extractFromInputs(safeVals, activeMask, safeText, textConnected);
+                int pct = (int) Math.round(board.overallProgress() * 100.0);
+                String summary = board.isEmpty()
+                        ? "No Manifest"
+                        : (board.completedRows() + "/" + board.totalRows() + " (" + pct + "%)");
+                yield new ScreenSnapshot(header, summary, "", "", "", board.overallProgress(), accent,
+                        ScreenMode.MANIFEST_BOARD, autoBound, staleUnloaded, List.of(),
+                        WireScreenOscilloscope.ScopeSample.EMPTY, board, "");
+            }
         };
+    }
+
+    /**
+     * Resolves an optional flat-glass icon token ({@code item:}, {@code tag:}, {@code fluid:},
+     * or {@code effect:}) from a wire value and its label for shared {@code ScreenIconRenderer} widgets.
+     */
+    public static String extractPrimaryIconToken(WireValue value, String label) {
+        if (value == null) {
+            return "";
+        }
+        if (value.type() == PortType.ITEM_FILTER) {
+            MatchSpec spec = value.asItemFilter();
+            if (spec != null && !spec.isEmpty()) {
+                return (spec.isTag() ? "tag:" : "item:") + spec.id();
+            }
+            return "";
+        }
+        if (value.type() == PortType.STRING) {
+            String raw = sanitize(value.asString(), 96);
+            if (raw.startsWith("fluid:") || raw.startsWith("effect:")
+                    || raw.startsWith("item:") || raw.startsWith("tag:")) {
+                return raw;
+            }
+            if (!raw.isEmpty() && label != null) {
+                if (label.equalsIgnoreCase("FluidId")) {
+                    return "fluid:" + raw;
+                }
+                if (label.equalsIgnoreCase("EffectId")) {
+                    return "effect:" + raw;
+                }
+            }
+        }
+        return "";
     }
 
     // ---- Color, threshold, quantization & formatting helpers ----

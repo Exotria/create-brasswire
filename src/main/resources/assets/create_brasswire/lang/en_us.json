@@ -104,9 +104,9 @@
   "tooltip.create_brasswire.sable_vehicle_sensor.ports": "Out: InSubLevel (0/1), Position (Vector3), Velocity (Vector3), Speed (Number), Pitch/Yaw/Roll (deg), Heading (0-360 deg), AngVel (Vector3 deg/s).",
   "tooltip.create_brasswire.sable_vehicle_sensor.tip": "Wire Pitch, Roll, and AngVel into PID Controller gates for automatic airship/vehicle stabilization! Chip horizon glows cyan when active.",
 
-  "tooltip.create_brasswire.wire_screen.summary": "Auto-spanning flush telemetry screen with Auto-Layout, 16 progressive inputs, and Direct-Mount Auto-Read.",
-  "tooltip.create_brasswire.wire_screen.usage": "Place flush on any wall, floor, ceiling, or wireable machine. Unwired screens auto-read the mounted block's outputs (AUTO badge). Right-click or use Toolgun Configure for [Simple | Adv] layout, formats, thresholds, and span caps.",
-  "tooltip.create_brasswire.wire_screen.ports": "In: In_1..In_16 (Any, progressive reveal; legacy ValA..D auto-migrated), Text (String override), Color (optional RGB).",
+  "tooltip.create_brasswire.wire_screen.summary": "Auto-spanning flush telemetry screen with Auto-Layout, Oscilloscope, Manifest Board, 16 progressive inputs, and Direct-Mount Auto-Read.",
+  "tooltip.create_brasswire.wire_screen.usage": "Place flush on any wall, floor, ceiling, or wireable machine. Unwired screens auto-read mounted outputs (AUTO badge). Right-click or use Toolgun Configure for Oscilloscope, Manifest Board, Auto-Layout, formats, thresholds, and span caps.",
+  "tooltip.create_brasswire.wire_screen.ports": "In: In_1..In_16 (Any, progressive reveal; legacy ValA..D auto-migrated), Text (String override), Color (optional RGB); Oscilloscope adds TargetMin/TargetMax/SignalClarity.",
   "tooltip.create_brasswire.wire_screen.tip": "Engineered for high FPS & TPS: 0 idle ticks when unwired on walls, staggered Auto-Read polling, delta-only <= 5 Hz sync, distance/back-face culling, and frame caps. Auto-spans cleanly with adjacent screens!",
 
   "message.create_brasswire.chunk_node_limit": "Chunk Brasswire node limit reached (%s).",
@@ -793,5 +793,9 @@
   "screen.create_brasswire.wire_screen.footer_hint": "Auto-spans coplanar screens; delta-synced <= 5 Hz.",
   "screen.create_brasswire.wire_screen.adv_footer_hint": "Advanced settings stay active even in Simple mode (•).",
   "screen.create_brasswire.wire_screen.apply": "Apply",
-  "screen.create_brasswire.wire_screen.cancel": "Cancel"
+  "screen.create_brasswire.wire_screen.cancel": "Cancel",
+  "screen.create_brasswire.wire_screen.scope_tb_btn": "Time: %s",
+  "screen.create_brasswire.wire_screen.scope_y_auto": "Y: Auto",
+  "screen.create_brasswire.wire_screen.scope_y_manual": "Y: Manual",
+  "screen.create_brasswire.wire_screen.yaxis_label": "Y:"
 }

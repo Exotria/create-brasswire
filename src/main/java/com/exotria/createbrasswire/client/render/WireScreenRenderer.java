@@ -7,6 +7,8 @@ import com.exotria.createbrasswire.content.screen.ScreenSpanManager;
 import com.exotria.createbrasswire.content.screen.WireScreenBlockEntity;
 import com.exotria.createbrasswire.core.screen.ScreenSpanLayout;
 import com.exotria.createbrasswire.core.screen.WireScreenLayout;
+import com.exotria.createbrasswire.core.screen.WireScreenManifestBoard;
+import com.exotria.createbrasswire.core.screen.WireScreenOscilloscope;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -19,21 +21,24 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
+import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Ultra-low-lag {@link BlockEntityRenderer} for {@link WireScreenBlockEntity}.
  *
  * <p>FPS protection layers:
  * <ol>
- *     <li>Zero per-frame string formatting or Component allocation (reads pre-cached {@link WireScreenLayout.ScreenSnapshot}).</li>
- *     <li>Sable-aware distance culling ({@code screenRenderDistance}, default 32 blocks).</li>
+ *     <li>Zero per-frame string formatting for standard modes (reads pre-cached {@link WireScreenLayout.ScreenSnapshot}).</li>
+ *     <li>Sable-aware distance culling ({@code screenRenderDistance}, default 32 blocks; icons capped at {@code <= 48}).</li>
  *     <li>Back-face camera plane culling (skips screens facing away from the player).</li>
  *     <li>Hard per-frame rendered screen budget ({@code maxRenderedScreensPerFrame}, default 64).</li>
  * </ol>
@@ -110,7 +115,8 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
         double maxDist = (BrasswireConfig.CLIENT_SPEC.isLoaded()
                 ? BrasswireConfig.CLIENT.screenRenderDistance.get()
                 : 32.0) + spanRadius;
-        if (camPos.distanceToSqr(screenWorld) > maxDist * maxDist) {
+        double camDistSqr = camPos.distanceToSqr(screenWorld);
+        if (camDistSqr > maxDist * maxDist) {
             return;
         }
 
@@ -126,10 +132,16 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
 
         renderedThisFrame++;
         WireScreenLayout.ScreenSnapshot snap = be.getSnapshot();
+        WireScreenOscilloscope scopeBuf = (snap.resolvedMode() == WireScreenLayout.ScreenMode.OSCILLOSCOPE && be.getLevel() != null)
+                ? be.sampleClientOscilloscope(be.getLevel().getGameTime())
+                : null;
+        WireScreenLayout.ScreenConfig cfg = be.getConfig();
         renderFaceContent(
                 font, state, snap.resolvedMode(), snap,
                 be.getSpanWidth(), be.getSpanHeight(), be.getSpanTileCol(), be.getSpanTileRow(),
-                be.getConfig().scaleMode(),
+                cfg.scaleMode(),
+                scopeBuf, cfg.scopeAutoRange(), cfg.barMin(), cfg.barMax(),
+                be.getLevel(), camDistSqr,
                 poseStack, bufferSource
         );
     }
@@ -147,7 +159,7 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             MultiBufferSource bufferSource
     ) {
         renderFaceContent(font, state, mode, snap, 1, 1, 0, 0,
-                WireScreenLayout.DisplayScaleMode.SCALE_UP, poseStack, bufferSource);
+                WireScreenLayout.DisplayScaleMode.SCALE_UP, null, true, 0.0, 100.0, null, 0.0, poseStack, bufferSource);
     }
 
     public static void renderFaceContent(
@@ -163,7 +175,7 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             MultiBufferSource bufferSource
     ) {
         renderFaceContent(font, state, mode, snap, spanW, spanH, masterTileCol, masterTileRow,
-                WireScreenLayout.DisplayScaleMode.SCALE_UP, poseStack, bufferSource);
+                WireScreenLayout.DisplayScaleMode.SCALE_UP, null, true, 0.0, 100.0, null, 0.0, poseStack, bufferSource);
     }
 
     public static void renderFaceContent(
@@ -176,6 +188,29 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             int masterTileCol,
             int masterTileRow,
             WireScreenLayout.DisplayScaleMode scaleMode,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource
+    ) {
+        renderFaceContent(font, state, mode, snap, spanW, spanH, masterTileCol, masterTileRow,
+                scaleMode, null, true, 0.0, 100.0, null, 0.0, poseStack, bufferSource);
+    }
+
+    public static void renderFaceContent(
+            Font font,
+            BlockState state,
+            WireScreenLayout.ScreenMode mode,
+            WireScreenLayout.ScreenSnapshot snap,
+            int spanW,
+            int spanH,
+            int masterTileCol,
+            int masterTileRow,
+            WireScreenLayout.DisplayScaleMode scaleMode,
+            @Nullable WireScreenOscilloscope scopeBuf,
+            boolean scopeAutoRange,
+            double manualMin,
+            double manualMax,
+            @Nullable Level level,
+            double camDistSqr,
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
@@ -281,15 +316,31 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
 
         switch (effMode) {
             case SINGLE_VALUE, AUTO -> {
-                String main = snap.line1();
-                int w = Math.max(1, font.width(main));
-                float maxScale = hasHeader ? 2.6f : 3.2f;
-                float textScale = Math.min(maxScale, (contentW) / w);
-                float cy = hasHeader ? (19.5f + (canvasH - 19.5f) * (snap.line2().isEmpty() ? 0.50f : 0.40f))
-                        : (canvasH * (snap.line2().isEmpty() ? 0.50f : 0.42f));
-                drawCentered(font, main, centerX, cy - 4.5f * textScale, contentW, textScale, accent, poseStack, bufferSource, fullBright);
-                if (!snap.line2().isEmpty()) {
-                    drawCentered(font, snap.line2(), centerX, canvasH - 24.0f, contentW, 1.05f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
+                boolean hasIcon = !snap.primaryIconToken().isEmpty();
+                if (hasIcon) {
+                    float iconSize = hasHeader ? 26.0f : 32.0f;
+                    float iconY = hasHeader ? 26.0f : 18.0f;
+                    ScreenIconRenderer.drawIconToken(snap.primaryIconToken(),
+                            centerX - iconSize * 0.5f, iconY, iconSize, Z_FILL + 0.02f,
+                            poseStack, bufferSource, level, camDistSqr);
+                    String main = snap.line1();
+                    int w = Math.max(1, font.width(main));
+                    float textScale = Math.min(1.65f, contentW / w);
+                    drawCentered(font, main, centerX, iconY + iconSize + 8.0f, contentW, textScale, accent, poseStack, bufferSource, fullBright);
+                    if (!snap.line2().isEmpty()) {
+                        drawCentered(font, snap.line2(), centerX, canvasH - 20.0f, contentW, 1.0f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
+                    }
+                } else {
+                    String main = snap.line1();
+                    int w = Math.max(1, font.width(main));
+                    float maxScale = hasHeader ? 2.6f : 3.2f;
+                    float textScale = Math.min(maxScale, contentW / w);
+                    float cy = hasHeader ? (19.5f + (canvasH - 19.5f) * (snap.line2().isEmpty() ? 0.50f : 0.40f))
+                            : (canvasH * (snap.line2().isEmpty() ? 0.50f : 0.42f));
+                    drawCentered(font, main, centerX, cy - 4.5f * textScale, contentW, textScale, accent, poseStack, bufferSource, fullBright);
+                    if (!snap.line2().isEmpty()) {
+                        drawCentered(font, snap.line2(), centerX, canvasH - 24.0f, contentW, 1.05f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
+                    }
                 }
             }
             case DUAL_VALUE -> {
@@ -321,7 +372,6 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                 float pctBoxW = 36.0f;
                 drawFittedLeft(font, snap.line1(), padX, valY, Math.max(24.0f, contentW - pctBoxW - 4.0f), 1.45f, accent, poseStack, bufferSource, fullBright);
                 drawFittedLeft(font, snap.line2(), canvasW - padX - pctBoxW, pctY, pctBoxW, 1.15f, 0xFFE2E8F0, poseStack, bufferSource, fullBright);
-                // Bar background track + filled gauge
                 drawFlatRect(bufferSource, mat, padX, barTop, canvasW - padX, barBot, Z_FRAME, 0xFF1E293B);
                 float maxFillW = Math.max(0.0f, (canvasW - padX * 2.0f) - 4.0f);
                 float fillW = (float) (maxFillW * Math.max(0.0, Math.min(1.0, snap.barFraction())));
@@ -332,9 +382,221 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                     drawCentered(font, snap.line3(), centerX, Math.min(canvasH - 14.0f, barBot + 10.0f), contentW, 1.05f, 0xFF94A3B8, poseStack, bufferSource, fullBright);
                 }
             }
+            case OSCILLOSCOPE -> renderOscilloscope(font, snap.scopeSample(), scopeBuf, scopeAutoRange, manualMin, manualMax,
+                    hasHeader || badgeReserve > 0.0f, canvasW, canvasH, padX, poseStack, bufferSource, mat, fullBright, snap.staleUnloaded());
+            case MANIFEST_BOARD -> renderManifestBoard(font, snap.manifestBoard(), hasHeader || badgeReserve > 0.0f,
+                    canvasW, canvasH, padX, accent, poseStack, bufferSource, mat, level, camDistSqr, fullBright);
         }
 
         poseStack.popPose();
+    }
+
+    private static void renderOscilloscope(
+            Font font,
+            WireScreenOscilloscope.ScopeSample sample,
+            @Nullable WireScreenOscilloscope scopeBuf,
+            boolean autoRange,
+            double manualMin,
+            double manualMax,
+            boolean hasTopBar,
+            float canvasW,
+            float canvasH,
+            float padX,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            Matrix4f mat,
+            int light,
+            boolean stale
+    ) {
+        float topY = hasTopBar ? 23.0f : 6.0f;
+        float legendH = 14.0f;
+        float plotX0 = padX;
+        float plotX1 = canvasW - padX;
+        float plotY0 = topY;
+        float plotY1 = Math.max(plotY0 + 24.0f, canvasH - legendH - 4.0f);
+        float plotW = Math.max(16.0f, plotX1 - plotX0);
+        float plotH = Math.max(16.0f, plotY1 - plotY0);
+
+        // Dark phosphor CRT tube backdrop & border
+        drawFlatRect(buffers, mat, plotX0, plotY0, plotX1, plotY1, Z_FRAME - 0.005f, 0xFF041012);
+        drawOutlineRect(buffers, mat, plotX0, plotY0, plotX1, plotY1, 1.0f, Z_FRAME, 0xCC22D3EE);
+
+        // 4x4 graticule grid
+        for (int div = 1; div <= 3; div++) {
+            float gx = plotX0 + (plotW * div) / 4.0f;
+            float gy = plotY0 + (plotH * div) / 4.0f;
+            int lineCol = (div == 2) ? 0x4422D3EE : 0x2222D3EE;
+            drawFlatRect(buffers, mat, gx - 0.35f, plotY0 + 1.0f, gx + 0.35f, plotY1 - 1.0f, Z_FRAME, lineCol);
+            drawFlatRect(buffers, mat, plotX0 + 1.0f, gy - 0.35f, plotX1 - 1.0f, gy + 0.35f, Z_FRAME, lineCol);
+        }
+
+        WireScreenOscilloscope.YRange range = scopeBuf != null
+                ? scopeBuf.computeRange(autoRange, manualMin, manualMax, sample)
+                : new WireScreenOscilloscope().computeRange(autoRange, manualMin, manualMax, sample);
+
+        // Faint green target amplitude band (Resonant Calibrator / Decoder tuning)
+        if (sample.hasTargetBand()) {
+            float nLo = WireScreenOscilloscope.normalizeY(sample.targetMin(), range);
+            float nHi = WireScreenOscilloscope.normalizeY(sample.targetMax(), range);
+            float yBandBot = plotY1 - 2.0f - nLo * (plotH - 4.0f);
+            float yBandTop = plotY1 - 2.0f - nHi * (plotH - 4.0f);
+            if (yBandTop > yBandBot) {
+                float t = yBandTop;
+                yBandTop = yBandBot;
+                yBandBot = t;
+            }
+            drawFlatRect(buffers, mat, plotX0 + 1.0f, yBandTop, plotX1 - 1.0f, yBandBot, Z_FRAME + 0.005f, 0x3822C55E);
+            drawFlatRect(buffers, mat, plotX0 + 1.0f, yBandTop, plotX1 - 1.0f, yBandTop + 0.7f, Z_FRAME + 0.006f, 0xAA4ADE80);
+            drawFlatRect(buffers, mat, plotX0 + 1.0f, yBandBot - 0.7f, plotX1 - 1.0f, yBandBot, Z_FRAME + 0.006f, 0xAA4ADE80);
+        }
+
+        int channels = sample.channelCount();
+        int sampleCount = scopeBuf != null ? scopeBuf.size() : 0;
+
+        for (int ch = 0; ch < channels; ch++) {
+            int rawRgb = WireScreenOscilloscope.channelColorRgb(ch);
+            int rgb = stale ? WireScreenLayout.desaturateForUnloaded(rawRgb) : rawRgb;
+            int coreArgb = 0xFF000000 | rgb;
+            int glowArgb = 0x44000000 | rgb;
+            float zTrace = Z_FILL + ch * 0.004f;
+
+            if (sampleCount >= 2) {
+                int cap = WireScreenOscilloscope.CAPACITY;
+                float prevX = plotX0 + 2.0f;
+                float prevY = plotY1 - 2.0f - WireScreenOscilloscope.normalizeY(scopeBuf.getSample(ch, 0), range) * (plotH - 4.0f);
+                for (int i = 1; i < sampleCount; i++) {
+                    float t = (float) i / Math.max(1, cap - 1);
+                    float curX = plotX0 + 2.0f + t * (plotW - 4.0f);
+                    float curY = plotY1 - 2.0f - WireScreenOscilloscope.normalizeY(scopeBuf.getSample(ch, i), range) * (plotH - 4.0f);
+                    drawLineSegment(buffers, mat, prevX, prevY, curX, curY, 1.9f, zTrace, glowArgb);
+                    drawLineSegment(buffers, mat, prevX, prevY, curX, curY, 0.95f, zTrace + 0.002f, coreArgb);
+                    prevX = curX;
+                    prevY = curY;
+                }
+                drawFlatRect(buffers, mat, prevX - 1.6f, prevY - 1.6f, prevX + 1.6f, prevY + 1.6f, Z_FILL + 0.02f, coreArgb);
+            } else {
+                // Single live flat trace line for contraptions or first-frame renders
+                float norm = WireScreenOscilloscope.normalizeY(sample.valueOf(ch), range);
+                float lineY = plotY1 - 2.0f - norm * (plotH - 4.0f);
+                drawFlatRect(buffers, mat, plotX0 + 2.0f, lineY - 0.6f, plotX1 - 2.0f, lineY + 0.6f, zTrace, coreArgb);
+            }
+        }
+
+        // Top-left compact Y-range readout
+        String rangeTxt = String.format(Locale.ROOT, "[%.1f..%.1f]", range.min(), range.max());
+        drawFittedLeft(font, rangeTxt, plotX0 + 2.5f, plotY0 + 2.0f, plotW * 0.55f, 0.58f, 0xCC94A3B8, poseStack, buffers, light);
+
+        // Top-right SignalClarity badge
+        if (sample.hasClarity()) {
+            int pct = (int) Math.round(sample.signalClarity() * 100.0);
+            int cRgb = WireScreenOscilloscope.clarityColorRgb(sample.signalClarity());
+            String cText = pct + "% " + WireScreenOscilloscope.clarityBadge(sample.signalClarity());
+            drawStatusPill(font, cText, plotX1 - 2.0f, plotY0 + 1.8f, 0.52f,
+                    0xDD0B1220, 0xFF000000 | cRgb, 0xFF000000 | cRgb, poseStack, buffers, mat, light);
+        }
+
+        // Bottom channel legend strip
+        float legY = plotY1 + 3.0f;
+        float legColW = (plotW - (channels - 1) * 3.0f) / channels;
+        for (int ch = 0; ch < channels; ch++) {
+            int rawRgb = WireScreenOscilloscope.channelColorRgb(ch);
+            int rgb = stale ? WireScreenLayout.desaturateForUnloaded(rawRgb) : rawRgb;
+            String txt = String.format(Locale.ROOT, "%s:%.1f", sample.labelOf(ch), sample.valueOf(ch));
+            float lx = plotX0 + ch * (legColW + 3.0f);
+            drawFittedLeft(font, txt, lx, legY, legColW, 0.72f, 0xFF000000 | rgb, poseStack, buffers, light);
+        }
+    }
+
+    private static void renderManifestBoard(
+            Font font,
+            WireScreenManifestBoard.ManifestBoardSnapshot board,
+            boolean hasTopBar,
+            float canvasW,
+            float canvasH,
+            float padX,
+            int accent,
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            Matrix4f mat,
+            @Nullable Level level,
+            double camDistSqr,
+            int light
+    ) {
+        if (board == null || board.isEmpty()) {
+            drawCentered(font, "Wire Manifest / Stock", canvasW * 0.5f, canvasH * 0.48f,
+                    canvasW - padX * 2.0f, 0.95f, 0xFF94A3B8, poseStack, buffers, light);
+            return;
+        }
+
+        // Summary overall progress bar above rows
+        float barY0 = hasTopBar ? 21.5f : 5.5f;
+        float barH = 9.0f;
+        int pct = (int) Math.round(board.overallProgress() * 100.0);
+        int barFillColor = board.allComplete() ? 0xFF22C55E : accent;
+        drawFlatRect(buffers, mat, padX, barY0, canvasW - padX, barY0 + barH, Z_FRAME, 0xFF1E293B);
+        float maxBarW = Math.max(0.0f, (canvasW - padX * 2.0f) - 2.0f);
+        float fillW = (float) (maxBarW * Math.max(0.0, Math.min(1.0, board.overallProgress())));
+        if (fillW > 0.5f) {
+            drawFlatRect(buffers, mat, padX + 1.0f, barY0 + 1.0f, padX + 1.0f + fillW, barY0 + barH - 1.0f, Z_FILL, barFillColor);
+        }
+        String summaryTxt = board.completedRows() + "/" + board.totalRows() + " (" + pct + "%)";
+        drawCentered(font, summaryTxt, canvasW * 0.5f, barY0 + 1.7f, maxBarW, 0.65f, 0xFFF8FAFC, poseStack, buffers, light);
+
+        WireScreenManifestBoard.BoardGridMetrics m = WireScreenManifestBoard.computeGridMetrics(
+                canvasW, canvasH, hasTopBar, board.rows().size()
+        );
+
+        float gutter = 4.0f;
+        if (m.cols() > 1) {
+            float divX = padX + m.colW() + gutter * 0.5f;
+            drawFlatRect(buffers, mat, divX - 0.35f, m.topY(), divX + 0.35f, canvasH - 4.0f, Z_FRAME, 0xFF1E293B);
+        }
+
+        float iconSize = Math.min(12.0f, Math.max(8.0f, m.rowH() - 3.0f));
+        for (int i = 0; i < m.visibleCount(); i++) {
+            WireScreenManifestBoard.ManifestRowEntry row = board.rows().get(i);
+            int col = i % m.cols();
+            int r = i / m.cols();
+            float rx = padX + col * (m.colW() + gutter);
+            float ry = m.topY() + r * m.rowH();
+
+            int rowBg = (r % 2 == 0) ? 0x66111827 : 0x440F172A;
+            drawFlatRect(buffers, mat, rx, ry, rx + m.colW(), ry + m.rowH() - 1.0f, Z_FRAME - 0.004f, rowBg);
+
+            float iconX = rx + 1.5f;
+            float iconY = ry + (m.rowH() - 2.0f - iconSize) * 0.5f;
+            ScreenIconRenderer.drawMatchSpecIcon(row.spec(), iconX, iconY, iconSize, Z_FILL + 0.01f,
+                    poseStack, buffers, level, camDistSqr);
+
+            String countTxt = row.compactCount();
+            String badge = row.statusTag();
+            String rightTxt = badge.isEmpty() ? countTxt : (countTxt + " " + badge);
+            float rightScale = 0.58f;
+            float rightW = font.width(rightTxt) * rightScale;
+            int rightCol = row.isSatisfied() ? 0xFF4ADE80 : (row.crafting() ? 0xFF38BDF8 : (row.craftable() ? 0xFFFBBF24 : 0xFFE2E8F0));
+            drawFittedLeft(font, rightTxt, rx + m.colW() - rightW - 2.0f, ry + (m.rowH() - 6.0f) * 0.42f,
+                    Math.max(16.0f, rightW + 1.0f), rightScale, rightCol, poseStack, buffers, light);
+
+            float nameX = iconX + iconSize + 2.5f;
+            float maxNameW = Math.max(14.0f, m.colW() - (nameX - rx) - rightW - 4.5f);
+            int maxChars = Math.max(4, (int) (maxNameW / 3.4f));
+            int nameCol = row.spec().isTag() ? 0xFFFCD34D : 0xFFE2E8F0;
+            drawFittedLeft(font, row.shortName(maxChars), nameX, ry + (m.rowH() - 6.0f) * 0.42f,
+                    maxNameW, 0.62f, nameCol, poseStack, buffers, light);
+
+            // Thin row completion progress bar along bottom edge
+            float pW = Math.max(0.0f, (m.colW() - 2.0f) * (float) row.rowProgress());
+            drawFlatRect(buffers, mat, rx + 1.0f, ry + m.rowH() - 2.6f, rx + m.colW() - 1.0f, ry + m.rowH() - 1.2f, Z_FRAME, 0xFF1E293B);
+            if (pW > 0.5f) {
+                drawFlatRect(buffers, mat, rx + 1.0f, ry + m.rowH() - 2.6f, rx + 1.0f + pW, ry + m.rowH() - 1.2f, Z_FILL,
+                        row.isSatisfied() ? 0xFF22C55E : (row.crafting() ? 0xFF38BDF8 : 0xFFD97706));
+            }
+        }
+
+        if (m.overflowCount() > 0) {
+            drawCentered(font, "+" + m.overflowCount() + " more", canvasW * 0.5f, canvasH - 10.0f,
+                    canvasW - padX * 2.0f, 0.62f, 0xFF94A3B8, poseStack, buffers, light);
+        }
     }
 
     private static void renderMultiGrid(
@@ -457,7 +719,6 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                     default -> 0.0f; // SOUTH
                 };
                 poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
-                // Panel sits 2px (0.125) from back wall => front surface is at z = -0.5 + 0.125 = -0.375
                 poseStack.translate(0.0, 0.0, frontSurfaceZ);
             }
         }
@@ -517,6 +778,39 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
         poseStack.scale(scale, scale, 1.0f);
         font.drawInBatch(text, 0, 0, argb, false, poseStack.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
         poseStack.popPose();
+    }
+
+    private static void drawLineSegment(
+            MultiBufferSource buffers,
+            Matrix4f mat,
+            float x0,
+            float y0,
+            float x1,
+            float y1,
+            float thickness,
+            float z,
+            int argb
+    ) {
+        float dx = x1 - x0;
+        float dy = y1 - y0;
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
+        if (len < 1e-4f) {
+            float half = thickness * 0.5f;
+            drawFlatRect(buffers, mat, x0 - half, y0 - half, x0 + half, y0 + half, z, argb);
+            return;
+        }
+        float nx = (-dy / len) * (thickness * 0.5f);
+        float ny = (dx / len) * (thickness * 0.5f);
+        VertexConsumer vc = buffers.getBuffer(RenderType.textBackground());
+        int a = (argb >>> 24) & 0xFF;
+        int r = (argb >>> 16) & 0xFF;
+        int g = (argb >>> 8) & 0xFF;
+        int b = argb & 0xFF;
+        int light = LightTexture.FULL_BRIGHT;
+        vc.addVertex(mat, x0 - nx, y0 - ny, z).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x1 - nx, y1 - ny, z).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x1 + nx, y1 + ny, z).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x0 + nx, y0 + ny, z).setColor(r, g, b, a).setLight(light);
     }
 
     private static void drawFlatRect(

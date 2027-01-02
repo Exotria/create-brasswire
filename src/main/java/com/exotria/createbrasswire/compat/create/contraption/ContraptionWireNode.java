@@ -858,7 +858,13 @@ public final class ContraptionWireNode implements WireNode {
                         context.getInput("Text"),
                         context.isConnected("Text"),
                         context.isConnected("Color"),
-                        context.getInput("Color")
+                        context.getInput("Color"),
+                        context.isConnected("TargetMin"),
+                        context.getInput("TargetMin"),
+                        context.isConnected("TargetMax"),
+                        context.getInput("TargetMax"),
+                        context.isConnected("SignalClarity"),
+                        context.getInput("SignalClarity")
                 );
                 if (!next.visuallyEquals(screenSnapshot)) {
                     screenSnapshot = next;

@@ -54,6 +54,8 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
     private boolean thresholdInvert;
     private String draftWarnThreshold;
     private String draftCritThreshold;
+    private int scopeTimebaseTicks;
+    private boolean scopeAutoRange;
 
     private int channelPage = 0; // 0..3 => Ch 1-4 .. Ch 13-16
     private int backingPortPage = 0;
@@ -97,6 +99,8 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         this.thresholdInvert = cfg.thresholdInvert();
         this.draftWarnThreshold = formatPlainNumber(cfg.warnThreshold());
         this.draftCritThreshold = formatPlainNumber(cfg.critThreshold());
+        this.scopeTimebaseTicks = cfg.scopeTimebaseTicks();
+        this.scopeAutoRange = cfg.scopeAutoRange();
     }
 
     @Override
@@ -154,7 +158,7 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                 btn -> {
                     snapshotInputs();
                     mode = mode.next();
-                    btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.mode_btn", mode.displayName()));
+                    init();
                 }).bounds(left + 10, top + 45, 164, 18).build());
 
         addRenderableWidget(Button.builder(
@@ -184,12 +188,24 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                     init();
                 }).bounds(left + 150, top + 67, 94, 18).build());
 
-        addRenderableWidget(Button.builder(
-                Component.translatable("screen.create_brasswire.wire_screen.decimals_btn", decimals),
-                btn -> {
-                    decimals = (decimals + 1) % 5;
-                    btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.decimals_btn", decimals));
-                }).bounds(left + 248, top + 67, 78, 18).build());
+        if (mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+            addRenderableWidget(Button.builder(
+                    Component.translatable(scopeAutoRange
+                            ? "screen.create_brasswire.wire_screen.scope_y_auto"
+                            : "screen.create_brasswire.wire_screen.scope_y_manual"),
+                    btn -> {
+                        snapshotInputs();
+                        scopeAutoRange = !scopeAutoRange;
+                        init();
+                    }).bounds(left + 248, top + 67, 78, 18).build());
+        } else {
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.wire_screen.decimals_btn", decimals),
+                    btn -> {
+                        decimals = (decimals + 1) % 5;
+                        btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.decimals_btn", decimals));
+                    }).bounds(left + 248, top + 67, 78, 18).build());
+        }
 
         // 4 channel label boxes for active channel page
         for (int i = 0; i < 4; i++) {
@@ -206,7 +222,7 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
             addRenderableWidget(box);
         }
 
-        // Min / Max gauge range + quick format preset
+        // Min / Max gauge (or Oscilloscope Y-Axis) range + quick format preset / timebase
         barMinBox = new EditBox(font, left + 44, top + 136, 62, 16, Component.literal("Min"));
         barMinBox.setValue(draftBarMin);
         addRenderableWidget(barMinBox);
@@ -215,14 +231,26 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         barMaxBox.setValue(draftBarMax);
         addRenderableWidget(barMaxBox);
 
-        addRenderableWidget(Button.builder(
-                Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn", formatPresetLabel(draftFormatPattern)),
-                btn -> {
-                    snapshotInputs();
-                    draftFormatPattern = nextFormatPreset(draftFormatPattern);
-                    btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn",
-                            formatPresetLabel(draftFormatPattern)));
-                }).bounds(left + 196, top + 135, 130, 18).build());
+        if (mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
+                            com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)),
+                    btn -> {
+                        snapshotInputs();
+                        scopeTimebaseTicks = nextTimebasePreset(scopeTimebaseTicks);
+                        btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
+                                com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)));
+                    }).bounds(left + 196, top + 135, 130, 18).build());
+        } else {
+            addRenderableWidget(Button.builder(
+                    Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn", formatPresetLabel(draftFormatPattern)),
+                    btn -> {
+                        snapshotInputs();
+                        draftFormatPattern = nextFormatPreset(draftFormatPattern);
+                        btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn",
+                                formatPresetLabel(draftFormatPattern)));
+                    }).bounds(left + 196, top + 135, 130, 18).build());
+        }
     }
 
     private void initAdvanced(int left, int top) {
@@ -409,7 +437,9 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                 thresholdEnabled,
                 parseDoubleOr(draftWarnThreshold, 75.0),
                 parseDoubleOr(draftCritThreshold, 90.0),
-                thresholdInvert
+                thresholdInvert,
+                scopeTimebaseTicks,
+                scopeAutoRange
         );
     }
 
@@ -426,6 +456,16 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         return thresholdInvert
                 ? "screen.create_brasswire.wire_screen.thr_low"
                 : "screen.create_brasswire.wire_screen.thr_high";
+    }
+
+    private static int nextTimebasePreset(int current) {
+        int[] presets = com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TIMEBASE_PRESETS;
+        for (int i = 0; i < presets.length; i++) {
+            if (presets[i] == current) {
+                return presets[(i + 1) % presets.length];
+            }
+        }
+        return presets[0];
     }
 
     private static int nextSyncPreset(int current) {
@@ -507,7 +547,10 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                 int ly = top + 96 + row * 21;
                 graphics.drawString(font, "In_" + chNum + ":", lx, ly, 0x94A3B8, false);
             }
-            graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.bar_label"),
+            graphics.drawString(font, Component.translatable(
+                            mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE
+                                    ? "screen.create_brasswire.wire_screen.yaxis_label"
+                                    : "screen.create_brasswire.wire_screen.bar_label"),
                     left + 10, top + 140, 0x94A3B8, false);
             graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.to_label"),
                     left + 111, top + 140, 0x94A3B8, false);
