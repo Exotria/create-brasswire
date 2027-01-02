@@ -53,6 +53,7 @@ public interface ChipSlotModule {
             case MICRO_SCOPE -> new MicroScopeSlotModule();
             case ANNUNCIATOR_LAMP -> new AnnunciatorLampSlotModule();
             case ANNUNCIATOR_CHIME -> new AnnunciatorChimeSlotModule();
+            case POD_CONTROLLER -> new PodControllerSlotModule();
         };
     }
 
@@ -88,6 +89,8 @@ public interface ChipSlotModule {
     default void onInitDefaults(ChipModuleHost host, int slotIndex) {}
 
     default void onServerLoad(ChipModuleHost host, int slotIndex) {}
+
+    default void onServerUnload(ChipModuleHost host, int slotIndex) {}
 
     default void onAddedToBoard(ChipModuleHost host, int slotIndex) {}
 

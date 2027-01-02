@@ -97,6 +97,13 @@ public final class ClientScreenOpener {
         }
     }
 
+    public static void openPodController(BlockPos pos, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireGateBlockEntity gateBe) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.PodControllerScreen(gateBe, slot));
+        }
+    }
+
     public static void openWireScreen(BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null

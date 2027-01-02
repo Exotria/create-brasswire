@@ -213,6 +213,16 @@ public final class BrasswireClient {
         }
 
         @SubscribeEvent
+        public static void onMovementInputUpdate(net.neoforged.neoforge.client.event.MovementInputUpdateEvent event) {
+            ClientPodInputHandler.onMovementInputUpdate(event);
+        }
+
+        @SubscribeEvent
+        public static void onClientLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+            ClientPodInputHandler.reset();
+        }
+
+        @SubscribeEvent
         public static void onLevelUnload(LevelEvent.Unload event) {
             if (event.getLevel() instanceof net.minecraft.world.level.Level lvl && lvl.isClientSide) {
                 ClientWireRegistry.clear(lvl);
@@ -222,6 +232,7 @@ public final class BrasswireClient {
                 ClientTraceState.clearAll();
                 ClientAnalogDragController.cancel();
                 ClientToolgunInput.cancelGesture();
+                ClientPodInputHandler.reset();
             }
         }
     }

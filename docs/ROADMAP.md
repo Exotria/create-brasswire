@@ -391,7 +391,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Aviator's Captain Chair** *(high-backed leather & brass bridge chair)*.
     * **Exposed-Frame Bucket Seat** *(compact steel frame with brass roll-bar hoop)*.
 
-* [ ] **Pod / Seat Controller (Create Seat Linker)** `[Orchestrator: Neon]`:
+* [x] **Pod / Seat Controller (Create Seat Linker)** `[Orchestrator: Neon]`:
   * Links to any Create Seat or Brasswire Seat; exposes Pilot Controls (`W/A/S/D`, `Space`, `Shift` with double-tap protection, `LookVec`, `AimPos`, `EyeAngles`), Occupant Telemetry, and Seat Control Inputs (`AllowMount`, `Eject`, `EjectDir`).
 
 * [ ] **Create-Native Item Routing, Wireless, Schematicannon & Kinetic Bridges** `[Orchestrator: Neon]`:

@@ -56,7 +56,8 @@ class GateTextureCoverageTest {
                 "keypad_idle", "keypad_ok", "keypad_fail",
                 "mini_digits_bg", "micro_dial_bg", "micro_bargraph_bg", "micro_scope_bg",
                 "annunciator_off", "annunciator_on",
-                "chime_idle", "chime_ring"
+                "chime_idle", "chime_ring",
+                "pod_unlinked", "pod_linked", "pod_occupied", "pod_locked"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

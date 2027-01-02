@@ -57,6 +57,7 @@ public class CreateBrasswire {
         NeoForge.EVENT_BUS.addListener(this::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(this::onLevelUnload);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(com.exotria.createbrasswire.content.seat.PodSeatManager::onEntityMount);
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
@@ -87,11 +88,13 @@ public class CreateBrasswire {
     private void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             LevelWireGraphHost.clearLevel(serverLevel);
+            com.exotria.createbrasswire.content.seat.PodSeatManager.onLevelUnload(serverLevel);
         }
     }
 
     private void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         InspectSubscriptionManager.onPlayerLoggedOut(event.getEntity().getUUID());
         com.exotria.createbrasswire.network.TraceSessionManager.onPlayerLoggedOut(event.getEntity().getUUID());
+        com.exotria.createbrasswire.content.seat.PodSeatManager.onPlayerLogout(event.getEntity().getUUID());
     }
 }

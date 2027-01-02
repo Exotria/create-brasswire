@@ -669,8 +669,9 @@ public final class ToolgunUtilityHandler {
         String dimId = level.dimension().location().toString();
         TargetRef captured;
         if (state.getBlock() instanceof SeatBlock) {
-            String seatLabel = "Seat (" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ")";
-            captured = TargetRef.ofBlock(PosUtil.toGrid(pos), dimId, seatLabel);
+            BlockPos anchorPos = com.exotria.createbrasswire.content.seat.PodSeatManager.resolvePrimarySeatPos(level, pos);
+            String seatLabel = "Seat (" + anchorPos.getX() + "," + anchorPos.getY() + "," + anchorPos.getZ() + ")";
+            captured = TargetRef.ofBlock(PosUtil.toGrid(anchorPos), dimId, seatLabel);
         } else {
             SubLevelAccess sub = SableHelper.getContaining(level, pos);
             if (sub != null) {

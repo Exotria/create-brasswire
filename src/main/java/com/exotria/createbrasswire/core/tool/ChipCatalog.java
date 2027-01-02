@@ -202,6 +202,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "sable_vehicle_sensor", "", "vs_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:pod_controller", "Pod / Seat Controller",
+                "Links to Create & Brasswire seats for pilot controls, lock, eject & telemetry",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "pod_controller", "", "pod_linked"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -307,7 +313,8 @@ public final class ChipCatalog {
         }
         if ("fx_emitter".equalsIgnoreCase(slotKindName)
                 || "sable_vehicle_sensor".equalsIgnoreCase(slotKindName)
-                || "black_box_logger".equalsIgnoreCase(slotKindName)) {
+                || "black_box_logger".equalsIgnoreCase(slotKindName)
+                || "pod_controller".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

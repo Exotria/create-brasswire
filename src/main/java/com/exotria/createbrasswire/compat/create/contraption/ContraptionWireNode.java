@@ -95,6 +95,7 @@ public final class ContraptionWireNode implements WireNode {
         MICRO_SCOPE,
         ANNUNCIATOR_LAMP,
         ANNUNCIATOR_CHIME,
+        POD_CONTROLLER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -491,6 +492,7 @@ public final class ContraptionWireNode implements WireNode {
             case MICRO_SCOPE -> NodeKind.MICRO_SCOPE;
             case ANNUNCIATOR_LAMP -> NodeKind.ANNUNCIATOR_LAMP;
             case ANNUNCIATOR_CHIME -> NodeKind.ANNUNCIATOR_CHIME;
+            case POD_CONTROLLER -> NodeKind.POD_CONTROLLER;
             default -> NodeKind.GATE;
         };
     }

@@ -644,6 +644,13 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         return slots[ChipGridGeometry.clampSlot(slot)];
     }
 
+    /** Wakes the board's active tick scheduler for event-driven modules such as Pod / Seat Controllers. */
+    public void wakeSlot(int slot) {
+        if (ModuleConfigPolicy.isValidSlotIndex(slot, ChipGridGeometry.MAX_SLOTS) && slots[slot].isOccupied()) {
+            requestActiveTick();
+        }
+    }
+
     /** Applies a validated generic {@code ModuleConfigPayload} update to the specified slot. */
     public boolean applyClientModuleConfig(int slot, String moduleId, CompoundTag config, ServerPlayer sender) {
         if (!ModuleConfigPolicy.isValidSlotIndex(slot, ChipGridGeometry.MAX_SLOTS)) {
@@ -1126,6 +1133,18 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         if (level != null && !level.isClientSide) {
             refreshPollSchedule();
         }
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level instanceof ServerLevel) {
+            for (int i = 0; i < ChipGridGeometry.MAX_SLOTS; i++) {
+                if (slots[i].isOccupied()) {
+                    slots[i].module.onServerUnload(moduleHost, i);
+                }
+            }
+        }
+        super.setRemoved();
     }
 
     @Override

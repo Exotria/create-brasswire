@@ -237,4 +237,17 @@ public final class ChipStatePolicy {
         }
         return false;
     }
+
+    /** A Pod / Seat Controller is preserved if labeled, linked, or tuned away from defaults. */
+    public static boolean isPodControllerStateful(
+            String label,
+            boolean hasLink,
+            boolean shiftDoubleTapProtect,
+            double aimRange
+    ) {
+        if (hasCustomLabel(label) || hasLink || !shiftDoubleTapProtect) {
+            return true;
+        }
+        return Math.abs(aimRange - com.exotria.createbrasswire.core.seat.PodControllerLogic.DEFAULT_AIM_RANGE) > 1e-6;
+    }
 }

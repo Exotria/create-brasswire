@@ -8,7 +8,7 @@ public final class ModNetworking {
     private ModNetworking() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("22");
+        PayloadRegistrar registrar = event.registrar(CreateBrasswire.MOD_ID).versioned("23");
         registrar.playToServer(ModuleConfigPayload.TYPE, ModuleConfigPayload.STREAM_CODEC, ModuleConfigPayload::handle);
         registrar.playToServer(AnalogDragValuePayload.TYPE, AnalogDragValuePayload.STREAM_CODEC, AnalogDragValuePayload::handle);
         registrar.playToServer(AnalogControlConfigPayload.TYPE, AnalogControlConfigPayload.STREAM_CODEC, AnalogControlConfigPayload::handle);
@@ -21,6 +21,8 @@ public final class ModNetworking {
         registrar.playToClient(MassInspectorOverlayPayload.TYPE, MassInspectorOverlayPayload.STREAM_CODEC, MassInspectorOverlayPayload::handle);
         registrar.playToClient(OpenLabelEditorPayload.TYPE, OpenLabelEditorPayload.STREAM_CODEC, OpenLabelEditorPayload::handle);
         registrar.playToClient(BlackBoxOpenPayload.TYPE, BlackBoxOpenPayload.STREAM_CODEC, BlackBoxOpenPayload::handle);
+        registrar.playToClient(PodControlStatePayload.TYPE, PodControlStatePayload.STREAM_CODEC, PodControlStatePayload::handle);
+        registrar.playToServer(PodPilotInputPayload.TYPE, PodPilotInputPayload.STREAM_CODEC, PodPilotInputPayload::handle);
         registrar.playToServer(DyeWirePayload.TYPE, DyeWirePayload.STREAM_CODEC, DyeWirePayload::handle);
         registrar.playToServer(GateConfigPayload.TYPE, GateConfigPayload.STREAM_CODEC, GateConfigPayload::handle);
         registrar.playToServer(PidAutoTunePayload.TYPE, PidAutoTunePayload.STREAM_CODEC, PidAutoTunePayload::handle);

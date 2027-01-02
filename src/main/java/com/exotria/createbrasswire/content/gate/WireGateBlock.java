@@ -126,6 +126,12 @@ public class WireGateBlock extends AbstractWireBlock {
                 }
                 return InteractionResult.sidedSuccess(level.isClientSide);
             }
+            case POD_CONTROLLER -> {
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openPodController(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             case BLACK_BOX_LOGGER -> {
                 if (!level.isClientSide
                         && player instanceof net.minecraft.server.level.ServerPlayer sp

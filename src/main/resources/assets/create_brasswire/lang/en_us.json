@@ -497,7 +497,7 @@
   "block.create_brasswire.clawfoot_bathtub": "Cast-Iron Clawfoot Bathtub",
   "tooltip.create_brasswire.clawfoot_bathtub.summary": "1x2 cast-iron & brass Victorian clawfoot soaking tub seat.",
   "tooltip.create_brasswire.clawfoot_bathtub.usage": "Right-click to sit low and relax. Use a Water Bucket to fill and an empty Bucket to drain. Place above a Blaze Burner, Campfire, Magma, or Fire for gentle steam wisps.",
-  "tooltip.create_brasswire.clawfoot_bathtub.ports": "Create Seat compatible (contraptions, leashed mobs & upcoming Pod Controller).",
+  "tooltip.create_brasswire.clawfoot_bathtub.ports": "Create Seat compatible (contraptions, leashed mobs & Pod Controller).",
   "tooltip.create_brasswire.clawfoot_bathtub.tip": "Dismounts cleanly to the side so you never stand on the faucet.",
 
   "block.create_brasswire.brass_containment_pod": "Brass Containment Pod",
@@ -509,12 +509,30 @@
   "block.create_brasswire.aviator_captain_chair": "Aviator's Captain Chair",
   "tooltip.create_brasswire.aviator_captain_chair.summary": "High-backed diamond-tufted leather & brass bridge command chair.",
   "tooltip.create_brasswire.aviator_captain_chair.usage": "Right-click to sit elevated at the helm; Sneak to dismount cleanly in front of the chair.",
-  "tooltip.create_brasswire.aviator_captain_chair.ports": "Create Seat compatible (contraptions, leashed mobs & upcoming Pod Controller).",
+  "tooltip.create_brasswire.aviator_captain_chair.ports": "Create Seat compatible (contraptions, leashed mobs & Pod Controller).",
   "tooltip.create_brasswire.aviator_captain_chair.tip": "Features mahogany armrests, brass wing rails, and riveted rear X-bracing.",
 
   "block.create_brasswire.bucket_seat": "Exposed-Frame Bucket Seat",
   "tooltip.create_brasswire.bucket_seat.summary": "Compact steel-frame cockpit bucket seat with burnished brass roll-bar hoop.",
   "tooltip.create_brasswire.bucket_seat.usage": "Right-click to strap into the low-profile racing bucket; Sneak to dismount in front.",
-  "tooltip.create_brasswire.bucket_seat.ports": "Create Seat compatible (contraptions, leashed mobs & upcoming Pod Controller).",
-  "tooltip.create_brasswire.bucket_seat.tip": "Built for tight airship noses, rail skiffs, and nimble rovers."
+  "tooltip.create_brasswire.bucket_seat.ports": "Create Seat compatible (contraptions, leashed mobs & Pod Controller).",
+  "tooltip.create_brasswire.bucket_seat.tip": "Built for tight airship noses, rail skiffs, and nimble rovers.",
+
+  "item.create_brasswire.pod_controller": "Pod / Seat Controller",
+  "screen.create_brasswire.pod_controller": "Pod / Seat Controller",
+  "screen.create_brasswire.pod_controller_slot": "Pod Controller [#%s]",
+  "ui.create_brasswire.pod.seat": "Seat: %s",
+  "ui.create_brasswire.pod.unlinked": "Unlinked (use Toolgun Linker)",
+  "ui.create_brasswire.pod.label": "Label:",
+  "ui.create_brasswire.pod.shift_prot_on": "Shift Double-Tap Dismount: ON",
+  "ui.create_brasswire.pod.shift_prot_off": "Shift Double-Tap Dismount: OFF",
+  "ui.create_brasswire.pod.aim_range": "Aim Range (16-128):",
+  "ui.create_brasswire.pod.clear_link": "Clear Seat Link",
+  "ui.create_brasswire.pod.hint": "Bind seat: Toolgun Utility -> Linker",
+  "ui.create_brasswire.pod.apply": "Apply",
+  "ui.create_brasswire.pod.cancel": "Cancel",
+  "message.create_brasswire.pod_double_tap_shift": "Double-tap Shift to dismount",
+  "message.create_brasswire.pod_mount_locked": "Seat is locked by Pod Controller.",
+  "message.create_brasswire.pod_not_seat": "Target block is not a Create or Brasswire seat.",
+  "message.create_brasswire.pod_too_far": "Seat is outside the 64-block link range (or different dimension)."
 }
