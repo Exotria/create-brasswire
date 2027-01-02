@@ -48,6 +48,8 @@ public final class BrasswireClient {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
             event.enqueueWork(() -> {
+                net.createmod.ponder.foundation.PonderIndex.addPlugin(
+                        new com.exotria.createbrasswire.client.ponder.BrasswirePonderPlugin());
                 SimpleBlockEntityVisualizer.builder(ModBlockEntities.WIRE_GATE.get())
                         .factory(PidNeedleVisual::new)
                         .skipVanillaRender(be -> true)

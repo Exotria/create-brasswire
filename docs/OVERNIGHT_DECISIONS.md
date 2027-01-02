@@ -270,6 +270,9 @@
 ### Architecture — Zero-Mixin Writable Foreign `DataAttachment` Spine & Curated Vanilla/Create Adapters
 - **NeoForge `INBTSerializable` `DataAttachment` Storage + Strict-Superset Crafter Upgrade:** Registered `ModAttachments.FOREIGN_WIRE_INPUTS` (`ForeignWireInputData`) so any writable Vanilla or third-party `BlockEntity` stores incoming `WireConnection`s, constants, and cached values in standard NeoForge attachment NBT with zero Mixins. Wired curated public-API writable adapters (`Sign`/`Hanging Sign` `Line_1..4`, `Bell` `Ring`, `Crafter` 9-bit `DisableMask` preserving all 4 read-only outputs as a strict superset, Create `Rotational Speed Controller` `TargetRPM` via `targetSpeed.setValue`, and Create `Nixie Tube` `Text` via `displayCustomText`/`clearCustomText`), guarded behind `CompatQuarantine`. Also added `BrasswireAPI.pushOutput(Level, BlockPos)` for external capability-based `IWireNode` providers.
 
+### Priority 5C — `Create Ponder Scenes (3 Short Tutorials)`
+- **Native Ponder `1.0.82` Plugin + Programmatic Baseplate Schematics:** Registered `BrasswirePonderPlugin` directly via `PonderIndex.addPlugin` inside `BrasswireClient#onClientSetup` with 3 concise storyboards (`panels_dynamo_basics`, `cockpit_flight_loop`, `master_screen_spanning`) and 3 verified gzipped Minecraft structure `.nbt` checkered baseplates (`DataVersion: 3955`) that animate real Brasswire blocks (`WireGate`, `HarmonicDynamo`, `BucketSeat`, `BrassLinearThruster`, `WireTouchscreen`) and glowing Ponder wire overlays, guarded by `PonderScenesTest`.
+
 
 
 

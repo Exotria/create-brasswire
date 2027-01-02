@@ -746,7 +746,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [x] **Atmospheric Lightning Harvester & Storm Battery** `[Helium]`: Brass Tesla spire tied to `Weather Sensor` (`IsThundering`) and surge/grounding logic; generates massive bursts of Rotational Surge / **Bottled Storm-Charge** (used to recharge `Phase-Shift Harness` Resonant Cells and jump-start `Sculk-Stasis Bell Jars`).
 
-* [ ] **Create Ponder Scenes (3 Short Tutorials)** `[Helium]`:
+* [x] **Create Ponder Scenes (3 Short Tutorials)** `[Helium]`:
   * **3×3 Panels, Dynamo & Wiring Basics** (placing chips, tuning a Dynamo PID, using the Toolgun).
   * **Cockpit Flight Loop** (Pod Controller + GPS + Thrusters).
   * **Master Screen Spanning** (auto-expansion, scale modes, and Touchscreen pass-through).
