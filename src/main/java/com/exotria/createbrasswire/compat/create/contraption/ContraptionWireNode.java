@@ -123,6 +123,7 @@ public final class ContraptionWireNode implements WireNode {
         MEMORY_BANK,
         BATCH_READER,
         ACTION_BROADCASTER,
+        BRASS_IC,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -532,6 +533,7 @@ public final class ContraptionWireNode implements WireNode {
             case MEMORY_BANK -> NodeKind.MEMORY_BANK;
             case BATCH_READER -> NodeKind.BATCH_READER;
             case ACTION_BROADCASTER -> NodeKind.ACTION_BROADCASTER;
+            case BRASS_IC -> NodeKind.BRASS_IC;
             default -> NodeKind.GATE;
         };
     }

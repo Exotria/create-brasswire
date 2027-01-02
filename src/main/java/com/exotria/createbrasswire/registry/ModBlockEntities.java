@@ -386,6 +386,13 @@ public final class ModBlockEntities {
                             ModBlocks.HOLO_PROJECTOR.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.ic.PrecisionEtcherBlockEntity>> PRECISION_ETCHER =
+            BLOCK_ENTITIES.register("precision_etcher", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.ic.PrecisionEtcherBlockEntity::new,
+                            ModBlocks.PRECISION_ETCHER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

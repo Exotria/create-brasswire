@@ -73,6 +73,16 @@ public final class ModCapabilities {
                 ModBlockEntities.RESONANT_CALIBRATOR.get(),
                 (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.PRECISION_ETCHER.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
+        event.registerBlockEntity(
+                BrasswireCapabilities.HARMONIC_FIELD_CONSUMER,
+                ModBlockEntities.PRECISION_ETCHER.get(),
+                (be, side) -> !be.isRemoved() ? be : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

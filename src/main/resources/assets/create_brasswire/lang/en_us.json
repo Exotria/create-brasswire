@@ -1101,5 +1101,19 @@
   "tooltip.create_brasswire.holo_projector.ports": "In: Active, Mode, Text, Offset, Color, Scale, [Adv] Yaw, Pitch, Shape, FaceCamera, Pin1..3, TrackPos, Record, Scrub, ClearTrack | Out: ActiveOut, ModeId, [Adv] TrackSamples",
   "tooltip.create_brasswire.holo_projector.tip": "Feed Offset (Vec3) from a Spline Track to glide holograms or floating text labels smoothly through your factory.",
   "message.create_brasswire.holo_lens_installed": "Calibrated Resonant Lens installed: Topo Holo-Table scan radius doubled to 64m.",
-  "message.create_brasswire.holo_mode": "Hologram Emitter mode: %s."
+  "message.create_brasswire.holo_mode": "Hologram Emitter mode: %s.",
+  "block.create_brasswire.precision_etcher": "Precision Etcher",
+  "tooltip.create_brasswire.precision_etcher.summary": "Torque- and Harmonic-Field-sensitive Tier 3 etcher stamping Blank Precision Chips and Optical Brass Conduits with surge pre-warnings and overclocking.",
+  "tooltip.create_brasswire.precision_etcher.usage": "Insert Blank Electron Chips (Slot 0) by hand or automation. Wire Overclock (0-1) for faster throughput at higher reject risk; strip Fouled Chips back into clean blanks at an Ultrasonic Wire Speaker.",
+  "tooltip.create_brasswire.precision_etcher.ports": "In: Enable, Overclock, [Adv] RecipeMode, JitterIn | Out: IncomingSurgeSU, PhaseDrift, Progress, RejectRate, Active, [Adv] Stalled",
+  "tooltip.create_brasswire.precision_etcher.tip": "Running near a Pure Field Harmonic Dynamo doubles output yield with zero rejects.",
+  "item.create_brasswire.fouled_chip": "Fouled Precision Chip",
+  "tooltip.create_brasswire.fouled_chip.summary": "Rejected etched chip from an overclocked or noisy Precision Etcher. Never wasted—reclaimable!",
+  "tooltip.create_brasswire.fouled_chip.usage": "Right-click an active Ultrasonic Wire Speaker (Ultrasonic Bath) to strip the fouled etch back into a clean Blank Electron Chip.",
+  "tooltip.create_brasswire.fouled_chip.ports": "Workshop Recycling Item",
+  "tooltip.create_brasswire.fouled_chip.tip": "Sort fouled rejects off your etcher output belt into an Ultrasonic Bath loop for zero-waste overclocking.",
+  "item.create_brasswire.brass_ic": "Etched Brass IC",
+  "message.create_brasswire.ultrasonic_cleaned_chip": "Ultrasonic bath stripped the fouled chip back into a clean Blank Electron Chip.",
+  "message.create_brasswire.ic_exported": "Exported Etched Brass IC '%s' onto Brass Punchcard.",
+  "message.create_brasswire.ic_loaded": "Loaded Etched Brass IC program: %s."
 }

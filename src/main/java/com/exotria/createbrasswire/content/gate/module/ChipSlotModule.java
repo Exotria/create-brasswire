@@ -81,6 +81,7 @@ public interface ChipSlotModule {
             case MEMORY_BANK -> new MemoryBankSlotModule();
             case BATCH_READER -> new BatchReaderSlotModule();
             case ACTION_BROADCASTER -> new ActionBroadcasterSlotModule();
+            case BRASS_IC -> new BrassIcSlotModule();
         };
     }
 

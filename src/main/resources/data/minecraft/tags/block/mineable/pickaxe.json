@@ -43,6 +43,7 @@
     "create_brasswire:personal_transceiver",
     "create_brasswire:hud_transmitter",
     "create_brasswire:wire_camera",
-    "create_brasswire:holo_projector"
+    "create_brasswire:holo_projector",
+    "create_brasswire:precision_etcher"
   ]
 }

@@ -103,6 +103,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.AVIATOR_MONOCLE.get());
                         output.accept(ModItems.WIRE_CAMERA.get());
                         output.accept(ModItems.HOLO_PROJECTOR.get());
+                        output.accept(ModItems.PRECISION_ETCHER.get());
+                        output.accept(ModItems.FOULED_CHIP.get());
                     })
                     .build());
 

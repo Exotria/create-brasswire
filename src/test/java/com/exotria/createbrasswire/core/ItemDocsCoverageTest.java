@@ -93,7 +93,8 @@ class ItemDocsCoverageTest {
             "hud_transmitter",
             "aviator_monocle",
             "wire_camera",
-            "holo_projector"
+            "holo_projector",
+            "precision_etcher"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

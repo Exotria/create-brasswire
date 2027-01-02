@@ -412,6 +412,15 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.HOLO_PROJECTOR.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> PRECISION_ETCHER =
+            ITEMS.register("precision_etcher", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.PRECISION_ETCHER.get(), new Item.Properties()));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> FOULED_CHIP =
+            ITEMS.register("fouled_chip", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), false));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

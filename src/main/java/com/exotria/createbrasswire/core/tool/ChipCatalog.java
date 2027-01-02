@@ -371,6 +371,12 @@ public final class ChipCatalog {
                 ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "action_broadcaster", "", "action_broadcaster_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:brass_ic", "Etched Brass IC",
+                "Editable & nestable sub-circuit micro-chip (max depth 3, up to 8 typed external pins, 0 CPU when Enable=0)",
+                ChipCategory.SIGNAL_DATA, ChipTier.TIER_3,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "brass_ic", "", "brass_ic_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -478,7 +484,8 @@ public final class ChipCatalog {
                 || "apply_force".equalsIgnoreCase(slotKindName)
                 || "apply_ang_force".equalsIgnoreCase(slotKindName)
                 || "keep_upright".equalsIgnoreCase(slotKindName)
-                || "sable_directory".equalsIgnoreCase(slotKindName)) {
+                || "sable_directory".equalsIgnoreCase(slotKindName)
+                || "brass_ic".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_3;
         }
         if ("fx_emitter".equalsIgnoreCase(slotKindName)

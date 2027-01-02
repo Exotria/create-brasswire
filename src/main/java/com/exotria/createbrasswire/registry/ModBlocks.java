@@ -558,6 +558,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 3 Tier 3: Precision Etcher
+    public static final DeferredBlock<com.exotria.createbrasswire.content.ic.PrecisionEtcherBlock> PRECISION_ETCHER =
+            BLOCKS.register("precision_etcher", () ->
+                    new com.exotria.createbrasswire.content.ic.PrecisionEtcherBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 6.5f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

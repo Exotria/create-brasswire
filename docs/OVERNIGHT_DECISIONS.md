@@ -221,6 +221,11 @@
 - **Auto-Selecting 3D Floating Billboard Text Mode & Zero-Server-Cost Topographic Relief:** When `Text` is wired and `Mode` is left unset, `HoloProjectorLogic#resolveMode` automatically selects `BILLBOARD_TEXT` so players get instant diegetic floating bay numbers/status callouts with a single wire. In `TOPO_TABLE` mode, `HoloProjectorRenderer` samples `Heightmap.Types.WORLD_SURFACE` strictly from already-loaded client chunks (`level.hasChunkAt`), spending zero server CPU and zero network bandwidth on terrain meshes while projecting live `Pin1..Pin3` (`Vec3`) beacons and 60s `FLIGHT_PLAYBACK` trajectories right onto the amber wireframe relief.
 - **Expanded Frustum Bounds & Optional 64m Lens Upgrade:** Overrode `HoloProjectorRenderer#getRenderBoundingBox` to `±16` blocks around the projector so `SplineTrack`-offset holograms never pop out at screen edges, and allowed right-clicking with a `Calibrated Resonant Lens` to double the Holo-Table terrain scan radius from `32m` to `64m`.
 
+### Priority 3 Tier 3 — `Precision Etcher` (`precision_etcher`), `Fouled Precision Chip` & `Etched Brass IC` (`chip:brass_ic`)
+- **Zero-Waste Overclocking Loop with Ultrasonic Bath Reclamation:** `PrecisionEtcherBlockEntity` never destroys input chips on overclock rejects or noisy Harmonic Dynamo fields—it emits a reusable `fouled_chip` that players strip right back into a clean `blank_electron_chip` via an active Ultrasonic `WireSpeakerBlock`, while rewarding Pure Field operation with 2× yield and zero rejects.
+- **Strict Depth-3 & 32-Node IC Guardrails + Default-Value Fidelity:** `BrassIcEngine#validate` strictly caps recursive sub-circuit nesting at depth `3` and flattened internal gates at `32`, bypasses evaluation at `0` CPU cost when `Enable = 0`, and falls back to each internal `WireGateOp`'s `PortSpec#defaultValue()` (caught immediately by `PrecisionEtcherAndBrassIcTest` where `multiply` expects `C=1, D=1`).
+
+
 
 
 

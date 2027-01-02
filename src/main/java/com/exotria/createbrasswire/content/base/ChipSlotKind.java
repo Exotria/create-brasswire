@@ -52,7 +52,8 @@ public enum ChipSlotKind {
     SABLE_DIRECTORY("sable_directory"),
     MEMORY_BANK("memory_bank"),
     BATCH_READER("batch_reader"),
-    ACTION_BROADCASTER("action_broadcaster");
+    ACTION_BROADCASTER("action_broadcaster"),
+    BRASS_IC("brass_ic");
 
     private final String serializedName;
 

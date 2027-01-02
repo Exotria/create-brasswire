@@ -159,6 +159,7 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case MEMORY_BANK -> "memory_bank";
                         case BATCH_READER -> "batch_reader";
                         case ACTION_BROADCASTER -> "action_broadcaster";
+                        case BRASS_IC -> "brass_ic";
                     };
                 }
             }

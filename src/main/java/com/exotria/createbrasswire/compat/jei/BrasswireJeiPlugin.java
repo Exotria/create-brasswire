@@ -108,6 +108,8 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("aviator_monocle", ModItems.AVIATOR_MONOCLE.get());
         items.put("wire_camera", ModItems.WIRE_CAMERA.get());
         items.put("holo_projector", ModItems.HOLO_PROJECTOR.get());
+        items.put("precision_etcher", ModItems.PRECISION_ETCHER.get());
+        items.put("fouled_chip", ModItems.FOULED_CHIP.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

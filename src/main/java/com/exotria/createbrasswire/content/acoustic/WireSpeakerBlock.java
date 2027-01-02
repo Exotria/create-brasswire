@@ -99,6 +99,15 @@ public class WireSpeakerBlock extends Block implements EntityBlock {
                 }
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
+            if (stack.is(com.exotria.createbrasswire.registry.ModItems.FOULED_CHIP.get())) {
+                if (!level.isClientSide) {
+                    ItemStack clean = new ItemStack(com.exotria.createbrasswire.registry.ModItems.BLANK_ELECTRON_CHIP.get(), stack.getCount());
+                    player.setItemInHand(hand, clean);
+                    level.playSound(null, pos, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.BLOCKS, 0.8f, 1.7f);
+                    player.displayClientMessage(Component.translatable("message.create_brasswire.ultrasonic_cleaned_chip"), true);
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
             if (stack.is(ItemTags.WOOL) && !stack.is(Items.WHITE_WOOL)) {
                 if (!level.isClientSide) {
                     ItemStack white = new ItemStack(Items.WHITE_WOOL, stack.getCount());
