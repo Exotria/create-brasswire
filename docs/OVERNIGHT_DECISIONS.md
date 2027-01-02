@@ -1,0 +1,30 @@
+# Overnight Autonomous Run — Decisions & Sanity-Check Ledger (`docs/OVERNIGHT_DECISIONS.md`)
+
+> **Purpose:** Records every design judgment call, default UX choice, ambiguity resolution, sanity-check cleanup, or deferred edge case made autonomously during the `2027-01-02` overnight `/goal` sprint so they can be reviewed quickly in one place.
+
+## Run Rules & Guardrails
+- **Autonomous Execution:** Work continuously through Priority 3 (and into Priority 4 if quota permits) in small, verified slices (`~1–6` files per commit) with **no interactive pauses or `ask_question` prompts** until quota cutoff.
+- **Anti-Loss Sync (`origin/main`):** No other agents are running. Every green slice (`./gradlew test --daemon --console=plain` passing, plus batched headless `xvfb-run` client verification at UI milestones) is immediately committed locally, logged below, reflected in `AGENT_NOTES.md` (`Last Checkpoint` / `Next Up`) and `docs/ROADMAP.md`, and pushed to `origin/main`.
+- **Hard `AGENTS.md` Boundaries Honored Strictly:**
+  - Zero new third-party dependencies.
+  - Zero new global keybinds.
+  - Zero destructive Git/file commands and zero Mixins into third-party mods.
+  - Strictly additive, backwards-compatible NBT / `DataComponent` serialization with safe defaults (if any item truly requires breaking an `Ask First` boundary, defer that sub-item here rather than silently breaking a guardrail).
+
+## Planned Slice Queue (Priority Order)
+1. **Cam-Drum Sequencer (`CamSequencer`) — Slices B, C & D** (`CamSequencerSlotModule`, 1-slot GUI Brass Punchcard cartridge + `[Adv]` `ProgramIn` / `In_1..4`, `CamSequencerScreen` `≤ 228px`, Slice D `[Adv]` Timeline superset: typed `Number`/`String`/`Vec3`/`Pulse` tracks, `Smooth` ease, Intro/Sustain-Loop/Outro).
+2. **Priority 3 Micro-Gate & Quaternion Pack** (`priority_arbiter`, `signal_check`, `string_split`, `debounce_filter`, `synchronizer`, `signal_blocker`, `multi_stats`, `quat_compose` + 1-wire `Angles (Vec3)` support across Quaternion/Frame gates, `control_mixer`, `[Adv]` `bit_unpack` / `bit_pack`, procedural 32×32 sprites + `en_us.json` docs).
+3. **Vanilla `Observer`, `Detector Rail` & Create `Smart Observer` / `Threshold Switch` Read-Only `IWireNode` Adapters**.
+4. **Toolgun Wiring QoL & Signal Debugging Pack** (Multi-Drop Fan-Out, `[Auto-Match]` Pairing, Opt-In `Allow Wire Splice` [off by default], Pulse-Catcher).
+5. **`Pod Controller` Cockpit Input Expansion** (`PrimaryClick`, `SecondaryClick`, `Scroll`, `[Adv]` `AuxKey` capture & `Seated Keybind Mode` + `[ESC]` release HUD notice).
+6. **`Brass Curve / LUT Chip` (`curve_lut`)**.
+7. **`Brass Phonograph / Record Lathe` & `Resurfaced Vinyl Discs`** (4-ch continuous analog recording/scratching + Vanilla Music Disc `SubCarrier` hook).
+8. **`Wired Filter Coupler` & `Wired Linear Controller`**.
+9. **`Brass Spline / Waypoint Track Chip` (`SplineTrack`)**.
+10. **Remaining Priority 3 & Priority 4 Slices** (Tier 3 machines / `Etched Brass ICs` / `Optical Brass Conduit` / `WireScreen` upgrades / `Redstone-Silent Brass Pressure Plate, Tripwire & Wired Brass Rail` / `Target Inspector` / `Zone Census`, as far as quota reaches).
+
+---
+
+## Slice Decisions & Sanity-Check Log
+
+*(Entries appended per slice commit below in `### [Commit / Slice] — Title` format.)*
