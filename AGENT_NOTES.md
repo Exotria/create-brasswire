@@ -41,7 +41,7 @@
 - **Stack:** Minecraft `1.21.1` · NeoForge `21.1.248` · Java `21` · Create `6.0.10-280` · Ponder `1.0.82` · Flywheel `1.0.6` · Sable Companion `1.6.0` (JarJar). Current: `0.5.0-alpha.2` (`create_brasswire`).
 - **Wiring:** Pure relative offsets (`LOCAL_RELATIVE`) + Schematicannon pending-connection buffer + public `notifyNodeMoved(level, oldPos, newPos)` hook for Cutaway/block-movers (no global UUID registry).
 - **Pin Geometry:** 3D brass terminal lugs & corner keep-out on full 16×16 blocks only; sleek 4×4px 3×3 micro-chips use `NodeEdgeAnchor` + angular pin re-sorting.
-- **Chips & Migration:** Transitioning 3×3 micro-modules to Tier 1/2/3 Blank Chips flashed by Toolgun; pre-1.0 outdated blocks/items should show a clear "outdated/replace" notice or break safely instead of crashing.
+- **Chips & Pre-Release Schemas:** Mod is pre-1.0 unreleased (zero player saves to preserve) — prefer clean schemas over adding new legacy-save shims, and log any temporary shims under `Pre-Release Legacy & Backwards-Compatibility Purge` in `docs/ROADMAP.md`.
 - **Port Colors (v17):** Brass=`Number`, Cyan=`String`, Emerald=`Vec3`, Amber=`ItemFilter`, Crimson=`LogBuffer`, Violet=`Target`.
 - **Expansion Gating:** Priority 5B narrative/worldgen/entities gated behind server config / datapack toggles.
 - **Docs:** Constitution `AGENTS.md` · Pitfalls `PITFALLS.md` · Base Screen `AbstractBrasswireScreen`.
