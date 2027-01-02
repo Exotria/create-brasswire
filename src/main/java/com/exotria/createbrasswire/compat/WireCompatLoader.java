@@ -49,6 +49,10 @@ public final class WireCompatLoader {
         if (!ModList.get().isLoaded(modId)) {
             return;
         }
+        if (com.exotria.createbrasswire.core.compat.CompatQuarantine.isDisabledOrQuarantined(modId)) {
+            CreateBrasswire.LOGGER.info("[Brasswire] Optional compat module '{}' skipped (disabled or quarantined).", modId);
+            return;
+        }
         try {
             WireCompatModule module = factory.get();
             module.registerCommon(modBus);
@@ -58,8 +62,11 @@ public final class WireCompatLoader {
             ACTIVE_MODULES.put(modId, module);
             CreateBrasswire.LOGGER.info("[Brasswire] Loaded optional compat module: {}", module.displayName());
         } catch (Throwable t) {
-            CreateBrasswire.LOGGER.warn("[Brasswire] Skipping optional compat module '{}' due to load error: {}",
-                    modId, t.getMessage());
+            if (com.exotria.createbrasswire.core.compat.CompatQuarantine.quarantine(modId, "Module initialization fault", t)) {
+                CreateBrasswire.LOGGER.error(
+                        "[Brasswire] Quarantined optional compat module '{}' after load error ({}: {}). Existing wires will stay safely dormant.",
+                        modId, t.getClass().getSimpleName(), t.getMessage());
+            }
         }
     }
 
@@ -67,9 +74,47 @@ public final class WireCompatLoader {
         Map<String, Boolean> status = new LinkedHashMap<>();
         ModList modList = ModList.get();
         for (Map.Entry<String, String> entry : KNOWN_SOFT_COMPAT.entrySet()) {
-            status.put(entry.getValue() + " (" + entry.getKey() + ")", modList.isLoaded(entry.getKey()));
+            boolean healthy = modList.isLoaded(entry.getKey())
+                    && !com.exotria.createbrasswire.core.compat.CompatQuarantine.isDisabledOrQuarantined(entry.getKey());
+            status.put(entry.getValue() + " (" + entry.getKey() + ")", healthy);
         }
         return Collections.unmodifiableMap(status);
+    }
+
+    public record CompatReportRow(
+            String modId,
+            String displayName,
+            com.exotria.createbrasswire.core.compat.CompatQuarantine.ModuleHealth health,
+            String detail
+    ) {}
+
+    public static java.util.List<CompatReportRow> getCompatHealthReport() {
+        java.util.List<CompatReportRow> rows = new java.util.ArrayList<>();
+        ModList modList = ModList.get();
+        var quarantined = com.exotria.createbrasswire.core.compat.CompatQuarantine.quarantinedSnapshot();
+        for (Map.Entry<String, String> entry : KNOWN_SOFT_COMPAT.entrySet()) {
+            String modId = entry.getKey();
+            String label = entry.getValue();
+            if (quarantined.containsKey(modId)) {
+                var q = quarantined.get(modId);
+                rows.add(new CompatReportRow(modId, label,
+                        com.exotria.createbrasswire.core.compat.CompatQuarantine.ModuleHealth.QUARANTINED,
+                        q.reason() + " (" + q.exceptionSummary() + ")"));
+            } else if (com.exotria.createbrasswire.core.compat.CompatQuarantine.isConfigDisabled(modId)) {
+                rows.add(new CompatReportRow(modId, label,
+                        com.exotria.createbrasswire.core.compat.CompatQuarantine.ModuleHealth.CONFIG_DISABLED,
+                        "Disabled via server config"));
+            } else if (modList.isLoaded(modId)) {
+                rows.add(new CompatReportRow(modId, label,
+                        com.exotria.createbrasswire.core.compat.CompatQuarantine.ModuleHealth.ACTIVE,
+                        "Active"));
+            } else {
+                rows.add(new CompatReportRow(modId, label,
+                        com.exotria.createbrasswire.core.compat.CompatQuarantine.ModuleHealth.NOT_INSTALLED,
+                        "Not installed"));
+            }
+        }
+        return Collections.unmodifiableList(rows);
     }
 
     public static Map<String, WireCompatModule> getActiveModules() {

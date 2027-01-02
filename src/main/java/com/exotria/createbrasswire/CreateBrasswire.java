@@ -68,7 +68,23 @@ public class CreateBrasswire {
         NeoForge.EVENT_BUS.addListener(this::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(this::onExplosionDetonate);
         NeoForge.EVENT_BUS.addListener(this::onVanillaGameEvent);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.exotria.createbrasswire.content.seat.PodSeatManager::onEntityMount);
+    }
+
+    private void onPlayerLoggedIn(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (BrasswireConfig.SERVER_SPEC.isLoaded()) {
+            com.exotria.createbrasswire.core.compat.CompatQuarantine.setConfigDisabledModules(
+                    BrasswireConfig.SERVER.disabledCompatModules.get());
+        }
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp
+                && com.exotria.createbrasswire.core.compat.CompatQuarantine.shouldNotifyPlayerOnJoin(sp.getUUID())) {
+            String notice = com.exotria.createbrasswire.core.compat.CompatQuarantine.formatJoinNotice();
+            if (!notice.isBlank()) {
+                sp.sendSystemMessage(net.minecraft.network.chat.Component.literal(notice)
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW));
+            }
+        }
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {

@@ -69,12 +69,16 @@ public final class BrasswireCommand {
     private static int showCompat(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal("=== Create: Brasswire Optional Integrations ===")
                 .withStyle(ChatFormatting.GOLD), false);
-        for (Map.Entry<String, Boolean> entry : WireCompatLoader.getCompatStatusSnapshot().entrySet()) {
-            boolean loaded = entry.getValue();
-            source.sendSuccess(() -> Component.literal(" - " + entry.getKey() + ": ")
+        for (WireCompatLoader.CompatReportRow row : WireCompatLoader.getCompatHealthReport()) {
+            ChatFormatting color = switch (row.health()) {
+                case ACTIVE -> ChatFormatting.GREEN;
+                case QUARANTINED -> ChatFormatting.RED;
+                case CONFIG_DISABLED -> ChatFormatting.YELLOW;
+                case NOT_INSTALLED -> ChatFormatting.DARK_GRAY;
+            };
+            source.sendSuccess(() -> Component.literal(" - " + row.displayName() + " (" + row.modId() + "): ")
                     .withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(loaded ? "ACTIVE" : "Not Installed")
-                            .withStyle(loaded ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY)), false);
+                    .append(Component.literal(row.health().name() + " — " + row.detail()).withStyle(color)), false);
         }
         return 1;
     }

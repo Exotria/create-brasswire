@@ -264,6 +264,9 @@
 ### Priority 5C — `Brasswire: Flatgrass Showcase` World Preset & Interactive "Wire Convention" Museum
 - **1-Click `gm_flatgrass` World Type + On-Demand `/brasswire showcase [aisle]` Stamper:** Registered `create_brasswire:flatgrass_showcase` directly in `minecraft:tags/worldgen/world_preset/normal.json` (`1 bedrock + 62 dirt + 1 grass_block` plains, zero features/lakes) paired with `ShowcaseMuseumBuilder` (which locks daylight/clear weather/no mob spawns and stamps the 7-block-wide drone-accessible boulevard, Welcome Marquee + starter chest + bragging Tour Guide Drone, `"Frank the Volunteer"` sun-safe golden-helmet invulnerable Zombie riding a `Wired Brass Rail` shuttle under a `Brass Gimbal Aimer`, and the Grand Finale chunk-loaded Brain Room stocked with all 4 hot-swappable Tour Drone personality Punchcards). Added `ShowcaseCoverageTest` asserting 100% `ChipCatalog` exhibit mapping.
 
+### Architecture — Fault-Tolerant Cross-Mod Compat Quarantine, Dormant Stubs & Join Notice
+- **Zero-Crash Circuit Breaker & Non-Pruning Dormant Stubs:** Built `CompatQuarantine` catching `LinkageError` and `RuntimeException` per optional mod ID (recording the first fault only so logs never spam at 20 Hz) alongside Server Config `compat.disabledCompatModules`. Whenever `LevelWireGraphHost#getNode` inspects a loaded non-air block belonging to a disabled or quarantined namespace, it returns `DormantCompatWireNode` (fail-safe `WireValue.ZERO` outputs, `COMPAT OFFLINE` Goggles/Inspect badge, zero false wire pruning so builds auto-heal when patched; mining to air still prunes cleanly). `CreateBrasswire#onPlayerLoggedIn` sends at most one 1-line chat summary per player session when any bridge is quarantined, pointing to the upgraded `/brasswire compat` health breakdown.
+
 
 
 

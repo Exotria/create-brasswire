@@ -314,6 +314,13 @@ public final class LevelWireGraphHost implements WireGraphHost {
         if (!level.isLoaded(bp)) {
             return null;
         }
+        net.minecraft.world.level.block.state.BlockState st = level.getBlockState(bp);
+        if (!st.isAir()) {
+            String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock()).getNamespace();
+            if (com.exotria.createbrasswire.core.compat.CompatQuarantine.isDisabledOrQuarantined(ns)) {
+                return com.exotria.createbrasswire.content.foreign.DormantCompatWireNode.of(ns);
+            }
+        }
         IWireNode cap = BrasswireCapabilities.resolveAnySide(level, bp, null);
         if (cap != null) {
             return cap.getNodeForSlot(addr.slot());
