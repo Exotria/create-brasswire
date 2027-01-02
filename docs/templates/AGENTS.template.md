@@ -103,6 +103,7 @@
 
 * **Original Code & Assets by Default:** Author all code, textures, models, and audio from scratch unless explicitly approved otherwise. Never copy, trace, recolor, or lift from other projects—not even as "temporary placeholders."
 * **Clean-Room Inspiration:** Studying another project's behavior for interoperability or inspiration is fine, but implementations must be written independently. Any intentional reuse of permissively licensed material requires license verification, explicit approval, and proper attribution.
+* **Maintain an Inspirations Ledger (`docs/INSPIRATIONS.md`):** Whenever a feature, mechanic, or UX pattern draws clean-room inspiration from another game, mod, or project, record which feature was inspired by what in `docs/INSPIRATIONS.md` (creating it if absent) in the same commit so design lineage stays transparent and pre-release credits/outreach stay accurate.
 * **Audit Before Building:** Inspect a dependency's license *before* adding it or compiling against its API. Immediately flag anything All Rights Reserved (ARR), copyleft-clashing, or unclear before writing code against it.
 
 <!-- BOOTSTRAP:START -->
