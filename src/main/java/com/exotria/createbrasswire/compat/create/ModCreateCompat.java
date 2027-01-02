@@ -75,12 +75,16 @@ public final class ModCreateCompat {
                 MovingInteractionBehaviour.REGISTRY.register(seatBlock, seatInteract);
             }
 
-            // Priority 3: Harmonic Dynamo kinetic stress impact
+            // Priority 3: Harmonic Dynamo & Resonant Mill kinetic stress impacts
             com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
                     ModBlocks.HARMONIC_DYNAMO.get(),
                     () -> com.exotria.createbrasswire.config.BrasswireConfig.SERVER_SPEC.isLoaded()
                             ? com.exotria.createbrasswire.config.BrasswireConfig.SERVER.dynamoStressImpact.get()
                             : 4.0
+            );
+            com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
+                    ModBlocks.RESONANT_MILL.get(),
+                    () -> 4.0
             );
         });
     }

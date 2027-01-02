@@ -167,6 +167,12 @@ public final class CreateBlockAdapters {
             PortSpec.numberOutput("TotalStock")
     );
 
+    private static final List<PortSpec> ORE_PROCESSOR_PORTS = List.of(
+            PortSpec.numberOutput("OreFreq"),
+            PortSpec.numberOutput("RPM"),
+            PortSpec.numberOutput("Busy")
+    );
+
     private CreateBlockAdapters() {}
 
     public static void register(RegisterCapabilitiesEvent event) {
@@ -192,9 +198,11 @@ public final class CreateBlockAdapters {
         registerSchematicannon(event);
         registerPackager(event, AllBlockEntityTypes.PACKAGER.get());
         registerPackager(event, AllBlockEntityTypes.REPACKAGER.get());
+        registerMillstone(event);
+        registerCrushingWheelController(event);
 
         CreateBrasswire.LOGGER.info(
-                "[Brasswire] Registered Create 6.0 dedicated read-only IWireNode adapters (16 block entity families)"
+                "[Brasswire] Registered Create 6.0 dedicated read-only IWireNode adapters (18 block entity families)"
         );
     }
 
@@ -922,5 +930,70 @@ public final class CreateBlockAdapters {
             }
             default -> null;
         };
+    }
+
+    private static void registerMillstone(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                AllBlockEntityTypes.MILLSTONE.get(),
+                (be, side) -> {
+                    Level level = be.getLevel();
+                    if (level == null || be.isRemoved()) {
+                        return null;
+                    }
+                    return AbstractReadOnlyForeignNode.of(
+                            level,
+                            be.getBlockPos(),
+                            blockTitle(level, be.getBlockPos()),
+                            ORE_PROCESSOR_PORTS,
+                            AbstractReadOnlyForeignNode.POLL_FAST_TICKS,
+                            portId -> switch (portId) {
+                                case "OreFreq" -> WireValue.ofNumber(firstResonantFreq(be.inputInv));
+                                case "RPM" -> WireValue.ofNumber(Math.abs(be.getSpeed()));
+                                case "Busy" -> WireValue.ofBoolean(be.timer > 0);
+                                default -> null;
+                            }
+                    );
+                }
+        );
+    }
+
+    private static void registerCrushingWheelController(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                AllBlockEntityTypes.CRUSHING_WHEEL_CONTROLLER.get(),
+                (be, side) -> {
+                    Level level = be.getLevel();
+                    if (level == null || be.isRemoved()) {
+                        return null;
+                    }
+                    return AbstractReadOnlyForeignNode.of(
+                            level,
+                            be.getBlockPos(),
+                            blockTitle(level, be.getBlockPos()),
+                            ORE_PROCESSOR_PORTS,
+                            AbstractReadOnlyForeignNode.POLL_FAST_TICKS,
+                            portId -> switch (portId) {
+                                case "OreFreq" -> WireValue.ofNumber(firstResonantFreq(be.inventory));
+                                case "RPM" -> WireValue.ofNumber(Math.abs(be.crushingspeed) * 50.0);
+                                case "Busy" -> WireValue.ofBoolean(be.isOccupied());
+                                default -> null;
+                            }
+                    );
+                }
+        );
+    }
+
+    private static double firstResonantFreq(@Nullable IItemHandler inv) {
+        if (inv == null) {
+            return 0.0;
+        }
+        for (int i = 0; i < inv.getSlots(); i++) {
+            ItemStack stack = inv.getStackInSlot(i);
+            if (!stack.isEmpty() && stack.getItem() instanceof com.exotria.createbrasswire.content.create.RawResonantOreItem) {
+                return com.exotria.createbrasswire.content.create.RawResonantOreItem.getFrequency(stack);
+            }
+        }
+        return 0.0;
     }
 }

@@ -140,6 +140,20 @@ public final class ModBlockEntities {
                             ModBlocks.HARMONIC_DYNAMO.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.ResonantCrystalClusterBlockEntity>> RESONANT_CRYSTAL_CLUSTER =
+            BLOCK_ENTITIES.register("resonant_crystal_cluster", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.ResonantCrystalClusterBlockEntity::new,
+                            ModBlocks.RESONANT_CRYSTAL_CLUSTER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.ResonantMillBlockEntity>> RESONANT_MILL =
+            BLOCK_ENTITIES.register("resonant_mill", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.ResonantMillBlockEntity::new,
+                            ModBlocks.RESONANT_MILL.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

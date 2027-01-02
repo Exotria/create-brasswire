@@ -57,6 +57,12 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("precision_servo", ModItems.PRECISION_SERVO.get());
         items.put("harmonic_dynamo", ModItems.HARMONIC_DYNAMO.get());
         items.put("resonant_capacitor", ModItems.RESONANT_CAPACITOR.get());
+        items.put("resonant_crystal_cluster", ModItems.RESONANT_CRYSTAL_CLUSTER.get());
+        items.put("resonant_mill", ModItems.RESONANT_MILL.get());
+        items.put("raw_resonant_ore", ModItems.RAW_RESONANT_ORE.get());
+        items.put("resonant_shard", ModItems.RESONANT_SHARD.get());
+        items.put("pristine_resonant_shard", ModItems.PRISTINE_RESONANT_SHARD.get());
+        items.put("resonant_dust", ModItems.RESONANT_DUST.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

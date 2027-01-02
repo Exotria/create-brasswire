@@ -156,6 +156,33 @@ public final class ModItems {
             ITEMS.register("resonant_capacitor", () ->
                     new com.exotria.createbrasswire.content.create.ResonantCapacitorItem(new Item.Properties()));
 
+    // Priority 3: Early-Game Gate Math Resource Loops
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> RESONANT_SHARD =
+            ITEMS.register("resonant_shard", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), false));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> PRISTINE_RESONANT_SHARD =
+            ITEMS.register("pristine_resonant_shard", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), true));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.RawResonantOreItem> RAW_RESONANT_ORE =
+            ITEMS.register("raw_resonant_ore", () ->
+                    new com.exotria.createbrasswire.content.create.RawResonantOreItem(new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<com.exotria.createbrasswire.content.create.ResonantMaterialItem> RESONANT_DUST =
+            ITEMS.register("resonant_dust", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties(), false));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> RESONANT_CRYSTAL_CLUSTER =
+            ITEMS.register("resonant_crystal_cluster", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.RESONANT_CRYSTAL_CLUSTER.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> RESONANT_MILL =
+            ITEMS.register("resonant_mill", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.RESONANT_MILL.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

@@ -1,0 +1,15 @@
+{
+  "type": "create:milling",
+  "ingredients": [
+    {
+      "item": "create_brasswire:raw_resonant_ore"
+    }
+  ],
+  "processing_time": 120,
+  "results": [
+    {
+      "id": "create_brasswire:resonant_dust",
+      "count": 1
+    }
+  ]
+}

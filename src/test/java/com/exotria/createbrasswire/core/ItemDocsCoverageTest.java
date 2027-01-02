@@ -48,7 +48,12 @@ class ItemDocsCoverageTest {
             "wired_stepper",
             "precision_servo",
             "harmonic_dynamo",
-            "resonant_capacitor"
+            "resonant_capacitor",
+            "resonant_mill",
+            "resonant_crystal_cluster",
+            "raw_resonant_ore",
+            "resonant_shard",
+            "resonant_dust"
     );
 
     @Test

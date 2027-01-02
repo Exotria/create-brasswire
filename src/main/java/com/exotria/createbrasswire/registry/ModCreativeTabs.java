@@ -52,6 +52,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PRECISION_SERVO.get());
                         output.accept(ModItems.HARMONIC_DYNAMO.get());
                         output.accept(ModItems.RESONANT_CAPACITOR.get());
+                        output.accept(ModItems.RESONANT_CRYSTAL_CLUSTER.get());
+                        output.accept(ModItems.RESONANT_MILL.get());
+                        output.accept(ModItems.RAW_RESONANT_ORE.get());
+                        output.accept(ModItems.RESONANT_SHARD.get());
+                        output.accept(ModItems.PRISTINE_RESONANT_SHARD.get());
+                        output.accept(ModItems.RESONANT_DUST.get());
                     })
                     .build());
 

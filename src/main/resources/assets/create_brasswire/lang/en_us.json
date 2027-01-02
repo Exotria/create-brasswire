@@ -579,5 +579,43 @@
   "message.create_brasswire.dynamo_link_added": "Linked machine to Harmonic Dynamo field bus.",
   "message.create_brasswire.dynamo_link_removed": "Unlinked machine from Harmonic Dynamo field bus.",
   "message.create_brasswire.dynamo_link_out_of_range": "Target machine is outside the Dynamo's magnetic field bus radius.",
-  "message.create_brasswire.dynamo_link_full": "Harmonic Dynamo has reached the maximum of 8 linked bus machines."
+  "message.create_brasswire.dynamo_link_full": "Harmonic Dynamo has reached the maximum of 8 linked bus machines.",
+
+  "block.create_brasswire.resonant_crystal_cluster": "Resonant Crystal Cluster",
+  "tooltip.create_brasswire.resonant_crystal_cluster.summary": "Growing crystal node that yields Pristine Shards when harvested inside its modulo alignment window.",
+  "tooltip.create_brasswire.resonant_crystal_cluster.usage": "Wait for age 3 (Mature = 1). Wire Brass Chronometer (WorldTime) → Modulo (2400) → Less or Equal (60) into Harvest. Manual breaking or mistimed pulses yield standard shards.",
+  "tooltip.create_brasswire.resonant_crystal_cluster.ports": "In: Harvest (rising edge) | Out: Mature (0/1).",
+  "tooltip.create_brasswire.resonant_crystal_cluster.tip": "Place next to an active Harmonic Dynamo to speed growth; Pure Field doubles Pristine Shard drops!",
+
+  "block.create_brasswire.resonant_mill": "Resonant Mill",
+  "tooltip.create_brasswire.resonant_mill.summary": "Create-driven millstone that reads per-chunk OreFreq and rewards RPM resonance matching with 3× Dust.",
+  "tooltip.create_brasswire.resonant_mill.usage": "Drive from below (shaft) or side (cogwheel) via a Wired Speed Regulator. Wire OreFreq into Multiply(2) → Add(16) → Clamp(32, 128) → TargetRPM for guaranteed 3× dust and a 25% intact crystal chance.",
+  "tooltip.create_brasswire.resonant_mill.ports": "Out: OreFreq (Hz), RPM (Number), Busy (0/1), Matched (0/1).",
+  "tooltip.create_brasswire.resonant_mill.tip": "Hold at least 60% of the milling cycle within ±4 RPM of the target speed to lock the 3× bonus.",
+
+  "item.create_brasswire.raw_resonant_ore": "Raw Resonant Ore",
+  "tooltip.create_brasswire.raw_resonant_ore.freq": "Resonance: %s Hz (Target: %s RPM)",
+  "tooltip.create_brasswire.raw_resonant_ore.unmeasured": "Resonance: Unmeasured",
+  "tooltip.create_brasswire.raw_resonant_ore.summary": "Ore chunk vibrating at an individual frequency (8..56 Hz).",
+  "tooltip.create_brasswire.raw_resonant_ore.usage": "Feed into a Resonant Mill, Create Millstone, or Crushing Wheel. Read its OreFreq pin and tune RPM to Clamp(OreFreq * 2 + 16, 32, 128).",
+  "tooltip.create_brasswire.raw_resonant_ore.ports": "Data: ORE_FREQUENCY (8..56 Hz).",
+  "tooltip.create_brasswire.raw_resonant_ore.tip": "Each chunk rolls its own frequency — a simple 2-gate formula automates perfect milling!",
+
+  "item.create_brasswire.resonant_shard": "Resonant Shard",
+  "tooltip.create_brasswire.resonant_shard.summary": "Standard harmonic crystal shard harvested outside the alignment window.",
+  "tooltip.create_brasswire.resonant_shard.usage": "Craft directly into 2× Resonant Dust for Brasswire circuits and resonance crafting.",
+  "tooltip.create_brasswire.resonant_shard.ports": "Material item (no wire ports).",
+  "tooltip.create_brasswire.resonant_shard.tip": "Automate a Modulo-2400 harvest trigger to collect Pristine Resonant Shards instead (2× value).",
+
+  "item.create_brasswire.pristine_resonant_shard": "Pristine Resonant Shard",
+  "tooltip.create_brasswire.pristine_resonant_shard.summary": "High-purity shard harvested strictly inside a cluster's WorldTime % 2400 <= 60 window.",
+  "tooltip.create_brasswire.pristine_resonant_shard.usage": "Splits into 2× standard shards, crushes into 4× Resonant Dust, or crafts directly into 2× Blank Electron Chips.",
+  "tooltip.create_brasswire.pristine_resonant_shard.ports": "Material item (no wire ports).",
+  "tooltip.create_brasswire.pristine_resonant_shard.tip": "Adjacent Pure Field Harmonic Dynamos double Pristine Shard drops per harvest cycle!",
+
+  "item.create_brasswire.resonant_dust": "Resonant Dust",
+  "tooltip.create_brasswire.resonant_dust.summary": "Conductive crystalline powder milled from Raw Resonant Ore or Resonant Shards.",
+  "tooltip.create_brasswire.resonant_dust.usage": "Core reagent for upcoming Resonance, Punchcard, and Tier 2–3 Brasswire electronics.",
+  "tooltip.create_brasswire.resonant_dust.ports": "Material item (no wire ports).",
+  "tooltip.create_brasswire.resonant_dust.tip": "Matching your Resonant Mill's RPM triples dust yield from every Raw Resonant Ore chunk."
 }

@@ -68,6 +68,11 @@ public final class BrasswireClient {
                         .factory(com.exotria.createbrasswire.client.render.HarmonicDynamoVisual::new)
                         .skipVanillaRender(be -> true)
                         .apply();
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.RESONANT_MILL.get())
+                        .factory(com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual.of(
+                                com.exotria.createbrasswire.client.render.BrasswirePartialModels.RESONANT_MILL_COG))
+                        .skipVanillaRender(be -> true)
+                        .apply();
             });
         }
 
@@ -99,6 +104,10 @@ public final class BrasswireClient {
             event.registerBlockEntityRenderer(
                     ModBlockEntities.HARMONIC_DYNAMO.get(),
                     com.exotria.createbrasswire.client.render.HarmonicDynamoRenderer::new
+            );
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.RESONANT_MILL.get(),
+                    com.exotria.createbrasswire.client.render.ResonantMillRenderer::new
             );
             event.registerEntityRenderer(
                     com.exotria.createbrasswire.registry.ModEntities.BRASSWIRE_SEAT.get(),
@@ -195,7 +204,9 @@ public final class BrasswireClient {
                         || "wired_speed_regulator".equals(path)
                         || "wired_stepper".equals(path)
                         || "precision_servo".equals(path)
-                        || "harmonic_dynamo".equals(path)) {
+                        || "harmonic_dynamo".equals(path)
+                        || "resonant_crystal_cluster".equals(path)
+                        || "resonant_mill".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

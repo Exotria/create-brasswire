@@ -22,6 +22,10 @@ public final class BrasswirePartialModels {
             ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/harmonic_dynamo_needle")
     );
 
+    public static final PartialModel RESONANT_MILL_COG = PartialModel.of(
+            ResourceLocation.fromNamespaceAndPath(CreateBrasswire.MOD_ID, "block/resonant_mill_cog")
+    );
+
     private BrasswirePartialModels() {}
 
     /**

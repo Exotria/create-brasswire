@@ -33,6 +33,11 @@ public final class ModCapabilities {
                 ModBlockEntities.HARMONIC_DYNAMO.get(),
                 (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.RESONANT_MILL.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

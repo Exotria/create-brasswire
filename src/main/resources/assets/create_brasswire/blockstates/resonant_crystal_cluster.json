@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "age=0,aligned=false": { "model": "create_brasswire:block/resonant_crystal_cluster_0" },
+    "age=0,aligned=true":  { "model": "create_brasswire:block/resonant_crystal_cluster_0" },
+    "age=1,aligned=false": { "model": "create_brasswire:block/resonant_crystal_cluster_1" },
+    "age=1,aligned=true":  { "model": "create_brasswire:block/resonant_crystal_cluster_1" },
+    "age=2,aligned=false": { "model": "create_brasswire:block/resonant_crystal_cluster_2" },
+    "age=2,aligned=true":  { "model": "create_brasswire:block/resonant_crystal_cluster_2" },
+    "age=3,aligned=false": { "model": "create_brasswire:block/resonant_crystal_cluster_3" },
+    "age=3,aligned=true":  { "model": "create_brasswire:block/resonant_crystal_cluster_aligned" }
+  }
+}

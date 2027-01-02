@@ -1,0 +1,15 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "create_brasswire:raw_resonant_ore"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "create_brasswire:resonant_dust",
+      "count": 1
+    }
+  ]
+}

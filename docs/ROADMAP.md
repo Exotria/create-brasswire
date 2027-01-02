@@ -411,7 +411,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **"Pure Field" Charging & Yield Multiplier**: Keeping `TargetDelta` within $\pm 2\%$ for a full cycle illuminates a **Pure Field** indicator—unlocking **Resonant Capacitor / Crystal Cell** charging and granting a flat **bonus yield / zero-reject multiplier** on connected Etchers and Resonant Extractors.
   * **Hybrid Diegetic Feedback & Wire Pins**: Physical analog field needle, Pure Field lamp, and glowing copper coils on the block face, plus wire outputs `FieldStrength (0.0–1.0)`, `TargetDelta (Number)`, `FieldNoise (0.0–1.0)`, and `PureField (0/1)`.
 
-* [ ] **Early-Game Gate Math Resource Loops (Tier 1–2 Explicit Payoffs)** `[Orchestrator: Neon]`:
+* [x] **Early-Game Gate Math Resource Loops (Tier 1–2 Explicit Payoffs)** `[Orchestrator: Neon]`:
   * **Modulo-Timed "Window Harvesting"**: Growing **Resonant Crystal Clusters** (or atmospheric collectors) hit peak harmonic alignment during a narrow, repeating window (e.g., `WorldTime % 2400` between `0` and `60`). Manual breaking or dumb timers yield standard shards; wiring `WorldTime` → `Modulo` → `Comparator` to trigger a harvester or `WireSpeaker` *only* inside the alignment window yields **Pristine / Charged Shards** (2× value or required for higher-tier chips).
   * **Dynamic Ore-Resonance Matching**: A Resonant Ore chunk entering a tuned Create mill/crusher outputs a per-item `OreFreq` float. Wiring a 2-gate formula (`Clamp(OreFreq * 2 + 16, 32, 128)`) into the mill's `Wired Speed Regulator` dynamically adjusts RPM per chunk for guaranteed **bonus Resonant Dust** and a chance at intact Resonant Crystals.
 

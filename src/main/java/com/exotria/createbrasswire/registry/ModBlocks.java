@@ -163,6 +163,28 @@ public final class ModBlocks {
                                     .lightLevel(com.exotria.createbrasswire.content.create.HarmonicDynamoBlock::lightLevelForState)
                     ));
 
+    // Priority 3: Early-Game Gate Math Resource Loops
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.ResonantCrystalClusterBlock> RESONANT_CRYSTAL_CLUSTER =
+            BLOCKS.register("resonant_crystal_cluster", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantCrystalClusterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_CYAN)
+                                    .strength(1.5f, 3.0f)
+                                    .sound(SoundType.AMETHYST_CLUSTER)
+                                    .noOcclusion()
+                                    .lightLevel(com.exotria.createbrasswire.content.create.ResonantCrystalClusterBlock::lightLevelForState)
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.ResonantMillBlock> RESONANT_MILL =
+            BLOCKS.register("resonant_mill", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMillBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.STONE)
+                                    .strength(2.5f, 5.0f)
+                                    .sound(SoundType.STONE)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

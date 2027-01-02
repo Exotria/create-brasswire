@@ -1,0 +1,6 @@
+{
+  "parent": "create_brasswire:block/resonant_mill",
+  "textures": {
+    "side": "create_brasswire:block/kinetic/resonant_mill_side_active"
+  }
+}

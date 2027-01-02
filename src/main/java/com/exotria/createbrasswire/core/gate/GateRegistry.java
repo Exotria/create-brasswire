@@ -1022,6 +1022,25 @@ public final class GateRegistry {
                         ctx.requestNextTick();
                     }
                 });
+
+        add("brass_chronometer", "Brass Chronometer", "Outputs live WorldTime, DayTime, and Seconds (Tier 1 clock source)", GateCategory.MEMORY_TIME,
+                List.of(
+                        numberInput("Run", 1.0),
+                        numberOutput("WorldTime"),
+                        numberOutput("DayTime"),
+                        numberOutput("Seconds"),
+                        numberOutput("PulseSec").asAdvanced()
+                ),
+                ctx -> {
+                    long tick = ctx.currentTick();
+                    ctx.outNumber("WorldTime", tick);
+                    ctx.outNumber("DayTime", Math.floorMod(tick, 24000L));
+                    ctx.outNumber("Seconds", tick / 20.0);
+                    ctx.outNumber("PulseSec", Math.floorMod(tick, 20L) == 0L ? 1.0 : 0.0);
+                    if (ctx.bool("Run")) {
+                        ctx.requestNextTick();
+                    }
+                });
     }
 
     private static double positiveMod(double value, double modulus) {

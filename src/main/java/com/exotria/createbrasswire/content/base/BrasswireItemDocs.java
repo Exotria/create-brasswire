@@ -56,7 +56,13 @@ public final class BrasswireItemDocs {
             "wired_stepper",
             "precision_servo",
             "harmonic_dynamo",
-            "resonant_capacitor"
+            "resonant_capacitor",
+            "resonant_crystal_cluster",
+            "resonant_mill",
+            "raw_resonant_ore",
+            "resonant_shard",
+            "pristine_resonant_shard",
+            "resonant_dust"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;

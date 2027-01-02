@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create_brasswire:resonant_shard"
+    }
+  ],
+  "result": {
+    "id": "create_brasswire:resonant_dust",
+    "count": 2
+  }
+}

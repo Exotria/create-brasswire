@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "active=false,matched=false": { "model": "create_brasswire:block/resonant_mill" },
+    "active=false,matched=true":  { "model": "create_brasswire:block/resonant_mill" },
+    "active=true,matched=false":  { "model": "create_brasswire:block/resonant_mill_active" },
+    "active=true,matched=true":   { "model": "create_brasswire:block/resonant_mill_matched" }
+  }
+}
