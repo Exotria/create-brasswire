@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " P ",
+    "SCR",
+    " T "
+  ],
+  "key": {
+    "P": { "item": "create:precision_mechanism" },
+    "S": { "item": "create:shaft" },
+    "C": { "item": "create:brass_casing" },
+    "R": { "item": "create_brasswire:blank_precision_chip" },
+    "T": { "item": "create:sturdy_sheet" }
+  },
+  "result": {
+    "id": "create_brasswire:precision_servo",
+    "count": 1
+  }
+}

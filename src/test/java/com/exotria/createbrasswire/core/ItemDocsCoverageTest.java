@@ -44,7 +44,9 @@ class ItemDocsCoverageTest {
             "brass_containment_pod",
             "aviator_captain_chair",
             "bucket_seat",
-            "wired_speed_regulator"
+            "wired_speed_regulator",
+            "wired_stepper",
+            "precision_servo"
     );
 
     @Test

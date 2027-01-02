@@ -549,5 +549,17 @@
   "tooltip.create_brasswire.wired_speed_regulator.summary": "Create-linked split-shaft speed governor with quantized 5 Hz updates and instant stop/reverse bypass.",
   "tooltip.create_brasswire.wired_speed_regulator.usage": "Place inline on any Create shaft line and wire TargetRPM (-256..256) and optional Enable (defaults to 1). Built as the primary actuator for Harmonic Dynamo PID loops.",
   "tooltip.create_brasswire.wired_speed_regulator.ports": "In: TargetRPM (Number), Enable (Number, default 1) | Out: ActualRPM (Number), Overstressed (Number), StressRatio (Number).",
-  "tooltip.create_brasswire.wired_speed_regulator.tip": "Stop, start-from-zero, and direction reversals bypass the 4-tick cooldown immediately; smooth ramps throttle cleanly to protect TPS."
+  "tooltip.create_brasswire.wired_speed_regulator.tip": "Stop, start-from-zero, and direction reversals bypass the 4-tick cooldown immediately; smooth ramps throttle cleanly to protect TPS.",
+
+  "block.create_brasswire.wired_stepper": "Wired Stepper / Angle Controller",
+  "tooltip.create_brasswire.wired_stepper.summary": "Split-shaft indexing actuator that drives connected Create mechanisms to an exact TargetAngle.",
+  "tooltip.create_brasswire.wired_stepper.usage": "Place inline on a shaft line and wire TargetAngle (degrees), optional MaxRPM (default 32), Enable (default 1), or Zero (resets current angle to 0).",
+  "tooltip.create_brasswire.wired_stepper.ports": "In: TargetAngle, MaxRPM, Enable [, Zero] | Out: CurrentAngle, AtTarget, Moving [, ErrorAngle].",
+  "tooltip.create_brasswire.wired_stepper.tip": "0.5-degree deadband with zero-overshoot target snapping; ideal for cranes, turrets, drawbridges, and dial pointers.",
+
+  "block.create_brasswire.precision_servo": "Precision Servo / Torque-Limited Clutch",
+  "tooltip.create_brasswire.precision_servo.summary": "Tier 3 high-precision split-shaft servo (0.1° deadband) with an integrated MaxSU torque-limiting clutch.",
+  "tooltip.create_brasswire.precision_servo.usage": "Place inline on a shaft line and wire TargetAngle, MaxRPM (default 64), MaxSU (0 = unlimited), Enable, or Zero. Automatically slips and disengages when network stress exceeds MaxSU.",
+  "tooltip.create_brasswire.precision_servo.ports": "In: TargetAngle, MaxRPM, MaxSU, Enable [, Zero] | Out: CurrentAngle, AtTarget, Moving [, Slipping, TorqueLoad].",
+  "tooltip.create_brasswire.precision_servo.tip": "Wire Slipping to an Annunciator Lamp or Black-Box Logger to detect jams before your whole power train overstresses."
 }

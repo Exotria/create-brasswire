@@ -119,6 +119,20 @@ public final class ModBlockEntities {
                             ModBlocks.WIRED_SPEED_REGULATOR.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.WiredStepperBlockEntity>> WIRED_STEPPER =
+            BLOCK_ENTITIES.register("wired_stepper", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.WiredStepperBlockEntity::new,
+                            ModBlocks.WIRED_STEPPER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.PrecisionServoBlockEntity>> PRECISION_SERVO =
+            BLOCK_ENTITIES.register("precision_servo", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.PrecisionServoBlockEntity::new,
+                            ModBlocks.PRECISION_SERVO.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

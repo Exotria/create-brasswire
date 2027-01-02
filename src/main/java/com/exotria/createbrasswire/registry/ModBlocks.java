@@ -132,6 +132,26 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.WiredStepperBlock> WIRED_STEPPER =
+            BLOCKS.register("wired_stepper", () ->
+                    new com.exotria.createbrasswire.content.create.WiredStepperBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 4.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.PrecisionServoBlock> PRECISION_SERVO =
+            BLOCKS.register("precision_servo", () ->
+                    new com.exotria.createbrasswire.content.create.PrecisionServoBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.METAL)
+                                    .strength(3.0f, 6.0f)
+                                    .sound(SoundType.NETHERITE_BLOCK)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

@@ -5,6 +5,8 @@
     "create_brasswire:brass_containment_pod",
     "create_brasswire:aviator_captain_chair",
     "create_brasswire:bucket_seat",
-    "create_brasswire:wired_speed_regulator"
+    "create_brasswire:wired_speed_regulator",
+    "create_brasswire:wired_stepper",
+    "create_brasswire:precision_servo"
   ]
 }

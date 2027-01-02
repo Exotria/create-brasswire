@@ -56,6 +56,14 @@ public final class BrasswireClient {
                         .factory(com.simibubi.create.content.kinetics.transmission.SplitShaftVisual::new)
                         .skipVanillaRender(be -> true)
                         .apply();
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.WIRED_STEPPER.get())
+                        .factory(com.simibubi.create.content.kinetics.transmission.SplitShaftVisual::new)
+                        .skipVanillaRender(be -> true)
+                        .apply();
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.PRECISION_SERVO.get())
+                        .factory(com.simibubi.create.content.kinetics.transmission.SplitShaftVisual::new)
+                        .skipVanillaRender(be -> true)
+                        .apply();
             });
         }
 
@@ -74,6 +82,14 @@ public final class BrasswireClient {
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_GATE.get(), WireGateNeedleRenderer::new);
             event.registerBlockEntityRenderer(
                     ModBlockEntities.WIRED_SPEED_REGULATOR.get(),
+                    com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer::new
+            );
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.WIRED_STEPPER.get(),
+                    com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer::new
+            );
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.PRECISION_SERVO.get(),
                     com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer::new
             );
             event.registerEntityRenderer(
@@ -168,7 +184,9 @@ public final class BrasswireClient {
                         || "brass_containment_pod".equals(path)
                         || "aviator_captain_chair".equals(path)
                         || "bucket_seat".equals(path)
-                        || "wired_speed_regulator".equals(path)) {
+                        || "wired_speed_regulator".equals(path)
+                        || "wired_stepper".equals(path)
+                        || "precision_servo".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

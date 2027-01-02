@@ -394,7 +394,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 * [x] **Pod / Seat Controller (Create Seat Linker)** `[Orchestrator: Neon]`:
   * Links to any Create Seat or Brasswire Seat; exposes Pilot Controls (`W/A/S/D`, `Space`, `Shift` with double-tap protection, `LookVec`, `AimPos`, `EyeAngles`), Occupant Telemetry, and Seat Control Inputs (`AllowMount`, `Eject`, `EjectDir`).
 
-* [ ] **Create-Native Item Routing, Wireless, Schematicannon & Kinetic Bridges** `[Orchestrator: Neon]`:
+* [x] **Create-Native Item Routing, Wireless, Schematicannon & Kinetic Bridges** `[Orchestrator: Neon]`:
   * **Create Schematicannon Integration**: `ISpecialBlockItemRequirement` (requests Tier 1/2/3 Blank Chips), `rotate()`/`mirror()`, pending connection buffer, plus soft-compat Telemetry & Control Adapter (`status`, `progress`, `missing_item`, `run`/`pause`/`stop`).
   * **`Wired Speed Regulator`** (`TargetRPM`, `Enable` → `ActualRPM`, `Overstressed`, `StressRatio`; quantized 4–5 Hz kinetic updates with instant stop/reverse bypass — primary actuator for **Harmonic Dynamo** PID loops).
   * **`Wired Stepper / Angle Controller`** & Tier 3 **`Precision Servo / Torque-Limited Clutch`** (`TargetAngle`, `MaxRPM`, `MaxSU`, `Enable` → `CurrentAngle`, `AtTarget`, `Moving`).

@@ -1,0 +1,8 @@
+{
+  "parent": "create_brasswire:block/wired_speed_regulator",
+  "textures": {
+    "particle": "create_brasswire:block/kinetic/precision_servo_casing",
+    "side": "create_brasswire:block/kinetic/precision_servo_casing",
+    "end": "create_brasswire:block/kinetic/precision_servo_end"
+  }
+}
