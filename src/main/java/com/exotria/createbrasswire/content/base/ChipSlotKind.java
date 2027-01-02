@@ -29,7 +29,8 @@ public enum ChipSlotKind {
     PACKAGER_ROUTER("packager_router"),
     SCHEMATICANNON_CONTROLLER("schematicannon_controller"),
     MANIFEST_CHIP("manifest_chip"),
-    BLOCK_READER("block_reader");
+    BLOCK_READER("block_reader"),
+    CAM_SEQUENCER("cam_sequencer");
 
     private final String serializedName;
 

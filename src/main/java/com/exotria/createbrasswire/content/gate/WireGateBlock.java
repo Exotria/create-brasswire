@@ -144,6 +144,9 @@ public class WireGateBlock extends AbstractWireBlock {
             case BLOCK_READER -> {
                 return boardBe.activateSlotModule(slot, player);
             }
+            case CAM_SEQUENCER -> {
+                return boardBe.activateSlotModule(slot, player);
+            }
             case BLACK_BOX_LOGGER -> {
                 if (!level.isClientSide
                         && player instanceof net.minecraft.server.level.ServerPlayer sp
@@ -242,10 +245,12 @@ public class WireGateBlock extends AbstractWireBlock {
             BlockState newState,
             boolean movedByPiston
     ) {
-        boolean hadBridge = !state.is(newState.getBlock())
-                && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe
-                && boardBe.hasAnyRedstoneBridge();
+        boolean removingBlock = !state.is(newState.getBlock()) && !level.isClientSide;
+        boolean hadBridge = false;
+        if (removingBlock && level.getBlockEntity(pos) instanceof WireGateBlockEntity boardBe) {
+            hadBridge = boardBe.hasAnyRedstoneBridge();
+            boardBe.dropExtraSlotContents();
+        }
         super.onRemove(state, level, pos, newState, movedByPiston);
         if (hadBridge) {
             level.updateNeighborsAt(pos, this);

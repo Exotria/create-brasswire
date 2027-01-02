@@ -93,7 +93,8 @@ public final class MiniReadoutRenderer {
                 if (mod instanceof MiniDigitsSlotModule
                         || mod instanceof MicroDialSlotModule
                         || mod instanceof MicroBargraphSlotModule
-                        || mod instanceof MicroScopeSlotModule) {
+                        || mod instanceof MicroScopeSlotModule
+                        || mod instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule) {
                     mask |= (1 << s);
                 }
             }
@@ -140,6 +141,8 @@ public final class MiniReadoutRenderer {
                     drawMicroBargraph(poseStack, buffers, bar);
                 } else if (mod instanceof MicroScopeSlotModule scope) {
                     drawMicroScope(poseStack, buffers, scope);
+                } else if (mod instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule cam) {
+                    drawCamSequencer(poseStack, buffers, cam);
                 }
                 poseStack.popPose();
                 rendered++;
@@ -336,6 +339,58 @@ public final class MiniReadoutRenderer {
             float y1 = 10.5f - MiniReadoutMath.decodeScopeSample(samples[i + 1]) * 21.0f;
             drawThickSegment(buffers, mat, x0, y0, x1, y1, 0.9f, 0.6f, lineArgb);
         }
+    }
+
+    private static void drawCamSequencer(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule cam
+    ) {
+        Matrix4f mat = poseStack.last().pose();
+        var data = cam.getData();
+        int trackCount = Math.max(1, Math.min(8, data.trackCount()));
+        int stepCount = Math.max(2, data.stepCount());
+        int activeStep = Math.max(0, Math.min(stepCount - 1, cam.getActiveStep()));
+
+        float left = -12.5f;
+        float right = 12.5f;
+        float width = right - left;
+        float top = -11.5f;
+        float bottom = 11.5f;
+        float totalH = bottom - top;
+        float rowStep = totalH / trackCount;
+        float barH = Math.max(1.2f, rowStep - 1.1f);
+
+        int[] trackPalette = {
+                0xFFE8B54A, 0xFF4BE0B8, 0xFFE88848, 0xFF66C8F2,
+                0xFFD492E8, 0xFF9EE864, 0xFFF26D7D, 0xFFCED8E0
+        };
+
+        for (int t = 0; t < trackCount; t++) {
+            var track = data.track(t);
+            float y0 = top + t * rowStep + (rowStep - barH) * 0.5f;
+            float y1 = y0 + barH;
+            int color = trackPalette[t % trackPalette.length];
+            for (var sp : track.spans()) {
+                if (sp.startStep() >= stepCount) {
+                    break;
+                }
+                int clippedEnd = Math.min(sp.endStep(), stepCount - 1);
+                float x0 = left + (sp.startStep() / (float) stepCount) * width;
+                float x1 = left + ((clippedEnd + 1) / (float) stepCount) * width;
+                if (x1 - x0 < 0.8f) {
+                    x1 = x0 + 0.8f;
+                }
+                boolean activeNow = sp.contains(activeStep);
+                int spanArgb = activeNow ? 0xFFFFF4B8 : color;
+                drawQuad(buffers, mat, x0, y0, x1, y1, 0.45f, spanArgb);
+            }
+        }
+
+        // Crisp sweeping playhead cursor bar (amber-white when playing, dim gold when paused)
+        float headX = left + ((activeStep + 0.5f) / (float) stepCount) * width;
+        int headArgb = cam.isRunning() ? 0xFF7CF8A4 : 0xFFFFE082;
+        drawQuad(buffers, mat, headX - 0.65f, top - 0.5f, headX + 0.65f, bottom + 0.5f, 0.90f, headArgb);
     }
 
     private static void drawThickSegment(

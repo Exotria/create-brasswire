@@ -58,6 +58,7 @@ public interface ChipSlotModule {
             case SCHEMATICANNON_CONTROLLER -> new SchematicannonControllerSlotModule();
             case MANIFEST_CHIP -> new ManifestChipSlotModule();
             case BLOCK_READER -> new BlockReaderSlotModule();
+            case CAM_SEQUENCER -> new CamSequencerSlotModule();
         };
     }
 

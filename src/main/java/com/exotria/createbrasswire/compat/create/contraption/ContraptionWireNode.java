@@ -100,6 +100,7 @@ public final class ContraptionWireNode implements WireNode {
         SCHEMATICANNON_CONTROLLER,
         MANIFEST_CHIP,
         BLOCK_READER,
+        CAM_SEQUENCER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -484,6 +485,7 @@ public final class ContraptionWireNode implements WireNode {
             case SCHEMATICANNON_CONTROLLER -> NodeKind.SCHEMATICANNON_CONTROLLER;
             case MANIFEST_CHIP -> NodeKind.MANIFEST_CHIP;
             case BLOCK_READER -> NodeKind.BLOCK_READER;
+            case CAM_SEQUENCER -> NodeKind.CAM_SEQUENCER;
             default -> NodeKind.GATE;
         };
     }

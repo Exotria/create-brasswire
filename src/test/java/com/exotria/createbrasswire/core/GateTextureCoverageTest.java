@@ -61,7 +61,8 @@ class GateTextureCoverageTest {
                 "packager_idle", "packager_active",
                 "schematicannon_idle", "schematicannon_running",
                 "manifest_empty", "manifest_ready", "manifest_complete",
-                "block_reader_idle", "block_reader_active", "block_reader_linked"
+                "block_reader_idle", "block_reader_active", "block_reader_linked",
+                "cam_sequencer_bg", "cam_sequencer_icon"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

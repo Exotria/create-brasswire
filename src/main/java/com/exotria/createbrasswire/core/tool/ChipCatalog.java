@@ -232,6 +232,12 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_3,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "block_reader", "", "block_reader_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:cam_sequencer", "Cam-Drum Sequencer",
+                "Visual multi-track timeline sequencer (4x16 Simple / 8x32 Adv) with Scrub & Brass Punchcard cartridge",
+                ChipCategory.TIMING_CONTROL, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "cam_sequencer", "", "cam_sequencer_icon"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {

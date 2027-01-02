@@ -332,4 +332,15 @@ class CamSequencerTest {
         assertNull(CamSequencerPunchcardCodec.importFromPunchcard(
                 PunchcardData.corrupted("Locked", 0xFF0000, 42.0, PunchcardData.CorruptionMode.OFFSET, 1.0)));
     }
+
+    @Test
+    void chipCatalogRegistersCamDrumSequencerAsTier2TimingChip() {
+        var entry = com.exotria.createbrasswire.core.tool.ChipCatalog.byIdOrNull("chip:cam_sequencer");
+        assertNotNull(entry, "chip:cam_sequencer must be registered in ChipCatalog");
+        assertEquals("Cam-Drum Sequencer", entry.displayName());
+        assertEquals(com.exotria.createbrasswire.core.tool.ChipTier.TIER_2, entry.tier());
+        assertEquals(com.exotria.createbrasswire.core.tool.ChipCategory.TIMING_CONTROL, entry.category());
+        assertEquals("cam_sequencer", entry.slotKindId());
+        assertEquals("cam_sequencer_icon", entry.spriteKey());
+    }
 }

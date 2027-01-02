@@ -1090,6 +1090,18 @@ public class WireGateBlockEntity extends AbstractWireBlockEntity
         return drop;
     }
 
+    /** Drops any physical slotted items held inside 3x3 modules (e.g., Cam-Drum Sequencer punchcard cartridge) on block break. */
+    public void dropExtraSlotContents() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i].isOccupied() && slots[i].module instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule cam) {
+                cam.dropCartridgeIfPresent(level, worldPosition);
+            }
+        }
+    }
+
     @Override
     public ItemStack getDropForSlot(int slot) {
         return getSlot(slot).createDropItem();

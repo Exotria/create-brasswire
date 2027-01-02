@@ -27,4 +27,7 @@
 
 ## Slice Decisions & Sanity-Check Log
 
-*(Entries appended per slice commit below in `### [Commit / Slice] — Title` format.)*
+### Slice B — `Cam-Drum Sequencer` (`CamSequencerSlotModule`, `CamSequencerNbt`, `MiniReadoutRenderer`)
+- **Physical 1-Slot Punchcard Cartridge Without `HolderLookup.Provider` Churn:** `ChipSlotModule#saveModuleNbt(CompoundTag, boolean)` intentionally omits `HolderLookup.Provider`. Rather than changing the 25-module SPI signature, `CamSequencerSlotModule` stores `hasCartridge`, `cartridgeHighDensity` (Standard vs. High-Density Punchcard item), and `PunchcardData` via existing `PunchcardDataNbt`. This reconstructs the exact `ItemStack` on eject, single-slot reclaim (`onRemovedFromBoard`), and whole-block break (`WireGateBlock#onRemove` → `WireGateBlockEntity#dropExtraSlotContents`), while `stripTransientSavedChipKeys` strips the cartridge from `SavedChipData`, Pick-Block, and Clipboard so cloning never duplicates physical Punchcards.
+- **Zero-Remesh Sweeping Playhead Faceplate:** Used a static recessed brass base sprite (`cam_sequencer_bg.png`) for `SlotVisual` so `ChipGridBakedModel` never schedules chunk remeshes as steps advance; live colored track span pips and the sweeping playhead bar draw client-side in `MiniReadoutRenderer` (matching `MicroScopeSlotModule` and `PITFALLS.md` chunk-remesh hygiene).
+- **Quick Physical Card Interactions:** Plain right-click with a `BrassPunchcardItem` slots/swaps the cartridge and auto-imports stamped sequences; `Shift + Right-click` with a blank Punchcard stamps the current timeline straight onto the held card without opening a menu.

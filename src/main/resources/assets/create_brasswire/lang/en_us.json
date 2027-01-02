@@ -808,5 +808,16 @@
   "screen.create_brasswire.wire_screen.scope_y_auto": "Y: Auto",
   "screen.create_brasswire.wire_screen.scope_y_manual": "Y: Manual",
   "screen.create_brasswire.wire_screen.yaxis_label": "Y:",
-  "screen.create_brasswire.wire_screen.annunciator_hint": "In_1..16 or bitmask -> fault tiles + Out: AnyAlarm (0/1)"
+  "screen.create_brasswire.wire_screen.annunciator_hint": "In_1..16 or bitmask -> fault tiles + Out: AnyAlarm (0/1)",
+
+  "item.create_brasswire.cam_sequencer": "Cam-Drum Sequencer",
+  "screen.create_brasswire.cam_sequencer": "Cam-Drum Sequencer",
+  "message.create_brasswire.cam_seq_card_loaded": "Loaded sequence from Brass Punchcard: %s",
+  "message.create_brasswire.cam_seq_card_stamped": "Stamped Cam-Drum sequence onto Brass Punchcard: %s",
+  "message.create_brasswire.cam_seq_card_inserted_blank": "Slotted blank Brass Punchcard into Cam-Drum cartridge.",
+  "message.create_brasswire.cam_seq_card_corrupted": "Cannot load corrupted Brass Punchcard — decode in Brass Card Deck first.",
+  "message.create_brasswire.cam_seq_card_readonly": "Slotted Punchcard is already stamped with non-sequence data. Eject or wipe in Ultrasonic Bath first.",
+  "message.create_brasswire.cam_seq_hold_card": "Hold a Brass Punchcard in your hand to insert it.",
+  "message.create_brasswire.cam_seq_no_stamped_card": "No stamped Brass Punchcard seated or held to import.",
+  "message.create_brasswire.cam_seq_need_blank_card": "Slot or hold a blank Brass Punchcard to stamp this timeline."
 }

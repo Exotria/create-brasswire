@@ -136,6 +136,7 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case SCHEMATICANNON_CONTROLLER -> "schematicannon_controller";
                         case MANIFEST_CHIP -> "manifest_chip";
                         case BLOCK_READER -> "block_reader";
+                        case CAM_SEQUENCER -> "cam_sequencer";
                     };
                 }
             }
