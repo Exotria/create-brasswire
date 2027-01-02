@@ -101,5 +101,10 @@ class PhonographTest {
         assertTrue(Files.exists(res.resolve("assets/create_brasswire/textures/item/resurfaced_vinyl_disc.png")));
         assertTrue(Files.exists(res.resolve("data/create_brasswire/recipe/sandpaper_resurfaced_vinyl_disc.json")));
         assertTrue(Files.exists(res.resolve("data/create_brasswire/recipe/resurfaced_vinyl_disc.json")));
+        assertTrue(Files.exists(res.resolve("assets/create_brasswire/blockstates/brass_phonograph.json")));
+        assertTrue(Files.exists(res.resolve("assets/create_brasswire/models/block/brass_phonograph.json")));
+        assertTrue(Files.exists(res.resolve("assets/create_brasswire/models/item/brass_phonograph.json")));
+        assertTrue(Files.exists(res.resolve("data/create_brasswire/recipe/brass_phonograph.json")));
+        assertTrue(Files.exists(res.resolve("data/create_brasswire/loot_table/blocks/brass_phonograph.json")));
     }
 }

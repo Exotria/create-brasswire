@@ -222,6 +222,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.phonograph.BrassPhonographBlock> BRASS_PHONOGRAPH =
+            BLOCKS.register("brass_phonograph", () ->
+                    new com.exotria.createbrasswire.content.phonograph.BrassPhonographBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.WOOD)
+                                    .strength(2.2f, 4.0f)
+                                    .sound(SoundType.WOOD)
+                                    .noOcclusion()
+                    ));
+
     // Priority 3: Quick Manifest & Network Stock Link System
     public static final DeferredBlock<com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlock> NETWORK_STOCK_LINK =
             BLOCKS.register("network_stock_link", () ->

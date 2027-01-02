@@ -70,6 +70,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("brass_card_deck", ModItems.BRASS_CARD_DECK.get());
         items.put("brass_punchcard_carousel", ModItems.BRASS_PUNCHCARD_CAROUSEL.get());
         items.put("resurfaced_vinyl_disc", ModItems.RESURFACED_VINYL_DISC.get());
+        items.put("brass_phonograph", ModItems.BRASS_PHONOGRAPH.get());
         items.put("network_stock_link", ModItems.NETWORK_STOCK_LINK.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {

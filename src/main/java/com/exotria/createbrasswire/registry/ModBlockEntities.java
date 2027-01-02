@@ -183,6 +183,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_PUNCHCARD_CAROUSEL.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.phonograph.BrassPhonographBlockEntity>> BRASS_PHONOGRAPH =
+            BLOCK_ENTITIES.register("brass_phonograph", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.phonograph.BrassPhonographBlockEntity::new,
+                            ModBlocks.BRASS_PHONOGRAPH.get()
+                    ).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.logistics.NetworkStockLinkBlockEntity>> NETWORK_STOCK_LINK =
             BLOCK_ENTITIES.register("network_stock_link", () ->
                     BlockEntityType.Builder.of(

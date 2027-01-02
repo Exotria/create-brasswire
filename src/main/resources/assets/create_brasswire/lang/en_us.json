@@ -908,5 +908,10 @@
   "tooltip.create_brasswire.resurfaced_vinyl_disc.summary": "Polished analog recording disc storing up to 60s of smooth 4-channel continuous wire curves.",
   "tooltip.create_brasswire.resurfaced_vinyl_disc.usage": "Polish any music disc with Create Sandpaper (or press from coal & honeycomb), then insert into a Brass Phonograph / Record Lathe.",
   "tooltip.create_brasswire.resurfaced_vinyl_disc.ports": "Data: VINYL_RECORD_DATA (4 channels, 10 Hz keyframe-compacted, interpolated at 20 TPS).",
-  "tooltip.create_brasswire.resurfaced_vinyl_disc.tip": "Ideal for recording live Pod Controller maneuvers, articulated arm choreography, or smooth synth curves!"
+  "tooltip.create_brasswire.resurfaced_vinyl_disc.tip": "Ideal for recording live Pod Controller maneuvers, articulated arm choreography, or smooth synth curves!",
+  "block.create_brasswire.brass_phonograph": "Brass Phonograph / Record Lathe",
+  "tooltip.create_brasswire.brass_phonograph.summary": "Analog 4-channel vinyl record lathe and turntable player for Resurfaced Vinyl Discs and Vanilla Music Discs.",
+  "tooltip.create_brasswire.brass_phonograph.usage": "Right-click with a Resurfaced Vinyl Disc (pulse Record=1 to cut up to 60s of In_1..4, then wire Play/Loop/Speed/Scrub) or any Vanilla Music Disc for music, beat envelope, and hidden SubCarrier output. Funnels and Hoppers swap discs automatically.",
+  "tooltip.create_brasswire.brass_phonograph.ports": "In: Play, Loop, Speed (-2..2), Scrub (0..1), Record, In_1..4 | Out: Out_1..4, Progress, Duration, Playing, Finished, TrackId [, SubCarrier].",
+  "tooltip.create_brasswire.brass_phonograph.tip": "Wire a Micro-Slider into Scrub for instant turntable scratching — or play rare dungeon discs (5, Relic, Creator) to read their hidden B-side SubCarrier!"
 }

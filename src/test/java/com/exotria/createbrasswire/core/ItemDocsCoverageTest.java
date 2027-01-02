@@ -60,6 +60,7 @@ class ItemDocsCoverageTest {
             "brass_card_deck",
             "brass_punchcard_carousel",
             "resurfaced_vinyl_disc",
+            "brass_phonograph",
             "network_stock_link",
             "wire_touchscreen"
     );

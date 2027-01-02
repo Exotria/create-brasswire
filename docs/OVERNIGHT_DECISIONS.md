@@ -90,6 +90,11 @@
 - **Strict `< 2 KB` Douglas-Peucker Keyframe Compaction:** Quantizes 4-channel `10 Hz` recordings (up to `60s` / `600` frames) into per-channel `[min, max]` + 16-bit samples and applies iterative Douglas-Peucker linear simplification capped at `180` keyframes (`1,800` bytes hard cap), guaranteeing packet-safe `DataComponent` storage while smoothly linearly interpolating at 20 TPS during playback and turntable scrubbing.
 - **Dual Acquisition Paths:** Ships both a Create `sandpaper_polishing` recipe converting any `#c:music_discs` dungeon duplicate into a `Resurfaced Vinyl Disc` AND a skyblock/peaceful crafting fallback (coal + honeycomb + brass nugget) so no world type is locked out.
 
+### Priority 3 — `Brass Phonograph / Record Lathe` Slice B (`brass_phonograph` Block, BE & BER)
+- **Vanilla Disc Audio & Beat Envelope Reuse:** Playing an un-wiped Vanilla Music Disc fires Vanilla `1.21.1`'s official `LevelEvent.SOUND_PLAY_JUKEBOX_SONG` / `SOUND_STOP_JUKEBOX_SONG` (resolved via `JukeboxSong.fromStack` + `Registries.JUKEBOX_SONG`) while routing the synthesized rhythmic `BeatEnvelope (0..1)` out of `Out_1` (for zero-config music-reactive lamp arrays) and emitting the hidden Makers B-side waveform on `[Adv] SubCarrier`.
+- **Zero-Allocation Procedural Platter & Radial Tonearm BER:** `BrassPhonographRenderer` animates continuous client-side vinyl rotation (`speedInput`-scaled) with a visible brass index notch and sweeps the physical tonearm from `-26°` (outer rim) to `+4°` (inner label) with `Progress (0..1)`, shifting cartridge LED color (`Crimson` = Recording, `Cyan` = Playing, `Brass` = Standby) with `5 Hz` client progress sync while active and `0` packets when idle.
+
+
 
 
 
