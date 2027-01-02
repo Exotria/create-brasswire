@@ -295,3 +295,15 @@
 - **Pure-Java `BrasswireDataSpecs` (Zero-Gson `core/` Boundary Preserved):** Built a compact pure-Java JSON parser inside `BrasswireDataSpecs` so datapack parsing (`bounties/*.json`, `fx_presets/*.json`, `"replace": false` additive merging) runs in isolated JUnit 5 tests without pulling `com.google.gson` into `core/`.
 - **NeoForge Fluid Data Maps (`ModDataMaps`):** Registered synced `create_brasswire:thruster_fuels` and `create_brasswire:shipyard_glue_fluids` (`"replace": false`) on `Registries.FLUID` alongside default JSONs referencing `#c:lava`, `#c:honey`, `#c:slime`, and `create_brasswire:liquid_slime`.
 - **Modpack Tag Audit (62 Recipes Upgraded):** Verified Create `6.0.10-280` ships `c:ingots/brass`, `c:plates/brass`, `c:plates/iron`, and `c:plates/copper`, upgraded 62 recipes from hardcoded `create:*_sheet`/`brass_ingot` to standard `c:` tags, added `type="optional"` metadata entries (`jade`, `jei`, `sable`, `ae2`, `refinedstorage`) to `neoforge.mods.toml`, updated `docs/INTEGRATIONS.md`, and locked all of it behind `DataMapsAndEtiquetteTest`.
+
+### Final Verification — Full Distributable Mod JAR Build & Automated Guardrail/License Audit
+- **`./gradlew build --daemon --console=plain` GREEN (`115/115` JUnit 5 Suites):** Packaged the complete distributable mod JAR (`:jarJar`, `:jar`, `:assemble`, `:test`, `:check`, `:build`) with zero errors.
+- **Automated Guardrail & License Hygiene Audit (Clean Pass):**
+  - **Mixins:** `0` Mixin classes or configs anywhere in the repository.
+  - **Global Keybinds:** `0` `RegisterKeyMappingsEvent` registrations.
+  - **Third-Party Dependencies:** `0` new dependencies added to `build.gradle` (left optional external-JAR soft-compat shims for `WATERMeDIA`, `Aeronautics/Propulsion/Gadgets & Gizmos`, `Project Red`, `CC: Tweaked/OC`, `Thaumaturge`, etc. unchecked at `docs/ROADMAP.md` line 754 so you can approve Maven dependencies explicitly).
+  - **ARR / Asset Cleanliness:** `0` bundled third-party assets or code (`Thaumaturge`, `WATERMeDIA`, etc.); all textures and Ponder `.nbt` schematics authored procedurally from scratch.
+  - **Remaining Unchecked Roadmap Items (3 total):**
+    1. `docs/ROADMAP.md` L754 — Optional external-JAR third-party compat shims (requires explicit approval to add Maven/compileOnly deps in `build.gradle`).
+    2. `docs/ROADMAP.md` L802 — Human Pre-Release Author Outreach & Courtesy Check.
+    3. `docs/ROADMAP.md` L803 — Final Human License Compliance Sign-Off (automated hygiene pass above is green).
