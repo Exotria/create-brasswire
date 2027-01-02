@@ -18,6 +18,7 @@
     "create_brasswire:network_stock_link",
     "create_brasswire:wire_touchscreen",
     "create_brasswire:brass_pressure_plate",
-    "create_brasswire:brass_tripwire_hook"
+    "create_brasswire:brass_tripwire_hook",
+    "create_brasswire:wired_brass_rail"
   ]
 }

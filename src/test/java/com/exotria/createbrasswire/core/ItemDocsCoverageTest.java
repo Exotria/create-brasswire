@@ -65,7 +65,8 @@ class ItemDocsCoverageTest {
             "wire_touchscreen",
             "brass_pressure_plate",
             "brass_tripwire_hook",
-            "spun_brass_wire"
+            "spun_brass_wire",
+            "wired_brass_rail"
     );
 
     @Test

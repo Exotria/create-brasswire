@@ -211,6 +211,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_TRIPWIRE_HOOK.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.sensor.WiredBrassRailBlockEntity>> WIRED_BRASS_RAIL =
+            BLOCK_ENTITIES.register("wired_brass_rail", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.sensor.WiredBrassRailBlockEntity::new,
+                            ModBlocks.WIRED_BRASS_RAIL.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

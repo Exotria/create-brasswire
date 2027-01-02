@@ -124,6 +124,11 @@
 - **Strictly Redstone-Silent (`isSignalSource == false`, `getSignal == 0`, `getDirectSignal == 0`):** Both `BrassPressurePlateBlock` and `BrassTripwireHookBlock` never emit vanilla Redstone power, allowing placement directly adjacent to doors, hoppers, and rails without unwanted activation. Scheduled ticks run *only* while an entity is standing on the plate or while `HoldTicks` (`100t / 5s` default) is counting down, then stop completely (`0.000 ms` idle TPS).
 - **1-Click Auto-Stringing on `Brass Tripwire Hook`:** Right-clicking a mounted hook while holding `Spun Brass Wire` scans up to `24` blocks for a facing partner hook and strings the entire unobstructed gap in one click (consuming the exact wire count in Survival), while placing/breaking any segment immediately updates `Intact (0/1)` on both endpoints for tamper alarms.
 
+### Priority 4 — Bidirectional `Wired Brass Rail` (Slice B)
+- **Zero-Mixin Create Coupling & Contraption Support:** Uses Create 6.0's public `CapabilityMinecartController.getIfPresent(level, uuid)` + `MinecartController#decouple()` for `[Adv] Uncouple` and inspects `AbstractContraptionEntity` passengers to report `CartType = "create:contraption"` with zero Mixins.
+- **Safe Non-Suffocating Directional Eject & Electronic Switch Points:** `Eject` checks `!level.getBlockState(dest).isSuffocating(...)` before teleporting a dismounted rider onto `EjectSide (-1 Left / 0 Above / +1 Right)` so players never clip into station walls, while wiring `Turn (-1/0/+1)` updates both `getRailDirection` and the visible `SHAPE` blockstate for immediate switch-track feedback.
+
+
 
 
 

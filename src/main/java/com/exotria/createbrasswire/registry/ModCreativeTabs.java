@@ -70,6 +70,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_PRESSURE_PLATE.get());
                         output.accept(ModItems.BRASS_TRIPWIRE_HOOK.get());
                         output.accept(ModItems.SPUN_BRASS_WIRE.get());
+                        output.accept(ModItems.WIRED_BRASS_RAIL.get());
                     })
                     .build());
 

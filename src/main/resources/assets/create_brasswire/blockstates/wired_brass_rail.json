@@ -1,0 +1,76 @@
+{
+  "variants": {
+    "holding=false,shape=north_south": {
+      "model": "create_brasswire:block/wired_brass_rail"
+    },
+    "holding=false,shape=east_west": {
+      "model": "create_brasswire:block/wired_brass_rail",
+      "y": 90
+    },
+    "holding=false,shape=ascending_east": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_ne",
+      "y": 90
+    },
+    "holding=false,shape=ascending_west": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_sw",
+      "y": 90
+    },
+    "holding=false,shape=ascending_north": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_ne"
+    },
+    "holding=false,shape=ascending_south": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_sw"
+    },
+    "holding=false,shape=south_east": {
+      "model": "create_brasswire:block/wired_brass_rail_corner"
+    },
+    "holding=false,shape=south_west": {
+      "model": "create_brasswire:block/wired_brass_rail_corner",
+      "y": 90
+    },
+    "holding=false,shape=north_west": {
+      "model": "create_brasswire:block/wired_brass_rail_corner",
+      "y": 180
+    },
+    "holding=false,shape=north_east": {
+      "model": "create_brasswire:block/wired_brass_rail_corner",
+      "y": 270
+    },
+    "holding=true,shape=north_south": {
+      "model": "create_brasswire:block/wired_brass_rail_hold"
+    },
+    "holding=true,shape=east_west": {
+      "model": "create_brasswire:block/wired_brass_rail_hold",
+      "y": 90
+    },
+    "holding=true,shape=ascending_east": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_ne",
+      "y": 90
+    },
+    "holding=true,shape=ascending_west": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_sw",
+      "y": 90
+    },
+    "holding=true,shape=ascending_north": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_ne"
+    },
+    "holding=true,shape=ascending_south": {
+      "model": "create_brasswire:block/wired_brass_rail_raised_sw"
+    },
+    "holding=true,shape=south_east": {
+      "model": "create_brasswire:block/wired_brass_rail_corner"
+    },
+    "holding=true,shape=south_west": {
+      "model": "create_brasswire:block/wired_brass_rail_corner",
+      "y": 90
+    },
+    "holding=true,shape=north_west": {
+      "model": "create_brasswire:block/wired_brass_rail_corner",
+      "y": 180
+    },
+    "holding=true,shape=north_east": {
+      "model": "create_brasswire:block/wired_brass_rail_corner",
+      "y": 270
+    }
+  }
+}

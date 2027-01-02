@@ -277,6 +277,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.WiredBrassRailBlock> WIRED_BRASS_RAIL =
+            BLOCKS.register("wired_brass_rail", () ->
+                    new com.exotria.createbrasswire.content.sensor.WiredBrassRailBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(1.2f, 3.0f)
+                                    .sound(SoundType.METAL)
+                                    .noCollission()
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

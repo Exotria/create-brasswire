@@ -949,5 +949,10 @@
   "tooltip.create_brasswire.spun_brass_wire.tip": "Strictly Redstone-silent and sleeps at 0 TPS whenever nobody is crossing the line.",
   "message.create_brasswire.tripwire_strung": "Strung %s blocks of Spun Brass Wire!",
   "message.create_brasswire.tripwire_no_partner": "No facing Brass Tripwire Hook found within %s unobstructed blocks.",
-  "message.create_brasswire.tripwire_need_wire": "Need %s Spun Brass Wire to string that span."
+  "message.create_brasswire.tripwire_need_wire": "Need %s Spun Brass Wire to string that span.",
+  "block.create_brasswire.wired_brass_rail": "Wired Brass Rail",
+  "tooltip.create_brasswire.wired_brass_rail.summary": "Redstone-silent bidirectional smart track sensing carts/passengers and actuating Hold, Throttle, Turn switches, Eject, Board, and Create Uncouple.",
+  "tooltip.create_brasswire.wired_brass_rail.usage": "Acts as a free-rolling passive cart/passenger sensor when unwired (0 idle TPS). Wire Hold=1 to magnetically park carts, Throttle (-1..1) to launch along the brass arrow, Turn (-1/0/+1) to flip switch curves, Eject/EjectSide to unload riders onto platforms, Board to seat riders, or [Adv] Uncouple to split Create coupled trains.",
+  "tooltip.create_brasswire.wired_brass_rail.ports": "In: Hold, Throttle, Turn, Eject, Board, HoldTicks [, EjectSide, Uncouple, ClearLatch] | Out: CartPresent, Cart, CartType, Speed, HasPassenger, Passenger, PassengerName, PassengerType, IsPlayer, IsHostile [, Velocity, FillRatio].",
+  "tooltip.create_brasswire.wired_brass_rail.tip": "Because it never emits Redstone power, place it right beside Powered Rails, Activator Rails, or Hoppers without interference!"
 }

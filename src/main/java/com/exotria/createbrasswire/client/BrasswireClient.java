@@ -246,7 +246,8 @@ public final class BrasswireClient {
                         || "brass_phonograph".equals(path)
                         || "brass_pressure_plate".equals(path)
                         || "brass_tripwire_hook".equals(path)
-                        || "spun_brass_wire".equals(path)) {
+                        || "spun_brass_wire".equals(path)
+                        || "wired_brass_rail".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel
