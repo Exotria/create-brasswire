@@ -337,6 +337,13 @@ public final class ModBlockEntities {
                             ModBlocks.RESONANT_CALIBRATOR.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.acoustic.WireSpeakerBlockEntity>> WIRE_SPEAKER =
+            BLOCK_ENTITIES.register("wire_speaker", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.acoustic.WireSpeakerBlockEntity::new,
+                            ModBlocks.WIRE_SPEAKER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -369,6 +369,11 @@ public final class ModItems {
             ITEMS.register("brass_spectrum_analyzer", () ->
                     new com.exotria.createbrasswire.content.tool.BrassSpectrumAnalyzerItem(new Item.Properties().stacksTo(1)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRE_SPEAKER =
+            ITEMS.register("wire_speaker", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRE_SPEAKER.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

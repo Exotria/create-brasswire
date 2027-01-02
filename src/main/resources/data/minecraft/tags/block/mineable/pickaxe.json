@@ -36,6 +36,7 @@
     "create_brasswire:wire_portal",
     "create_brasswire:wire_chunkloader",
     "create_brasswire:optical_brass_conduit",
-    "create_brasswire:resonant_calibrator"
+    "create_brasswire:resonant_calibrator",
+    "create_brasswire:wire_speaker"
   ]
 }

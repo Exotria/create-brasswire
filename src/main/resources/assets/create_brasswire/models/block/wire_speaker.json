@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "create_brasswire:block/wire_speaker_front",
+    "south": "create_brasswire:block/wire_speaker_side",
+    "east": "create_brasswire:block/wire_speaker_side",
+    "west": "create_brasswire:block/wire_speaker_side",
+    "up": "create_brasswire:block/wire_speaker_side",
+    "down": "create_brasswire:block/wire_speaker_side",
+    "particle": "create_brasswire:block/wire_speaker_side"
+  }
+}

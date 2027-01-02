@@ -1043,5 +1043,12 @@
   "tooltip.create_brasswire.brass_spectrum_analyzer.usage": "Hold in mainhand or offhand (2 Hz auto-scan) or right-click to sniff active Wireless Transmitters within 128m.",
   "tooltip.create_brasswire.brass_spectrum_analyzer.ports": "Passive 2 Hz receiver — 0 cost while stowed in inventory.",
   "tooltip.create_brasswire.brass_spectrum_analyzer.tip": "Follow the directional arrow (↑ ↗ → ...) to hunt down hidden beacons, airships, or pirate broadcasts!",
-  "message.create_brasswire.spectrum_none": "Spectrum Analyzer: No active wireless transmissions within 128m."
+  "message.create_brasswire.spectrum_none": "Spectrum Analyzer: No active wireless transmissions within 128m.",
+  "block.create_brasswire.wire_speaker": "Brass Wire Speaker / Klaxon",
+  "tooltip.create_brasswire.wire_speaker.summary": "Full-spectrum wired acoustic horn covering Sub-Audible Infrasound, Audible Klaxon/Note tones, and Ultrasonic Resonance with 180-degree Active Noise Cancellation.",
+  "tooltip.create_brasswire.wire_speaker.usage": "Wire FrequencyHz (5-80000 Hz) and Volume (0-1) to drive alarms, Subterranean Infrasound Telegraphy (5-18 Hz up to 256m), selective Ultrasonic mob repellers, brittle-block shattering, or an Ultrasonic Cleaning Bath (right-click with a Punchcard or dyed wool).",
+  "tooltip.create_brasswire.wire_speaker.ports": "In: SoundId, FrequencyHz, Volume, Pitch, PhaseDeg, SteamPuff, TelegraphKey, TxMessage | Out: Active, Band, NetAmplitude, Cancelled, RxMessage, RxActive, SignalStrength",
+  "tooltip.create_brasswire.wire_speaker.tip": "Pair two speakers at the same frequency with a 180-degree PhaseDeg offset to create a silent Active Noise Cancellation dead zone.",
+  "message.create_brasswire.ultrasonic_cleaned_card": "Ultrasonic bath erased the brass punchcard clean.",
+  "message.create_brasswire.ultrasonic_bleached": "Ultrasonic bath bleached the dyed wool to white."
 }

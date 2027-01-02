@@ -94,6 +94,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HANDHELD_SIGNAL_RADIO.get());
                         output.accept(ModItems.BRASS_LASER_DESIGNATOR.get());
                         output.accept(ModItems.BRASS_SPECTRUM_ANALYZER.get());
+                        output.accept(ModItems.WIRE_SPEAKER.get());
                     })
                     .build());
 

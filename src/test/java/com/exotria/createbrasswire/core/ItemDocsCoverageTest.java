@@ -84,7 +84,8 @@ class ItemDocsCoverageTest {
             "interdimensional_radio_core",
             "handheld_signal_radio",
             "brass_laser_designator",
-            "brass_spectrum_analyzer"
+            "brass_spectrum_analyzer",
+            "wire_speaker"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

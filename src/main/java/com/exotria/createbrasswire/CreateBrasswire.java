@@ -120,6 +120,7 @@ public class CreateBrasswire {
             com.exotria.createbrasswire.core.physics.DockingCouplerRegistry.clearDimension(dim);
             com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity.clearDimension(dim);
             com.exotria.createbrasswire.core.bus.LocalGroupBusRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.core.acoustic.AcousticFieldRegistry.clearDimension(dim);
         }
     }
 

@@ -482,6 +482,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5A: Multi-Purpose Brass Speaker / Klaxon
+    public static final DeferredBlock<com.exotria.createbrasswire.content.acoustic.WireSpeakerBlock> WIRE_SPEAKER =
+            BLOCKS.register("wire_speaker", () ->
+                    new com.exotria.createbrasswire.content.acoustic.WireSpeakerBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.4f, 5.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

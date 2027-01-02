@@ -669,7 +669,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **Handheld Brass Laser Designator**: Standalone target pointer (*Click-to-Ping* / *Hold-to-Track*, action-bar clarity, `SpaceTransform` sublevel-aware).
   * **Handheld Brass Spectrum Analyzer (Tier 2 Field Tool)**: Throttled 2–4 Hz active-channel sniffer & direction finder (graduates into the Tier 3 Toolgun Precision Lens / `WireHUD` view).
 
-* [ ] **Multi-Purpose Brass Speaker / Klaxon (`WireSpeaker`), Inaudible Spectrum & Derivative Acoustic Tech** `[Orchestrator: Neon]`:
+* [x] **Multi-Purpose Brass Speaker / Klaxon (`WireSpeaker`), Inaudible Spectrum & Derivative Acoustic Tech** `[Orchestrator: Neon]`:
   * **Sound Effect & Synth Mode**: Full `SoundId (String)` playback, built-in waveforms, industrial presets (`Tone/Pattern`), optional strobe/steam puff, and searchable Sound Browser GUI with local preview.
   * **Infrasound (`< 20 Hz`) & Ultrasound (`> 20,000 Hz`)**: Propagate silently through the simulation graph with zero ear fatigue (optional subtle air-ripple visual).
   * **Active Noise Cancellation (180° Phase Inversion)**: Broadcasting an identical frequency 180° out of phase cancels incoming acoustic signals locally (factory dead zones near Deep Dark, dish interference cancellation, multiplayer counter-jamming).
