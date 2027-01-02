@@ -762,6 +762,17 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [ ] **Emergency Recall / Phase-Locked Ejector** `[Orchestrator: Carbon]`: Base-side rescue rig driven by `Player Telemetry Link` or `Subterranean Telegraph` Dead Man's Switch (accepts `Channel / NetworkKey` from `Punchcard Carousel`); consumes a calibrated Resonance Crystal to yank the player back into their **Brass Containment Pod**.
 
+* [ ] **`Brasswire: Flatgrass Showcase` World Preset & Interactive Every-Block / Every-Chip Museum** `[Orchestrator: Neon]`:
+  * **1-Click World Type (`worldgen/world_preset/flatgrass_showcase.json`)**: Selectable directly under *Create New World → World Type: **Brasswire: Flatgrass Showcase*** (*Garry's Mod `gm_flatgrass`*-inspired crisp bright grass superflat plain with locked clear daylight/weather and natural slime/mob spawning suppressed by default so nothing photobombs a recording take, plus a spawn welcome pedestal stocked with a Brass Toolgun, Engineer's Goggles, Wrench, Punchcards, Resurfaced Vinyl Discs, and Field Tools—also stampable on demand in any Creative world via `/brasswire showcase [aisle]`).
+  * **User-Friendly Walkable Exhibition Boardwalk**: Color-coded, signposted aisles with plain-English Sign/Lectern placards and `WireScreen` headers demonstrating **every survival block and every `ChipCatalog` / `GateRegistry` chip** hands-on:
+    1. *3×3 Chip Gallery & Math/Logic Gates* (interactive levers/sliders/buttons wired to live readouts for every gate),
+    2. *Sequencing, Physical Media & Circuit Compression* (`Cam-Drum Sequencer`, `Brass Phonograph` vinyl recording/scratching, `Card Deck` & `Carousel`, `SplineTrack` guide ribbon, `Etched Brass IC`, `Optical Brass Conduit`),
+    3. *Screens, Vector Canvas & Diagnostics* (spanned `WireTouchscreen` Bento MFD, `Oscilloscope`, `Black-Box Logger`, `Holo-Projector` & `Topographic Holo-Table`),
+    4. *Create Kinetics, Logistics & Dynamo Bus* (PID-tuned `Harmonic Dynamo` + `Precision Etcher`, `Speed Regulator` / `Stepper` / `Servo` / `Linear Controller`, `Network Stock Link` + `Manifest` + `Wired Filter Coupler`),
+    5. *Sensors, Quaternion `Brass Gimbal Aimer` & Shipyard* (door-safe `Brass Pressure Plate` & `Brass Tripwire` visitor-greeting booth, `Zone Census` + `Target Inspector`, `Observer`-crafted `Ranger + Laser 2.0` on a quaternion-stabilized `Brass Gimbal Aimer`, and a drydock `Wired Shipyard Glue Nozzle` honey-squirt demo),
+    6. *Cockpit, Acoustics, Wireless & Narrative Booth* (`Pod Controller` rig, `WireSpeaker` + `Ultrasonic Bath`, Wireless links, `Salvaged Automaton Head`, and a live Makers Logic-Lock Cache).
+  * **Recording-Ready `60+ FPS` Hygiene & `ShowcaseCoverageTest`**: Sound-, particle-, and motion-heavy booths start parked behind an obvious **"Press to Demo"** switch at each station (keeping ambient audio silent and frame rates locked at `60+ FPS` while filming), backed by a fast JUnit `ShowcaseCoverageTest` ensuring every registered Brasswire block and `ChipCatalog` chip appears in at least one exhibit so new additions never get left out before recording.
+
 ---
 
 ## Pre-Release & Distribution Checklist
