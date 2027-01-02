@@ -62,6 +62,10 @@ public interface ChipSlotModule {
             case CURVE_LUT -> new CurveLutSlotModule();
             case FILTER_COUPLER -> new FilterCouplerSlotModule();
             case SPLINE_TRACK -> new SplineTrackSlotModule();
+            case CHRONOMETER -> new ChronometerSlotModule();
+            case WEATHER_SENSOR -> new WeatherSensorSlotModule();
+            case ACCELEROMETER -> new AccelerometerSlotModule();
+            case TARGET_INSPECT -> new TargetInspectorSlotModule();
         };
     }
 

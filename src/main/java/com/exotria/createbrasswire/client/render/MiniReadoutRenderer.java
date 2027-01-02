@@ -95,7 +95,8 @@ public final class MiniReadoutRenderer {
                         || mod instanceof MicroBargraphSlotModule
                         || mod instanceof MicroScopeSlotModule
                         || mod instanceof com.exotria.createbrasswire.content.gate.module.CamSequencerSlotModule
-                        || mod instanceof com.exotria.createbrasswire.content.gate.module.CurveLutSlotModule) {
+                        || mod instanceof com.exotria.createbrasswire.content.gate.module.CurveLutSlotModule
+                        || mod instanceof com.exotria.createbrasswire.content.gate.module.ChronometerSlotModule) {
                     mask |= (1 << s);
                 }
             }
@@ -146,6 +147,8 @@ public final class MiniReadoutRenderer {
                     drawCamSequencer(poseStack, buffers, cam);
                 } else if (mod instanceof com.exotria.createbrasswire.content.gate.module.CurveLutSlotModule lut) {
                     drawCurveLut(poseStack, buffers, lut);
+                } else if (mod instanceof com.exotria.createbrasswire.content.gate.module.ChronometerSlotModule clk) {
+                    drawChronometer(poseStack, buffers, clk);
                 }
                 poseStack.popPose();
                 rendered++;
@@ -440,6 +443,30 @@ public final class MiniReadoutRenderer {
         float opY = bottom - (float) Math.max(0.0, Math.min(1.0, lut.getLastNormOut())) * height;
         drawQuad(buffers, mat, opX - 2.1f, opY - 2.1f, opX + 2.1f, opY + 2.1f, 0.80f, 0xFF0E241E);
         drawQuad(buffers, mat, opX - 1.5f, opY - 1.5f, opX + 1.5f, opY + 1.5f, 0.90f, 0xFF66FA9A);
+    }
+
+    private static void drawChronometer(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            com.exotria.createbrasswire.content.gate.module.ChronometerSlotModule clk
+    ) {
+        Matrix4f mat = poseStack.last().pose();
+        double minAngle = (clk.getLastMinute() / 60.0) * Math.PI * 2.0;
+        double hrAngle = (((clk.getLastHour() % 12) + clk.getLastMinute() / 60.0) / 12.0) * Math.PI * 2.0;
+
+        // Hour hand (shorter, thicker warm gold)
+        float hx = (float) (Math.sin(hrAngle) * 5.8);
+        float hy = (float) (-Math.cos(hrAngle) * 5.8);
+        drawThickSegment(buffers, mat, 0.0f, 0.0f, hx, hy, 1.05f, 0.50f, 0xFFF2C864);
+
+        // Minute hand (longer, crisp ivory-cyan)
+        float mx = (float) (Math.sin(minAngle) * 9.0);
+        float my = (float) (-Math.cos(minAngle) * 9.0);
+        drawThickSegment(buffers, mat, 0.0f, 0.0f, mx, my, 0.72f, 0.70f, 0xFFE6F4FA);
+
+        // Center brass boss (flashes crimson when Alarm is active)
+        int bossCol = clk.isLastAlarm() ? 0xFFF85454 : 0xFFFFE082;
+        drawQuad(buffers, mat, -1.5f, -1.5f, 1.5f, 1.5f, 0.90f, bossCol);
     }
 
     private static void drawThickSegment(

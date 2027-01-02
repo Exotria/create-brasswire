@@ -33,7 +33,11 @@ public enum ChipSlotKind {
     CAM_SEQUENCER("cam_sequencer"),
     CURVE_LUT("curve_lut"),
     FILTER_COUPLER("filter_coupler"),
-    SPLINE_TRACK("spline_track");
+    SPLINE_TRACK("spline_track"),
+    CHRONOMETER("chronometer"),
+    WEATHER_SENSOR("weather_sensor"),
+    ACCELEROMETER("accelerometer"),
+    TARGET_INSPECT("target_inspect");
 
     private final String serializedName;
 

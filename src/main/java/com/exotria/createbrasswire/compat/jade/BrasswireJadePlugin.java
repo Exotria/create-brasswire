@@ -140,6 +140,10 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case CURVE_LUT -> "curve_lut";
                         case FILTER_COUPLER -> "filter_coupler";
                         case SPLINE_TRACK -> "spline_track";
+                        case CHRONOMETER -> "chronometer";
+                        case WEATHER_SENSOR -> "weather_sensor";
+                        case ACCELEROMETER -> "accelerometer";
+                        case TARGET_INSPECT -> "target_inspect";
                     };
                 }
             }

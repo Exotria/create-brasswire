@@ -913,5 +913,9 @@
   "tooltip.create_brasswire.brass_phonograph.summary": "Analog 4-channel vinyl record lathe and turntable player for Resurfaced Vinyl Discs and Vanilla Music Discs.",
   "tooltip.create_brasswire.brass_phonograph.usage": "Right-click with a Resurfaced Vinyl Disc (pulse Record=1 to cut up to 60s of In_1..4, then wire Play/Loop/Speed/Scrub) or any Vanilla Music Disc for music, beat envelope, and hidden SubCarrier output. Funnels and Hoppers swap discs automatically.",
   "tooltip.create_brasswire.brass_phonograph.ports": "In: Play, Loop, Speed (-2..2), Scrub (0..1), Record, In_1..4 | Out: Out_1..4, Progress, Duration, Playing, Finished, TrackId [, SubCarrier].",
-  "tooltip.create_brasswire.brass_phonograph.tip": "Wire a Micro-Slider into Scrub for instant turntable scratching — or play rare dungeon discs (5, Relic, Creator) to read their hidden B-side SubCarrier!"
+  "tooltip.create_brasswire.brass_phonograph.tip": "Wire a Micro-Slider into Scrub for instant turntable scratching — or play rare dungeon discs (5, Relic, Creator) to read their hidden B-side SubCarrier!",
+  "item.create_brasswire.chronometer": "Brass Chronometer",
+  "item.create_brasswire.weather_sensor": "Weather / Hydro Sensor",
+  "item.create_brasswire.accelerometer": "Accelerometer / Impact Sensor",
+  "item.create_brasswire.target_inspect": "Target Inspector"
 }

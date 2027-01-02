@@ -104,6 +104,10 @@ public final class ContraptionWireNode implements WireNode {
         CURVE_LUT,
         FILTER_COUPLER,
         SPLINE_TRACK,
+        CHRONOMETER,
+        WEATHER_SENSOR,
+        ACCELEROMETER,
+        TARGET_INSPECT,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -494,6 +498,10 @@ public final class ContraptionWireNode implements WireNode {
             case CURVE_LUT -> NodeKind.CURVE_LUT;
             case FILTER_COUPLER -> NodeKind.FILTER_COUPLER;
             case SPLINE_TRACK -> NodeKind.SPLINE_TRACK;
+            case CHRONOMETER -> NodeKind.CHRONOMETER;
+            case WEATHER_SENSOR -> NodeKind.WEATHER_SENSOR;
+            case ACCELEROMETER -> NodeKind.ACCELEROMETER;
+            case TARGET_INSPECT -> NodeKind.TARGET_INSPECT;
             default -> NodeKind.GATE;
         };
     }

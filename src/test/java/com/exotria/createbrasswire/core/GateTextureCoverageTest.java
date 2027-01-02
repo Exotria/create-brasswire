@@ -65,7 +65,11 @@ class GateTextureCoverageTest {
                 "cam_sequencer_bg", "cam_sequencer_icon",
                 "curve_lut_bg", "curve_lut_icon",
                 "filter_coupler_idle", "filter_coupler_active",
-                "spline_track_idle", "spline_track_active"
+                "spline_track_idle", "spline_track_active",
+                "chronometer_bg",
+                "weather_sensor_idle", "weather_sensor_active",
+                "accelerometer_idle", "accelerometer_impact",
+                "target_inspect_idle", "target_inspect_active"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

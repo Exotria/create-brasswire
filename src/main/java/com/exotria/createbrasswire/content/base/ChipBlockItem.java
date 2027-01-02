@@ -83,6 +83,10 @@ public class ChipBlockItem extends BlockItem {
                 case CURVE_LUT -> "item.create_brasswire.curve_lut";
                 case FILTER_COUPLER -> "item.create_brasswire.filter_coupler";
                 case SPLINE_TRACK -> "item.create_brasswire.spline_track";
+                case CHRONOMETER -> "item.create_brasswire.chronometer";
+                case WEATHER_SENSOR -> "item.create_brasswire.weather_sensor";
+                case ACCELEROMETER -> "item.create_brasswire.accelerometer";
+                case TARGET_INSPECT -> "item.create_brasswire.target_inspect";
             };
         }
         return super.getDescriptionId();

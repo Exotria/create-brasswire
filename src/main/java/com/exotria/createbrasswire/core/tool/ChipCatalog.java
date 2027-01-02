@@ -257,6 +257,30 @@ public final class ChipCatalog {
                 ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "spline_track", "", "spline_track_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:chronometer", "Brass Chronometer",
+                "Animated brass clock outputting WorldTime, TimeOfDay, Hour, Minute, DayCount, and configurable Alarm pulse",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "chronometer", "", "chronometer_bg"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:weather_sensor", "Weather / Hydro Sensor",
+                "Reads rain, thunder, sky/block light, SunElevation/SunVec, MoonPhase, Submerged/FluidId, bounded WaterDepth, and NearbyFire",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "weather_sensor", "", "weather_sensor_active"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:accelerometer", "Accelerometer / Impact Sensor",
+                "Measures linear acceleration AccelVec (m/s^2), GForce, and rising-edge Impact pulse on moving vehicles",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "accelerometer", "", "accelerometer_idle"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:target_inspect", "Target Inspector",
+                "Pure O(1) UUID Target unpacker: Name, Type, Position, Velocity, LookDir, Health, IsPlayer, IsHostile (0 world scan)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_1,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "target_inspect", "", "target_inspect_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -373,7 +397,8 @@ public final class ChipCatalog {
                 || "cam_sequencer".equalsIgnoreCase(slotKindName)
                 || "curve_lut".equalsIgnoreCase(slotKindName)
                 || "filter_coupler".equalsIgnoreCase(slotKindName)
-                || "spline_track".equalsIgnoreCase(slotKindName)) {
+                || "spline_track".equalsIgnoreCase(slotKindName)
+                || "accelerometer".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

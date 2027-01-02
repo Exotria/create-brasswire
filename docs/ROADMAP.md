@@ -580,11 +580,11 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ## Priority 4 — Sensors, Phase Block, Physics & Thrusters Pack
 
-* [ ] **Brass Chronometer (Wall Block & 3×3 Module — `[Low TPS]`)** `[Helium]`: Animated brass clock face with configurable alarm pins (`Alarm`, `TimeOfDay`, `Hour`, `Minute`).
+* [x] **Brass Chronometer (Wall Block & 3×3 Module — `[Low TPS]`)** `[Helium]`: Animated brass clock face with configurable alarm pins (`Alarm`, `TimeOfDay`, `Hour`, `Minute`).
 
-* [ ] **World / Weather / Astronomical & Hydro Sensor (3×3 Chip — `[Low TPS]`)** `[Helium]`: `IsRaining`, `IsThundering`, `CanSeeSky`, `TimeOfDay`, `MoonPhase`, `BlockLight`, `SkyLight`, **`SunElevation` / `SunVec`** (for sun-tracking mirrors/shutters), plus low-cost compartment telemetry: **`Submerged (0/1)`**, **`FluidId (String)`**, bounded **`WaterDepth`** (`0` instant early-out when dry; O(1) heightmap / 32–64 block upward cap at 2–4 Hz only while wired), and **`NearbyFire (0/1)`** (adjacent/3×3×3 check at 2 Hz when wired).
+* [x] **World / Weather / Astronomical & Hydro Sensor (3×3 Chip — `[Low TPS]`)** `[Helium]`: `IsRaining`, `IsThundering`, `CanSeeSky`, `TimeOfDay`, `MoonPhase`, `BlockLight`, `SkyLight`, **`SunElevation` / `SunVec`** (for sun-tracking mirrors/shutters), plus low-cost compartment telemetry: **`Submerged (0/1)`**, **`FluidId (String)`**, bounded **`WaterDepth`** (`0` instant early-out when dry; O(1) heightmap / 32–64 block upward cap at 2–4 Hz only while wired), and **`NearbyFire (0/1)`** (adjacent/3×3×3 check at 2 Hz when wired).
 
-* [ ] **Accelerometer / Impact Sensor (3×3 Chip — `[Low TPS]`)** `[Helium]`: `AccelVec`, `GForce`, `Impact (Pulse)`.
+* [x] **Accelerometer / Impact Sensor (3×3 Chip — `[Low TPS]`)** `[Helium]`: `AccelVec`, `GForce`, `Impact (Pulse)`.
 
 * [ ] **Hull / Perimeter Breach Detector (Event-Driven — `[Low TPS]`)** `[Helium]`: NeoForge block-break/explosion event listener (`Breached`, `BreachPos`, `BreachCount`).
 
@@ -615,7 +615,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
       4. **`Board / Scoop (0/1)`**: Rising-edge station boarding pulse that seats an eligible entity standing on/beside a parked cart (respecting `allowTargetingPlayers` and ignoring sneaking players).
       5. **`[Adv] Uncouple (0/1)` *(Create Soft-Compat)*:** Cleanly pops Create `Minecart Coupling` chains on command for automated shunting yards (pairing with Create's native `Cart Assembler` `DataAttachment`).
 
-* [ ] **`Target Inspector` (`target_inspect` — 3×3 Tier 1 Chip — Pure `O(1)` UUID Lookup, `0` World Scanning, `[Low TPS]`)** `[Helium]`:
+* [x] **`Target Inspector` (`target_inspect` — 3×3 Tier 1 Chip — Pure `O(1)` UUID Lookup, `0` World Scanning, `[Low TPS]`)** `[Helium]`:
   * Unpacks a single **`In (Target)`** wire (from a `Brass Pressure Plate`, `Brass Tripwire`, `Wired Brass Rail`, `Ranger`, or `Zone Census`) via direct `ServerLevel#getEntity(uuid)` hash lookup (`0` `AABB` volume queries): outputs `Valid (0/1)`, `Name (String)`, `Type (String)`, `Position (Vec3)`, `Velocity (Vec3)`, `LookDir (Vec3)`, `Health`, `IsPlayer (0/1)`, and `IsHostile (0/1)` (throttled to `4–5 Hz` only while `In` holds a non-empty `Target`; automatically drops remote tracking if a player enters `Spectator` mode, unloads, or turns `Invisible` outside physical plate/wire contact).
 
 * [ ] **Pared-Down `Zone Census` (`[Med TPS]` — Bounded Room/Belt Count & Nearest-Target Finder)** `[Orchestrator: Neon]`:

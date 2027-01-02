@@ -98,6 +98,12 @@
 - **Body-Frame `AngVel` via Quaternion Delta (`conj(last) * current`):** Switched `SableHelper.sampleTelemetry` from world-space angular velocity to `OrientationMath.bodyAngularVelocityDegPerSec(...)` (reusing `shortestArcDelta`) so `AngVel` directly outputs ship-body `(PitchRate, YawRate, RollRate)` in deg/s without Euler ±180° wrap spikes—ideal for direct PID flight damping.
 - **Backwards-Compatible `TelemetrySnapshot` & Contraption Parity:** Preserved the 6-arg `TelemetrySnapshot` constructor and 7-arg `VehicleSensorSlotModule.applyTelemetry` overload while automatically deriving `LocalVelocity (Right, Up, Forward)` from orientation on moving Create contraptions too, and exposing `SubLevel (Target)` via `SubLevelAccess#getUniqueId()`.
 
+### Priority 4 — Compact 3×3 Sensors Pack Slice A (`Chronometer`, `Weather / Hydro`, `Accelerometer`, `Target Inspector`)
+- **Zero-Remesh Animated Clock Hands on `Brass Chronometer`:** Implemented `Brass Chronometer` (`chip:chronometer`, Tier 1) as a 3×3 micro-module with live rotating hour/minute hands (and crimson alarm dot when `Alarm = 1`) rendered via `MiniReadoutRenderer` over `chronometer_bg.png`—pairing directly with `Resonant Crystal Cluster`'s `WorldTime % 2400 <= 60` harvest loop with zero chunk remeshes.
+- **Chunk-Safe Bounded `WaterDepth` & `NearbyFire`:** `WeatherSensorSlotModule` returns `WaterDepth = 0` immediately when dry (`0` upward block lookups), caps submerged upward fluid scanning at `64` blocks with `level.isLoaded(...)` guards, and checks `NearbyFire` (`BlockTags.FIRE`, `Blocks.LAVA`, `BlockTags.CAMPFIRES`) in a 3×3×3 neighborhood at `2 Hz`.
+- **Fairness & `0` Idle Cost on `Target Inspector`:** `TargetInspectorSlotModule` performs a pure `O(1)` `ServerLevel#getEntity(uuid)` lookup (zero AABB sweeps), returns `requiredPollIntervalTicks = 0` whenever `In` is empty, and drops remote tracking (`Valid = 0`) if a target player enters Spectator mode or turns Invisible.
+
+
 
 
 
