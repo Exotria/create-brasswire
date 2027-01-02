@@ -286,3 +286,7 @@
 
 
 
+
+### Priority 5C — Unified `Computer Interface` Block (`computer_interface`) & Curated Vanilla/Create Writable Adapters Expansion
+- **Single Dependency-Free Core + Public SPI (`IComputerInterfacePeripheral`):** Built `ComputerInterfaceLogic` + `ComputerInterfaceBlock`/`BE` with 8 typed inputs (`In_1..In_8`), 8 typed outputs (`Out_1..Out_8`), `[Adv] BusIn`/`BusOut` (16-color bundled cable mask compatible with Project Red dye indices `0..15`), and `Online` at `0` idle ticks. Kept CC: Tweaked / OpenComputers / Project Red optional dependencies out of `build.gradle` (respecting the zero-new-dependencies overnight guardrail) while exposing a clean public `IComputerInterfacePeripheral` SPI with `NaN`/`Infinity`/`256`-char sanitization, `32` writes/tick rate-limiting, and a 64-event FIFO change queue so thin soft-compat shims can plug straight in later.
+- **Curated Writable Adapters Completed (`Hopper`, `Cart Assembler`, `Sign` Waxed/Glowing):** Expanded `WritableForeignAdapters` with Vanilla `Hopper` (`Enabled` + `FillRatio`/`TotalItems`), Create `Cart Assembler` (`Assemble` via `CartAssemblerBlock.POWERED` + `LockRotation` via public `ScrollValueBehaviour.TYPE`), and `Sign` `Glowing` input + `Line_1..4_Out` readbacks + `blockEntity.isWaxed()` respect.

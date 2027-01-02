@@ -719,6 +719,15 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.compat.ComputerInterfaceBlock> COMPUTER_INTERFACE =
+            BLOCKS.register("computer_interface", () ->
+                    new com.exotria.createbrasswire.content.compat.ComputerInterfaceBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.METAL)
+                                    .strength(3.0f, 8.0f)
+                                    .sound(SoundType.COPPER)
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

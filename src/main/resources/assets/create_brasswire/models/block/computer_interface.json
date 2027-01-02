@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "create_brasswire:block/computer_interface_top",
+    "front": "create_brasswire:block/computer_interface_front",
+    "side": "create_brasswire:block/computer_interface_side"
+  }
+}

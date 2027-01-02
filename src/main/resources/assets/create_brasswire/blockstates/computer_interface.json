@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_brasswire:block/computer_interface"
+    },
+    "facing=east": {
+      "model": "create_brasswire:block/computer_interface",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_brasswire:block/computer_interface",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_brasswire:block/computer_interface",
+      "y": 270
+    }
+  }
+}

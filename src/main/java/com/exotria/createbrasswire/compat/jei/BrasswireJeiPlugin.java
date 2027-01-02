@@ -137,6 +137,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("brass_recall_pod", ModItems.BRASS_RECALL_POD.get());
         items.put("clockwork_drone", ModItems.CLOCKWORK_DRONE.get());
         items.put("brass_drone_dock", ModItems.BRASS_DRONE_DOCK.get());
+        items.put("computer_interface", ModItems.COMPUTER_INTERFACE.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

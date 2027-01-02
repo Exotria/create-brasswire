@@ -112,7 +112,8 @@ class ItemDocsCoverageTest {
             "brass_launch_mortar",
             "brass_recall_pod",
             "clockwork_drone",
-            "brass_drone_dock"
+            "brass_drone_dock",
+            "computer_interface"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

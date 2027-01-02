@@ -485,6 +485,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_DRONE_DOCK.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.compat.ComputerInterfaceBlockEntity>> COMPUTER_INTERFACE =
+            BLOCK_ENTITIES.register("computer_interface", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.compat.ComputerInterfaceBlockEntity::new,
+                            ModBlocks.COMPUTER_INTERFACE.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

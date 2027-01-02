@@ -162,7 +162,7 @@ public final class ShowcaseCatalog {
 
         // Aisle 6: Cockpit, Acoustics, Wireless & Narrative Resonance
         for (String id : List.of("wire_speaker", "interdimensional_radio_relay", "multiplexed_radio_mast",
-                "personal_transceiver", "resonant_dish", "seismic_thumper",
+                "personal_transceiver", "resonant_dish", "seismic_thumper", "computer_interface",
                 "makers_cache", "harmonic_vault", "sculk_stasis_jar", "warden_heart_jar",
                 "automaton_head", "replica_automaton_head", "phase_stabilizer")) {
             map.get(AisleId.AISLE_6_ACOUSTICS).add(new ExhibitSpec(id, id, AisleId.AISLE_6_ACOUSTICS));

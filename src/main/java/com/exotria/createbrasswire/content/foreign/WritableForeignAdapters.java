@@ -13,9 +13,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -24,8 +26,8 @@ import java.util.List;
 
 /**
  * Curated zero-mixin writable {@code DataAttachment} {@code IWireNode} adapters for Vanilla
- * ({@code Sign}, {@code Hanging Sign}, {@code Bell}, {@code Crafter}) and soft-dep Create
- * ({@code Rotational Speed Controller}, {@code Nixie Tube}) blocks.
+ * ({@code Sign}, {@code Hanging Sign}, {@code Bell}, {@code Crafter}, {@code Hopper}) and
+ * soft-dep Create ({@code Rotational Speed Controller}, {@code Nixie Tube}, {@code Cart Assembler}).
  */
 public final class WritableForeignAdapters {
 
@@ -34,7 +36,12 @@ public final class WritableForeignAdapters {
             PortSpec.stringInput("Line_2"),
             PortSpec.stringInput("Line_3"),
             PortSpec.stringInput("Line_4"),
-            PortSpec.stringOutput("Text")
+            PortSpec.numberInput("Glowing", 0.0),
+            PortSpec.stringOutput("Text"),
+            PortSpec.stringOutput("Line_1_Out"),
+            PortSpec.stringOutput("Line_2_Out"),
+            PortSpec.stringOutput("Line_3_Out"),
+            PortSpec.stringOutput("Line_4_Out")
     );
 
     private static final List<PortSpec> BELL_PORTS = List.of(
@@ -51,6 +58,13 @@ public final class WritableForeignAdapters {
             PortSpec.numberOutput("DisabledMask")
     );
 
+    private static final List<PortSpec> HOPPER_WRITABLE_PORTS = List.of(
+            PortSpec.numberInput("Enabled", 1.0),
+            PortSpec.numberOutput("FillRatio"),
+            PortSpec.numberOutput("TotalItems"),
+            PortSpec.numberOutput("EnabledState")
+    );
+
     private static final List<PortSpec> SPEED_CONTROLLER_PORTS = List.of(
             PortSpec.numberInput("TargetRPM", 0.0),
             PortSpec.numberOutput("Speed"),
@@ -62,10 +76,17 @@ public final class WritableForeignAdapters {
             PortSpec.stringOutput("CurrentText")
     );
 
+    private static final List<PortSpec> CART_ASSEMBLER_PORTS = List.of(
+            PortSpec.numberInput("Assemble", 0.0),
+            PortSpec.numberInput("LockRotation", 0.0),
+            PortSpec.numberOutput("Assembled"),
+            PortSpec.numberOutput("RotationLocked")
+    );
+
     private WritableForeignAdapters() {}
 
     public static void registerVanillaWritable(RegisterCapabilitiesEvent event) {
-        // 1) Vanilla Signs & Hanging Signs -> Writable Line_1..4!
+        // 1) Vanilla Signs & Hanging Signs -> Writable Line_1..4 & Glowing (respects waxed signs)!
         event.registerBlockEntity(
                 BrasswireCapabilities.WIRE_NODE,
                 BlockEntityType.SIGN,
@@ -90,6 +111,13 @@ public final class WritableForeignAdapters {
                 BlockEntityType.CRAFTER,
                 (be, side) -> new CrafterWritableNode(be.getLevel(), be.getBlockPos(), be)
         );
+
+        // 4) Vanilla Hopper -> Writable Enabled gate + FillRatio / TotalItems!
+        event.registerBlockEntity(
+                BrasswireCapabilities.WIRE_NODE,
+                BlockEntityType.HOPPER,
+                (be, side) -> new HopperWritableNode(be.getLevel(), be.getBlockPos(), be)
+        );
     }
 
     public static void registerCreateWritable(RegisterCapabilitiesEvent event) {
@@ -105,8 +133,12 @@ public final class WritableForeignAdapters {
 
         @Override
         protected WireValue readOutput(String outputPortId) {
+            SignText ft = blockEntity.getFrontText();
+            if ("Line_1_Out".equals(outputPortId)) return WireValue.ofString(ft.getMessage(0, false).getString());
+            if ("Line_2_Out".equals(outputPortId)) return WireValue.ofString(ft.getMessage(1, false).getString());
+            if ("Line_3_Out".equals(outputPortId)) return WireValue.ofString(ft.getMessage(2, false).getString());
+            if ("Line_4_Out".equals(outputPortId)) return WireValue.ofString(ft.getMessage(3, false).getString());
             if ("Text".equals(outputPortId)) {
-                SignText ft = blockEntity.getFrontText();
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < 4; i++) {
                     String l = ft.getMessage(i, false).getString();
@@ -122,6 +154,7 @@ public final class WritableForeignAdapters {
 
         @Override
         protected boolean applyInputs(WireEvaluationContext ctx) {
+            if (level == null || level.isClientSide || blockEntity.isWaxed()) return false;
             var conns = attachment().inputConnections();
             var ovs = attachment().constantOverrides();
             boolean anyWired = false;
@@ -133,13 +166,18 @@ public final class WritableForeignAdapters {
                     anyWired = true;
                 }
             }
-            if (!anyWired || level == null || level.isClientSide) return false;
+            boolean glowWired = conns.containsKey("Glowing") || ovs.containsKey("Glowing");
+            boolean glowVal = glowWired && ctx.getInput("Glowing").asBoolean();
+            if (!anyWired && !glowWired) return false;
             blockEntity.updateText(text -> {
                 SignText next = text;
                 for (int i = 0; i < 4; i++) {
                     if (lines[i] != null) {
                         next = next.setMessage(i, Component.literal(lines[i]));
                     }
+                }
+                if (glowWired) {
+                    next = next.setHasGlowingText(glowVal);
                 }
                 return next;
             }, true);
@@ -239,6 +277,55 @@ public final class WritableForeignAdapters {
         }
     }
 
+    private static final class HopperWritableNode extends AbstractWritableForeignNode<HopperBlockEntity> {
+        HopperWritableNode(Level level, BlockPos pos, HopperBlockEntity be) {
+            super(level, pos, be, "Wired Hopper", HOPPER_WRITABLE_PORTS);
+        }
+
+        @Override
+        protected WireValue readOutput(String outputPortId) {
+            if ("EnabledState".equals(outputPortId)) {
+                var st = blockEntity.getBlockState();
+                boolean en = !st.hasProperty(HopperBlock.ENABLED) || st.getValue(HopperBlock.ENABLED);
+                return WireValue.ofBoolean(en);
+            }
+            int size = blockEntity.getContainerSize();
+            int total = 0;
+            double fillSum = 0.0;
+            for (int i = 0; i < size; i++) {
+                var stack = blockEntity.getItem(i);
+                if (!stack.isEmpty()) {
+                    total += stack.getCount();
+                    fillSum += (double) stack.getCount() / Math.max(1, stack.getMaxStackSize());
+                }
+            }
+            if ("TotalItems".equals(outputPortId)) {
+                return WireValue.ofNumber(total);
+            }
+            if ("FillRatio".equals(outputPortId)) {
+                return WireValue.ofNumber(size > 0 ? fillSum / size : 0.0);
+            }
+            return WireValue.ZERO;
+        }
+
+        @Override
+        protected boolean applyInputs(WireEvaluationContext ctx) {
+            if (level == null || level.isClientSide) return false;
+            if (!attachment().inputConnections().containsKey("Enabled")
+                    && !attachment().constantOverrides().containsKey("Enabled")) {
+                return false;
+            }
+            var st = blockEntity.getBlockState();
+            if (!st.hasProperty(HopperBlock.ENABLED)) return false;
+            boolean wantEnabled = ctx.getInput("Enabled").asBoolean();
+            if (st.getValue(HopperBlock.ENABLED) != wantEnabled) {
+                level.setBlock(pos, st.setValue(HopperBlock.ENABLED, wantEnabled), Block.UPDATE_CLIENTS);
+                return true;
+            }
+            return false;
+        }
+    }
+
     /** Isolated inner class so Create classes are only loaded when Create is installed. */
     private static final class CreateWritableBridge {
         static void register(RegisterCapabilitiesEvent event) {
@@ -301,6 +388,65 @@ public final class WritableForeignAdapters {
                                 blockEntity.displayCustomText(txt, 0);
                             }
                             return true;
+                        }
+                    }
+            );
+
+            event.registerBlockEntity(
+                    BrasswireCapabilities.WIRE_NODE,
+                    com.simibubi.create.AllBlockEntityTypes.CART_ASSEMBLER.get(),
+                    (be, side) -> new AbstractWritableForeignNode<>(
+                            be.getLevel(), be.getBlockPos(), be, "Wired Cart Assembler", CART_ASSEMBLER_PORTS) {
+                        @Override
+                        protected WireValue readOutput(String outputPortId) {
+                            if ("Assembled".equals(outputPortId)) {
+                                var st = blockEntity.getBlockState();
+                                boolean p = st.hasProperty(com.simibubi.create.content.contraptions.mounted.CartAssemblerBlock.POWERED)
+                                        && st.getValue(com.simibubi.create.content.contraptions.mounted.CartAssemblerBlock.POWERED);
+                                return WireValue.ofBoolean(p);
+                            }
+                            if ("RotationLocked".equals(outputPortId)) {
+                                var mode = blockEntity.getBehaviour(
+                                        com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE);
+                                if (mode == null) return WireValue.ZERO;
+                                int lockedOrd = com.simibubi.create.content.contraptions.mounted.CartAssemblerBlockEntity.CartMovementMode.ROTATION_LOCKED.ordinal();
+                                return WireValue.ofBoolean(mode.getValue() == lockedOrd);
+                            }
+                            return WireValue.ZERO;
+                        }
+
+                        @Override
+                        protected boolean applyInputs(WireEvaluationContext ctx) {
+                            if (level == null || level.isClientSide) return false;
+                            boolean changed = false;
+                            if (attachment().inputConnections().containsKey("Assemble")
+                                    || attachment().constantOverrides().containsKey("Assemble")) {
+                                var st = blockEntity.getBlockState();
+                                if (st.hasProperty(com.simibubi.create.content.contraptions.mounted.CartAssemblerBlock.POWERED)) {
+                                    boolean wantPowered = ctx.getInput("Assemble").asBoolean();
+                                    if (st.getValue(com.simibubi.create.content.contraptions.mounted.CartAssemblerBlock.POWERED) != wantPowered) {
+                                        level.setBlock(pos, st.setValue(
+                                                com.simibubi.create.content.contraptions.mounted.CartAssemblerBlock.POWERED,
+                                                wantPowered), Block.UPDATE_ALL);
+                                        changed = true;
+                                    }
+                                }
+                            }
+                            if (attachment().inputConnections().containsKey("LockRotation")
+                                    || attachment().constantOverrides().containsKey("LockRotation")) {
+                                var mode = blockEntity.getBehaviour(
+                                        com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE);
+                                if (mode != null) {
+                                    int want = ctx.getInput("LockRotation").asBoolean()
+                                            ? com.simibubi.create.content.contraptions.mounted.CartAssemblerBlockEntity.CartMovementMode.ROTATION_LOCKED.ordinal()
+                                            : com.simibubi.create.content.contraptions.mounted.CartAssemblerBlockEntity.CartMovementMode.ROTATE.ordinal();
+                                    if (mode.getValue() != want) {
+                                        mode.setValue(want);
+                                        changed = true;
+                                    }
+                                }
+                            }
+                            return changed;
                         }
                     }
             );

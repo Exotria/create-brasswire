@@ -132,6 +132,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_RECALL_POD.get());
                         output.accept(ModItems.CLOCKWORK_DRONE.get());
                         output.accept(ModItems.BRASS_DRONE_DOCK.get());
+                        output.accept(ModItems.COMPUTER_INTERFACE.get());
                     })
                     .build());
 

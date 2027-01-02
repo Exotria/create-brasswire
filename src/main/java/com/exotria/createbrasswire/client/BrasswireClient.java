@@ -366,7 +366,8 @@ public final class BrasswireClient {
                         || "phase_stabilizer".equals(path)
                         || "brass_launch_mortar".equals(path)
                         || "brass_recall_pod".equals(path)
-                        || "brass_drone_dock".equals(path)) {
+                        || "brass_drone_dock".equals(path)
+                        || "computer_interface".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

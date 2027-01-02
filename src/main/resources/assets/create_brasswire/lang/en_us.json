@@ -1262,5 +1262,10 @@
   "tooltip.create_brasswire.brass_drone_dock.usage": "Right-click with a Clockwork Drone to bind its blueprint; bare-hand click to launch, recall, or 1-click respawn a lost drone. Wire TargetPos, FacePos, and DisplayText from any Brasswire circuit.",
   "tooltip.create_brasswire.brass_drone_dock.ports": "IN: TargetPos, FacePos, DisplayText, Launch, Recall, [Adv] DroneKey | OUT: MyPos, MyVel, FrontDist, LeftDist, RightDist, UpDist, ChargeRatio, Docked, TouchCmd",
   "tooltip.create_brasswire.brass_drone_dock.tip": "Swap Punchcard caddies into your drone's brain room to completely reprogram its flight & screen behavior on the fly!",
-  "generator.create_brasswire.flatgrass_showcase": "Brasswire: Flatgrass Showcase"
+  "generator.create_brasswire.flatgrass_showcase": "Brasswire: Flatgrass Showcase",
+  "block.create_brasswire.computer_interface": "Computer Interface",
+  "tooltip.create_brasswire.computer_interface.summary": "Unified typed peripheral & 16-color bundled bus bridge linking Brasswire circuits to external computers (CC: Tweaked, OpenComputers) and bundled ribbon buses.",
+  "tooltip.create_brasswire.computer_interface.usage": "Wire any Brasswire signals into In_1..In_8 or [Adv] BusIn, attach a compatible computer or bundled bus, and drive Out_1..Out_8 or [Adv] BusOut at zero idle tick cost.",
+  "tooltip.create_brasswire.computer_interface.ports": "IN: In_1..In_8, [Adv] BusIn | OUT: Out_1..Out_8, [Adv] BusOut, Online",
+  "tooltip.create_brasswire.computer_interface.tip": "Sanitizes script values against NaN/Infinity/oversized strings and enforces a 32 writes/tick safety budget."
 }

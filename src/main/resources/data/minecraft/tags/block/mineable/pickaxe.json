@@ -58,6 +58,7 @@
     "create_brasswire:phase_stabilizer",
     "create_brasswire:brass_launch_mortar",
     "create_brasswire:brass_recall_pod",
-    "create_brasswire:brass_drone_dock"
+    "create_brasswire:brass_drone_dock",
+    "create_brasswire:computer_interface"
   ]
 }
