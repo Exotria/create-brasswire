@@ -797,6 +797,22 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 ---
 
+## Post-Sprint Polish & Playable Showcase Upgrades
+
+* [ ] **Breach Detector + Wired Articulated Arm Auto-Repair Loop Upgrade** `[Orchestrator: Neon]`:
+  * **Multi-Block Breach FIFO Queue (`BreachDetectorSlotModule`)**: Store a bounded FIFO queue (e.g., `32` breached `BlockPos` entries) instead of overwriting a single `BreachPos` during multi-block explosions; expose `BreachPos` as queue head, `BreachCount` as remaining holes, and an `[Adv] PopNext` rising-edge pulse to advance to the next hole after each repair (while `Reset` continues to clear the entire alarm/queue).
+  * **Container-to-Block Placement in `WiredArticulatedArmBlockEntity` (`Mode = 1` `BLOCK`)**: Allow `BLOCK` mode (`Grip = 1`) over an `IItemHandler` chest/barrel to extract 1 matching `BlockItem` (honoring `[Adv] Filter`) into `heldBlockState` and place it as a real block at the breached `TargetPos` (`WorldCoords = 1`) on `Grip = 0`, respecting `FakePlayer` / claim-mod `BlockEvent` safety—so a single supply chest + Breach Detector + Articulated Arm forms a clean survival hull auto-repair rig.
+
+* [ ] **Fully Auto-Stamped & Live-Wired `Brasswire: Flatgrass Showcase` Museum** `[Orchestrator: Carbon → Neon]`:
+  * **First-Load Auto-Stamping**: Detect worlds created with the `create_brasswire:flatgrass_showcase` world preset on initial `ServerLevel` load and automatically stamp the complete Wire Convention museum at spawn once (persisted via `SavedData` flag so it never re-stamps on reload, while `/brasswire showcase [aisle]` remains available on demand).
+  * **Programmatic Live Pre-Wiring (`ShowcaseMuseumBuilder`)**: Add a reusable wiring helper (`wire(sl, srcPos, srcSlot, srcPort, dstPos, dstSlot, dstPort)`) and wire every centerpiece demo live on load:
+    * Entrance `Brass Pressure Plate` / `Brass Tripwire` → `String Format` → spanned 3×2 `"Welcome, <Player>!"` `WireScreen` marquee + `Annunciator Chime`.
+    * Aisle 5 `"Frank the Volunteer"` glass `Wired Brass Rail` shuttle with button-toggled demo switch, live `CartType`/`PassengerName` spanned variable board, and quaternion-driven `Brass Gimbal Aimer` + `Ranger` tracking Frank.
+    * Aisle 7 Grand Finale Brain Room with chunk-loaded `Brass Punchcard Carousel` + `Card Deck` wired live to the hovering Tour Guide `ClockworkDroneEntity` so hot-swapping the 4 personality Punchcards immediately transforms the drone on camera.
+  * **Complete Interactive Booths + Readable Placard Signs & Headless Visual Verification**: Expand Aisles 1–4 & 6 from 4 sample pedestals into live-wired interactive booths covering every survival block and `ChipCatalog` chip with plain-English Sign/Lectern placards and spanned variable backdrops, then verify with a batched headless Blockpilot walk-through.
+
+---
+
 ## Pre-Release & Distribution Checklist
 
 * [ ] **Author Outreach & Courtesy Check** `[Helium]`: Politely message the authors of all soft-dependencies, libraries, and source/inspiration materials listed in **`docs/INSPIRATIONS.md`** and **`docs/INTEGRATIONS.md`** before public release.
