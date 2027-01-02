@@ -651,15 +651,16 @@ public interface WireCompatModule {
 
 > **API Verification Note:** *Create: Radars* `5.0+` reorganized its public mount/network controller API (replacing legacy 4.9 paths). Exact class names, package paths, and Data Link registration hooks will be verified directly against the `create_radar` `5.0` NeoForge `1.21.1` JAR during Phase 4.
 
-### 10.2 Create Aeronautics: Gadgets & Gizmos (`2.0+`) Module — `compat/gadgetsgizmos`
+### 10.2 Create Aeronautics (Offroad) & Gadgets & Gizmos (`2.0+`) Module — `compat/gadgetsgizmos`
 
-- **Block:** `GadgetsDataBridgeBlock` (adapter for *Gadgets & Gizmos*' `Advanced Data Link`).
-- **Inputs (Brasswire → G&G Actuators):**
-  - Maps `NUMBER` / `VECTOR` channels (`Ch0`..`Ch3`, `Vec`) into G&G's ranged/clamped numeric control payloads (e.g., Thrusters, Servo Bearings, Vector Bearings, Aileron Bearings, Smart Gearbox).
-- **Outputs (G&G Sensors / Controls → Brasswire):**
-  - Reads numeric outputs from Joystick, Basic/Advanced Control Computers, and gimbal/servo sensors into typed Brasswire output ports.
+- **Block:** `GadgetsDataBridgeBlock` (adapter for *Gadgets & Gizmos*' `Advanced Data Link` / `Set Data` & `Get Data` bridges, plus soft-compat adapters for *Create: Aeronautics*' built-in Offroad vehicle blocks).
+- **Inputs (Brasswire → Aeronautics / G&G Actuators):**
+  - Maps `NUMBER` / `VECTOR` channels (`Ch0`..`Ch3`, `Vec`) into G&G's ranged/clamped numeric control payloads (Thrusters, Servo Bearings, Vector Bearings, Aileron Bearings, Smart Gearbox, Physics Gantries, and **Wired Suspension Springs / Struts**).
+  - Bridges wired analog control into **Wheel Mounts & Tires** (steering angle, throttle/RPM drive, braking, and adjustable suspension height/stiffness) from *Create: Aeronautics* (Offroad module), plus optional soft-compat hooks for *Create: Mechanical Drive* (Suspension Struts, Torsion Bars, Tracks, Car Gearboxes) and *Create Aeronautics: Through Mud* (inflatable tires & adjustable suspension).
+- **Outputs (Aeronautics / G&G Sensors & Controls → Brasswire):**
+  - Reads numeric outputs from Joystick, Basic/Advanced Control Computers, gimbal/servo sensors, wheel/suspension telemetry, and Redstone Magnets into typed Brasswire output ports.
 
-> **API Verification Note:** *Gadgets & Gizmos* `2.0+` updated its Advanced Data Link and Advanced Control Computer internals (including its own Display Link Input node). Exact mod ID, class names, and Advanced Data Link API hooks will be verified directly against the G&G `2.0` NeoForge `1.21.1` JAR during Phase 4.
+> **API Verification Note:** *Gadgets & Gizmos* `2.0+` updated its Advanced Data Link and Advanced Control Computer internals (including its own Display Link Input node). Exact mod IDs, class names, and Advanced Data Link / Offroad Wheel Mount API hooks will be verified directly against the NeoForge `1.21.1` JARs during Phase 4/5C.
 
 ---
 

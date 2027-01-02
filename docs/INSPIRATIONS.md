@@ -14,7 +14,7 @@
 * **Gates & Expression Logic:** Universal configurable `WireGateBlock` (arithmetic, comparison, logic, latches, timers, vectors, strings), **`Formula` Gate** ("E2-Lite" single-line expression evaluator), and `Mux` / `Demux` / `Sample-and-Hold`.
 * **Cameras & Spline Rails (*Wiremod* + GMod *Catmull-Rom Cameras*):** `Camera Block` / `Periscope`, **`SplineTrack`** (3D Catmull-Rom waypoint spline chip), and **`Camera Block` Spline Dolly & `LookAt`** rails.
 * **Sensors, Controls & Displays:** `Pod Controller` (seat inputs & telemetry), `Ranger + Laser 2.0`, `GPS`, `Entity & Spill Census` (Target Finder lineage), `WireScreen` & `WireTouchscreen`, **Declarative Vector Canvas** (EGP-inspired draw primitives without a scripting VM), `Oscilloscope`, `Brass Hologram Emitter`, and `WireSpeaker` (Sound Emitter).
-* **Actuators & World Utilities:** `Phase / Fading Block` (Fading Door lineage), Survival & Creative `Thrusters`, `Hoverball`, `Keep Upright`, `ApplyForce` / `ApplyAngForce`, `Precision Turrets`, `Wired Brass Winch`, and `Wireless Telemetry Transceivers`.
+* **Actuators & World Utilities:** `Phase / Fading Block` (Fading Door lineage), Survival & Creative `Thrusters`, `Hoverball`, `Keep Upright`, `ApplyForce` / `ApplyAngForce`, `Precision Turrets`, `Wired Brass Winch` (incl. `Spring / Elastic` tether mode), and `Wireless Telemetry Transceivers`.
 
 ### 2. *Create* & *Create Aeronautics / Sable*
 *Host ecosystem and aesthetic spine—Brasswire is built as a Create-native nervous system rather than a competing tech mod.*
