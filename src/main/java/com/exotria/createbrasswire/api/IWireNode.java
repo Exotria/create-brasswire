@@ -77,6 +77,20 @@ public interface IWireNode extends WireNode {
         return "";
     }
 
+    /**
+     * Optional hit-location filter for nodes with labeled physical port banks (e.g., {@code Display},
+     * {@code Controls}, {@code Bus} edges on {@code WireTouchscreen}). Return {@code null} to show all ports.
+     */
+    @Nullable
+    default List<com.exotria.createbrasswire.core.port.PortSpec> filterPortsForHitLocation(
+            int slot,
+            double localX,
+            double localY,
+            double localZ
+    ) {
+        return null;
+    }
+
     /** Block-local {@code [0..1]^3} anchor for default wire attachment on {@code slot}. */
     default Vec3 getWireAnchorLocal(int slot) {
         return new Vec3(0.5, 0.5, 0.5);

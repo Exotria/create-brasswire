@@ -55,6 +55,8 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
 
     private int inputScroll = 0;
     private int outputScroll = 0;
+    private boolean showAllPorts = false;
+    private boolean portBankFiltered = false;
 
     // Layout coordinates computed in init()
     private int panelLeft;
@@ -123,6 +125,16 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
                     }
             ).bounds(panelLeft + 10, btnY, 108, 18).build());
         }
+        if (portBankFiltered) {
+            int showAllX = panelLeft + (model.draggingWire() ? 122 : 10);
+            addRenderableWidget(Button.builder(
+                    Component.translatable("ui.create_brasswire.port_picker.show_all"),
+                    btn -> {
+                        showAllPorts = true;
+                        init();
+                    }
+            ).bounds(showAllX, btnY, 96, 18).build());
+        }
 
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.done"),
@@ -174,8 +186,28 @@ public class SplitPortPickerScreen extends AbstractBrasswireScreen {
             }
         }
 
+        WireNode modelNode = node;
+        this.portBankFiltered = false;
+        if (!showAllPorts) {
+            List<PortSpec> bankPorts = endpoint.filterPortsForHitLocation(targetSlot, localX, localY, localZ);
+            if (bankPorts != null && !bankPorts.isEmpty() && bankPorts.size() < node.getPorts().size()) {
+                this.portBankFiltered = true;
+                final WireNode baseNode = node;
+                final List<PortSpec> filteredCopy = List.copyOf(bankPorts);
+                modelNode = new WireNode() {
+                    @Override public List<PortSpec> getPorts() { return filteredCopy; }
+                    @Override public com.exotria.createbrasswire.core.value.WireValue getOutputValue(String id) { return baseNode.getOutputValue(id); }
+                    @Override public Map<String, com.exotria.createbrasswire.core.port.WireConnection> getInputConnections() { return baseNode.getInputConnections(); }
+                    @Override public com.exotria.createbrasswire.core.value.WireValue getCachedInputValue(String id) { return baseNode.getCachedInputValue(id); }
+                    @Override public void setCachedInputValue(String id, com.exotria.createbrasswire.core.value.WireValue v) { baseNode.setCachedInputValue(id, v); }
+                    @Override public com.exotria.createbrasswire.core.value.WireValue getConstantOverride(String id) { return baseNode.getConstantOverride(id); }
+                    @Override public boolean evaluate(com.exotria.createbrasswire.core.port.WireEvaluationContext ctx) { return false; }
+                };
+            }
+        }
+
         boolean adv = isAdvancedMode(advMemoryKey);
-        this.model = PortPickerModel.build(node, adv, draggingInputType);
+        this.model = PortPickerModel.build(modelNode, adv, draggingInputType);
         this.inputScroll = clampScroll(this.inputScroll, model.inputs().size());
         this.outputScroll = clampScroll(this.outputScroll, model.outputs().size());
     }

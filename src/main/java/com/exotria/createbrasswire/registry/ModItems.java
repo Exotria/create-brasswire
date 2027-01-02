@@ -86,6 +86,11 @@ public final class ModItems {
             ITEMS.register("wire_screen", () ->
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(ModBlocks.WIRE_SCREEN.get(), new Item.Properties()));
 
+    // Priority 3: Interactive 12x12 Bento Wire Touchscreen
+    public static final DeferredItem<com.exotria.createbrasswire.content.screen.WirePanelBlockItem> WIRE_TOUCHSCREEN =
+            ITEMS.register("wire_touchscreen", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(ModBlocks.WIRE_TOUCHSCREEN.get(), new Item.Properties()));
+
     // Priority 1: Full-block wireable RGB Lamp / Navigation Beacon
     public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRE_RGB_LAMP =
             ITEMS.register("wire_rgb_lamp", () ->

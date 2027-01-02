@@ -198,7 +198,11 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
         return true;
     }
 
-    private static void alignToScreenFace(PoseStack poseStack, AttachFace face, Direction facing) {
+    public static void alignToScreenFace(PoseStack poseStack, AttachFace face, Direction facing) {
+        alignToScreenFace(poseStack, face, facing, -0.371f);
+    }
+
+    public static void alignToScreenFace(PoseStack poseStack, AttachFace face, Direction facing, float frontSurfaceZ) {
         poseStack.translate(0.5, 0.5, 0.5);
         switch (face) {
             case FLOOR -> {
@@ -210,7 +214,7 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                 };
                 poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
                 poseStack.mulPose(Axis.XP.rotationDegrees(-90.0f));
-                poseStack.translate(0.0, 0.0, -0.371);
+                poseStack.translate(0.0, 0.0, frontSurfaceZ);
             }
             case CEILING -> {
                 float yRot = switch (facing) {
@@ -221,7 +225,7 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                 };
                 poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
                 poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
-                poseStack.translate(0.0, 0.0, -0.371);
+                poseStack.translate(0.0, 0.0, frontSurfaceZ);
             }
             case WALL -> {
                 float yRot = switch (facing) {
@@ -232,12 +236,12 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
                 };
                 poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
                 // Panel sits 2px (0.125) from back wall => front surface is at z = -0.5 + 0.125 = -0.375
-                poseStack.translate(0.0, 0.0, -0.371);
+                poseStack.translate(0.0, 0.0, frontSurfaceZ);
             }
         }
     }
 
-    private static Vec3 faceNormal(BlockState state) {
+    static Vec3 faceNormal(BlockState state) {
         if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
             return new Vec3(0, 1, 0);
         }

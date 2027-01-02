@@ -58,6 +58,7 @@ public final class ModCreateCompat {
             MovementBehaviour.REGISTRY.register(ModBlocks.NETWORK_STOCK_LINK.get(), BrasswireMovementBehaviour.INSTANCE);
             MovementBehaviour.REGISTRY.register(ModBlocks.SABLE_VEHICLE_SENSOR.get(), BrasswireMovementBehaviour.INSTANCE);
             MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_SCREEN.get(), BrasswireMovementBehaviour.INSTANCE);
+            MovementBehaviour.REGISTRY.register(ModBlocks.WIRE_TOUCHSCREEN.get(), BrasswireMovementBehaviour.INSTANCE);
             com.exotria.createbrasswire.api.StockBackendRegistry.register(new CreateLogisticsStockBackend());
 
             // Live button presses on moving contraptions

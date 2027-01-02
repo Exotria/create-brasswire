@@ -73,6 +73,14 @@ public final class ModBlockEntities {
                             ModBlocks.WIRE_SCREEN.get()
                     ).build(null));
 
+    // Priority 3: Interactive 12x12 Bento Wire Touchscreen
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity>> WIRE_TOUCHSCREEN =
+            BLOCK_ENTITIES.register("wire_touchscreen", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity::new,
+                            ModBlocks.WIRE_TOUCHSCREEN.get()
+                    ).build(null));
+
     // Priority 1: Full-block wireable RGB Lamp / Navigation Beacon
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.io.WireRgbLampBlockEntity>> WIRE_RGB_LAMP =
             BLOCK_ENTITIES.register("wire_rgb_lamp", () ->

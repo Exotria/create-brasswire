@@ -1,0 +1,803 @@
+package com.exotria.createbrasswire.core.screen;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Pure-Java shared {@code 12 × 12} Bento snap-grid canvas engine used by both
+ * {@code WireTouchscreen} and future upgraded {@code WireScreen} panels.
+ *
+ * <p>Every widget occupies a non-overlapping integer rectangle {@code (x, y, w, h)} on a
+ * {@code 12 × 12} grid ({@code 12} divides evenly by {@code 1, 2, 3, 4, 6}), enabling
+ * asymmetric cockpit layouts (e.g., full-width bottom terminal/bargraph + left status +
+ * right control cluster). Supports a 4-page stack ({@code 0..3}) with local page tabs,
+ * wired {@code Page} input (change-driven override or locked), and 3 edge/rear port banks.
+ */
+public final class BentoCanvasLayout {
+
+    public static final int SCHEMA_VERSION = 1;
+    public static final int GRID_SIZE = 12;
+    public static final int MAX_PAGES = 4;
+    public static final int MAX_WIDGETS_PER_PAGE = 12;
+    public static final int MAX_CHANNELS = 8;
+    public static final int MAX_LABEL_LEN = 24;
+    public static final int TOUCH_PULSE_TICKS = 8;
+    public static final int MAX_GLASS_OPACITY_PCT = 45;
+
+    // Tint presets for Transparent HUD Glass
+    public static final int TINT_CLEAR = 0xD8F1FF;
+    public static final int TINT_SMOKED = 0x334155;
+    public static final int TINT_AMBER = 0xF59E0B;
+    public static final int TINT_CYAN = 0x38BDF8;
+    public static final int TINT_NV_GREEN = 0x22C55E;
+
+    public static final int[] TINT_PRESETS = {
+            TINT_CLEAR, TINT_SMOKED, TINT_AMBER, TINT_CYAN, TINT_NV_GREEN
+    };
+
+    private static final double INNER_SPAN = 14.0 / 16.0;
+
+    private BentoCanvasLayout() {
+    }
+
+    public enum PanelStyle {
+        BRASS_CRT("crt", "Brass CRT"),
+        HUD_GLASS("glass", "HUD Glass");
+
+        private final String serialized;
+        private final String display;
+
+        PanelStyle(String serialized, String display) {
+            this.serialized = serialized;
+            this.display = display;
+        }
+
+        public String serializedName() {
+            return serialized;
+        }
+
+        public String displayName() {
+            return display;
+        }
+
+        public static PanelStyle byName(String name) {
+            if (name != null) {
+                for (PanelStyle s : values()) {
+                    if (s.serialized.equalsIgnoreCase(name) || s.name().equalsIgnoreCase(name)) {
+                        return s;
+                    }
+                }
+            }
+            return BRASS_CRT;
+        }
+
+        public PanelStyle next() {
+            PanelStyle[] vals = values();
+            return vals[(ordinal() + 1) % vals.length];
+        }
+    }
+
+    public enum PlacementDepth {
+        BACK("back", "Back (0-2px)", 0, 2, -0.371f),
+        MIDDLE("middle", "Middle (7-9px)", 7, 9, 0.066f),
+        FRONT("front", "Front (14-16px)", 14, 16, 0.502f);
+
+        private final String serialized;
+        private final String display;
+        private final int minPx;
+        private final int maxPx;
+        private final float frontSurfaceZ;
+
+        PlacementDepth(String serialized, String display, int minPx, int maxPx, float frontSurfaceZ) {
+            this.serialized = serialized;
+            this.display = display;
+            this.minPx = minPx;
+            this.maxPx = maxPx;
+            this.frontSurfaceZ = frontSurfaceZ;
+        }
+
+        public String serializedName() {
+            return serialized;
+        }
+
+        public String displayName() {
+            return display;
+        }
+
+        public int minPx() {
+            return minPx;
+        }
+
+        public int maxPx() {
+            return maxPx;
+        }
+
+        /** Z offset from block center along the screen's outward facing axis for BER placement. */
+        public float frontSurfaceZ() {
+            return frontSurfaceZ;
+        }
+
+        /** Center thickness in [0..1] along the panel's outward normal. */
+        public double midDepthNormalized() {
+            return ((minPx + maxPx) * 0.5) / 16.0;
+        }
+
+        public static PlacementDepth byName(String name) {
+            if (name != null) {
+                for (PlacementDepth d : values()) {
+                    if (d.serialized.equalsIgnoreCase(name) || d.name().equalsIgnoreCase(name)) {
+                        return d;
+                    }
+                }
+            }
+            return BACK;
+        }
+
+        public PlacementDepth next() {
+            PlacementDepth[] vals = values();
+            return vals[(ordinal() + 1) % vals.length];
+        }
+    }
+
+    public enum WidgetKind {
+        BUTTON("button", "Button", true),
+        FOCUS_BUTTON("focus", "Focus", false),
+        SLIDER("slider", "Slider", true),
+        XY_PAD("xy_pad", "XY Pad", true),
+        READOUT("readout", "Readout", false),
+        BARGRAPH("bargraph", "Bargraph", false),
+        LAMP("lamp", "Lamp", false),
+        TERMINAL("terminal", "Terminal", true),
+        CAMERA_LINK("camera", "Camera", false);
+
+        private final String serialized;
+        private final String display;
+        private final boolean interactiveWireOutput;
+
+        WidgetKind(String serialized, String display, boolean interactiveWireOutput) {
+            this.serialized = serialized;
+            this.display = display;
+            this.interactiveWireOutput = interactiveWireOutput;
+        }
+
+        public String serializedName() {
+            return serialized;
+        }
+
+        public String displayName() {
+            return display;
+        }
+
+        public boolean isInteractiveWireOutput() {
+            return interactiveWireOutput;
+        }
+
+        public static WidgetKind byName(String name) {
+            if (name != null) {
+                for (WidgetKind k : values()) {
+                    if (k.serialized.equalsIgnoreCase(name) || k.name().equalsIgnoreCase(name)) {
+                        return k;
+                    }
+                }
+            }
+            return BUTTON;
+        }
+
+        public WidgetKind next() {
+            WidgetKind[] vals = values();
+            return vals[(ordinal() + 1) % vals.length];
+        }
+    }
+
+    public enum ButtonAction {
+        MOMENTARY("momentary", "Momentary"),
+        TOGGLE("toggle", "Toggle"),
+        GO_TO_PAGE("page", "Go to Page");
+
+        private final String serialized;
+        private final String display;
+
+        ButtonAction(String serialized, String display) {
+            this.serialized = serialized;
+            this.display = display;
+        }
+
+        public String serializedName() {
+            return serialized;
+        }
+
+        public String displayName() {
+            return display;
+        }
+
+        public static ButtonAction byName(String name) {
+            if (name != null) {
+                for (ButtonAction a : values()) {
+                    if (a.serialized.equalsIgnoreCase(name) || a.name().equalsIgnoreCase(name)) {
+                        return a;
+                    }
+                }
+            }
+            return MOMENTARY;
+        }
+
+        public ButtonAction next() {
+            ButtonAction[] vals = values();
+            return vals[(ordinal() + 1) % vals.length];
+        }
+    }
+
+    public enum PortBank {
+        ALL("all", "All Ports"),
+        DISPLAY("display", "Display"),
+        CONTROLS("controls", "Controls"),
+        BUS("bus", "Bus");
+
+        private final String serialized;
+        private final String display;
+
+        PortBank(String serialized, String display) {
+            this.serialized = serialized;
+            this.display = display;
+        }
+
+        public String serializedName() {
+            return serialized;
+        }
+
+        public String displayName() {
+            return display;
+        }
+    }
+
+    /** Orientation enum mirroring Minecraft's AttachFace so core stays MC-free. */
+    public enum MountFace {
+        WALL, FLOOR, CEILING
+    }
+
+    /** Horizontal facing enum mirroring Minecraft's horizontal Direction. */
+    public enum MountFacing {
+        NORTH, SOUTH, WEST, EAST
+    }
+
+    public record BentoWidget(
+            int id,
+            WidgetKind kind,
+            int x,
+            int y,
+            int w,
+            int h,
+            String label,
+            int channel,
+            ButtonAction action,
+            int targetPage,
+            double minValue,
+            double maxValue,
+            int accentRgb
+    ) {
+        public BentoWidget {
+            id = Math.max(1, id);
+            kind = kind == null ? WidgetKind.BUTTON : kind;
+            x = clampInt(x, 0, GRID_SIZE - 1);
+            y = clampInt(y, 0, GRID_SIZE - 1);
+            w = clampInt(w, 1, GRID_SIZE - x);
+            h = clampInt(h, 1, GRID_SIZE - y);
+            label = sanitize(label, MAX_LABEL_LEN);
+            channel = clampInt(channel, 1, MAX_CHANNELS);
+            action = action == null ? ButtonAction.MOMENTARY : action;
+            targetPage = clampInt(targetPage, 0, MAX_PAGES - 1);
+            if (!Double.isFinite(minValue)) minValue = 0.0;
+            if (!Double.isFinite(maxValue)) maxValue = 1.0;
+            if (Math.abs(maxValue - minValue) < 1e-9) {
+                maxValue = minValue + 1.0;
+            }
+            accentRgb = accentRgb & 0xFFFFFF;
+        }
+
+        public boolean overlaps(int ox, int oy, int ow, int oh) {
+            return x < ox + ow && x + w > ox && y < oy + oh && y + h > oy;
+        }
+
+        public boolean overlaps(BentoWidget other) {
+            return overlaps(other.x, other.y, other.w, other.h);
+        }
+
+        public boolean containsCell(int cx, int cy) {
+            return cx >= x && cx < x + w && cy >= y && cy < y + h;
+        }
+
+        public double normToValue(double norm) {
+            double t = Math.max(0.0, Math.min(1.0, norm));
+            return minValue + t * (maxValue - minValue);
+        }
+
+        public double valueToNorm(double value) {
+            if (!Double.isFinite(value)) return 0.0;
+            double span = maxValue - minValue;
+            if (Math.abs(span) < 1e-9) return 0.0;
+            return Math.max(0.0, Math.min(1.0, (value - minValue) / span));
+        }
+
+        public BentoWidget withRect(int nx, int ny, int nw, int nh) {
+            return new BentoWidget(id, kind, nx, ny, nw, nh, label, channel, action, targetPage, minValue, maxValue, accentRgb);
+        }
+    }
+
+    public record BentoPage(int index, String name, List<BentoWidget> widgets) {
+        public BentoPage {
+            index = clampInt(index, 0, MAX_PAGES - 1);
+            name = sanitize(name, 16);
+            if (name.isEmpty()) {
+                name = "P" + (index + 1);
+            }
+            widgets = widgets == null ? List.of() : List.copyOf(widgets);
+        }
+
+        public BentoWidget findById(int id) {
+            for (BentoWidget w : widgets) {
+                if (w.id() == id) {
+                    return w;
+                }
+            }
+            return null;
+        }
+    }
+
+    public record CanvasDocument(
+            int schemaVersion,
+            PanelStyle style,
+            PlacementDepth depth,
+            WireScreenLayout.PhosphorTheme theme,
+            int glassTintRgb,
+            int glassOpacityPct,
+            boolean lockPageToWire,
+            String title,
+            List<BentoPage> pages
+    ) {
+        public CanvasDocument {
+            schemaVersion = SCHEMA_VERSION;
+            style = style == null ? PanelStyle.BRASS_CRT : style;
+            depth = depth == null ? PlacementDepth.BACK : depth;
+            theme = theme == null ? WireScreenLayout.PhosphorTheme.AMBER : theme;
+            glassTintRgb = glassTintRgb & 0xFFFFFF;
+            glassOpacityPct = clampInt(glassOpacityPct, 0, MAX_GLASS_OPACITY_PCT);
+            title = sanitize(title, MAX_LABEL_LEN);
+
+            List<BentoPage> normalized = new ArrayList<>(MAX_PAGES);
+            for (int i = 0; i < MAX_PAGES; i++) {
+                BentoPage found = null;
+                if (pages != null) {
+                    for (BentoPage p : pages) {
+                        if (p != null && p.index() == i) {
+                            found = p;
+                            break;
+                        }
+                    }
+                    if (found == null && i < pages.size() && pages.get(i) != null) {
+                        BentoPage raw = pages.get(i);
+                        found = new BentoPage(i, raw.name(), raw.widgets());
+                    }
+                }
+                normalized.add(found != null ? found : new BentoPage(i, "P" + (i + 1), List.of()));
+            }
+            pages = List.copyOf(normalized);
+        }
+
+        public BentoPage page(int index) {
+            return pages.get(clampInt(index, 0, MAX_PAGES - 1));
+        }
+
+        public CanvasDocument withPage(BentoPage updated) {
+            List<BentoPage> copy = new ArrayList<>(pages);
+            copy.set(updated.index(), updated);
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, copy);
+        }
+
+        public CanvasDocument withStyle(PanelStyle newStyle) {
+            return new CanvasDocument(schemaVersion, newStyle, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages);
+        }
+
+        public CanvasDocument withDepth(PlacementDepth newDepth) {
+            return new CanvasDocument(schemaVersion, style, newDepth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages);
+        }
+
+        public CanvasDocument withTheme(WireScreenLayout.PhosphorTheme newTheme) {
+            return new CanvasDocument(schemaVersion, style, depth, newTheme, glassTintRgb, glassOpacityPct, lockPageToWire, title, pages);
+        }
+
+        public CanvasDocument withTint(int rgb, int opacityPct) {
+            return new CanvasDocument(schemaVersion, style, depth, theme, rgb, opacityPct, lockPageToWire, title, pages);
+        }
+
+        public CanvasDocument withLockPageToWire(boolean lock) {
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lock, title, pages);
+        }
+
+        public CanvasDocument withTitle(String newTitle) {
+            return new CanvasDocument(schemaVersion, style, depth, theme, glassTintRgb, glassOpacityPct, lockPageToWire, newTitle, pages);
+        }
+
+        /** Looks up the first widget label bound to an output/input channel across all pages. */
+        public String findChannelLabel(int channel, boolean output) {
+            for (BentoPage p : pages) {
+                for (BentoWidget w : p.widgets()) {
+                    if (w.channel() == channel && !w.label().isEmpty()) {
+                        boolean matches = output
+                                ? w.kind().isInteractiveWireOutput()
+                                : (w.kind() == WidgetKind.READOUT || w.kind() == WidgetKind.BARGRAPH
+                                        || w.kind() == WidgetKind.LAMP || w.kind() == WidgetKind.TERMINAL
+                                        || w.kind() == WidgetKind.SLIDER || w.kind() == WidgetKind.BUTTON);
+                        if (matches) {
+                            return w.label();
+                        }
+                    }
+                }
+            }
+            return "";
+        }
+    }
+
+    public record HitResult(BentoWidget widget, double localU, double localV) {
+    }
+
+    // ---- Presets ----
+
+    public static CanvasDocument defaultDocument() {
+        return presetFourButtons();
+    }
+
+    public static CanvasDocument presetFourButtons() {
+        List<BentoWidget> p0 = List.of(
+                new BentoWidget(1, WidgetKind.READOUT, 0, 0, 10, 2, "Status", 1, ButtonAction.MOMENTARY, 0, 0, 100, 0),
+                new BentoWidget(2, WidgetKind.FOCUS_BUTTON, 10, 0, 2, 2, "Focus", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0),
+                new BentoWidget(3, WidgetKind.BUTTON, 0, 2, 6, 5, "Btn 1", 1, ButtonAction.TOGGLE, 0, 0, 1, 0x22C55E),
+                new BentoWidget(4, WidgetKind.BUTTON, 6, 2, 6, 5, "Btn 2", 2, ButtonAction.TOGGLE, 0, 0, 1, 0x38BDF8),
+                new BentoWidget(5, WidgetKind.BUTTON, 0, 7, 6, 5, "Btn 3", 3, ButtonAction.MOMENTARY, 0, 0, 1, 0xF59E0B),
+                new BentoWidget(6, WidgetKind.BUTTON, 6, 7, 6, 5, "Btn 4", 4, ButtonAction.MOMENTARY, 0, 0, 1, 0xEF4444)
+        );
+        return buildPresetDocument("Controls", WireScreenLayout.PhosphorTheme.AMBER, p0);
+    }
+
+    public static CanvasDocument presetRadarAndControls() {
+        List<BentoWidget> p0 = List.of(
+                new BentoWidget(1, WidgetKind.XY_PAD, 0, 0, 8, 9, "XY Radar", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0x38BDF8),
+                new BentoWidget(2, WidgetKind.FOCUS_BUTTON, 8, 0, 4, 2, "Focus", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0),
+                new BentoWidget(3, WidgetKind.BUTTON, 8, 2, 4, 2, "Lock", 1, ButtonAction.TOGGLE, 0, 0, 1, 0x22C55E),
+                new BentoWidget(4, WidgetKind.BUTTON, 8, 4, 4, 2, "Pulse", 2, ButtonAction.MOMENTARY, 0, 0, 1, 0xF59E0B),
+                new BentoWidget(5, WidgetKind.LAMP, 8, 6, 4, 3, "Ready", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0x22C55E),
+                new BentoWidget(6, WidgetKind.SLIDER, 0, 9, 12, 3, "Gain", 3, ButtonAction.MOMENTARY, 0, 0, 100, 0xF59E0B)
+        );
+        return buildPresetDocument("Radar", WireScreenLayout.PhosphorTheme.GREEN, p0);
+    }
+
+    public static CanvasDocument presetTelemetryConsole() {
+        List<BentoWidget> p0 = List.of(
+                new BentoWidget(1, WidgetKind.READOUT, 0, 0, 5, 4, "Speed", 1, ButtonAction.MOMENTARY, 0, 0, 256, 0),
+                new BentoWidget(2, WidgetKind.READOUT, 5, 0, 5, 4, "Load", 2, ButtonAction.MOMENTARY, 0, 0, 100, 0),
+                new BentoWidget(3, WidgetKind.FOCUS_BUTTON, 10, 0, 2, 2, "Focus", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0),
+                new BentoWidget(4, WidgetKind.LAMP, 10, 2, 2, 2, "Warn", 3, ButtonAction.MOMENTARY, 0, 0, 1, 0xEF4444),
+                new BentoWidget(5, WidgetKind.BARGRAPH, 0, 4, 8, 4, "Level", 2, ButtonAction.MOMENTARY, 0, 0, 100, 0x38BDF8),
+                new BentoWidget(6, WidgetKind.BUTTON, 8, 4, 4, 4, "Reset", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0xF59E0B),
+                new BentoWidget(7, WidgetKind.SLIDER, 0, 8, 12, 4, "Throttle", 4, ButtonAction.MOMENTARY, 0, 0, 100, 0x22C55E)
+        );
+        return buildPresetDocument("Telemetry", WireScreenLayout.PhosphorTheme.WHITE, p0);
+    }
+
+    public static CanvasDocument presetCompanionTerminal() {
+        List<BentoWidget> p0 = List.of(
+                new BentoWidget(1, WidgetKind.TERMINAL, 0, 0, 9, 9, "Companion", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0x22C55E),
+                new BentoWidget(2, WidgetKind.FOCUS_BUTTON, 9, 0, 3, 3, "Focus", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0),
+                new BentoWidget(3, WidgetKind.BUTTON, 9, 3, 3, 3, "Go", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0x22C55E),
+                new BentoWidget(4, WidgetKind.BUTTON, 9, 6, 3, 3, "Stop", 2, ButtonAction.MOMENTARY, 0, 0, 1, 0xEF4444),
+                new BentoWidget(5, WidgetKind.CAMERA_LINK, 0, 9, 8, 3, "Periscope", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0x38BDF8),
+                new BentoWidget(6, WidgetKind.BUTTON, 8, 9, 4, 3, "Page 2", 3, ButtonAction.GO_TO_PAGE, 1, 0, 1, 0xF59E0B)
+        );
+        return buildPresetDocument("Terminal", WireScreenLayout.PhosphorTheme.GREEN, p0);
+    }
+
+    private static CanvasDocument buildPresetDocument(
+            String title,
+            WireScreenLayout.PhosphorTheme theme,
+            List<BentoWidget> page0Widgets
+    ) {
+        List<BentoPage> pages = List.of(
+                new BentoPage(0, "Main", page0Widgets),
+                new BentoPage(1, "Aux", List.of(
+                        new BentoWidget(1, WidgetKind.READOUT, 0, 0, 10, 2, "Aux Page", 1, ButtonAction.MOMENTARY, 0, 0, 100, 0),
+                        new BentoWidget(2, WidgetKind.BUTTON, 10, 0, 2, 2, "Back", 1, ButtonAction.GO_TO_PAGE, 0, 0, 1, 0xF59E0B)
+                )),
+                new BentoPage(2, "P3", List.of()),
+                new BentoPage(3, "P4", List.of())
+        );
+        return new CanvasDocument(
+                SCHEMA_VERSION,
+                PanelStyle.BRASS_CRT,
+                PlacementDepth.BACK,
+                theme,
+                TINT_CYAN,
+                22,
+                false,
+                title,
+                pages
+        );
+    }
+
+    // ---- Grid Validation & Mutation ----
+
+    public static boolean canPlaceWidget(BentoPage page, int x, int y, int w, int h, int ignoreWidgetId) {
+        if (page == null) return false;
+        if (x < 0 || y < 0 || w < 1 || h < 1 || x + w > GRID_SIZE || y + h > GRID_SIZE) {
+            return false;
+        }
+        if (ignoreWidgetId <= 0 && page.widgets().size() >= MAX_WIDGETS_PER_PAGE) {
+            return false;
+        }
+        for (BentoWidget existing : page.widgets()) {
+            if (existing.id() == ignoreWidgetId) {
+                continue;
+            }
+            if (existing.overlaps(x, y, w, h)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static int nextWidgetId(BentoPage page) {
+        int max = 0;
+        if (page != null) {
+            for (BentoWidget w : page.widgets()) {
+                if (w.id() > max) {
+                    max = w.id();
+                }
+            }
+        }
+        return max + 1;
+    }
+
+    public static BentoPage upsertWidget(BentoPage page, BentoWidget candidate) {
+        if (page == null || candidate == null) return page;
+        boolean replacing = page.findById(candidate.id()) != null;
+        if (!canPlaceWidget(page, candidate.x(), candidate.y(), candidate.w(), candidate.h(), replacing ? candidate.id() : -1)) {
+            return page;
+        }
+        List<BentoWidget> next = new ArrayList<>(page.widgets().size() + 1);
+        boolean replaced = false;
+        for (BentoWidget existing : page.widgets()) {
+            if (existing.id() == candidate.id()) {
+                next.add(candidate);
+                replaced = true;
+            } else {
+                next.add(existing);
+            }
+        }
+        if (!replaced) {
+            next.add(candidate);
+        }
+        return new BentoPage(page.index(), page.name(), next);
+    }
+
+    public static BentoPage removeWidget(BentoPage page, int widgetId) {
+        if (page == null) return null;
+        List<BentoWidget> next = new ArrayList<>(page.widgets().size());
+        for (BentoWidget existing : page.widgets()) {
+            if (existing.id() != widgetId) {
+                next.add(existing);
+            }
+        }
+        return new BentoPage(page.index(), page.name(), next);
+    }
+
+    // ---- Hit Testing & Interaction Math ----
+
+    public static HitResult hitTest(BentoPage page, double u, double v) {
+        if (page == null || !Double.isFinite(u) || !Double.isFinite(v)) {
+            return null;
+        }
+        if (u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0) {
+            return null;
+        }
+        double gx = u * GRID_SIZE;
+        double gy = v * GRID_SIZE;
+        for (BentoWidget w : page.widgets()) {
+            if (gx >= w.x() && gx <= w.x() + w.w() && gy >= w.y() && gy <= w.y() + w.h()) {
+                double lu = clamp01((gx - w.x()) / w.w());
+                double lv = clamp01((gy - w.y()) / w.h());
+                return new HitResult(w, lu, lv);
+            }
+        }
+        return null;
+    }
+
+    /** Horizontal slider when {@code w >= h}, vertical bottom-to-top slider when {@code h > w}. */
+    public static double computeSliderValue(BentoWidget widget, double localU, double localV) {
+        double norm = widget.w() >= widget.h() ? clamp01(localU) : clamp01(1.0 - localV);
+        return widget.normToValue(norm);
+    }
+
+    /** Maps a vertical touch inside a {@code TERMINAL} widget to a 0-based line index. */
+    public static int computeTerminalRow(double localV, int totalLines) {
+        if (totalLines <= 0) return -1;
+        int row = (int) Math.floor(clamp01(localV) * totalLines);
+        return clampInt(row, 0, totalLines - 1);
+    }
+
+    /**
+     * Resolves the active page given a local tab change and/or wired {@code Page} input.
+     *
+     * <p>When {@code lockPageToWire} is {@code true} and the wire is connected, the wired page
+     * always wins. Otherwise, the wired page overrides only when its integer value changes.
+     */
+    public static int resolveActivePage(
+            int currentPage,
+            boolean pageWireConnected,
+            double wiredPageValue,
+            int lastWiredPage,
+            boolean lockPageToWire
+    ) {
+        int safeCurrent = clampInt(currentPage, 0, MAX_PAGES - 1);
+        if (!pageWireConnected || !Double.isFinite(wiredPageValue)) {
+            return safeCurrent;
+        }
+        int wirePage = clampInt((int) Math.floor(wiredPageValue + 0.5), 0, MAX_PAGES - 1);
+        if (lockPageToWire) {
+            return wirePage;
+        }
+        if (wirePage != lastWiredPage) {
+            return wirePage;
+        }
+        return safeCurrent;
+    }
+
+    // ---- 3 Labeled Edge/Rear Port Banks ("Computer Tower I/O") ----
+
+    public static PortBank classifyPortBank(double u, double v) {
+        if (!Double.isFinite(u) || !Double.isFinite(v)) {
+            return PortBank.ALL;
+        }
+        if (u <= 0.14) return PortBank.DISPLAY;
+        if (u >= 0.86) return PortBank.CONTROLS;
+        if (v >= 0.86) return PortBank.BUS;
+        return PortBank.ALL;
+    }
+
+    public static boolean portBelongsToBank(String portId, PortBank bank) {
+        if (bank == null || bank == PortBank.ALL || portId == null) {
+            return true;
+        }
+        return switch (bank) {
+            case DISPLAY -> portId.startsWith("In_") || portId.equals("Page")
+                    || portId.equals("ScreenFeed") || portId.equals("CameraRef") || portId.equals("Color");
+            case CONTROLS -> portId.startsWith("Out_") || portId.equals("TouchX")
+                    || portId.equals("TouchY") || portId.equals("Touched") || portId.equals("ActivePage");
+            case BUS -> portId.equals("ScreenFeed") || portId.equals("TouchEvent")
+                    || portId.equals("Page") || portId.equals("ActivePage") || portId.equals("CameraRef");
+            case ALL -> true;
+        };
+    }
+
+    public static String formatTouchEvent(int page, BentoWidget widget, double value, double localU, double localV) {
+        if (widget == null) return "";
+        return String.format(
+                Locale.ROOT,
+                "p=%d;id=%d;k=%s;ch=%d;v=%.3f;u=%.3f;lv=%.3f",
+                clampInt(page, 0, MAX_PAGES - 1),
+                widget.id(),
+                widget.kind().serializedName(),
+                widget.channel(),
+                Double.isFinite(value) ? value : 0.0,
+                clamp01(localU),
+                clamp01(localV)
+        );
+    }
+
+    /**
+     * Projects a block-local hit position {@code [0..1]^3} into the {@code [0..1]^2} UV coordinates
+     * of the screen's {@code 14/16} inner display canvas, matching
+     * {@code WireScreenRenderer#alignToScreenFace} across all 12 {@code (FACE, FACING)} orientations.
+     *
+     * @return {@code {u, v}} clamped to {@code [0..1]} inside the active face, or {@code null} if outside.
+     */
+    public static double[] projectHitToUv(
+            MountFace face,
+            MountFacing facing,
+            double localX,
+            double localY,
+            double localZ
+    ) {
+        if (face == null || facing == null) return null;
+        double dx = localX - 0.5;
+        double dy = localY - 0.5;
+        double dz = localZ - 0.5;
+
+        double screenX;
+        double screenY;
+
+        switch (face) {
+            case FLOOR -> {
+                double yRot = switch (facing) {
+                    case SOUTH -> Math.PI;
+                    case WEST -> Math.PI * 0.5;
+                    case EAST -> -Math.PI * 0.5;
+                    default -> 0.0;
+                };
+                double c = Math.cos(yRot);
+                double s = Math.sin(yRot);
+                // Match Ry(yRot) * Rx(-90): local X' = (c, 0, -s), local Y' = (-s, 0, -c)
+                screenX = dx * c - dz * s;
+                screenY = -dx * s - dz * c;
+            }
+            case CEILING -> {
+                double yRot = switch (facing) {
+                    case SOUTH -> 0.0;
+                    case WEST -> -Math.PI * 0.5;
+                    case EAST -> Math.PI * 0.5;
+                    default -> Math.PI;
+                };
+                double c = Math.cos(yRot);
+                double s = Math.sin(yRot);
+                // Match Ry(yRot) * Rx(+90): local X' = (c, 0, -s), local Y' = (s, 0, c)
+                screenX = dx * c - dz * s;
+                screenY = dx * s + dz * c;
+            }
+            case WALL -> {
+                double yRot = switch (facing) {
+                    case NORTH -> Math.PI;
+                    case WEST -> -Math.PI * 0.5;
+                    case EAST -> Math.PI * 0.5;
+                    default -> 0.0; // SOUTH
+                };
+                double c = Math.cos(yRot);
+                double s = Math.sin(yRot);
+                // Match Ry(yRot): local X' = (c, 0, -s), local Y' = (0, 1, 0)
+                screenX = dx * c - dz * s;
+                screenY = dy;
+            }
+            default -> {
+                return null;
+            }
+        }
+
+        double u = (screenX / INNER_SPAN) + 0.5;
+        double v = (-screenY / INNER_SPAN) + 0.5;
+        return new double[]{u, v};
+    }
+
+    /** Clamps raw projected UV to {@code [0..1]} if within the full block face, else {@code null}. */
+    public static double[] projectHitToFaceUv(
+            MountFace face,
+            MountFacing facing,
+            double localX,
+            double localY,
+            double localZ
+    ) {
+        double[] uv = projectHitToUv(face, facing, localX, localY, localZ);
+        if (uv == null) return null;
+        return new double[]{
+                clamp01(((uv[0] - 0.5) * INNER_SPAN) + 0.5),
+                clamp01(((uv[1] - 0.5) * INNER_SPAN) + 0.5)
+        };
+    }
+
+    public static String sanitize(String raw, int maxLen) {
+        if (raw == null || raw.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(Math.min(raw.length(), maxLen));
+        for (int i = 0; i < raw.length() && sb.length() < maxLen; i++) {
+            char c = raw.charAt(i);
+            if (c >= 32 && c != 127) {
+                sb.append(c);
+            }
+        }
+        return sb.toString().trim();
+    }
+
+    public static int clampInt(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public static double clamp01(double value) {
+        if (!Double.isFinite(value)) return 0.0;
+        return Math.max(0.0, Math.min(1.0, value));
+    }
+}

@@ -231,4 +231,20 @@ public final class ClientScreenOpener {
     public static void openBlockReader(com.exotria.createbrasswire.network.BlockReaderOpenPayload payload) {
         Minecraft.getInstance().setScreen(new com.exotria.createbrasswire.client.screen.BlockReaderScreen(payload));
     }
+
+    public static void openTouchscreenConfig(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenConfigScreen(be));
+        }
+    }
+
+    public static void openTouchscreenFocus(BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null
+                && mc.level.getBlockEntity(pos) instanceof com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenFocusScreen(be));
+        }
+    }
 }

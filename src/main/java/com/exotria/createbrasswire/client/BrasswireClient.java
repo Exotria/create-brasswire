@@ -117,6 +117,10 @@ public final class BrasswireClient {
                     ModBlockEntities.BRASS_PUNCHCARD_CAROUSEL.get(),
                     com.exotria.createbrasswire.client.render.PunchcardCarouselRenderer::new
             );
+            event.registerBlockEntityRenderer(
+                    com.exotria.createbrasswire.registry.ModBlockEntities.WIRE_TOUCHSCREEN.get(),
+                    com.exotria.createbrasswire.client.render.WireTouchscreenRenderer::new
+            );
             event.registerEntityRenderer(
                     com.exotria.createbrasswire.registry.ModEntities.BRASSWIRE_SEAT.get(),
                     net.minecraft.client.renderer.entity.NoopRenderer::new
@@ -138,7 +142,8 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_BUTTON.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.WIRE_RGB_LAMP.get(),
                     com.exotria.createbrasswire.registry.ModBlocks.FX_EMITTER.get(),
-                    com.exotria.createbrasswire.registry.ModBlocks.COCKPIT_BUTTON.get()
+                    com.exotria.createbrasswire.registry.ModBlocks.COCKPIT_BUTTON.get(),
+                    com.exotria.createbrasswire.registry.ModBlocks.WIRE_TOUCHSCREEN.get()
             );
         }
 
@@ -208,6 +213,7 @@ public final class BrasswireClient {
                 // Full-face panels & full blocks keep their baked models directly
                 String path = loc.id().getPath();
                 if ("wire_screen".equals(path)
+                        || "wire_touchscreen".equals(path)
                         || "wire_rgb_lamp".equals(path)
                         || "brass_throttle_lever".equals(path)
                         || "brass_panel_slider".equals(path)

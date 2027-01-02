@@ -43,6 +43,7 @@ public final class BrasswireItemDocs {
             "wire_logistics_bridge",
             "sable_vehicle_sensor",
             "wire_screen",
+            "wire_touchscreen",
             "fx_emitter",
             "black_box_logger",
             "brass_throttle_lever",

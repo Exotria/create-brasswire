@@ -716,5 +716,26 @@
   "screen.create_brasswire.block_reader.no_fields": "No matching BlockState or NBT fields.",
   "screen.create_brasswire.block_reader.footer_hint": "Click a row to bind it to the selected Field channel (A-D).",
   "message.create_brasswire.block_reader_linked": "Block Reader linked to (%s, %s, %s).",
-  "message.create_brasswire.block_reader_unlinked": "Block Reader reset to attached block."
+  "message.create_brasswire.block_reader_unlinked": "Block Reader reset to attached block.",
+
+  "block.create_brasswire.wire_touchscreen": "Wire Touchscreen",
+  "tooltip.create_brasswire.wire_touchscreen.summary": "Interactive 12x12 Bento touchscreen with 4 pages, Brass CRT or tintable HUD Glass, and 3 mounting depths.",
+  "tooltip.create_brasswire.wire_touchscreen.usage": "Right-click widgets to interact in-world. Click [+] Focus or Camera Link for player-local cursor mode. Shift+Right-click or Toolgun Configure opens the Bento editor.",
+  "tooltip.create_brasswire.wire_touchscreen.ports": "In: In_1..In_8, Page, ScreenFeed, CameraRef, Color. Out: Out_1..Out_8, TouchX, TouchY, Touched, ActivePage, TouchEvent. Edge banks filter Display / Controls / Bus.",
+  "tooltip.create_brasswire.wire_touchscreen.tip": "Switch to HUD Glass with Back/Middle/Front depth for airship windshields and cockpit canopies.",
+  "ui.create_brasswire.port_picker.show_all": "Show All Ports",
+  "screen.create_brasswire.touchscreen.config_title": "Wire Touchscreen",
+  "screen.create_brasswire.touchscreen.focus_title": "Touchscreen Focus",
+  "screen.create_brasswire.touchscreen.focus_hint": "Player-local cursor overlay · Click × or Esc to exit",
+  "screen.create_brasswire.touchscreen.label": "Panel Title",
+  "screen.create_brasswire.touchscreen.presets_header": "Quick Bento Presets (12x12 Grid)",
+  "screen.create_brasswire.touchscreen.preset_buttons": "4 Buttons + Status",
+  "screen.create_brasswire.touchscreen.preset_radar": "XY Radar + Controls",
+  "screen.create_brasswire.touchscreen.preset_telemetry": "Telemetry Console",
+  "screen.create_brasswire.touchscreen.preset_terminal": "Companion Terminal",
+  "screen.create_brasswire.touchscreen.drag_hint": "Drag empty cells to add widget",
+  "screen.create_brasswire.touchscreen.widget_label": "Widget Label",
+  "screen.create_brasswire.touchscreen.delete_widget": "Delete Widget",
+  "screen.create_brasswire.touchscreen.cam_ready": "CAM LINKED · FOCUS VIEW (P5A)",
+  "screen.create_brasswire.touchscreen.cam_none": "NO CAMERA LINKED"
 }

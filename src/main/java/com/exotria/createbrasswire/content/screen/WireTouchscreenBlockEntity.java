@@ -1,0 +1,714 @@
+package com.exotria.createbrasswire.content.screen;
+
+import com.exotria.createbrasswire.config.BrasswireConfig;
+import com.exotria.createbrasswire.content.base.AbstractWireBlock;
+import com.exotria.createbrasswire.content.base.AbstractWireBlockEntity;
+import com.exotria.createbrasswire.content.base.SlotVisual;
+import com.exotria.createbrasswire.core.port.PortDirection;
+import com.exotria.createbrasswire.core.port.PortSpec;
+import com.exotria.createbrasswire.core.port.WireEvaluationContext;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoPage;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoWidget;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.ButtonAction;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.CanvasDocument;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.HitResult;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PanelStyle;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PlacementDepth;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PortBank;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind;
+import com.exotria.createbrasswire.core.value.PortType;
+import com.exotria.createbrasswire.core.value.Vec3d;
+import com.exotria.createbrasswire.core.value.WireValue;
+import com.exotria.createbrasswire.registry.ModBlockEntities;
+import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Event-driven {@link AbstractWireBlockEntity} backing {@link WireTouchscreenBlock}.
+ *
+ * <p>Uses the shared {@link BentoCanvasLayout} {@code 12 × 12} grid with 4 pages, dynamic port
+ * aliasing ({@code Out_1 [Launch]}), 3 labeled edge/rear port banks ({@code Display},
+ * {@code Controls}, {@code Bus}), zero idle {@code BlockEntityTicker}, and rate-limited 5 Hz sync.
+ */
+public class WireTouchscreenBlockEntity extends AbstractWireBlockEntity implements ClipboardCloneable {
+
+    private CanvasDocument document = BentoCanvasLayout.defaultDocument();
+    private List<PortSpec> cachedPorts = buildPorts(document);
+
+    private int activePage = 0;
+    private int lastWiredPage = Integer.MIN_VALUE;
+
+    // Live channel outputs & pulse timers (1..8 stored at index 0..7)
+    private final double[] outValues = new double[BentoCanvasLayout.MAX_CHANNELS];
+    private final int[] momentaryTicks = new int[BentoCanvasLayout.MAX_CHANNELS];
+    private double touchX = 0.5;
+    private double touchY = 0.5;
+    private int touchPulseTicks = 0;
+    private String lastTouchEvent = "";
+
+    // Cached input snapshot synced compactly to clients for zero per-frame formatting
+    private final double[] inNumbers = new double[BentoCanvasLayout.MAX_CHANNELS];
+    private final String[] inText = new String[BentoCanvasLayout.MAX_CHANNELS];
+    private String screenFeed = "";
+    private boolean cameraLinked = false;
+    private int accentRgb = document.theme().primaryRgb();
+
+    private long lastSyncTick = Long.MIN_VALUE;
+    private boolean pendingDeferredSync = false;
+
+    public WireTouchscreenBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.WIRE_TOUCHSCREEN.get(), pos, state);
+        Arrays.fill(inText, "");
+        seedDefaultOutputs();
+    }
+
+    private void seedDefaultOutputs() {
+        for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
+            setOutputValue("Out_" + (i + 1), WireValue.ofNumber(outValues[i]));
+        }
+        setOutputValue("TouchX", WireValue.ofNumber(touchX));
+        setOutputValue("TouchY", WireValue.ofNumber(touchY));
+        setOutputValue("Touched", WireValue.ofNumber(touchPulseTicks > 0 ? 1.0 : 0.0));
+        setOutputValue("ActivePage", WireValue.ofNumber(activePage));
+        setOutputValue("TouchEvent", WireValue.ofString(lastTouchEvent));
+    }
+
+    private static List<PortSpec> buildPorts(CanvasDocument doc) {
+        List<PortSpec> list = new ArrayList<>(24);
+        // Simple inputs: In_1..In_4, Page, ScreenFeed
+        for (int ch = 1; ch <= 4; ch++) {
+            list.add(aliasedPort("In_" + ch, doc.findChannelLabel(ch, false), PortDirection.INPUT, PortType.ANY, WireValue.ZERO, false));
+        }
+        list.add(PortSpec.numberInput("Page", 0.0));
+        list.add(PortSpec.stringInput("ScreenFeed"));
+
+        // Advanced inputs: In_5..In_8, CameraRef, Color
+        for (int ch = 5; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
+            list.add(aliasedPort("In_" + ch, doc.findChannelLabel(ch, false), PortDirection.INPUT, PortType.ANY, WireValue.ZERO, true));
+        }
+        list.add(PortSpec.targetInput("CameraRef").asAdvanced());
+        list.add(PortSpec.numberInput("Color", doc.theme().primaryRgb()).asAdvanced());
+
+        // Simple outputs: Out_1..Out_4, TouchX, TouchY, Touched, ActivePage, TouchEvent
+        for (int ch = 1; ch <= 4; ch++) {
+            list.add(aliasedPort("Out_" + ch, doc.findChannelLabel(ch, true), PortDirection.OUTPUT, PortType.NUMBER, WireValue.ZERO, false));
+        }
+        list.add(PortSpec.numberOutput("TouchX"));
+        list.add(PortSpec.numberOutput("TouchY"));
+        list.add(PortSpec.numberOutput("Touched"));
+        list.add(PortSpec.numberOutput("ActivePage"));
+        list.add(PortSpec.stringOutput("TouchEvent"));
+
+        // Advanced outputs: Out_5..Out_8
+        for (int ch = 5; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
+            list.add(aliasedPort("Out_" + ch, doc.findChannelLabel(ch, true), PortDirection.OUTPUT, PortType.NUMBER, WireValue.ZERO, true));
+        }
+        return List.copyOf(list);
+    }
+
+    private static PortSpec aliasedPort(
+            String id,
+            String label,
+            PortDirection dir,
+            PortType type,
+            WireValue defaultVal,
+            boolean advanced
+    ) {
+        String display = (label != null && !label.isEmpty()) ? id + " [" + label + "]" : id;
+        return new PortSpec(id, display, dir, type, defaultVal, advanced);
+    }
+
+    // ---- Public getters for Renderer / Screens ----
+
+    public CanvasDocument getDocument() {
+        return document;
+    }
+
+    public int getActivePage() {
+        return activePage;
+    }
+
+    public double getOutputChannel(int channel1Based) {
+        int idx = BentoCanvasLayout.clampInt(channel1Based - 1, 0, BentoCanvasLayout.MAX_CHANNELS - 1);
+        return outValues[idx];
+    }
+
+    public double getInputNumber(int channel1Based) {
+        int idx = BentoCanvasLayout.clampInt(channel1Based - 1, 0, BentoCanvasLayout.MAX_CHANNELS - 1);
+        return inNumbers[idx];
+    }
+
+    public String getInputText(int channel1Based) {
+        int idx = BentoCanvasLayout.clampInt(channel1Based - 1, 0, BentoCanvasLayout.MAX_CHANNELS - 1);
+        return inText[idx] == null ? "" : inText[idx];
+    }
+
+    public String getScreenFeed() {
+        return screenFeed == null ? "" : screenFeed;
+    }
+
+    public boolean isCameraLinked() {
+        return cameraLinked;
+    }
+
+    public int getAccentRgb() {
+        return accentRgb;
+    }
+
+    public double getTouchX() {
+        return touchX;
+    }
+
+    public double getTouchY() {
+        return touchY;
+    }
+
+    public boolean isTouchPulsing() {
+        return touchPulseTicks > 0;
+    }
+
+    public List<String> getTerminalLines() {
+        if (screenFeed == null || screenFeed.isEmpty()) {
+            return List.of();
+        }
+        String[] raw = screenFeed.split("\\r?\\n");
+        List<String> lines = new ArrayList<>(Math.min(raw.length, 16));
+        for (int i = 0; i < raw.length && i < 16; i++) {
+            lines.add(raw[i]);
+        }
+        return lines;
+    }
+
+    @Override
+    public List<PortSpec> getPorts() {
+        return cachedPorts;
+    }
+
+    // ---- Interaction ----
+
+    public void handleSurfaceClick(double localX, double localY, double localZ, Player player) {
+        BlockState state = getBlockState();
+        double[] uv = BentoCanvasLayout.projectHitToUv(
+                WireTouchscreenBlock.toMountFace(state.getValue(AbstractWireBlock.FACE)),
+                WireTouchscreenBlock.toMountFacing(state.getValue(AbstractWireBlock.FACING)),
+                localX, localY, localZ
+        );
+        if (uv == null) {
+            return;
+        }
+        HitResult hr = BentoCanvasLayout.hitTest(document.page(activePage), uv[0], uv[1]);
+        if (hr == null) {
+            return;
+        }
+        handleWidgetInteraction(activePage, hr.widget().id(), hr.localU(), hr.localV(), player);
+    }
+
+    public void handleWidgetInteraction(int pageIndex, int widgetId, double localU, double localV, @Nullable Player player) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        int safePage = BentoCanvasLayout.clampInt(pageIndex, 0, BentoCanvasLayout.MAX_PAGES - 1);
+        BentoPage page = document.page(safePage);
+        BentoWidget widget = page.findById(widgetId);
+        if (widget == null) {
+            return;
+        }
+        if (widget.kind() == WidgetKind.FOCUS_BUTTON || widget.kind() == WidgetKind.CAMERA_LINK) {
+            // Player-local focus action never mutates server outputs
+            return;
+        }
+
+        double u = BentoCanvasLayout.clamp01(localU);
+        double v = BentoCanvasLayout.clamp01(localV);
+        int chIdx = widget.channel() - 1;
+        double eventValue = 1.0;
+        boolean outputsChanged = false;
+
+        switch (widget.kind()) {
+            case BUTTON -> {
+                if (widget.action() == ButtonAction.GO_TO_PAGE) {
+                    int target = BentoCanvasLayout.clampInt(widget.targetPage(), 0, BentoCanvasLayout.MAX_PAGES - 1);
+                    if (target != activePage) {
+                        activePage = target;
+                        setOutputValue("ActivePage", WireValue.ofNumber(activePage));
+                        outputsChanged = true;
+                    }
+                    eventValue = activePage;
+                } else if (widget.action() == ButtonAction.TOGGLE) {
+                    double next = outValues[chIdx] >= (widget.minValue() + widget.maxValue()) * 0.5
+                            ? widget.minValue()
+                            : widget.maxValue();
+                    outValues[chIdx] = next;
+                    momentaryTicks[chIdx] = 0;
+                    setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(next));
+                    eventValue = next;
+                    outputsChanged = true;
+                } else {
+                    outValues[chIdx] = widget.maxValue();
+                    momentaryTicks[chIdx] = BentoCanvasLayout.TOUCH_PULSE_TICKS;
+                    setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(widget.maxValue()));
+                    eventValue = widget.maxValue();
+                    outputsChanged = true;
+                }
+            }
+            case SLIDER -> {
+                double val = BentoCanvasLayout.computeSliderValue(widget, u, v);
+                outValues[chIdx] = val;
+                momentaryTicks[chIdx] = 0;
+                setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(val));
+                eventValue = val;
+                outputsChanged = true;
+            }
+            case XY_PAD -> {
+                touchX = u;
+                touchY = 1.0 - v;
+                setOutputValue("TouchX", WireValue.ofNumber(touchX));
+                setOutputValue("TouchY", WireValue.ofNumber(touchY));
+                eventValue = u;
+                outputsChanged = true;
+            }
+            case TERMINAL -> {
+                List<String> lines = getTerminalLines();
+                int row = BentoCanvasLayout.computeTerminalRow(v, Math.max(1, lines.size()));
+                outValues[chIdx] = row;
+                setOutputValue("Out_" + widget.channel(), WireValue.ofNumber(row));
+                eventValue = row;
+                outputsChanged = true;
+            }
+            default -> {
+                // Display widgets emit only TouchX/TouchY/Touched/TouchEvent below
+                eventValue = 0.0;
+            }
+        }
+
+        touchX = u;
+        touchY = 1.0 - v;
+        touchPulseTicks = BentoCanvasLayout.TOUCH_PULSE_TICKS;
+        lastTouchEvent = BentoCanvasLayout.formatTouchEvent(safePage, widget, eventValue, u, v);
+        setOutputValue("TouchX", WireValue.ofNumber(touchX));
+        setOutputValue("TouchY", WireValue.ofNumber(touchY));
+        setOutputValue("Touched", WireValue.ofNumber(1.0));
+        setOutputValue("TouchEvent", WireValue.ofString(lastTouchEvent));
+
+        if (player != null) {
+            level.playSound(null, worldPosition, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.35f, outputsChanged ? 1.25f : 1.0f);
+        }
+
+        requestActiveTick();
+        markDirtyAndSchedule(0);
+        syncImmediate();
+    }
+
+    @Override
+    public boolean onScheduledActiveTick() {
+        if (level == null || level.isClientSide || isRemoved()) {
+            return false;
+        }
+        boolean changed = false;
+        boolean keepTicking = false;
+
+        if (touchPulseTicks > 0) {
+            touchPulseTicks--;
+            if (touchPulseTicks == 0) {
+                setOutputValue("Touched", WireValue.ofNumber(0.0));
+                changed = true;
+            } else {
+                keepTicking = true;
+            }
+        }
+
+        for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
+            if (momentaryTicks[i] > 0) {
+                momentaryTicks[i]--;
+                if (momentaryTicks[i] == 0) {
+                    double offVal = findButtonOffValue(i + 1);
+                    outValues[i] = offVal;
+                    setOutputValue("Out_" + (i + 1), WireValue.ofNumber(offVal));
+                    changed = true;
+                } else {
+                    keepTicking = true;
+                }
+            }
+        }
+
+        if (changed) {
+            markDirtyAndSchedule(0);
+            requestRateLimitedSync();
+        }
+
+        if (pendingDeferredSync) {
+            int minInterval = minSyncIntervalTicks();
+            long now = level.getGameTime();
+            if (lastSyncTick == Long.MIN_VALUE || now - lastSyncTick >= minInterval) {
+                pendingDeferredSync = false;
+                lastSyncTick = now;
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            } else {
+                keepTicking = true;
+            }
+        }
+
+        return keepTicking;
+    }
+
+    private double findButtonOffValue(int channel1Based) {
+        for (BentoPage page : document.pages()) {
+            for (BentoWidget w : page.widgets()) {
+                if (w.kind() == WidgetKind.BUTTON && w.channel() == channel1Based && w.action() == ButtonAction.MOMENTARY) {
+                    return w.minValue();
+                }
+            }
+        }
+        return 0.0;
+    }
+
+    // ---- Graph Evaluation ----
+
+    @Override
+    public boolean evaluate(WireEvaluationContext context) {
+        boolean visualChanged = false;
+        boolean pageOutputChanged = false;
+
+        for (int ch = 1; ch <= BentoCanvasLayout.MAX_CHANNELS; ch++) {
+            WireValue v = context.getInput("In_" + ch);
+            double num = v == null ? 0.0 : v.asNumber();
+            String str = v == null ? "" : v.formatCompact();
+            if (Math.abs(inNumbers[ch - 1] - num) > 1e-6 || !str.equals(inText[ch - 1])) {
+                inNumbers[ch - 1] = num;
+                inText[ch - 1] = str;
+                visualChanged = true;
+            }
+        }
+
+        boolean feedConnected = context.isConnected("ScreenFeed");
+        String feed = feedConnected && context.getInput("ScreenFeed") != null
+                ? context.getInput("ScreenFeed").asString()
+                : "";
+        if (feed.length() > 1024) {
+            feed = feed.substring(0, 1024);
+        }
+        if (!feed.equals(screenFeed)) {
+            screenFeed = feed;
+            visualChanged = true;
+        }
+
+        boolean cam = context.isConnected("CameraRef") && context.getInput("CameraRef") != null
+                && context.getInput("CameraRef").asTarget().kind() != com.exotria.createbrasswire.core.value.TargetRef.Kind.NONE;
+        if (cam != cameraLinked) {
+            cameraLinked = cam;
+            visualChanged = true;
+        }
+
+        int nextAccent = document.theme().primaryRgb();
+        if (context.isConnected("Color") && context.getInput("Color") != null) {
+            nextAccent = ((int) Math.round(context.getInput("Color").asNumber())) & 0xFFFFFF;
+        }
+        if (nextAccent != accentRgb) {
+            accentRgb = nextAccent;
+            visualChanged = true;
+        }
+
+        boolean pageConnected = context.isConnected("Page");
+        double wiredPage = pageConnected && context.getInput("Page") != null
+                ? context.getInput("Page").asNumber()
+                : 0.0;
+        int resolvedPage = BentoCanvasLayout.resolveActivePage(
+                activePage,
+                pageConnected,
+                wiredPage,
+                lastWiredPage,
+                document.lockPageToWire()
+        );
+        if (pageConnected) {
+            lastWiredPage = BentoCanvasLayout.clampInt((int) Math.floor(wiredPage + 0.5), 0, BentoCanvasLayout.MAX_PAGES - 1);
+        } else {
+            lastWiredPage = Integer.MIN_VALUE;
+        }
+        if (resolvedPage != activePage) {
+            activePage = resolvedPage;
+            setOutputValue("ActivePage", WireValue.ofNumber(activePage));
+            visualChanged = true;
+            pageOutputChanged = true;
+        }
+
+        if (visualChanged) {
+            setChanged();
+            requestRateLimitedSync();
+        }
+        return pageOutputChanged;
+    }
+
+    // ---- Config & BlockState ----
+
+    public void applyDocument(CanvasDocument nextDoc) {
+        if (nextDoc == null) {
+            return;
+        }
+        this.document = nextDoc;
+        this.customLabel = nextDoc.title();
+        this.cachedPorts = buildPorts(nextDoc);
+        this.accentRgb = nextDoc.theme().primaryRgb();
+        invalidateWireCapability();
+
+        if (level != null && !level.isClientSide) {
+            BlockState state = getBlockState();
+            if (state.hasProperty(WireTouchscreenBlock.STYLE) && state.hasProperty(WireTouchscreenBlock.DEPTH)) {
+                BlockState nextState = state
+                        .setValue(WireTouchscreenBlock.STYLE, WireTouchscreenBlock.StyleProp.fromModel(nextDoc.style()))
+                        .setValue(WireTouchscreenBlock.DEPTH, WireTouchscreenBlock.DepthProp.fromModel(nextDoc.depth()));
+                if (!nextState.equals(state)) {
+                    level.setBlock(worldPosition, nextState, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        markDirtyAndSchedule(0);
+        syncImmediate();
+    }
+
+    public void applyClientConfig(CompoundTag tag, ServerPlayer player) {
+        CanvasDocument nextDoc = BentoCanvasNbt.readDocument(tag);
+        applyDocument(nextDoc);
+    }
+
+    // ---- Port Banks & Anchors ----
+
+    @Nullable
+    @Override
+    public List<PortSpec> filterPortsForHitLocation(int slot, double localX, double localY, double localZ) {
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return null;
+        }
+        double[] uv = BentoCanvasLayout.projectHitToFaceUv(
+                WireTouchscreenBlock.toMountFace(state.getValue(AbstractWireBlock.FACE)),
+                WireTouchscreenBlock.toMountFacing(state.getValue(AbstractWireBlock.FACING)),
+                localX, localY, localZ
+        );
+        if (uv == null) {
+            return null;
+        }
+        PortBank bank = BentoCanvasLayout.classifyPortBank(uv[0], uv[1]);
+        if (bank == PortBank.ALL) {
+            return null;
+        }
+        List<PortSpec> filtered = new ArrayList<>();
+        for (PortSpec spec : cachedPorts) {
+            if (BentoCanvasLayout.portBelongsToBank(spec.id(), bank)) {
+                filtered.add(spec);
+            }
+        }
+        return filtered.isEmpty() ? null : List.copyOf(filtered);
+    }
+
+    @Override
+    public Vec3 getWireAnchorLocal(int slot) {
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return new Vec3(0.5, 0.5, 0.5);
+        }
+        double d = document.depth().midDepthNormalized();
+        AttachFace face = state.getValue(AbstractWireBlock.FACE);
+        if (face == AttachFace.FLOOR) return new Vec3(0.5, d, 0.5);
+        if (face == AttachFace.CEILING) return new Vec3(0.5, 1.0 - d, 0.5);
+        return switch (state.getValue(AbstractWireBlock.FACING)) {
+            case NORTH -> new Vec3(0.5, 0.5, 1.0 - d);
+            case SOUTH -> new Vec3(0.5, 0.5, d);
+            case WEST -> new Vec3(1.0 - d, 0.5, 0.5);
+            default -> new Vec3(d, 0.5, 0.5);
+        };
+    }
+
+    @Override
+    public Vec3d computeSmartEdgeAnchor(int slot, Vec3d targetRelToBlock, List<Vec3d> existingAnchors) {
+        Vec3d base = WireScreenBlockEntity.computeClosestBezelAnchor(getBlockState(), targetRelToBlock, existingAnchors);
+        BlockState state = getBlockState();
+        if (!state.hasProperty(AbstractWireBlock.FACE) || !state.hasProperty(AbstractWireBlock.FACING)) {
+            return base;
+        }
+        double shift = document.depth().midDepthNormalized() - PlacementDepth.BACK.midDepthNormalized();
+        if (Math.abs(shift) < 1e-4) {
+            return base;
+        }
+        AttachFace face = state.getValue(AbstractWireBlock.FACE);
+        if (face == AttachFace.FLOOR) return new Vec3d(base.x(), clamp01(base.y() + shift), base.z());
+        if (face == AttachFace.CEILING) return new Vec3d(base.x(), clamp01(base.y() - shift), base.z());
+        return switch (state.getValue(AbstractWireBlock.FACING)) {
+            case NORTH -> new Vec3d(base.x(), base.y(), clamp01(base.z() - shift));
+            case SOUTH -> new Vec3d(base.x(), base.y(), clamp01(base.z() + shift));
+            case WEST -> new Vec3d(clamp01(base.x() - shift), base.y(), base.z());
+            default -> new Vec3d(clamp01(base.x() + shift), base.y(), base.z());
+        };
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0.0, Math.min(1.0, v));
+    }
+
+    @Override
+    public SlotVisual getSlotVisual(int slot) {
+        if (slot != 0) {
+            return SlotVisual.EMPTY;
+        }
+        int tint = document.style() == PanelStyle.HUD_GLASS ? document.glassTintRgb() : 0xFFFFFF;
+        return SlotVisual.tinted("touchscreen", tint);
+    }
+
+    @Override
+    public String getInspectTitle() {
+        String name = document.title().isEmpty() ? "Wire Touchscreen" : document.title();
+        return name + " [P" + (activePage + 1) + "]";
+    }
+
+    @Override
+    public String getExtraStatusBadge() {
+        return document.style() == PanelStyle.HUD_GLASS ? "HUD Glass" : "CRT";
+    }
+
+    @Override
+    public void appendJadeSummary(List<Component> lines, int slot) {
+        lines.add(Component.literal(document.style().displayName() + " | " + document.depth().displayName() + " | Page " + (activePage + 1) + "/4")
+                .withStyle(ChatFormatting.GOLD));
+    }
+
+    // ---- Sync Helpers ----
+
+    private int minSyncIntervalTicks() {
+        return BrasswireConfig.SERVER_SPEC.isLoaded()
+                ? BrasswireConfig.SERVER.screenMinSyncIntervalTicks.get()
+                : 4;
+    }
+
+    private void requestRateLimitedSync() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        long now = level.getGameTime();
+        if (lastSyncTick == Long.MIN_VALUE || now - lastSyncTick >= minSyncIntervalTicks()) {
+            pendingDeferredSync = false;
+            lastSyncTick = now;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        } else if (!pendingDeferredSync) {
+            pendingDeferredSync = true;
+            requestActiveTick();
+        }
+    }
+
+    private void syncImmediate() {
+        pendingDeferredSync = false;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            lastSyncTick = level.getGameTime();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    // ---- Create Clipboard ----
+
+    @Override
+    public String getClipboardKey() {
+        return "create_brasswire_touchscreen";
+    }
+
+    @Override
+    public boolean writeToClipboard(HolderLookup.Provider registries, CompoundTag tag, Direction side) {
+        tag.put("Canvas", BentoCanvasNbt.writeDocument(document));
+        return true;
+    }
+
+    @Override
+    public boolean readFromClipboard(HolderLookup.Provider registries, CompoundTag tag, Player player, Direction side, boolean simulate) {
+        if (!tag.contains("Canvas", CompoundTag.TAG_COMPOUND)) {
+            return false;
+        }
+        if (!simulate) {
+            applyDocument(BentoCanvasNbt.readDocument(tag.getCompound("Canvas")));
+        }
+        return true;
+    }
+
+    // ---- NBT Persistence ----
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put("Canvas", BentoCanvasNbt.writeDocument(document));
+        tag.putInt("ActivePage", activePage);
+        tag.putInt("LastWiredPage", lastWiredPage);
+        tag.putDouble("TouchX", touchX);
+        tag.putDouble("TouchY", touchY);
+        tag.putInt("TouchPulse", touchPulseTicks);
+        tag.putString("LastEvt", lastTouchEvent);
+        tag.putInt("AccentRgb", accentRgb & 0xFFFFFF);
+        tag.putBoolean("CamLinked", cameraLinked);
+        if (!screenFeed.isEmpty()) {
+            tag.putString("Feed", screenFeed);
+        }
+        CompoundTag chTag = new CompoundTag();
+        for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
+            if (Math.abs(outValues[i]) > 1e-9) chTag.putDouble("O" + i, outValues[i]);
+            if (momentaryTicks[i] > 0) chTag.putInt("M" + i, momentaryTicks[i]);
+            if (Math.abs(inNumbers[i]) > 1e-9) chTag.putDouble("I" + i, inNumbers[i]);
+            if (inText[i] != null && !inText[i].isEmpty()) chTag.putString("T" + i, inText[i]);
+        }
+        tag.put("Ch", chTag);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        PanelStyle prevStyle = document.style();
+        int prevTint = document.glassTintRgb();
+        document = tag.contains("Canvas", CompoundTag.TAG_COMPOUND)
+                ? BentoCanvasNbt.readDocument(tag.getCompound("Canvas"))
+                : BentoCanvasLayout.defaultDocument();
+        cachedPorts = buildPorts(document);
+        activePage = BentoCanvasLayout.clampInt(tag.getInt("ActivePage"), 0, BentoCanvasLayout.MAX_PAGES - 1);
+        lastWiredPage = tag.contains("LastWiredPage") ? tag.getInt("LastWiredPage") : Integer.MIN_VALUE;
+        touchX = tag.contains("TouchX") ? BentoCanvasLayout.clamp01(tag.getDouble("TouchX")) : 0.5;
+        touchY = tag.contains("TouchY") ? BentoCanvasLayout.clamp01(tag.getDouble("TouchY")) : 0.5;
+        touchPulseTicks = Math.max(0, tag.getInt("TouchPulse"));
+        lastTouchEvent = tag.getString("LastEvt");
+        accentRgb = tag.contains("AccentRgb") ? (tag.getInt("AccentRgb") & 0xFFFFFF) : document.theme().primaryRgb();
+        cameraLinked = tag.getBoolean("CamLinked");
+        screenFeed = tag.getString("Feed");
+
+        Arrays.fill(outValues, 0.0);
+        Arrays.fill(momentaryTicks, 0);
+        Arrays.fill(inNumbers, 0.0);
+        Arrays.fill(inText, "");
+        if (tag.contains("Ch", CompoundTag.TAG_COMPOUND)) {
+            CompoundTag chTag = tag.getCompound("Ch");
+            for (int i = 0; i < BentoCanvasLayout.MAX_CHANNELS; i++) {
+                outValues[i] = chTag.getDouble("O" + i);
+                momentaryTicks[i] = Math.max(0, chTag.getInt("M" + i));
+                inNumbers[i] = chTag.getDouble("I" + i);
+                inText[i] = chTag.getString("T" + i);
+            }
+        }
+        seedDefaultOutputs();
+        if (level != null && level.isClientSide
+                && (document.style() != prevStyle || document.glassTintRgb() != prevTint)) {
+            requestModelDataUpdate();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+}

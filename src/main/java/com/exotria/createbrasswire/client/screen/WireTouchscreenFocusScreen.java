@@ -1,0 +1,244 @@
+package com.exotria.createbrasswire.client.screen;
+
+import com.exotria.createbrasswire.content.screen.WireTouchscreenBlockEntity;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoPage;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoWidget;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.ButtonAction;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.CanvasDocument;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.HitResult;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind;
+import com.exotria.createbrasswire.network.TouchscreenInteractPayload;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Player-local interactive cursor overlay ({@code 228 × 224 px}, GUI Scale 3 safe) opened when
+ * clicking a {@link WidgetKind#FOCUS_BUTTON} or {@link WidgetKind#CAMERA_LINK} widget.
+ *
+ * <p>Only the clicking player enters focus mode; other players are unaffected and no wire fires
+ * when opening or closing this screen. Clicking widgets sends {@link TouchscreenInteractPayload}.
+ */
+public class WireTouchscreenFocusScreen extends AbstractBrasswireScreen {
+
+    private static final int PANEL_W = 228;
+    private static final int PANEL_H = 224;
+    private static final int CANVAS_SIZE = 192;
+    private static final int CELL_PX = CANVAS_SIZE / BentoCanvasLayout.GRID_SIZE; // 16px
+
+    private final WireTouchscreenBlockEntity be;
+    private int left;
+    private int top;
+    private int canvasX;
+    private int canvasY;
+    private int localPage;
+
+    public WireTouchscreenFocusScreen(WireTouchscreenBlockEntity be) {
+        super(Component.translatable("screen.create_brasswire.touchscreen.focus_title"));
+        this.be = be;
+        this.localPage = be.getActivePage();
+    }
+
+    @Override
+    protected void init() {
+        clearWidgets();
+        left = (width - PANEL_W) / 2;
+        top = Math.max(4, (height - PANEL_H) / 2);
+        canvasX = left + (PANEL_W - CANVAS_SIZE) / 2;
+        canvasY = top + 20;
+
+        addRenderableWidget(Button.builder(
+                Component.literal("×"),
+                btn -> onClose()
+        ).bounds(left + PANEL_W - 20, top + 3, 16, 14).build());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (be.isRemoved()) {
+            onClose();
+        }
+    }
+
+    @Override
+    protected void renderPanelBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        drawBrassPanel(graphics, left, top, PANEL_W, PANEL_H);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+
+        CanvasDocument doc = be.getDocument();
+        BentoPage page = doc.page(localPage);
+        String header = doc.title().isEmpty()
+                ? title.getString()
+                : doc.title() + " · P" + (localPage + 1);
+        graphics.drawString(font, header, left + 8, top + 6, 0xFFFBBF24, false);
+
+        graphics.fill(canvasX - 1, canvasY - 1, canvasX + CANVAS_SIZE + 1, canvasY + CANVAS_SIZE + 1, 0xFF0A0F18);
+        graphics.renderOutline(canvasX - 1, canvasY - 1, CANVAS_SIZE + 2, CANVAS_SIZE + 2, 0xFF475569);
+
+        int themeRgb = be.getAccentRgb() & 0xFFFFFF;
+        for (BentoWidget w : page.widgets()) {
+            int wx0 = canvasX + w.x() * CELL_PX + 1;
+            int wy0 = canvasY + w.y() * CELL_PX + 1;
+            int wx1 = canvasX + (w.x() + w.w()) * CELL_PX - 1;
+            int wy1 = canvasY + (w.y() + w.h()) * CELL_PX - 1;
+            boolean hovered = mouseX >= wx0 && mouseX < wx1 && mouseY >= wy0 && mouseY < wy1;
+            renderWidget2D(graphics, w, wx0, wy0, wx1, wy1, themeRgb, hovered);
+        }
+
+        String hint = Component.translatable("screen.create_brasswire.touchscreen.focus_hint").getString();
+        graphics.drawCenteredString(font, hint, left + PANEL_W / 2, top + PANEL_H - 10, 0xFF94A3B8);
+    }
+
+    private void renderWidget2D(
+            GuiGraphics g, BentoWidget w, int x0, int y0, int x1, int y1, int themeRgb, boolean hovered
+    ) {
+        int rgb = w.accentRgb() != 0 ? w.accentRgb() : themeRgb;
+        int argb = 0xFF000000 | rgb;
+        int cx = (x0 + x1) / 2;
+        int cy = (y0 + y1) / 2;
+        int ww = Math.max(4, x1 - x0);
+        int wh = Math.max(4, y1 - y0);
+
+        g.fill(x0, y0, x1, y1, hovered ? 0xFF1F2937 : 0xFF111827);
+        g.renderOutline(x0, y0, ww, wh, hovered ? 0xFFFDE68A : (0xCC000000 | rgb));
+
+        switch (w.kind()) {
+            case BUTTON -> {
+                boolean active = w.action() != ButtonAction.GO_TO_PAGE
+                        && be.getOutputChannel(w.channel()) >= (w.minValue() + w.maxValue()) * 0.5;
+                if (active) {
+                    g.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, (0xAA << 24) | rgb);
+                }
+                String lbl = w.label().isEmpty() ? ("B" + w.channel()) : w.label();
+                g.drawCenteredString(font, lbl, cx, cy - 4, active ? 0xFF090D16 : 0xFFF8FAFC);
+            }
+            case FOCUS_BUTTON -> {
+                g.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, 0x5538BDF8);
+                g.drawCenteredString(font, "×", cx, cy - 4, 0xFFE0F2FE);
+            }
+            case SLIDER -> {
+                double norm = w.valueToNorm(be.getOutputChannel(w.channel()));
+                if (w.w() >= w.h()) {
+                    int ty0 = cy - 3;
+                    int ty1 = cy + 3;
+                    g.fill(x0 + 6, ty0, x1 - 6, ty1, 0xFF1E293B);
+                    int kx = (int) (x0 + 6 + (ww - 12) * norm);
+                    g.fill(x0 + 6, ty0, kx, ty1, argb);
+                    g.fill(kx - 2, ty0 - 3, kx + 2, ty1 + 3, 0xFFF8FAFC);
+                } else {
+                    int tx0 = cx - 3;
+                    int tx1 = cx + 3;
+                    g.fill(tx0, y0 + 6, tx1, y1 - 6, 0xFF1E293B);
+                    int ky = (int) (y1 - 6 - (wh - 12) * norm);
+                    g.fill(tx0, ky, tx1, y1 - 6, argb);
+                    g.fill(tx0 - 3, ky - 2, tx1 + 3, ky + 2, 0xFFF8FAFC);
+                }
+                if (!w.label().isEmpty()) {
+                    g.drawCenteredString(font, w.label(), cx, y0 + 3, 0xFFCBD5E1);
+                }
+            }
+            case XY_PAD -> {
+                g.fill(x0 + 4, cy, x1 - 4, cy + 1, 0x66475569);
+                g.fill(cx, y0 + 4, cx + 1, y1 - 4, 0x66475569);
+                int px = (int) (x0 + 4 + (ww - 8) * BentoCanvasLayout.clamp01(be.getTouchX()));
+                int py = (int) (y0 + 4 + (wh - 8) * BentoCanvasLayout.clamp01(1.0 - be.getTouchY()));
+                g.fill(px - 3, py - 3, px + 3, py + 3, argb);
+                if (!w.label().isEmpty()) {
+                    g.drawString(font, w.label(), x0 + 4, y0 + 3, 0xFF94A3B8, false);
+                }
+            }
+            case READOUT -> {
+                String lbl = w.label().isEmpty() ? ("IN " + w.channel()) : w.label();
+                String val = be.getInputText(w.channel());
+                if (val.isEmpty()) val = String.format(Locale.ROOT, "%.1f", be.getInputNumber(w.channel()));
+                g.drawString(font, lbl, x0 + 4, y0 + 3, 0xFF94A3B8, false);
+                g.drawCenteredString(font, val, cx, cy, argb);
+            }
+            case BARGRAPH -> {
+                double norm = w.valueToNorm(be.getInputNumber(w.channel()));
+                g.fill(x0 + 4, y0 + 4, x1 - 4, y1 - 4, 0xFF1E293B);
+                if (w.w() >= w.h()) {
+                    int fx = (int) (x0 + 4 + (ww - 8) * norm);
+                    g.fill(x0 + 4, y0 + 4, fx, y1 - 4, argb);
+                } else {
+                    int fy = (int) (y1 - 4 - (wh - 8) * norm);
+                    g.fill(x0 + 4, fy, x1 - 4, y1 - 4, argb);
+                }
+                if (!w.label().isEmpty()) {
+                    g.drawCenteredString(font, w.label(), cx, cy - 4, 0xFFF8FAFC);
+                }
+            }
+            case LAMP -> {
+                boolean lit = be.getInputNumber(w.channel()) > 0.5;
+                g.fill(x0 + 3, y0 + 3, x1 - 3, y1 - 3, lit ? argb : 0xFF1E293B);
+                if (!w.label().isEmpty()) {
+                    g.drawCenteredString(font, w.label(), cx, cy - 4, lit ? 0xFF090D16 : 0xFFCBD5E1);
+                }
+            }
+            case TERMINAL -> {
+                g.enableScissor(x0 + 2, y0 + 2, x1 - 2, y1 - 2);
+                List<String> lines = be.getTerminalLines();
+                g.drawString(font, w.label().isEmpty() ? "TERMINAL" : w.label(), x0 + 4, y0 + 3, 0xFF94A3B8, false);
+                for (int i = 0; i < lines.size(); i++) {
+                    g.drawString(font, lines.get(i), x0 + 4, y0 + 14 + i * 10, argb, false);
+                }
+                g.disableScissor();
+            }
+            case CAMERA_LINK -> {
+                String txt = be.isCameraLinked()
+                        ? Component.translatable("screen.create_brasswire.touchscreen.cam_ready").getString()
+                        : Component.translatable("screen.create_brasswire.touchscreen.cam_none").getString();
+                g.drawCenteredString(font, txt, cx, cy - 4, be.isCameraLinked() ? 0xFF38BDF8 : 0xFF64748B);
+            }
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            return false;
+        }
+        if (mouseX < canvasX || mouseX >= canvasX + CANVAS_SIZE || mouseY < canvasY || mouseY >= canvasY + CANVAS_SIZE) {
+            return false;
+        }
+        double u = (mouseX - canvasX) / CANVAS_SIZE;
+        double v = (mouseY - canvasY) / CANVAS_SIZE;
+        HitResult hr = BentoCanvasLayout.hitTest(be.getDocument().page(localPage), u, v);
+        if (hr == null) {
+            return false;
+        }
+        BentoWidget w = hr.widget();
+        if (w.kind() == WidgetKind.FOCUS_BUTTON) {
+            onClose();
+            return true;
+        }
+        if (w.kind() == WidgetKind.CAMERA_LINK) {
+            return true; // Placeholder host for Priority 5A Periscope focus overlay
+        }
+        if (w.kind() == WidgetKind.BUTTON && w.action() == ButtonAction.GO_TO_PAGE) {
+            localPage = BentoCanvasLayout.clampInt(w.targetPage(), 0, BentoCanvasLayout.MAX_PAGES - 1);
+        }
+        PacketDistributor.sendToServer(new TouchscreenInteractPayload(
+                be.getBlockPos(), localPage, w.id(), hr.localU(), hr.localV()
+        ));
+        if (minecraft != null && minecraft.player != null) {
+            minecraft.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.35f, 1.25f);
+        }
+        return true;
+    }
+}

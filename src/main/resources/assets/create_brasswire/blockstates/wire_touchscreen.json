@@ -1,0 +1,322 @@
+{
+  "variants": {
+    "depth=back,face=floor,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back"
+    },
+    "depth=middle,face=floor,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle"
+    },
+    "depth=front,face=floor,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front"
+    },
+    "depth=back,face=floor,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back"
+    },
+    "depth=middle,face=floor,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle"
+    },
+    "depth=front,face=floor,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front"
+    },
+    "depth=back,face=ceiling,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 180,
+      "y": 180
+    },
+    "depth=middle,face=ceiling,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 180,
+      "y": 180
+    },
+    "depth=front,face=ceiling,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 180,
+      "y": 180
+    },
+    "depth=back,face=ceiling,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 180,
+      "y": 180
+    },
+    "depth=middle,face=ceiling,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 180,
+      "y": 180
+    },
+    "depth=front,face=ceiling,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 180,
+      "y": 180
+    },
+    "depth=back,face=wall,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 90
+    },
+    "depth=middle,face=wall,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 90
+    },
+    "depth=front,face=wall,facing=north,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 90
+    },
+    "depth=back,face=wall,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 90
+    },
+    "depth=middle,face=wall,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 90
+    },
+    "depth=front,face=wall,facing=north,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 90
+    },
+    "depth=back,face=floor,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "y": 90
+    },
+    "depth=middle,face=floor,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "y": 90
+    },
+    "depth=front,face=floor,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "y": 90
+    },
+    "depth=back,face=floor,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "y": 90
+    },
+    "depth=middle,face=floor,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "y": 90
+    },
+    "depth=front,face=floor,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "y": 90
+    },
+    "depth=back,face=ceiling,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 180,
+      "y": 270
+    },
+    "depth=middle,face=ceiling,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 180,
+      "y": 270
+    },
+    "depth=front,face=ceiling,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 180,
+      "y": 270
+    },
+    "depth=back,face=ceiling,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 180,
+      "y": 270
+    },
+    "depth=middle,face=ceiling,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 180,
+      "y": 270
+    },
+    "depth=front,face=ceiling,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 180,
+      "y": 270
+    },
+    "depth=back,face=wall,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 90,
+      "y": 90
+    },
+    "depth=middle,face=wall,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 90,
+      "y": 90
+    },
+    "depth=front,face=wall,facing=east,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 90,
+      "y": 90
+    },
+    "depth=back,face=wall,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 90,
+      "y": 90
+    },
+    "depth=middle,face=wall,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 90,
+      "y": 90
+    },
+    "depth=front,face=wall,facing=east,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 90,
+      "y": 90
+    },
+    "depth=back,face=floor,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "y": 180
+    },
+    "depth=middle,face=floor,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "y": 180
+    },
+    "depth=front,face=floor,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "y": 180
+    },
+    "depth=back,face=floor,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "y": 180
+    },
+    "depth=middle,face=floor,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "y": 180
+    },
+    "depth=front,face=floor,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "y": 180
+    },
+    "depth=back,face=ceiling,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 180
+    },
+    "depth=middle,face=ceiling,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 180
+    },
+    "depth=front,face=ceiling,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 180
+    },
+    "depth=back,face=ceiling,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 180
+    },
+    "depth=middle,face=ceiling,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 180
+    },
+    "depth=front,face=ceiling,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 180
+    },
+    "depth=back,face=wall,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 90,
+      "y": 180
+    },
+    "depth=middle,face=wall,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 90,
+      "y": 180
+    },
+    "depth=front,face=wall,facing=south,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 90,
+      "y": 180
+    },
+    "depth=back,face=wall,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 90,
+      "y": 180
+    },
+    "depth=middle,face=wall,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 90,
+      "y": 180
+    },
+    "depth=front,face=wall,facing=south,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 90,
+      "y": 180
+    },
+    "depth=back,face=floor,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "y": 270
+    },
+    "depth=middle,face=floor,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "y": 270
+    },
+    "depth=front,face=floor,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "y": 270
+    },
+    "depth=back,face=floor,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "y": 270
+    },
+    "depth=middle,face=floor,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "y": 270
+    },
+    "depth=front,face=floor,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "y": 270
+    },
+    "depth=back,face=ceiling,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 180,
+      "y": 90
+    },
+    "depth=middle,face=ceiling,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 180,
+      "y": 90
+    },
+    "depth=front,face=ceiling,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 180,
+      "y": 90
+    },
+    "depth=back,face=ceiling,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 180,
+      "y": 90
+    },
+    "depth=middle,face=ceiling,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 180,
+      "y": 90
+    },
+    "depth=front,face=ceiling,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 180,
+      "y": 90
+    },
+    "depth=back,face=wall,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_back",
+      "x": 90,
+      "y": 270
+    },
+    "depth=middle,face=wall,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_middle",
+      "x": 90,
+      "y": 270
+    },
+    "depth=front,face=wall,facing=west,style=crt": {
+      "model": "create_brasswire:block/wire_touchscreen_crt_front",
+      "x": 90,
+      "y": 270
+    },
+    "depth=back,face=wall,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_back",
+      "x": 90,
+      "y": 270
+    },
+    "depth=middle,face=wall,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_middle",
+      "x": 90,
+      "y": 270
+    },
+    "depth=front,face=wall,facing=west,style=glass": {
+      "model": "create_brasswire:block/wire_touchscreen_glass_front",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

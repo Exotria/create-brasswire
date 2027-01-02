@@ -1,0 +1,181 @@
+package com.exotria.createbrasswire.core;
+
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoPage;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.BentoWidget;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.ButtonAction;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.CanvasDocument;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.HitResult;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.MountFace;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.MountFacing;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.PortBank;
+import com.exotria.createbrasswire.core.screen.BentoCanvasLayout.WidgetKind;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class TouchscreenCanvasTest {
+
+    @Test
+    void allFourPresetsAreOverlapFreeAndWithinBounds() {
+        List<CanvasDocument> presets = List.of(
+                BentoCanvasLayout.presetFourButtons(),
+                BentoCanvasLayout.presetRadarAndControls(),
+                BentoCanvasLayout.presetTelemetryConsole(),
+                BentoCanvasLayout.presetCompanionTerminal()
+        );
+        for (CanvasDocument doc : presets) {
+            assertEquals(BentoCanvasLayout.MAX_PAGES, doc.pages().size());
+            for (BentoPage page : doc.pages()) {
+                List<BentoWidget> ws = page.widgets();
+                assertTrue(ws.size() <= BentoCanvasLayout.MAX_WIDGETS_PER_PAGE);
+                for (int i = 0; i < ws.size(); i++) {
+                    BentoWidget a = ws.get(i);
+                    assertTrue(a.x() >= 0 && a.y() >= 0);
+                    assertTrue(a.x() + a.w() <= BentoCanvasLayout.GRID_SIZE);
+                    assertTrue(a.y() + a.h() <= BentoCanvasLayout.GRID_SIZE);
+                    for (int j = i + 1; j < ws.size(); j++) {
+                        assertFalse(a.overlaps(ws.get(j)),
+                                "Preset " + doc.title() + " page " + page.index() + " has overlap: " + a + " vs " + ws.get(j));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void gridClampingOverlapRejectionAndMaxWidgetCapWork() {
+        BentoWidget clamped = new BentoWidget(1, WidgetKind.BUTTON, 10, 10, 6, 6, "Big", 99, ButtonAction.MOMENTARY, 9, 5, 5, 0x1FFFFFF);
+        assertEquals(10, clamped.x());
+        assertEquals(2, clamped.w());
+        assertEquals(2, clamped.h());
+        assertEquals(BentoCanvasLayout.MAX_CHANNELS, clamped.channel());
+        assertEquals(BentoCanvasLayout.MAX_PAGES - 1, clamped.targetPage());
+        assertTrue(clamped.maxValue() > clamped.minValue());
+
+        BentoPage page = new BentoPage(0, "Test", List.of());
+        assertTrue(BentoCanvasLayout.canPlaceWidget(page, 0, 0, 6, 4, -1));
+        page = BentoCanvasLayout.upsertWidget(page, new BentoWidget(1, WidgetKind.READOUT, 0, 0, 6, 4, "A", 1, ButtonAction.MOMENTARY, 0, 0, 1, 0));
+        assertFalse(BentoCanvasLayout.canPlaceWidget(page, 5, 3, 2, 2, -1));
+        assertTrue(BentoCanvasLayout.canPlaceWidget(page, 6, 0, 6, 4, -1));
+        // Updating existing widget ignores its own footprint
+        assertTrue(BentoCanvasLayout.canPlaceWidget(page, 0, 0, 6, 4, 1));
+
+        // Enforce MAX_WIDGETS_PER_PAGE = 12
+        BentoPage full = new BentoPage(0, "Full", List.of());
+        for (int i = 0; i < BentoCanvasLayout.MAX_WIDGETS_PER_PAGE; i++) {
+            int id = i + 1;
+            full = BentoCanvasLayout.upsertWidget(full,
+                    new BentoWidget(id, WidgetKind.BUTTON, i, 0, 1, 1, "B" + id, 1, ButtonAction.MOMENTARY, 0, 0, 1, 0));
+        }
+        assertEquals(BentoCanvasLayout.MAX_WIDGETS_PER_PAGE, full.widgets().size());
+        assertFalse(BentoCanvasLayout.canPlaceWidget(full, 0, 1, 1, 1, -1));
+    }
+
+    @Test
+    void sliderAndTerminalAndPageResolutionMath() {
+        BentoWidget horiz = new BentoWidget(1, WidgetKind.SLIDER, 0, 0, 12, 2, "Throttle", 1, ButtonAction.MOMENTARY, 0, 0, 100, 0);
+        assertEquals(0.0, BentoCanvasLayout.computeSliderValue(horiz, 0.0, 0.5), 1e-6);
+        assertEquals(75.0, BentoCanvasLayout.computeSliderValue(horiz, 0.75, 0.5), 1e-6);
+
+        BentoWidget vert = new BentoWidget(2, WidgetKind.SLIDER, 0, 0, 2, 10, "Mix", 2, ButtonAction.MOMENTARY, 0, -10, 10, 0);
+        // Bottom -> min (-10), Top -> max (+10)
+        assertEquals(-10.0, BentoCanvasLayout.computeSliderValue(vert, 0.5, 1.0), 1e-6);
+        assertEquals(10.0, BentoCanvasLayout.computeSliderValue(vert, 0.5, 0.0), 1e-6);
+        assertEquals(0.0, BentoCanvasLayout.computeSliderValue(vert, 0.5, 0.5), 1e-6);
+
+        assertEquals(0, BentoCanvasLayout.computeTerminalRow(0.0, 4));
+        assertEquals(3, BentoCanvasLayout.computeTerminalRow(0.99, 4));
+
+        // Change-driven override vs lockPageToWire
+        assertEquals(1, BentoCanvasLayout.resolveActivePage(1, true, 2.0, 2, false));
+        assertEquals(3, BentoCanvasLayout.resolveActivePage(1, true, 3.0, 2, false));
+        assertEquals(2, BentoCanvasLayout.resolveActivePage(1, true, 2.0, 2, true));
+        assertEquals(1, BentoCanvasLayout.resolveActivePage(1, false, 3.0, 2, true));
+    }
+
+    @Test
+    void portBanksHitTestAndEventFormatting() {
+        assertEquals(PortBank.DISPLAY, BentoCanvasLayout.classifyPortBank(0.05, 0.5));
+        assertEquals(PortBank.CONTROLS, BentoCanvasLayout.classifyPortBank(0.95, 0.5));
+        assertEquals(PortBank.BUS, BentoCanvasLayout.classifyPortBank(0.5, 0.95));
+        assertEquals(PortBank.ALL, BentoCanvasLayout.classifyPortBank(0.5, 0.5));
+
+        assertTrue(BentoCanvasLayout.portBelongsToBank("In_1", PortBank.DISPLAY));
+        assertFalse(BentoCanvasLayout.portBelongsToBank("Out_1", PortBank.DISPLAY));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("Out_1", PortBank.CONTROLS));
+        assertFalse(BentoCanvasLayout.portBelongsToBank("In_1", PortBank.CONTROLS));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("ScreenFeed", PortBank.BUS));
+        assertTrue(BentoCanvasLayout.portBelongsToBank("TouchEvent", PortBank.BUS));
+
+        CanvasDocument doc = BentoCanvasLayout.presetFourButtons();
+        HitResult hr = BentoCanvasLayout.hitTest(doc.page(0), 0.95, 0.05);
+        assertNotNull(hr);
+        assertEquals(WidgetKind.FOCUS_BUTTON, hr.widget().kind());
+
+        String evt = BentoCanvasLayout.formatTouchEvent(1, hr.widget(), 1.0, 0.25, 0.75);
+        assertTrue(evt.contains("p=1;"));
+        assertTrue(evt.contains("k=focus;"));
+        assertTrue(evt.contains("v=1.000;"));
+    }
+
+    @Test
+    void projectHitToUvCentersOnAllOrientations() {
+        for (MountFace face : MountFace.values()) {
+            for (MountFacing facing : MountFacing.values()) {
+                double[] uv = BentoCanvasLayout.projectHitToUv(face, facing, 0.5, 0.5, 0.5);
+                assertNotNull(uv);
+                assertEquals(0.5, uv[0], 1e-6);
+                assertEquals(0.5, uv[1], 1e-6);
+            }
+        }
+        // On wall south, +X is right (u > 0.5) and +Y is up (v < 0.5)
+        double[] tr = BentoCanvasLayout.projectHitToUv(MountFace.WALL, MountFacing.SOUTH, 0.8, 0.8, 0.125);
+        assertTrue(tr[0] > 0.5);
+        assertTrue(tr[1] < 0.5);
+    }
+
+    @Test
+    void blockModelsAreInBoundsAndBlockstateHas72Variants() throws Exception {
+        Path bsPath = Path.of("src/main/resources/assets/create_brasswire/blockstates/wire_touchscreen.json");
+        assertTrue(Files.isRegularFile(bsPath));
+        String bs = Files.readString(bsPath);
+        int count = 0;
+        Matcher vm = Pattern.compile("\"depth=[^\"]+\"\\s*:").matcher(bs);
+        while (vm.find()) {
+            count++;
+        }
+        assertEquals(72, count, "Expected 3 faces x 4 facings x 2 styles x 3 depths = 72 variants");
+
+        Pattern numArr = Pattern.compile("\"(?:from|to)\"\\s*:\\s*\\[([^]]+)]");
+        List<String> modelNames = new ArrayList<>();
+        for (String style : new String[]{"crt", "glass"}) {
+            for (String depth : new String[]{"back", "middle", "front"}) {
+                modelNames.add("wire_touchscreen_" + style + "_" + depth + ".json");
+            }
+        }
+        for (String name : modelNames) {
+            Path mp = Path.of("src/main/resources/assets/create_brasswire/models/block/" + name);
+            assertTrue(Files.isRegularFile(mp), "Missing model: " + mp);
+            String json = Files.readString(mp);
+            Matcher m = numArr.matcher(json);
+            while (m.find()) {
+                for (String part : m.group(1).split(",")) {
+                    double v = Double.parseDouble(part.trim());
+                    assertTrue(v >= 0.0 && v <= 16.0, name + " element coord out of [0..16]: " + v);
+                }
+            }
+            if (name.contains("_glass_")) {
+                assertTrue(json.contains("\"minecraft:translucent\""), name + " must use translucent render_type");
+                assertTrue(json.contains("\"tintindex\": 0"), name + " must declare tintindex: 0");
+            }
+        }
+    }
+}
