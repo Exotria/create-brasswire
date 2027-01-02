@@ -15,7 +15,7 @@
 
 **Create: Brasswire** is a point-to-point typed signal, logic, and analog telemetry addon for **Create 6.0** on Minecraft `1.21.1` (NeoForge), designed natively around Create's aesthetic, tooling, moving contraptions, and the **Create Aeronautics / Sable** physics sublevel ecosystem.
 
-Inspired historically by tactile wiring systems such as Garry's Mod's *Wiremod* and Minecraft's *GreenStone Wire Mod* (1.2.5) / *I/O* (1.12), Create: Brasswire delivers direct port-to-port wiring without forcing players to write scripts or manage bulky cable grids—while keeping visual clutter and server overhead tightly bounded.
+Inspired historically by tactile wiring and visual logic systems such as Garry's Mod's *Wiremod* and *Check 'Em*, Media Molecule's *LittleBigPlanet 2*, and Minecraft's *GreenStone Wire Mod* (1.2.5) / *I/O* (1.12), Create: Brasswire delivers direct port-to-port wiring without forcing players to write scripts or manage bulky cable grids—while keeping visual clutter and server overhead tightly bounded.
 
 ### 1.1 Goals
 
