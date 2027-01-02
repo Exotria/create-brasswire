@@ -678,6 +678,18 @@ public abstract class AbstractWireBlockEntity extends BlockEntity
         );
     }
 
+    @Override
+    public com.exotria.createbrasswire.core.value.Vec3d computeSmartEdgeAnchor(
+            net.minecraft.world.level.Level level,
+            BlockPos pos,
+            int slot,
+            String portId,
+            com.exotria.createbrasswire.core.value.Vec3d targetRelToBlock,
+            List<com.exotria.createbrasswire.core.value.Vec3d> existingAnchors
+    ) {
+        return computeSmartEdgeAnchor(slot, portId, targetRelToBlock, existingAnchors);
+    }
+
     // ---- Single-slot WireNode default implementation ----
 
     public String getCustomLabel() {

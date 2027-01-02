@@ -94,6 +94,15 @@ public abstract class AbstractReadOnlyForeignNode implements IWireNode {
         return pollIntervalTicks;
     }
 
+    @Override
+    public com.exotria.createbrasswire.core.value.Vec3d computeSmartEdgeAnchor(
+            int slot,
+            com.exotria.createbrasswire.core.value.Vec3d targetRelToBlock,
+            List<com.exotria.createbrasswire.core.value.Vec3d> existingAnchors
+    ) {
+        return VoxelShapeSmartAnchor.computeForBlock(level, pos, targetRelToBlock, existingAnchors);
+    }
+
     /** Concise factory for stateless or lambda-backed read-only foreign adapters. */
     public static AbstractReadOnlyForeignNode of(
             Level level,

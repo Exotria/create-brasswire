@@ -455,7 +455,8 @@ public class WiringToolItem extends Item {
                     }
                     List<Vec3d> existingRecv = collectExistingAnchors(
                             level, host, receiverPos, receiverSlot, receiverCap, dstAddr, inputSpec.id());
-                    recvAnchor = receiverCap.computeSmartEdgeAnchor(receiverSlot, inputSpec.id(), destRel, existingRecv);
+                    recvAnchor = receiverCap.computeSmartEdgeAnchor(
+                            level, receiverPos, receiverSlot, inputSpec.id(), destRel, existingRecv);
                 }
 
                 if (srcAnchor == null && settings.anchorMode() == WiringToolSettings.ANCHOR_SMART) {
@@ -481,7 +482,8 @@ public class WiringToolItem extends Item {
                     if (srcAddr.equals(dstAddr) && recvAnchor != null) {
                         existingSrc.add(recvAnchor);
                     }
-                    srcAnchor = targetCap.computeSmartEdgeAnchor(targetSlot, outputSpec.id(), destRel, existingSrc);
+                    srcAnchor = targetCap.computeSmartEdgeAnchor(
+                            level, targetPos, targetSlot, outputSpec.id(), destRel, existingSrc);
                 }
 
                 WireConnection conn = (sameFrame

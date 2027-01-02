@@ -56,7 +56,9 @@ public final class WireLevelRenderer {
             boolean sameBlockJumper,
             boolean invisibleGuide,
             boolean animateFlow,
-            int packedLight
+            int packedLight,
+            Vec3 recvNormalGlobal,
+            Vec3 srcNormalGlobal
     ) {}
 
     private WireLevelRenderer() {}
@@ -240,7 +242,9 @@ public final class WireLevelRenderer {
                                         false,
                                         conn.invisible(),
                                         false,
-                                        packedLight
+                                        packedLight,
+                                        null,
+                                        null
                                 ));
                             }
                             continue;
@@ -252,6 +256,24 @@ public final class WireLevelRenderer {
                                 && conn.waypoints().isEmpty()
                                 && recvState.hasProperty(AbstractWireBlock.FACE)
                                 && recvState.getValue(AbstractWireBlock.FACE) == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR;
+                        Vec3 recvNormalGlobal = null;
+                        Vec3 srcNormalGlobal = null;
+                        if (!floorJumper && !stubOnly && !conn.invisible()) {
+                            if (conn.receiverAnchor() != null) {
+                                Vec3d rn = com.exotria.createbrasswire.content.foreign.VoxelShapeSmartAnchor
+                                        .inferNormalForBlock(level, receiverPos, conn.receiverAnchor());
+                                if (rn != null) {
+                                    recvNormalGlobal = projectNormalToGlobal(level, receiverPos, rn);
+                                }
+                            }
+                            if (conn.sourceAnchor() != null) {
+                                Vec3d sn = com.exotria.createbrasswire.content.foreign.VoxelShapeSmartAnchor
+                                        .inferNormalForBlock(level, srcPos, conn.sourceAnchor());
+                                if (sn != null) {
+                                    srcNormalGlobal = projectNormalToGlobal(level, srcPos, sn);
+                                }
+                            }
+                        }
                         edges.add(new RenderEdge(
                                 polyline,
                                 camDistSqr,
@@ -263,7 +285,9 @@ public final class WireLevelRenderer {
                                 floorJumper,
                                 conn.invisible(),
                                 animateFlow,
-                                packedLight
+                                packedLight,
+                                recvNormalGlobal,
+                                srcNormalGlobal
                         ));
                     }
                 }
@@ -310,7 +334,13 @@ public final class WireLevelRenderer {
                 if (quadConsumer == null) {
                     quadConsumer = buffers.getBuffer(RenderType.textBackground());
                 }
-                drawPolylineTube(quadConsumer, pose, edge.points, edge.colorRgb, alpha,
+                List<Vec3> renderPts = (edge.recvNormalGlobal != null || edge.srcNormalGlobal != null)
+                        ? drawTerminalLugsAndBuildTrimmedPolyline(
+                                quadConsumer, pose, edge.points,
+                                edge.recvNormalGlobal, edge.srcNormalGlobal,
+                                edge.colorRgb, alpha, edge.thickness, edge.packedLight)
+                        : edge.points;
+                drawPolylineTube(quadConsumer, pose, renderPts, edge.colorRgb, alpha,
                         edge.thickness, edge.sag, edge.camDistSqr, edge.sameBlockJumper, edge.packedLight);
                 if (edge.animateFlow) {
                     drawFlowBeadsTube(quadConsumer, pose, edge.points, edge.colorRgb, alpha,
@@ -682,7 +712,8 @@ public final class WireLevelRenderer {
                     level, recvPos, pending.receiverSlot(), recvCap,
                     recvPos, pending.receiverSlot(), pending.inputPortId()
             );
-            computedRecvAnchor = recvCap.computeSmartEdgeAnchor(pending.receiverSlot(), destRel, existingRecv);
+            computedRecvAnchor = recvCap.computeSmartEdgeAnchor(
+                    level, recvPos, pending.receiverSlot(), pending.inputPortId(), destRel, existingRecv);
             recvLocal = anchorToWorld(recvPos, computedRecvAnchor);
         } else if (recvCap != null) {
             recvLocal = recvCap.getWireAnchorWorld(recvPos, pending.receiverSlot());
@@ -722,7 +753,8 @@ public final class WireLevelRenderer {
             if (aimedWirePos.equals(recvPos) && aimedWireSlot == pending.receiverSlot() && computedRecvAnchor != null) {
                 existingAimed.add(computedRecvAnchor);
             }
-            Vec3d aimedEdgeAnchor = aimedWireCap.computeSmartEdgeAnchor(aimedWireSlot, destRelToAimed, existingAimed);
+            Vec3d aimedEdgeAnchor = aimedWireCap.computeSmartEdgeAnchor(
+                    level, aimedWirePos, aimedWireSlot, "", destRelToAimed, existingAimed);
             tailGlobal = SableHelper.projectToGlobal(level, anchorToWorld(aimedWirePos, aimedEdgeAnchor));
         }
 
@@ -1111,6 +1143,99 @@ public final class WireLevelRenderer {
                     packedLight
             );
         }
+    }
+
+    private static Vec3 projectNormalToGlobal(ClientLevel level, BlockPos blockPos, Vec3d localNormal) {
+        Vec3 proj = SableHelper.localDirToGlobal(level, blockPos, new Vec3(localNormal.x(), localNormal.y(), localNormal.z()));
+        double len = proj.length();
+        return len > 1e-6 ? proj.scale(1.0 / len) : null;
+    }
+
+    private static List<Vec3> drawTerminalLugsAndBuildTrimmedPolyline(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            List<Vec3> points,
+            Vec3 recvNormalGlobal,
+            Vec3 srcNormalGlobal,
+            int wireRgb,
+            float alpha,
+            float thickness,
+            int packedLight
+    ) {
+        if (points.size() < 2) {
+            return points;
+        }
+        double wireRadius = Math.max(0.5f, Math.min(4.0f, thickness)) * 0.0085;
+        List<Vec3> adjusted = new ArrayList<>(points);
+        if (recvNormalGlobal != null) {
+            Vec3 exitPt = drawSingleTerminalLugAndStub(
+                    consumer, pose, points.get(0), recvNormalGlobal, points.get(1),
+                    wireRgb, alpha, wireRadius, packedLight
+            );
+            adjusted.set(0, exitPt);
+        }
+        if (srcNormalGlobal != null) {
+            int last = points.size() - 1;
+            Vec3 exitPt = drawSingleTerminalLugAndStub(
+                    consumer, pose, points.get(last), srcNormalGlobal, points.get(last - 1),
+                    wireRgb, alpha, wireRadius, packedLight
+            );
+            adjusted.set(last, exitPt);
+        }
+        return adjusted;
+    }
+
+    private static Vec3 drawSingleTerminalLugAndStub(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            Vec3 anchor,
+            Vec3 normal,
+            Vec3 nextPoint,
+            int wireRgb,
+            float alpha,
+            double wireRadius,
+            int packedLight
+    ) {
+        double flangeRadius = Math.max(0.032, wireRadius * 3.1);
+        double collarRadius = Math.max(0.020, wireRadius * 1.9);
+        int flangeRgb = com.exotria.createbrasswire.core.port.WireElbowMath.COLLAR_BRASS_RGB;
+        int collarRgb = com.exotria.createbrasswire.core.port.WireElbowMath.ELBOW_BRASS_RGB;
+
+        // 1. Flush dark-brass mounting flange + raised brushed-brass terminal collar
+        Vec3 fStart = anchor.add(normal.scale(com.exotria.createbrasswire.core.port.SmartSurfaceAnchor.LUG_FLANGE_START));
+        Vec3 fEnd = anchor.add(normal.scale(com.exotria.createbrasswire.core.port.SmartSurfaceAnchor.LUG_FLANGE_END));
+        Vec3 cEnd = anchor.add(normal.scale(com.exotria.createbrasswire.core.port.SmartSurfaceAnchor.LUG_COLLAR_END));
+        emitTubeSegment(consumer, pose, fStart, fEnd, flangeRadius, flangeRgb, alpha, packedLight);
+        emitTubeSegment(consumer, pose, fEnd, cEnd, collarRadius, collarRgb, alpha, packedLight);
+
+        // 2. Straight ~2.5 px insulated exit stub along normal + smooth 3-segment Bezier fillet
+        com.exotria.createbrasswire.core.port.SmartSurfaceAnchor.ExitStubPlan plan =
+                com.exotria.createbrasswire.core.port.SmartSurfaceAnchor.computeNormalExitStub(
+                        toVec3d(anchor), toVec3d(normal), toVec3d(nextPoint));
+        Vec3 stubStart = toVec3(plan.stubStart());
+        Vec3 bendEnd = toVec3(plan.bendEnd());
+        if (!plan.hasBend()) {
+            return stubStart;
+        }
+
+        Vec3 bendStart = toVec3(plan.bendStart());
+        Vec3 corner = toVec3(plan.stubCorner());
+        if (bendStart.distanceToSqr(stubStart) > 1e-8) {
+            emitTubeSegment(consumer, pose, stubStart, bendStart, wireRadius, wireRgb, alpha, packedLight);
+        }
+        Vec3 prev = bendStart;
+        for (int i = 1; i <= 3; i++) {
+            double t = i / 3.0;
+            double omt = 1.0 - t;
+            Vec3 cur = new Vec3(
+                    omt * omt * bendStart.x + 2.0 * omt * t * corner.x + t * t * bendEnd.x,
+                    omt * omt * bendStart.y + 2.0 * omt * t * corner.y + t * t * bendEnd.y,
+                    omt * omt * bendStart.z + 2.0 * omt * t * corner.z + t * t * bendEnd.z
+            );
+            emitTubeSegment(consumer, pose, prev, cur, wireRadius, wireRgb, alpha, packedLight);
+            prev = cur;
+        }
+        return bendEnd;
     }
 
     private static Vec3d toVec3d(Vec3 v) {

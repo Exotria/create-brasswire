@@ -148,6 +148,26 @@ public interface IWireNode extends WireNode {
         return computeSmartEdgeAnchor(slot, targetRelToBlock, existingAnchors);
     }
 
+    /**
+     * Level-aware Smart anchor hook used by the Toolgun and live wire preview. Foreign and
+     * full-block nodes automatically snap onto their exact {@code VoxelShape} surface; flush 3×3
+     * chip panels override to keep their dedicated perimeter/port-bank geometry.
+     */
+    default Vec3d computeSmartEdgeAnchor(
+            Level level,
+            BlockPos pos,
+            int slot,
+            String portId,
+            Vec3d targetRelToBlock,
+            List<Vec3d> existingAnchors
+    ) {
+        if (level != null && pos != null && level.isLoaded(pos)) {
+            return com.exotria.createbrasswire.content.foreign.VoxelShapeSmartAnchor.computeForBlock(
+                    level, pos, targetRelToBlock, existingAnchors);
+        }
+        return computeSmartEdgeAnchor(slot, portId, targetRelToBlock, existingAnchors);
+    }
+
     default void setConnection(int slot, String inputPortId, WireConnection connection) {
     }
 
