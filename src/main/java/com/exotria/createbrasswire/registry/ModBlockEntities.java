@@ -400,6 +400,13 @@ public final class ModBlockEntities {
                             ModBlocks.LIGHTNING_HARVESTER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.arm.WiredArticulatedArmBlockEntity>> WIRED_ARTICULATED_ARM =
+            BLOCK_ENTITIES.register("wired_articulated_arm", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.arm.WiredArticulatedArmBlockEntity::new,
+                            ModBlocks.WIRED_ARTICULATED_ARM.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

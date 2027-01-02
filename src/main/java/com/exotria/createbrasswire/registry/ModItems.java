@@ -430,6 +430,11 @@ public final class ModItems {
             ITEMS.register("bottled_storm_charge", () ->
                     new com.exotria.createbrasswire.content.create.ResonantMaterialItem(new Item.Properties().stacksTo(16), true));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRED_ARTICULATED_ARM =
+            ITEMS.register("wired_articulated_arm", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRED_ARTICULATED_ARM.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

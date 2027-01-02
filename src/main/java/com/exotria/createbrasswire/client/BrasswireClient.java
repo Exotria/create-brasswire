@@ -114,6 +114,8 @@ public final class BrasswireClient {
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_GATE.get(), WireGateNeedleRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.HOLO_PROJECTOR.get(),
                     com.exotria.createbrasswire.client.render.HoloProjectorRenderer::new);
+            event.registerBlockEntityRenderer(ModBlockEntities.WIRED_ARTICULATED_ARM.get(),
+                    com.exotria.createbrasswire.client.render.WiredArmRenderer::new);
             event.registerBlockEntityRenderer(
                     ModBlockEntities.WIRED_SPEED_REGULATOR.get(),
                     com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer::new
@@ -345,7 +347,8 @@ public final class BrasswireClient {
                         || "wire_camera".equals(path)
                         || "holo_projector".equals(path)
                         || "precision_etcher".equals(path)
-                        || "lightning_harvester".equals(path)) {
+                        || "lightning_harvester".equals(path)
+                        || "wired_articulated_arm".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

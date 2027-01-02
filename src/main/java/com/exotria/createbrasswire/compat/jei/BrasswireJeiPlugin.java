@@ -112,6 +112,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("fouled_chip", ModItems.FOULED_CHIP.get());
         items.put("lightning_harvester", ModItems.LIGHTNING_HARVESTER.get());
         items.put("bottled_storm_charge", ModItems.BOTTLED_STORM_CHARGE.get());
+        items.put("wired_articulated_arm", ModItems.WIRED_ARTICULATED_ARM.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

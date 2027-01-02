@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "holding=false": {
+      "model": "create_brasswire:block/wired_articulated_arm"
+    },
+    "holding=true": {
+      "model": "create_brasswire:block/wired_articulated_arm_holding"
+    }
+  }
+}

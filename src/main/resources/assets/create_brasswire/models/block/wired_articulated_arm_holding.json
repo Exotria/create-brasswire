@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "create_brasswire:block/wired_articulated_arm_holding"
+  }
+}

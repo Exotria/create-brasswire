@@ -1126,5 +1126,11 @@
   "tooltip.create_brasswire.bottled_storm_charge.usage": "Used to jump-start Sculk-Stasis Bell Jars and recharge high-tier Resonant Phase gear.",
   "tooltip.create_brasswire.bottled_storm_charge.ports": "High-Energy Storm Reagent",
   "tooltip.create_brasswire.bottled_storm_charge.tip": "Automate bottle filling by feeding Glass Bottles into an Atmospheric Lightning Harvester during thunderstorms.",
-  "message.create_brasswire.harvester_low_charge": "Lightning Harvester needs at least 250 storm charge to fill a bottle."
+  "message.create_brasswire.harvester_low_charge": "Lightning Harvester needs at least 250 storm charge to fill a bottle.",
+  "block.create_brasswire.wired_articulated_arm": "Wired Articulated Arm",
+  "tooltip.create_brasswire.wired_articulated_arm.summary": "Coordinate-driven Vec3 robotic brass arm with smooth 2-segment client IK, Item Mode, and claim-safe atomic Block Mode.",
+  "tooltip.create_brasswire.wired_articulated_arm.usage": "Wire TargetPos (Vec3) and toggle Grip (0/1) to pick up or place items (Mode=0) or entire NBT blocks (Mode=1). Right-click with a Calibrated Resonant Lens to upgrade to 8m High-Speed Mode.",
+  "tooltip.create_brasswire.wired_articulated_arm.ports": "In: TargetPos, Grip, Mode, [Adv] Speed, Filter, WorldCoords | Out: AtTarget, Holding, HeldItem, Blocked, [Adv] ActualPos, PositionError, LoadStrain, PayloadMass",
+  "tooltip.create_brasswire.wired_articulated_arm.tip": "Uses zero server CPU when parked at TargetPos and obeys FakePlayer BreakEvents and #create_brasswire:arm_immovable.",
+  "message.create_brasswire.arm_upgraded": "Wired Articulated Arm upgraded to High-Speed Mode (8m reach, 10m/s slew)."
 }

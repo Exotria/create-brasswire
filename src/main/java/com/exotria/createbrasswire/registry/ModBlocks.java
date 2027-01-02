@@ -580,6 +580,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 3: Wired Articulated Arm
+    public static final DeferredBlock<com.exotria.createbrasswire.content.arm.WiredArticulatedArmBlock> WIRED_ARTICULATED_ARM =
+            BLOCKS.register("wired_articulated_arm", () ->
+                    new com.exotria.createbrasswire.content.arm.WiredArticulatedArmBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 7.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

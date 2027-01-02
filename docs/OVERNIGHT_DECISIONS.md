@@ -228,6 +228,11 @@
 ### Priority 6 — `Atmospheric Lightning Harvester & Storm Battery` (`lightning_harvester` + `bottled_storm_charge`)
 - **Automated + Manual Storm Bottling & Safe Grounding Loop:** Equipped `LightningHarvesterBlockEntity` with a 2-slot `IItemHandler` (Slot 0: `minecraft:glass_bottle` -> Slot 1: `bottled_storm_charge` at `250` charge per bottle when `AutoBottle=1`) alongside hand right-clicking, polled sky weather at a light `1 Hz`, and exposed `Overload` + `Ground` so players can pair it with a `Weather Sensor` for automated storm grounding without destroying blocks.
 
+### Priority 3 — `Wired Articulated Arm` (`wired_articulated_arm` — 100th JUnit 5 Test Suite!)
+- **Atomic Claim-Safe Block Transfer & Zero-Idle-Cost Park:** `WiredArticulatedArmBlockEntity#serverTick` returns immediately when `atTarget && !pendingGripAction`. In Block Mode (`Mode = 1`), lifting checks `#create_brasswire:arm_immovable`, `destroySpeed < 0`, and posts a NeoForge `BlockEvent.BreakEvent` with `FakePlayerFactory.getMinecraft(sl)`, then saves `BlockEntity` NBT and invokes `Clearable.tryClear(be)` before replacing with air so chests/machines move atomically with zero duplication.
+- **Analytical 2-Segment IK & High-Speed Lens Upgrade:** Solved elbow-up 2-segment IK in pure Java (`WiredArmLogic#solveIk`) rendered in `WiredArmRenderer` with a `±9` block `getRenderBoundingBox`, and enabled right-clicking with a `Calibrated Resonant Lens` to upgrade reach from `6m` to `8m` and slew speed from `4.5m/s` to `10m/s`.
+
+
 
 
 

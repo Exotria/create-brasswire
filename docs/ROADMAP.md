@@ -571,7 +571,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
     * **Primary Flight Display (Artificial Horizon)**, **Bargraph / Tank Bank**, **Split-Flap / Station Board**, and **Grid-Slot / Quadrant MFD Layout Editor**.
   * [x] **Shared Item, Fluid & Effect Icon Widgets**: Cached flat-glass rendering for `ItemFilter`, `FluidId`, and `EffectId` with distance culling (~32–48 blocks).
 
-* [ ] **Wired Articulated Arm (Coordinate-Driven Item, Block & Sublevel Manipulator — `[Low TPS]`)** `[Orchestrator: Carbon]`:
+* [x] **Wired Articulated Arm (Coordinate-Driven Item, Block & Sublevel Manipulator — `[Low TPS]`)** `[Orchestrator: Carbon]`:
   * Standalone `Vec3`-driven manipulator with client-side IK, zero idle cost, and Tier 3 **High-Speed Wired Arm** upgrade.
   * **Modes**: `0` = Item Mode, `1` = Block Mode (atomic NBT transfer, anti-dupe/anti-grief `FakePlayer` / `#brasswire:arm_immovable` guardrails), `2` = Sable Sublevel Grapple (PD lock, mass-scaled slewing, momentum on release, bounded upward BFS cycle/self-grab prevention, single-owner handoff, fail-safe release).
   * **Closed-Loop Telemetry**: *Simple:* `AtTarget`, `Holding`, `HeldItem`, `Blocked`; *Advanced:* `ActualPos`, `PositionError`, `LoadStrain`, `PayloadMass`.

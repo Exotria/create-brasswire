@@ -45,6 +45,7 @@
     "create_brasswire:wire_camera",
     "create_brasswire:holo_projector",
     "create_brasswire:precision_etcher",
-    "create_brasswire:lightning_harvester"
+    "create_brasswire:lightning_harvester",
+    "create_brasswire:wired_articulated_arm"
   ]
 }
