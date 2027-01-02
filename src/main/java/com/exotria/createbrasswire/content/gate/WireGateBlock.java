@@ -145,7 +145,13 @@ public class WireGateBlock extends AbstractWireBlock {
                 return boardBe.activateSlotModule(slot, player);
             }
             case CAM_SEQUENCER -> {
-                return boardBe.activateSlotModule(slot, player);
+                if (player.getMainHandItem().getItem() instanceof com.exotria.createbrasswire.content.punchcard.BrassPunchcardItem) {
+                    return boardBe.activateSlotModule(slot, player);
+                }
+                if (level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+                    ClientScreenOpener.openCamSequencer(pos, slot);
+                }
+                return InteractionResult.sidedSuccess(level.isClientSide);
             }
             case BLACK_BOX_LOGGER -> {
                 if (!level.isClientSide

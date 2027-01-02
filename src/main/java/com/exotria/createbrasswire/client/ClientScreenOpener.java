@@ -252,4 +252,11 @@ public final class ClientScreenOpener {
             mc.setScreen(new com.exotria.createbrasswire.client.screen.WireTouchscreenFocusScreen(be.resolveSpanMaster()));
         }
     }
+
+    public static void openCamSequencer(BlockPos pos, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getBlockEntity(pos) instanceof WireGateBlockEntity be) {
+            mc.setScreen(new com.exotria.createbrasswire.client.screen.CamSequencerScreen(be, slot));
+        }
+    }
 }
