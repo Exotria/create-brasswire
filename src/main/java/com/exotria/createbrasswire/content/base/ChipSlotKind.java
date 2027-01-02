@@ -50,7 +50,9 @@ public enum ChipSlotKind {
     APPLY_ANG_FORCE("apply_ang_force"),
     KEEP_UPRIGHT("keep_upright"),
     SABLE_DIRECTORY("sable_directory"),
-    MEMORY_BANK("memory_bank");
+    MEMORY_BANK("memory_bank"),
+    BATCH_READER("batch_reader"),
+    ACTION_BROADCASTER("action_broadcaster");
 
     private final String serializedName;
 

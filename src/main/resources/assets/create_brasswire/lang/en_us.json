@@ -999,5 +999,12 @@
   "ui.create_brasswire.memory.set": "Set",
   "ui.create_brasswire.memory.del": "Del",
   "ui.create_brasswire.memory.save": "Save Table",
-  "ui.create_brasswire.memory.empty": "Empty bank — enter Addr & Value below, or click Paste."
+  "ui.create_brasswire.memory.empty": "Empty bank — enter Addr & Value below, or click Paste.",
+  "block.create_brasswire.optical_brass_conduit": "Optical Brass Conduit",
+  "tooltip.create_brasswire.optical_brass_conduit.summary": "8-channel typed ANY optical passthrough trunk carrying clean multi-wire bundles between rooms, decks, or sub-panels without spiderweb clutter.",
+  "tooltip.create_brasswire.optical_brass_conduit.usage": "Give two or more conduits the same BusId within 48m (max 64m). Signals wired into Tx_1..8 appear cleanly on every linked peer's Rx_1..8—no manual bit-packing needed.",
+  "tooltip.create_brasswire.optical_brass_conduit.ports": "In: BusId (String), Tx_1..4 [, Tx_5..8, Radius (4-64)] | Out: LinkedPeers, Rx_1..4 [, Rx_5..8].",
+  "tooltip.create_brasswire.optical_brass_conduit.tip": "Pairs cleanly with Local Batch Reader and Action Group Broadcaster chips for factory-wide control trunks!",
+  "item.create_brasswire.batch_reader": "Local Batch Reader",
+  "item.create_brasswire.action_broadcaster": "Action Group Broadcaster"
 }

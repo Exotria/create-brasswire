@@ -121,6 +121,8 @@ public final class ContraptionWireNode implements WireNode {
         KEEP_UPRIGHT,
         SABLE_DIRECTORY,
         MEMORY_BANK,
+        BATCH_READER,
+        ACTION_BROADCASTER,
         WIRE_SCREEN,
         WIRE_RGB_LAMP
     }
@@ -528,6 +530,8 @@ public final class ContraptionWireNode implements WireNode {
             case KEEP_UPRIGHT -> NodeKind.KEEP_UPRIGHT;
             case SABLE_DIRECTORY -> NodeKind.SABLE_DIRECTORY;
             case MEMORY_BANK -> NodeKind.MEMORY_BANK;
+            case BATCH_READER -> NodeKind.BATCH_READER;
+            case ACTION_BROADCASTER -> NodeKind.ACTION_BROADCASTER;
             default -> NodeKind.GATE;
         };
     }

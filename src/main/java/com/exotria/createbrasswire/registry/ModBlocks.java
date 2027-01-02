@@ -460,6 +460,17 @@ public final class ModBlocks {
                                     .lightLevel(com.exotria.createbrasswire.content.physics.WireChunkloaderBlock::lightLevelForState)
                     ));
 
+    // Priority 3 Tier 3: Optical Brass Conduits
+    public static final DeferredBlock<com.exotria.createbrasswire.content.bus.OpticalBrassConduitBlock> OPTICAL_BRASS_CONDUIT =
+            BLOCKS.register("optical_brass_conduit", () ->
+                    new com.exotria.createbrasswire.content.bus.OpticalBrassConduitBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.4f, 5.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

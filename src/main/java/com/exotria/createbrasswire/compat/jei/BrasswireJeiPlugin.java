@@ -92,6 +92,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("creative_hoverball", ModItems.CREATIVE_HOVERBALL.get());
         items.put("wire_portal", ModItems.WIRE_PORTAL.get());
         items.put("wire_chunkloader", ModItems.WIRE_CHUNKLOADER.get());
+        items.put("optical_brass_conduit", ModItems.OPTICAL_BRASS_CONDUIT.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

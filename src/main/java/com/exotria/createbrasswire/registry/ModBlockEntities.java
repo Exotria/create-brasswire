@@ -323,6 +323,13 @@ public final class ModBlockEntities {
                             ModBlocks.WIRE_CHUNKLOADER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.bus.OpticalBrassConduitBlockEntity>> OPTICAL_BRASS_CONDUIT =
+            BLOCK_ENTITIES.register("optical_brass_conduit", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.bus.OpticalBrassConduitBlockEntity::new,
+                            ModBlocks.OPTICAL_BRASS_CONDUIT.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

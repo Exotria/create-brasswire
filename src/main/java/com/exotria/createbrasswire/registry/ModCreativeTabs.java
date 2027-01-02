@@ -87,6 +87,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CREATIVE_HOVERBALL.get());
                         output.accept(ModItems.WIRE_PORTAL.get());
                         output.accept(ModItems.WIRE_CHUNKLOADER.get());
+                        output.accept(ModItems.OPTICAL_BRASS_CONDUIT.get());
                     })
                     .build());
 

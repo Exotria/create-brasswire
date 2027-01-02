@@ -157,6 +157,8 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case KEEP_UPRIGHT -> "keep_upright";
                         case SABLE_DIRECTORY -> "sable_directory";
                         case MEMORY_BANK -> "memory_bank";
+                        case BATCH_READER -> "batch_reader";
+                        case ACTION_BROADCASTER -> "action_broadcaster";
                     };
                 }
             }

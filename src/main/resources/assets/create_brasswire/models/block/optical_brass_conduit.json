@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "create_brasswire:block/optical_brass_conduit_side",
+    "north": "create_brasswire:block/optical_brass_conduit_front",
+    "south": "create_brasswire:block/optical_brass_conduit_front",
+    "east": "create_brasswire:block/optical_brass_conduit_side",
+    "west": "create_brasswire:block/optical_brass_conduit_side",
+    "up": "create_brasswire:block/optical_brass_conduit_side",
+    "down": "create_brasswire:block/optical_brass_conduit_side"
+  }
+}

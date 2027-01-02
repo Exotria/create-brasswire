@@ -336,6 +336,11 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.WIRE_CHUNKLOADER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> OPTICAL_BRASS_CONDUIT =
+            ITEMS.register("optical_brass_conduit", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.OPTICAL_BRASS_CONDUIT.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

@@ -359,6 +359,18 @@ public final class ChipCatalog {
                 ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "memory_bank", "", "memory_bank_ram"
         ));
+        register(new ChipCatalogEntry(
+                "chip:batch_reader", "Local Batch Reader",
+                "Aggregates Sum, Avg, Min, Max & Count across identically named local group members (0 idle TPS)",
+                ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "batch_reader", "", "batch_reader_active"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:action_broadcaster", "Action Group Broadcaster",
+                "Pushes one ANY command in lockstep to all matching named local group receivers (or acts as receiver when CommandIn unwired)",
+                ChipCategory.SIGNAL_DATA, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "action_broadcaster", "", "action_broadcaster_active"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -486,7 +498,9 @@ public final class ChipCatalog {
                 || "zone_census".equalsIgnoreCase(slotKindName)
                 || "sublevel_proximity".equalsIgnoreCase(slotKindName)
                 || "ultrasonic_rangefinder".equalsIgnoreCase(slotKindName)
-                || "memory_bank".equalsIgnoreCase(slotKindName)) {
+                || "memory_bank".equalsIgnoreCase(slotKindName)
+                || "batch_reader".equalsIgnoreCase(slotKindName)
+                || "action_broadcaster".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

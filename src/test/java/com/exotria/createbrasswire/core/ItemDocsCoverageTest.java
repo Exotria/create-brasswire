@@ -77,7 +77,8 @@ class ItemDocsCoverageTest {
             "brass_flywheel_gyro",
             "liquid_slime_bucket",
             "wired_shipyard_nozzle",
-            "phase_block"
+            "phase_block",
+            "optical_brass_conduit"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

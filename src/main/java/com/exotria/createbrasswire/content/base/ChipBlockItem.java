@@ -100,6 +100,8 @@ public class ChipBlockItem extends BlockItem {
                 case KEEP_UPRIGHT -> "item.create_brasswire.keep_upright";
                 case SABLE_DIRECTORY -> "item.create_brasswire.sable_directory";
                 case MEMORY_BANK -> "item.create_brasswire.memory_bank";
+                case BATCH_READER -> "item.create_brasswire.batch_reader";
+                case ACTION_BROADCASTER -> "item.create_brasswire.action_broadcaster";
             };
         }
         return super.getDescriptionId();

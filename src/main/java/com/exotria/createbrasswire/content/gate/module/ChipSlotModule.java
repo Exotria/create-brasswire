@@ -79,6 +79,8 @@ public interface ChipSlotModule {
             case KEEP_UPRIGHT -> new KeepUprightSlotModule();
             case SABLE_DIRECTORY -> new SableDirectorySlotModule();
             case MEMORY_BANK -> new MemoryBankSlotModule();
+            case BATCH_READER -> new BatchReaderSlotModule();
+            case ACTION_BROADCASTER -> new ActionBroadcasterSlotModule();
         };
     }
 
