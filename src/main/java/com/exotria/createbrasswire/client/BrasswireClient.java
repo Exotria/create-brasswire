@@ -323,7 +323,8 @@ public final class BrasswireClient {
                         || "creative_hoverball".equals(path)
                         || "wire_portal".equals(path)
                         || "wire_chunkloader".equals(path)
-                        || "optical_brass_conduit".equals(path)) {
+                        || "optical_brass_conduit".equals(path)
+                        || "resonant_calibrator".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

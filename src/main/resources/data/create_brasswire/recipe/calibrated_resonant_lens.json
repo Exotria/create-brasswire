@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "RLR",
+    " R "
+  ],
+  "key": {
+    "R": {
+      "item": "create_brasswire:pristine_resonant_shard"
+    },
+    "L": {
+      "item": "create_brasswire:precision_lens"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:calibrated_resonant_lens",
+    "count": 1
+  }
+}

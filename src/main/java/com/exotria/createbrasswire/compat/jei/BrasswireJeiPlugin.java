@@ -93,6 +93,9 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("wire_portal", ModItems.WIRE_PORTAL.get());
         items.put("wire_chunkloader", ModItems.WIRE_CHUNKLOADER.get());
         items.put("optical_brass_conduit", ModItems.OPTICAL_BRASS_CONDUIT.get());
+        items.put("resonant_calibrator", ModItems.RESONANT_CALIBRATOR.get());
+        items.put("calibrated_resonant_lens", ModItems.CALIBRATED_RESONANT_LENS.get());
+        items.put("interdimensional_radio_core", ModItems.INTERDIMENSIONAL_RADIO_CORE.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

@@ -68,6 +68,11 @@ public final class ModCapabilities {
                 ModBlockEntities.WIRED_SHIPYARD_NOZZLE.get(),
                 (be, side) -> !be.isRemoved() ? be.getFluidHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.RESONANT_CALIBRATOR.get(),
+                (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

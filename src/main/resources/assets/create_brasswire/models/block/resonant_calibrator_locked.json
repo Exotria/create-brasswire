@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "create_brasswire:block/resonant_calibrator_side",
+    "north": "create_brasswire:block/resonant_calibrator_front_locked",
+    "south": "create_brasswire:block/resonant_calibrator_side",
+    "east": "create_brasswire:block/resonant_calibrator_side",
+    "west": "create_brasswire:block/resonant_calibrator_side",
+    "up": "create_brasswire:block/resonant_calibrator_top",
+    "down": "create_brasswire:block/resonant_calibrator_side"
+  }
+}

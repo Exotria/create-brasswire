@@ -471,6 +471,17 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.ResonantCalibratorBlock> RESONANT_CALIBRATOR =
+            BLOCKS.register("resonant_calibrator", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantCalibratorBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(com.exotria.createbrasswire.content.create.ResonantCalibratorBlock::lightLevelForState)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

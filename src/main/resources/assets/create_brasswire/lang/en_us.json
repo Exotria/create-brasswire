@@ -1006,5 +1006,20 @@
   "tooltip.create_brasswire.optical_brass_conduit.ports": "In: BusId (String), Tx_1..4 [, Tx_5..8, Radius (4-64)] | Out: LinkedPeers, Rx_1..4 [, Rx_5..8].",
   "tooltip.create_brasswire.optical_brass_conduit.tip": "Pairs cleanly with Local Batch Reader and Action Group Broadcaster chips for factory-wide control trunks!",
   "item.create_brasswire.batch_reader": "Local Batch Reader",
-  "item.create_brasswire.action_broadcaster": "Action Group Broadcaster"
+  "item.create_brasswire.action_broadcaster": "Action Group Broadcaster",
+  "block.create_brasswire.resonant_calibrator": "Resonant Calibrator",
+  "tooltip.create_brasswire.resonant_calibrator.summary": "Benchtop signal-cleaning trainer that turns Resonant Shards and Blank Chips into Calibrated Resonant Lenses and Interdimensional Radio Cores.",
+  "tooltip.create_brasswire.resonant_calibrator.usage": "Insert a Resonant Shard, Precision Lens, or Blank Electron Chip, wire ReferenceSignal through your signal-cleaning gates back into ConditionedIn, and hold SignalClarity >= 80% for 5 seconds.",
+  "tooltip.create_brasswire.resonant_calibrator.ports": "In: ConditionedIn (Number) [, Profile (0-3)] | Out: ReferenceSignal, TargetSignal, SignalClarity (0..1), Progress (0..1), Locked, Diagnosis [, Error].",
+  "tooltip.create_brasswire.resonant_calibrator.tip": "Wire ReferenceSignal & TargetSignal into a Wire Screen Oscilloscope to see Jitter, Weak Signal, Drift, and Interference visually!",
+  "item.create_brasswire.calibrated_resonant_lens": "Calibrated Resonant Lens",
+  "tooltip.create_brasswire.calibrated_resonant_lens.summary": "Precision-tuned optical crystal calibrated on a Resonant Calibrator for Resonant Dishes, WireHUD lenses, and Holo-Tables.",
+  "tooltip.create_brasswire.calibrated_resonant_lens.usage": "Crafted cheaply by cleaning a Resonant Shard or Precision Lens inside a Resonant Calibrator (or directly from Pristine Resonant Shards).",
+  "tooltip.create_brasswire.calibrated_resonant_lens.ports": "Component item — used to upgrade Tier 3 optical & telemetry hardware.",
+  "tooltip.create_brasswire.calibrated_resonant_lens.tip": "Calibrating raw Resonant Shards on the bench saves Pristine Shards and trains your signal-cleaning reflexes!",
+  "item.create_brasswire.interdimensional_radio_core": "Interdimensional Radio Core",
+  "tooltip.create_brasswire.interdimensional_radio_core.summary": "Phase-locked resonant transceiver core bridging Overworld, Nether, and End radio relays and multiplexed bundles.",
+  "tooltip.create_brasswire.interdimensional_radio_core.usage": "Calibrate a Blank Electron Chip on the Resonant Calibrator (or craft from Pristine Shards & Ender Pearls) to build Tier 3 radio masts.",
+  "tooltip.create_brasswire.interdimensional_radio_core.ports": "Component item — powers Interdimensional Radio Relays and Multiplexed Telemetry Bundles.",
+  "tooltip.create_brasswire.interdimensional_radio_core.tip": "Automate Resonant Calibrator input/output with Create Brass Funnels for factory-scale core production!"
 }

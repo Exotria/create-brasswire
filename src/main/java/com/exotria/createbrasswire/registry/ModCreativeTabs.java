@@ -88,6 +88,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRE_PORTAL.get());
                         output.accept(ModItems.WIRE_CHUNKLOADER.get());
                         output.accept(ModItems.OPTICAL_BRASS_CONDUIT.get());
+                        output.accept(ModItems.RESONANT_CALIBRATOR.get());
+                        output.accept(ModItems.CALIBRATED_RESONANT_LENS.get());
+                        output.accept(ModItems.INTERDIMENSIONAL_RADIO_CORE.get());
                     })
                     .build());
 

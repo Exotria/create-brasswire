@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ERE",
+    "PCP",
+    "ERE"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "R": {
+      "item": "create_brasswire:pristine_resonant_shard"
+    },
+    "P": {
+      "item": "create_brasswire:blank_precision_chip"
+    },
+    "C": {
+      "item": "create:precision_mechanism"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:interdimensional_radio_core",
+    "count": 1
+  }
+}

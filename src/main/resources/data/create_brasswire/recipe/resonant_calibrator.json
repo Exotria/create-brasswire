@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BGB",
+    "RCR",
+    "BTB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "G": {
+      "item": "create_brasswire:wire_screen"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_shard"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "T": {
+      "item": "create:precision_mechanism"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:resonant_calibrator",
+    "count": 1
+  }
+}

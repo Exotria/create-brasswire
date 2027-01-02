@@ -78,7 +78,10 @@ class ItemDocsCoverageTest {
             "liquid_slime_bucket",
             "wired_shipyard_nozzle",
             "phase_block",
-            "optical_brass_conduit"
+            "optical_brass_conduit",
+            "resonant_calibrator",
+            "calibrated_resonant_lens",
+            "interdimensional_radio_core"
     );
 
     private static final List<String> CREATIVE_ONLY_ITEMS = List.of(

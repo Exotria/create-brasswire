@@ -341,6 +341,21 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.OPTICAL_BRASS_CONDUIT.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> RESONANT_CALIBRATOR =
+            ITEMS.register("resonant_calibrator", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.RESONANT_CALIBRATOR.get(), new Item.Properties()));
+
+    public static final DeferredItem<Item> CALIBRATED_RESONANT_LENS =
+            ITEMS.register("calibrated_resonant_lens", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(
+                            new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE), true));
+
+    public static final DeferredItem<Item> INTERDIMENSIONAL_RADIO_CORE =
+            ITEMS.register("interdimensional_radio_core", () ->
+                    new com.exotria.createbrasswire.content.create.ResonantMaterialItem(
+                            new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE), true));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

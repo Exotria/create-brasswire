@@ -330,6 +330,13 @@ public final class ModBlockEntities {
                             ModBlocks.OPTICAL_BRASS_CONDUIT.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.ResonantCalibratorBlockEntity>> RESONANT_CALIBRATOR =
+            BLOCK_ENTITIES.register("resonant_calibrator", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.ResonantCalibratorBlockEntity::new,
+                            ModBlocks.RESONANT_CALIBRATOR.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }
