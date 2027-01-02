@@ -261,6 +261,9 @@
 ### Priority 5C — `Programmable Clockwork Drones` (`clockwork_drone`) & `Brass Drone Dock` (`brass_drone_dock`)
 - **Honest Wired Rotorcraft Bus & Fail-Safe Blueprint Recovery:** Built `ClockworkDroneEntity` with zero hardcoded cheat AI—it runs an honest bounded PD hover controller toward wired `TargetPos`/`FacePos`, samples 4 real raycast ultrasonic whiskers (`FrontDist`, `LeftDist`, `RightDist`, `UpDist`), feather-glides gently on `0%` charge or signal loss, and drops as a fire-resistant `ClockworkDroneItem` if damaged. `BrassDroneDockBlockEntity` caches its full blueprint (`droneKey`, `NoseAttachment`, `displayText`) so clicking the Dock or pulsing `Recall = 1` either recalls the live drone or re-stamps a fresh replacement in 1 click, with a distance-culled (`<= 28m`) `ClockworkDroneRenderer` faceplate.
 
+### Priority 5C — `Brasswire: Flatgrass Showcase` World Preset & Interactive "Wire Convention" Museum
+- **1-Click `gm_flatgrass` World Type + On-Demand `/brasswire showcase [aisle]` Stamper:** Registered `create_brasswire:flatgrass_showcase` directly in `minecraft:tags/worldgen/world_preset/normal.json` (`1 bedrock + 62 dirt + 1 grass_block` plains, zero features/lakes) paired with `ShowcaseMuseumBuilder` (which locks daylight/clear weather/no mob spawns and stamps the 7-block-wide drone-accessible boulevard, Welcome Marquee + starter chest + bragging Tour Guide Drone, `"Frank the Volunteer"` sun-safe golden-helmet invulnerable Zombie riding a `Wired Brass Rail` shuttle under a `Brass Gimbal Aimer`, and the Grand Finale chunk-loaded Brain Room stocked with all 4 hot-swappable Tour Drone personality Punchcards). Added `ShowcaseCoverageTest` asserting 100% `ChipCatalog` exhibit mapping.
+
 
 
 

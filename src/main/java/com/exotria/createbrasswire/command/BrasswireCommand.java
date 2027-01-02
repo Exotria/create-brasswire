@@ -30,6 +30,12 @@ public final class BrasswireCommand {
                 .then(Commands.literal("sweep")
                         .requires(src -> src.hasPermission(2))
                         .executes(ctx -> runSweep(ctx.getSource())))
+                .then(Commands.literal("showcase")
+                        .requires(src -> src.hasPermission(2))
+                        .executes(ctx -> runShowcase(ctx.getSource(), null))
+                        .then(Commands.argument("aisle", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .executes(ctx -> runShowcase(ctx.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "aisle")))))
         );
     }
 
@@ -79,5 +85,26 @@ public final class BrasswireCommand {
         source.sendSuccess(() -> Component.literal("Brasswire cache sweep removed " + removed + " stale subscriber edge(s).")
                 .withStyle(ChatFormatting.GREEN), true);
         return removed;
+    }
+
+    private static int runShowcase(CommandSourceStack source, String aisleName) {
+        ServerLevel level = source.getLevel();
+        com.exotria.createbrasswire.core.showcase.ShowcaseCatalog.AisleId onlyAisle = null;
+        if (aisleName != null && !aisleName.equalsIgnoreCase("all")) {
+            onlyAisle = com.exotria.createbrasswire.core.showcase.ShowcaseCatalog.AisleId.byCliName(aisleName);
+            if (onlyAisle == null) {
+                source.sendFailure(Component.literal("Unknown showcase aisle '" + aisleName
+                        + "'. Try: all, entrance, aisle1..aisle7."));
+                return 0;
+            }
+        }
+        net.minecraft.core.BlockPos origin = net.minecraft.core.BlockPos.containing(source.getPosition());
+        int count = com.exotria.createbrasswire.world.ShowcaseMuseumBuilder.stampShowcase(level, origin, onlyAisle);
+        String targetLabel = (onlyAisle == null) ? "all 8 Wire Convention halls" : onlyAisle.title();
+        source.sendSuccess(() -> Component.literal(
+                "Stamped Brasswire Showcase (" + targetLabel + ") at " + origin.toShortString()
+                        + " — Tour Drone, Frank the Volunteer & Brain Room ready!"
+        ).withStyle(ChatFormatting.GOLD), true);
+        return count;
     }
 }

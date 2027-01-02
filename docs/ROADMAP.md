@@ -774,7 +774,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [x] **Emergency Recall / Phase-Locked Ejector** `[Orchestrator: Carbon]`: Base-side rescue rig driven by `Player Telemetry Link` or `Subterranean Telegraph` Dead Man's Switch (accepts `Channel / NetworkKey` from `Punchcard Carousel`); consumes a calibrated Resonance Crystal to yank the player back into their **Brass Containment Pod**.
 
-* [ ] **`Brasswire: Flatgrass Showcase` World Preset & Interactive "Wire Convention" Museum** `[Orchestrator: Neon]`:
+* [x] **`Brasswire: Flatgrass Showcase` World Preset & Interactive "Wire Convention" Museum** `[Orchestrator: Neon]`:
   * **1-Click World Type (`worldgen/world_preset/flatgrass_showcase.json`)**: Selectable directly under *Create New World → World Type: **Brasswire: Flatgrass Showcase*** (*Garry's Mod `gm_flatgrass`*-inspired crisp bright grass superflat plain with locked clear daylight/weather and natural slime/mob spawning suppressed by default so nothing photobombs a recording take, plus a spawn welcome pedestal stocked with a Brass Toolgun, Engineer's Goggles, Wrench, Punchcards, Resurfaced Vinyl Discs, and Field Tools—also stampable on demand in any Creative world via `/brasswire showcase [aisle]`).
   * **Spawn Entrance `"Welcome, <Username>!"` Marquee, Bragging Tour Drone & Big Multi-Block Backdrops**:
     * **First-5-Seconds YouTuber Hook**: Walking through the boardwalk entrance arch crosses a redstone-silent `Brass Tripwire` (`Spun Brass Wire`) & `Brass Pressure Plate` wired through `String Format` into a huge spanned multi-block `WireScreen` marquee that dynamically lights up with **`"Welcome, <PlayerUsername>!"`** alongside a warm `Annunciator Chime`.

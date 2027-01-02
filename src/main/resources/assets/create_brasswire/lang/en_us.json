@@ -1261,5 +1261,6 @@
   "tooltip.create_brasswire.brass_drone_dock.summary": "1×1 brass drone landing pad, fast charger, wireless chassis-bus uplink, and 1-click fail-safe Recall / Respawn controller.",
   "tooltip.create_brasswire.brass_drone_dock.usage": "Right-click with a Clockwork Drone to bind its blueprint; bare-hand click to launch, recall, or 1-click respawn a lost drone. Wire TargetPos, FacePos, and DisplayText from any Brasswire circuit.",
   "tooltip.create_brasswire.brass_drone_dock.ports": "IN: TargetPos, FacePos, DisplayText, Launch, Recall, [Adv] DroneKey | OUT: MyPos, MyVel, FrontDist, LeftDist, RightDist, UpDist, ChargeRatio, Docked, TouchCmd",
-  "tooltip.create_brasswire.brass_drone_dock.tip": "Swap Punchcard caddies into your drone's brain room to completely reprogram its flight & screen behavior on the fly!"
+  "tooltip.create_brasswire.brass_drone_dock.tip": "Swap Punchcard caddies into your drone's brain room to completely reprogram its flight & screen behavior on the fly!",
+  "generator.create_brasswire.flatgrass_showcase": "Brasswire: Flatgrass Showcase"
 }
