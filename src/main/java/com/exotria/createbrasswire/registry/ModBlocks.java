@@ -121,6 +121,17 @@ public final class ModBlocks {
             BLOCKS.register("bucket_seat", () ->
                     new com.exotria.createbrasswire.content.seat.BucketSeatBlock(seatProps()));
 
+    // Priority 3: Create-Native Kinetic Bridges
+    public static final DeferredBlock<com.exotria.createbrasswire.content.create.WiredSpeedRegulatorBlock> WIRED_SPEED_REGULATOR =
+            BLOCKS.register("wired_speed_regulator", () ->
+                    new com.exotria.createbrasswire.content.create.WiredSpeedRegulatorBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.5f, 4.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

@@ -543,5 +543,11 @@
   "message.create_brasswire.packager_not_target": "Target block is not a Create Packager or Repackager.",
   "message.create_brasswire.packager_status": "Packager [%s] | Addr: %s | %s",
   "message.create_brasswire.schematicannon_not_target": "Target block is not a Create Schematicannon.",
-  "message.create_brasswire.schematicannon_status": "Schematicannon [%s] | %s%% | Fuel: %s"
+  "message.create_brasswire.schematicannon_status": "Schematicannon [%s] | %s%% | Fuel: %s",
+
+  "block.create_brasswire.wired_speed_regulator": "Wired Speed Regulator",
+  "tooltip.create_brasswire.wired_speed_regulator.summary": "Create-linked split-shaft speed governor with quantized 5 Hz updates and instant stop/reverse bypass.",
+  "tooltip.create_brasswire.wired_speed_regulator.usage": "Place inline on any Create shaft line and wire TargetRPM (-256..256) and optional Enable (defaults to 1). Built as the primary actuator for Harmonic Dynamo PID loops.",
+  "tooltip.create_brasswire.wired_speed_regulator.ports": "In: TargetRPM (Number), Enable (Number, default 1) | Out: ActualRPM (Number), Overstressed (Number), StressRatio (Number).",
+  "tooltip.create_brasswire.wired_speed_regulator.tip": "Stop, start-from-zero, and direction reversals bypass the 4-tick cooldown immediately; smooth ramps throttle cleanly to protect TPS."
 }

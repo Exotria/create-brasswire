@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "active=false,axis=y": {
+      "model": "create_brasswire:block/wired_speed_regulator"
+    },
+    "active=false,axis=z": {
+      "model": "create_brasswire:block/wired_speed_regulator",
+      "x": 90
+    },
+    "active=false,axis=x": {
+      "model": "create_brasswire:block/wired_speed_regulator",
+      "x": 90,
+      "y": 90
+    },
+    "active=true,axis=y": {
+      "model": "create_brasswire:block/wired_speed_regulator_active"
+    },
+    "active=true,axis=z": {
+      "model": "create_brasswire:block/wired_speed_regulator_active",
+      "x": 90
+    },
+    "active=true,axis=x": {
+      "model": "create_brasswire:block/wired_speed_regulator_active",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

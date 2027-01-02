@@ -47,10 +47,16 @@ public final class BrasswireClient {
 
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
-            event.enqueueWork(() -> SimpleBlockEntityVisualizer.builder(ModBlockEntities.WIRE_GATE.get())
-                    .factory(PidNeedleVisual::new)
-                    .skipVanillaRender(be -> true)
-                    .apply());
+            event.enqueueWork(() -> {
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.WIRE_GATE.get())
+                        .factory(PidNeedleVisual::new)
+                        .skipVanillaRender(be -> true)
+                        .apply();
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.WIRED_SPEED_REGULATOR.get())
+                        .factory(com.simibubi.create.content.kinetics.transmission.SplitShaftVisual::new)
+                        .skipVanillaRender(be -> true)
+                        .apply();
+            });
         }
 
         @SubscribeEvent
@@ -66,6 +72,10 @@ public final class BrasswireClient {
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_SCREEN.get(), WireScreenRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.WIRE_GATE.get(), WireGateNeedleRenderer::new);
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.WIRED_SPEED_REGULATOR.get(),
+                    com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer::new
+            );
             event.registerEntityRenderer(
                     com.exotria.createbrasswire.registry.ModEntities.BRASSWIRE_SEAT.get(),
                     net.minecraft.client.renderer.entity.NoopRenderer::new
@@ -157,7 +167,8 @@ public final class BrasswireClient {
                         || "clawfoot_bathtub".equals(path)
                         || "brass_containment_pod".equals(path)
                         || "aviator_captain_chair".equals(path)
-                        || "bucket_seat".equals(path)) {
+                        || "bucket_seat".equals(path)
+                        || "wired_speed_regulator".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

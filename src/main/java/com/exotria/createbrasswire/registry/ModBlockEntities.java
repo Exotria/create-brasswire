@@ -111,6 +111,14 @@ public final class ModBlockEntities {
                             ModBlocks.COCKPIT_BUTTON.get()
                     ).build(null));
 
+    // Priority 3: Create-Native Kinetic Bridges
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.create.WiredSpeedRegulatorBlockEntity>> WIRED_SPEED_REGULATOR =
+            BLOCK_ENTITIES.register("wired_speed_regulator", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.create.WiredSpeedRegulatorBlockEntity::new,
+                            ModBlocks.WIRED_SPEED_REGULATOR.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

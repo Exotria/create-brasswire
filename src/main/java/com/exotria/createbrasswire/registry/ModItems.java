@@ -131,6 +131,12 @@ public final class ModItems {
             ITEMS.register("bucket_seat", () ->
                     new net.minecraft.world.item.BlockItem(ModBlocks.BUCKET_SEAT.get(), new Item.Properties()));
 
+    // Priority 3: Create-Native Kinetic Bridges
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRED_SPEED_REGULATOR =
+            ITEMS.register("wired_speed_regulator", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRED_SPEED_REGULATOR.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

@@ -47,6 +47,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_CONTAINMENT_POD.get());
                         output.accept(ModItems.AVIATOR_CAPTAIN_CHAIR.get());
                         output.accept(ModItems.BUCKET_SEAT.get());
+                        output.accept(ModItems.WIRED_SPEED_REGULATOR.get());
                     })
                     .build());
 

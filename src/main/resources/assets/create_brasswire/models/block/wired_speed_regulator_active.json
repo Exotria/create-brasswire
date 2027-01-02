@@ -1,0 +1,8 @@
+{
+  "parent": "create_brasswire:block/wired_speed_regulator",
+  "textures": {
+    "particle": "create_brasswire:block/kinetic/speed_regulator_casing_active",
+    "side": "create_brasswire:block/kinetic/speed_regulator_casing_active",
+    "end": "create_brasswire:block/kinetic/speed_regulator_end"
+  }
+}

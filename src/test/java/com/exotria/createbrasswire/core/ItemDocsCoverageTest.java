@@ -43,7 +43,8 @@ class ItemDocsCoverageTest {
             "clawfoot_bathtub",
             "brass_containment_pod",
             "aviator_captain_chair",
-            "bucket_seat"
+            "bucket_seat",
+            "wired_speed_regulator"
     );
 
     @Test

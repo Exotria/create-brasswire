@@ -51,7 +51,8 @@ public final class BrasswireItemDocs {
             "clawfoot_bathtub",
             "brass_containment_pod",
             "aviator_captain_chair",
-            "bucket_seat"
+            "bucket_seat",
+            "wired_speed_regulator"
     );
 
     private static final int TOOLTIP_WRAP_COLS = 44;
