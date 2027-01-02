@@ -72,6 +72,7 @@ public final class TraceSessionManager {
         final int[] lastNodeHz;
         final int[] changeWindowCounts;
         final String[] lastEdgeValues;
+        final com.exotria.createbrasswire.core.tool.PulseCatcher pulseCatcher = new com.exotria.createbrasswire.core.tool.PulseCatcher();
         int windowTicksElapsed = 0;
 
         Session(int revision, ResourceKey<Level> dimension, BlockPos centerPos, LayoutResult layout) {
@@ -120,6 +121,7 @@ public final class TraceSessionManager {
 
         int rev = REVISION_COUNTER.incrementAndGet();
         Session session = new Session(rev, level.dimension(), centerPos.immutable(), layout);
+        long tick = level.getGameTime();
 
         List<TraceTopologyPayload.TraceNodeInfo> nodeInfos = new ArrayList<>(layout.nodes().size());
         GridPos centerGrid = centerAddr.pos();
@@ -129,6 +131,7 @@ public final class TraceSessionManager {
             String label = resolveSmartLabel(level, pos, ln.addr().slot(), centerGrid);
             String subtitle = resolveSubtitle(level, pos, ln.addr().slot(), centerGrid);
             String val = samplePrimaryValue(level, pos, ln.addr().slot());
+            session.pulseCatcher.sampleText("n:" + i, val, tick);
             int mask = sampleStatusMask(level, host, ln.addr());
             session.lastNodeValues[i] = val;
             session.lastNodeMasks[i] = mask;
@@ -154,6 +157,7 @@ public final class TraceSessionManager {
         for (int i = 0; i < layout.edges().size(); i++) {
             LayoutEdge le = layout.edges().get(i);
             String val = sampleEdgeValue(level, layout, le);
+            session.pulseCatcher.sampleText("e:" + i, val, tick);
             session.lastEdgeValues[i] = val;
             edgeInfos.add(new TraceTopologyPayload.TraceEdgeInfo(
                     le.edgeId(),
@@ -187,9 +191,10 @@ public final class TraceSessionManager {
     }
 
     public static void tickServer(MinecraftServer server) {
-        if (SESSIONS.isEmpty() || server.getTickCount() % PUSH_INTERVAL_TICKS != 0) {
+        if (SESSIONS.isEmpty()) {
             return;
         }
+        boolean pushNow = server.getTickCount() % PUSH_INTERVAL_TICKS == 0;
         Iterator<Map.Entry<UUID, Session>> it = SESSIONS.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Session> entry = it.next();
@@ -198,13 +203,13 @@ public final class TraceSessionManager {
                 it.remove();
                 continue;
             }
-            if (!tickSession(player, entry.getValue())) {
+            if (!tickSession(player, entry.getValue(), pushNow)) {
                 it.remove();
             }
         }
     }
 
-    private static boolean tickSession(ServerPlayer player, Session session) {
+    private static boolean tickSession(ServerPlayer player, Session session, boolean pushNow) {
         ServerLevel level = player.serverLevel();
         if (!level.dimension().equals(session.dimension)) {
             return false;
@@ -217,8 +222,22 @@ public final class TraceSessionManager {
             return false;
         }
 
-        LevelWireGraphHost host = LevelWireGraphHost.get(level);
         LayoutResult layout = session.layout;
+        long tick = level.getGameTime();
+        // Sample PulseCatcher every tick for active trace sessions so 1-tick pulses stretch cleanly
+        for (int i = 0; i < layout.nodes().size(); i++) {
+            LayoutNode ln = layout.nodes().get(i);
+            BlockPos pos = PosUtil.toBlock(ln.addr().pos());
+            session.pulseCatcher.sampleText("n:" + i, samplePrimaryValue(level, pos, ln.addr().slot()), tick);
+        }
+        for (int i = 0; i < layout.edges().size(); i++) {
+            session.pulseCatcher.sampleText("e:" + i, sampleEdgeValue(level, layout, layout.edges().get(i)), tick);
+        }
+        if (!pushNow) {
+            return true;
+        }
+
+        LevelWireGraphHost host = LevelWireGraphHost.get(level);
 
         session.windowTicksElapsed += PUSH_INTERVAL_TICKS;
         boolean rolloverSec = session.windowTicksElapsed >= 20;
@@ -227,7 +246,8 @@ public final class TraceSessionManager {
         for (int i = 0; i < layout.nodes().size(); i++) {
             LayoutNode ln = layout.nodes().get(i);
             BlockPos pos = PosUtil.toBlock(ln.addr().pos());
-            String val = samplePrimaryValue(level, pos, ln.addr().slot());
+            String rawVal = samplePrimaryValue(level, pos, ln.addr().slot());
+            String val = session.pulseCatcher.formatTextWithPulse("n:" + i, rawVal, tick);
             int mask = sampleStatusMask(level, host, ln.addr());
             boolean valChanged = !Objects.equals(session.lastNodeValues[i], val);
             if (valChanged) {
@@ -252,7 +272,8 @@ public final class TraceSessionManager {
         List<TraceDeltaPayload.EdgeDelta> edgeDeltas = new ArrayList<>();
         for (int i = 0; i < layout.edges().size(); i++) {
             LayoutEdge le = layout.edges().get(i);
-            String val = sampleEdgeValue(level, layout, le);
+            String rawVal = sampleEdgeValue(level, layout, le);
+            String val = session.pulseCatcher.formatTextWithPulse("e:" + i, rawVal, tick);
             if (!Objects.equals(session.lastEdgeValues[i], val)) {
                 session.lastEdgeValues[i] = val;
                 edgeDeltas.add(new TraceDeltaPayload.EdgeDelta(le.edgeId(), val));

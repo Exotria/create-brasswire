@@ -106,4 +106,89 @@ public record PortPickerModel(
                 dragging
         );
     }
+
+    /** Matched input/output pair proposed by the 1-click {@code [Auto-Match]} button. */
+    public record AutoMatchPair(
+            String inputPortId,
+            String inputDisplayName,
+            String outputPortId,
+            String outputDisplayName,
+            PortType type,
+            boolean alreadyWired
+    ) {}
+
+    /**
+     * Finds all type-compatible {@code (receiver input, source output)} port pairs sharing the same
+     * normalized port ID or display name (e.g. {@code Pitch->Pitch}, {@code Yaw->Yaw},
+     * {@code Roll->Roll}, {@code Speed->Speed}).
+     */
+    public static List<AutoMatchPair> findAutoMatches(
+            WireNode receiver,
+            WireNode source,
+            boolean includeAdvanced
+    ) {
+        if (receiver == null || source == null) {
+            return List.of();
+        }
+        List<PortSpec> outputs = new ArrayList<>();
+        for (PortSpec out : source.getPorts()) {
+            if (out.direction() == PortDirection.OUTPUT && (includeAdvanced || !out.advanced())) {
+                outputs.add(out);
+            }
+        }
+        if (outputs.isEmpty()) {
+            return List.of();
+        }
+
+        List<AutoMatchPair> matches = new ArrayList<>();
+        for (PortSpec in : receiver.getPorts()) {
+            if (in.direction() != PortDirection.INPUT) {
+                continue;
+            }
+            boolean wired = receiver.getInputConnections().containsKey(in.id());
+            if (in.advanced() && !includeAdvanced && !wired) {
+                continue;
+            }
+            String normInId = normalizePortKey(in.id());
+            String normInName = normalizePortKey(in.displayName());
+            PortSpec matchedOut = null;
+            for (PortSpec out : outputs) {
+                if (!out.type().isCompatibleWith(in.type())) {
+                    continue;
+                }
+                String normOutId = normalizePortKey(out.id());
+                String normOutName = normalizePortKey(out.displayName());
+                if ((!normInId.isEmpty() && normInId.equals(normOutId))
+                        || (!normInName.isEmpty() && normInName.equals(normOutName))) {
+                    matchedOut = out;
+                    break;
+                }
+            }
+            if (matchedOut != null) {
+                matches.add(new AutoMatchPair(
+                        in.id(),
+                        in.displayName(),
+                        matchedOut.id(),
+                        matchedOut.displayName(),
+                        matchedOut.type(),
+                        wired
+                ));
+            }
+        }
+        return List.copyOf(matches);
+    }
+
+    private static String normalizePortKey(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                sb.append(Character.toLowerCase(c));
+            }
+        }
+        return sb.toString();
+    }
 }

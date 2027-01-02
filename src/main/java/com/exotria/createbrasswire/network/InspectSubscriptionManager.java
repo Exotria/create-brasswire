@@ -11,6 +11,7 @@ import com.exotria.createbrasswire.core.port.PortDirection;
 import com.exotria.createbrasswire.core.port.PortSpec;
 import com.exotria.createbrasswire.core.port.WireConnection;
 import com.exotria.createbrasswire.core.port.WireNode;
+import com.exotria.createbrasswire.core.tool.PulseCatcher;
 import com.exotria.createbrasswire.core.value.WireValue;
 import com.exotria.createbrasswire.world.LevelWireGraphHost;
 import com.exotria.createbrasswire.world.PosUtil;
@@ -30,7 +31,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manages on-demand live HUD inspection subscriptions (max 1 target per player, pushed at <= 5 Hz on change).
+ * Manages on-demand live HUD inspection subscriptions (max 1 target per player, pushed at <= 5 Hz on change),
+ * with per-tick {@link PulseCatcher} edge capture so 1-tick pulses stretch visibly for ~0.5s.
  */
 public final class InspectSubscriptionManager {
 
@@ -39,6 +41,7 @@ public final class InspectSubscriptionManager {
     private static final class Subscription {
         final BlockPos pos;
         final int slot;
+        final PulseCatcher pulseCatcher = new PulseCatcher();
         InspectValuesPayload lastSent;
 
         Subscription(BlockPos pos, int slot) {
@@ -53,7 +56,7 @@ public final class InspectSubscriptionManager {
 
     public static void subscribe(ServerPlayer player, BlockPos pos, int slot) {
         SUBSCRIPTIONS.put(player.getUUID(), new Subscription(pos, Math.max(0, slot)));
-        pushIfChanged(player, SUBSCRIPTIONS.get(player.getUUID()));
+        pushIfChanged(player, SUBSCRIPTIONS.get(player.getUUID()), true);
     }
 
     public static void unsubscribe(ServerPlayer player) {
@@ -65,9 +68,10 @@ public final class InspectSubscriptionManager {
     }
 
     public static void tickServer(MinecraftServer server) {
-        if (SUBSCRIPTIONS.isEmpty() || server.getTickCount() % PUSH_INTERVAL_TICKS != 0) {
+        if (SUBSCRIPTIONS.isEmpty()) {
             return;
         }
+        boolean pushNow = server.getTickCount() % PUSH_INTERVAL_TICKS == 0;
         Iterator<Map.Entry<UUID, Subscription>> it = SUBSCRIPTIONS.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Subscription> entry = it.next();
@@ -76,13 +80,13 @@ public final class InspectSubscriptionManager {
                 it.remove();
                 continue;
             }
-            if (!pushIfChanged(player, entry.getValue())) {
+            if (!pushIfChanged(player, entry.getValue(), pushNow)) {
                 it.remove();
             }
         }
     }
 
-    private static boolean pushIfChanged(ServerPlayer player, Subscription sub) {
+    private static boolean pushIfChanged(ServerPlayer player, Subscription sub, boolean pushNow) {
         ServerLevel level = player.serverLevel();
         net.minecraft.world.item.ItemStack held = WiringToolItem.findHeldTool(player);
         double maxReach = !held.isEmpty()
@@ -104,7 +108,14 @@ public final class InspectSubscriptionManager {
             return false;
         }
 
-        InspectValuesPayload snapshot = buildSnapshot(level, sub.pos, sub.slot, endpoint, node);
+        // Always sample PulseCatcher on active targets every tick so 1-tick pulses are never missed
+        long tick = level.getGameTime();
+        samplePulses(level, sub, node, tick);
+        if (!pushNow) {
+            return true;
+        }
+
+        InspectValuesPayload snapshot = buildSnapshot(level, sub, endpoint, node, tick);
         if (!Objects.equals(sub.lastSent, snapshot)) {
             sub.lastSent = snapshot;
             PacketDistributor.sendToPlayer(player, snapshot);
@@ -112,13 +123,31 @@ public final class InspectSubscriptionManager {
         return true;
     }
 
+    private static void samplePulses(ServerLevel level, Subscription sub, WireNode node, long tick) {
+        LevelWireGraphHost host = LevelWireGraphHost.get(level);
+        NodeAddr addr = NodeAddr.of(PosUtil.toGrid(sub.pos), sub.slot);
+        for (PortSpec spec : node.getPorts()) {
+            if (spec.direction() == PortDirection.INPUT) {
+                WireValue val = node.getCachedInputValue(spec.id());
+                if (val == null) val = spec.defaultValue();
+                sub.pulseCatcher.sample("in:" + spec.id(), val, tick);
+            } else {
+                WireValue val = host.engine().getEffectiveOutputValue(addr, node, spec.id());
+                if (val == null) val = node.getOutputValue(spec.id());
+                sub.pulseCatcher.sample("out:" + spec.id(), val, tick);
+            }
+        }
+    }
+
     private static InspectValuesPayload buildSnapshot(
             ServerLevel level,
-            BlockPos pos,
-            int slot,
+            Subscription sub,
             IWireNode endpoint,
-            WireNode node
+            WireNode node,
+            long tick
     ) {
+        BlockPos pos = sub.pos;
+        int slot = sub.slot;
         LevelWireGraphHost host = LevelWireGraphHost.get(level);
         GridPos gridPos = PosUtil.toGrid(pos);
         NodeAddr addr = NodeAddr.of(gridPos, slot);
@@ -157,14 +186,22 @@ public final class InspectSubscriptionManager {
                     }
                 }
                 inputs.add(new InspectValuesPayload.PortLine(
-                        spec.displayName(), spec.type().colorRgb(), val.formatCompact(), srcInfo));
+                        spec.displayName(),
+                        spec.type().colorRgb(),
+                        sub.pulseCatcher.formatWithPulse("in:" + spec.id(), val, tick),
+                        srcInfo
+                ));
             } else {
                 WireValue val = host.engine().getEffectiveOutputValue(addr, node, spec.id());
                 if (val == null) {
                     val = node.getOutputValue(spec.id());
                 }
                 outputs.add(new InspectValuesPayload.PortLine(
-                        spec.displayName(), spec.type().colorRgb(), val.formatCompact(), ""));
+                        spec.displayName(),
+                        spec.type().colorRgb(),
+                        sub.pulseCatcher.formatWithPulse("out:" + spec.id(), val, tick),
+                        ""
+                ));
             }
         }
 
