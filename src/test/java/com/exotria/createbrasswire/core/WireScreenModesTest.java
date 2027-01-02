@@ -323,4 +323,48 @@ class WireScreenModesTest {
         assertNotEquals(activeRed.fillArgb(), offTile.fillArgb());
         assertNotEquals(activeRed.fillArgb(), staleRed.fillArgb());
     }
+
+    @Test
+    void oscilloscopeSingleShotTriggerFreezeCapturesAndRearms() {
+        WireScreenOscilloscope scope = new WireScreenOscilloscope();
+        // Pre-fill baseline below threshold 5.0
+        for (int t = 0; t < 20; t++) {
+            var s = new WireScreenOscilloscope.ScopeSample(1, 1.0, 0, 0, "CH1", "CH2", "CH3", false, 0, 0, false, 0);
+            scope.sampleAtGameTick(t, 1, s, WireScreenOscilloscope.TriggerMode.RISING, 5.0);
+        }
+        assertEquals(WireScreenOscilloscope.TriggerState.ARMED, scope.triggerState());
+        assertFalse(scope.isFrozen());
+
+        // Trigger rising edge at tick 20
+        var spike = new WireScreenOscilloscope.ScopeSample(1, 8.0, 0, 0, "CH1", "CH2", "CH3", false, 0, 0, false, 0);
+        scope.sampleAtGameTick(20, 1, spike, WireScreenOscilloscope.TriggerMode.RISING, 5.0);
+        assertEquals(WireScreenOscilloscope.TriggerState.CAPTURING, scope.triggerState());
+
+        // Run remaining 48 post-trigger samples (t=21..68) + post-freeze samples (t=69..80) -> should freeze cleanly
+        for (int t = 21; t <= 80; t++) {
+            double val = t <= 68 ? 2.0 : 99.0;
+            var s = new WireScreenOscilloscope.ScopeSample(1, val, 0, 0, "CH1", "CH2", "CH3", false, 0, 0, false, 0);
+            scope.sampleAtGameTick(t, 1, s, WireScreenOscilloscope.TriggerMode.RISING, 5.0);
+        }
+        assertTrue(scope.isFrozen(), "Single-shot rising trigger must freeze after post-trigger window fills");
+        assertEquals(WireScreenOscilloscope.TriggerState.FROZEN, scope.triggerState());
+        // Last frozen sample must NOT contain the post-freeze 99.0 value
+        assertNotEquals(99.0, scope.getSample(0, scope.size() - 1), 1e-6);
+        assertTrue(scope.triggerSampleIndex() >= 0 && scope.triggerSampleIndex() < scope.size());
+
+        // Syncing a new arm nonce re-arms for next transient
+        scope.syncArmNonce(0, WireScreenOscilloscope.TriggerMode.RISING);
+        scope.syncArmNonce(1, WireScreenOscilloscope.TriggerMode.RISING);
+        assertEquals(WireScreenOscilloscope.TriggerState.ARMED, scope.triggerState());
+        assertFalse(scope.isFrozen());
+
+        // Falling trigger fires on downward crossing
+        scope.sampleAtGameTick(100, 1,
+                new WireScreenOscilloscope.ScopeSample(1, 10.0, 0, 0, "CH1", "CH2", "CH3", false, 0, 0, false, 0),
+                WireScreenOscilloscope.TriggerMode.FALLING, 5.0);
+        scope.sampleAtGameTick(101, 1,
+                new WireScreenOscilloscope.ScopeSample(1, 2.0, 0, 0, "CH1", "CH2", "CH3", false, 0, 0, false, 0),
+                WireScreenOscilloscope.TriggerMode.FALLING, 5.0);
+        assertEquals(WireScreenOscilloscope.TriggerState.CAPTURING, scope.triggerState());
+    }
 }

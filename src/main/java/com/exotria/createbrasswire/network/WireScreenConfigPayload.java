@@ -65,12 +65,15 @@ public record WireScreenConfigPayload(
                     boolean thrInv = buf.readBoolean();
                     int scopeTb = buf.readVarInt();
                     boolean scopeAuto = buf.readBoolean();
+                    var scopeTrigMode = com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TriggerMode.byId(buf.readVarInt());
+                    double scopeTrigLvl = buf.readDouble();
+                    int scopeArmNonce = buf.readVarInt();
 
                     WireScreenLayout.ScreenConfig cfg = new WireScreenLayout.ScreenConfig(
                             mode, theme, title, labels, decimals, barMin, barMax,
                             autoBind, autoBindPorts, autoSpan, maxSpanW, maxSpanH,
                             scaleMode, fmt, quant, syncTicks, thrOn, thrWarn, thrCrit, thrInv,
-                            scopeTb, scopeAuto
+                            scopeTb, scopeAuto, scopeTrigMode, scopeTrigLvl, scopeArmNonce
                     );
                     return new WireScreenConfigPayload(pos, cfg);
                 }
@@ -113,6 +116,9 @@ public record WireScreenConfigPayload(
                     buf.writeBoolean(c.thresholdInvert());
                     buf.writeVarInt(c.scopeTimebaseTicks());
                     buf.writeBoolean(c.scopeAutoRange());
+                    buf.writeVarInt(c.scopeTriggerMode().id());
+                    buf.writeDouble(c.scopeTriggerThreshold());
+                    buf.writeVarInt(c.scopeArmNonce());
                 }
             };
 

@@ -56,6 +56,9 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
     private String draftCritThreshold;
     private int scopeTimebaseTicks;
     private boolean scopeAutoRange;
+    private com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TriggerMode scopeTriggerMode;
+    private String draftScopeTriggerLevel;
+    private int scopeArmNonce;
 
     private int channelPage = 0; // 0..3 => Ch 1-4 .. Ch 13-16
     private int backingPortPage = 0;
@@ -69,6 +72,7 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
     private EditBox quantizeBox;
     private EditBox warnBox;
     private EditBox critBox;
+    private EditBox scopeTriggerBox;
 
     public WireScreenConfigScreen(WireScreenBlockEntity be) {
         super(Component.translatable("screen.create_brasswire.wire_screen"));
@@ -101,6 +105,9 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         this.draftCritThreshold = formatPlainNumber(cfg.critThreshold());
         this.scopeTimebaseTicks = cfg.scopeTimebaseTicks();
         this.scopeAutoRange = cfg.scopeAutoRange();
+        this.scopeTriggerMode = cfg.scopeTriggerMode();
+        this.draftScopeTriggerLevel = formatPlainNumber(cfg.scopeTriggerThreshold());
+        this.scopeArmNonce = cfg.scopeArmNonce();
     }
 
     @Override
@@ -114,6 +121,7 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         quantizeBox = null;
         warnBox = null;
         critBox = null;
+        scopeTriggerBox = null;
 
         int left = (width - PANEL_W) / 2;
         int top = Math.max(4, (height - PANEL_H) / 2);
@@ -242,6 +250,31 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                             btn.setMessage(Component.translatable("screen.create_brasswire.wire_screen.scope_tb_btn",
                                     com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.timebaseDisplay(scopeTimebaseTicks)));
                         }).bounds(left + 196, top + 135, 130, 18).build());
+
+                // Row 5 (Oscilloscope Single-Shot Trigger-Freeze): Trig Mode + Threshold + Arm/Resume
+                addRenderableWidget(Button.builder(
+                        Component.translatable("screen.create_brasswire.wire_screen.scope_trig_btn", scopeTriggerMode.label()),
+                        btn -> {
+                            snapshotInputs();
+                            scopeTriggerMode = scopeTriggerMode.next();
+                            init();
+                        }).bounds(left + 10, top + 157, 94, 18).build());
+
+                scopeTriggerBox = new EditBox(font, left + 134, top + 158, 66, 16, Component.literal("TrigLvl"));
+                scopeTriggerBox.setMaxLength(12);
+                scopeTriggerBox.setValue(draftScopeTriggerLevel);
+                addRenderableWidget(scopeTriggerBox);
+
+                String armKey = scopeTriggerMode == com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TriggerMode.FREE_RUN
+                        ? "screen.create_brasswire.wire_screen.scope_hold_btn"
+                        : "screen.create_brasswire.wire_screen.scope_arm_btn";
+                addRenderableWidget(Button.builder(
+                        Component.translatable(armKey),
+                        btn -> {
+                            snapshotInputs();
+                            scopeArmNonce++;
+                            PacketDistributor.sendToServer(new WireScreenConfigPayload(be.getBlockPos(), buildDraftConfig()));
+                        }).bounds(left + 206, top + 157, 120, 18).build());
             } else {
                 addRenderableWidget(Button.builder(
                         Component.translatable("screen.create_brasswire.wire_screen.fmt_preset_btn", formatPresetLabel(draftFormatPattern)),
@@ -416,6 +449,9 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
         if (critBox != null) {
             draftCritThreshold = critBox.getValue();
         }
+        if (scopeTriggerBox != null) {
+            draftScopeTriggerLevel = scopeTriggerBox.getValue();
+        }
     }
 
     private WireScreenLayout.ScreenConfig buildDraftConfig() {
@@ -441,7 +477,10 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                 parseDoubleOr(draftCritThreshold, 90.0),
                 thresholdInvert,
                 scopeTimebaseTicks,
-                scopeAutoRange
+                scopeAutoRange,
+                scopeTriggerMode,
+                parseDoubleOr(draftScopeTriggerLevel, 0.5),
+                scopeArmNonce
         );
     }
 
@@ -562,16 +601,23 @@ public class WireScreenConfigScreen extends AbstractBrasswireScreen {
                         left + 111, top + 140, 0x94A3B8, false);
             }
 
-            WireScreenLayout.ScreenSnapshot snap = be.getSnapshot();
-            String previewText = snap.header().isEmpty() ? snap.line1() : (snap.header() + " | " + snap.line1());
-            String statusTag = snap.staleUnloaded() ? " [UNLOADED]" : (snap.autoBound() ? " [AUTO]" : "");
-            if (be.getSpanWidth() > 1 || be.getSpanHeight() > 1) {
-                statusTag += " [" + be.getSpanWidth() + "x" + be.getSpanHeight() + "]";
+            if (mode == WireScreenLayout.ScreenMode.OSCILLOSCOPE) {
+                graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.scope_trig_lvl"),
+                        left + 110, top + 162, 0x94A3B8, false);
+                graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.footer_hint"),
+                        left + 10, top + 181, 0x64748B, false);
+            } else {
+                WireScreenLayout.ScreenSnapshot snap = be.getSnapshot();
+                String previewText = snap.header().isEmpty() ? snap.line1() : (snap.header() + " | " + snap.line1());
+                String statusTag = snap.staleUnloaded() ? " [UNLOADED]" : (snap.autoBound() ? " [AUTO]" : "");
+                if (be.getSpanWidth() > 1 || be.getSpanHeight() > 1) {
+                    statusTag += " [" + be.getSpanWidth() + "x" + be.getSpanHeight() + "]";
+                }
+                String previewLine = font.plainSubstrByWidth(previewText + statusTag, PANEL_W - 20);
+                graphics.drawString(font, previewLine, left + 10, top + 162, snap.accentRgb(), false);
+                graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.footer_hint"),
+                        left + 10, top + 178, 0x64748B, false);
             }
-            String previewLine = font.plainSubstrByWidth(previewText + statusTag, PANEL_W - 20);
-            graphics.drawString(font, previewLine, left + 10, top + 162, snap.accentRgb(), false);
-            graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.footer_hint"),
-                    left + 10, top + 178, 0x64748B, false);
         } else {
             graphics.drawString(font, Component.translatable("screen.create_brasswire.wire_screen.format_label"),
                     left + 10, top + 53, 0x94A3B8, false);

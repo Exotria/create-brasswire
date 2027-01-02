@@ -82,5 +82,10 @@
 - **Constant-Speed Arc-Length Lookup Table (`16` sub-samples/segment):** Precomputes cumulative chord lengths and binary-searches `targetDist = T * TotalLength`, ensuring cameras, articulated arms, holograms, and drones glide at uniform speed even when waypoints are unevenly spaced.
 - **Dedicated 48-Block Distance-Culled `SplineRibbonRenderer`:** Renders all 4 optional 3D guide styles (`Laser`, `Ribbon`, `Dotted`, `Brass Rail`) plus gold waypoint pips and a live emerald `T` cursor dot via `ClientWireRegistry.getNodesNearGlobal(..., 48.0)` with Sable `SableHelper.projectToGlobal` projection and zero server TPS cost when `T` is static.
 
+### Priority 3 — `WireScreen` Oscilloscope Single-Shot Trigger-Freeze
+- **16 Pre-Trigger / 48 Post-Trigger Window:** When armed on `Rise` or `Fall`, the client-side `WireScreenOscilloscope` continues rolling until CH1 crosses `scopeTriggerThreshold`, then captures `48` post-trigger samples (leaving `16` pre-trigger baseline samples visible before the vertical gold edge line) before transitioning to `FROZEN` (`HOLD` badge) so players can inspect PID step responses and Dynamo surges calmly without streaming arrays over the network.
+- **Zero-Reopen `Arm / Resume` Button Right on Simple Tab:** Placed `Trig: Free/Rise/Fall`, `Lvl:` threshold input, and `Arm / Resume` (or `Hold / Live` in Free mode) on Row 5 of `WireScreenConfigScreen` (strictly inside the existing `336×224 ≤ 228px` panel), syncing an additive `scopeArmNonce` so every watching client re-arms cleanly on click.
+
+
 
 

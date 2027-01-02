@@ -898,5 +898,9 @@
   "screen.create_brasswire.spline_track.apply": "Apply",
   "screen.create_brasswire.spline_track.hint": "Use Toolgun Linker or [+ Here] to record up to 16 relative waypoints.",
   "message.create_brasswire.spline_waypoint_added": "Spline waypoint #%s recorded (%s).",
-  "message.create_brasswire.spline_full": "Spline Track already has the maximum of %s waypoints."
+  "message.create_brasswire.spline_full": "Spline Track already has the maximum of %s waypoints.",
+  "screen.create_brasswire.wire_screen.scope_trig_btn": "Trig: %s",
+  "screen.create_brasswire.wire_screen.scope_trig_lvl": "Lvl:",
+  "screen.create_brasswire.wire_screen.scope_arm_btn": "Arm / Resume",
+  "screen.create_brasswire.wire_screen.scope_hold_btn": "Hold / Live"
 }

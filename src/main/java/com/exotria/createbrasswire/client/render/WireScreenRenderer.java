@@ -586,12 +586,44 @@ public final class WireScreenRenderer implements BlockEntityRenderer<WireScreenB
             }
         }
 
+        // Trigger threshold horizontal line & captured-edge vertical marker
+        if (scopeBuf != null && scopeBuf.triggerMode() != WireScreenOscilloscope.TriggerMode.FREE_RUN) {
+            float trigNorm = WireScreenOscilloscope.normalizeY(scopeBuf.triggerThreshold(), range);
+            float trigY = plotY1 - 2.0f - trigNorm * (plotH - 4.0f);
+            float dashW = 4.0f;
+            for (float x = plotX0 + 2.0f; x < plotX1 - 2.0f; x += dashW * 2.0f) {
+                float xEnd = Math.min(plotX1 - 2.0f, x + dashW);
+                drawFlatRect(buffers, mat, x, trigY - 0.35f, xEnd, trigY + 0.35f, Z_FRAME + 0.008f, 0xCCF59E0B);
+            }
+            int trigIdx = scopeBuf.triggerSampleIndex();
+            if (trigIdx >= 0 && trigIdx < scopeBuf.size()) {
+                float tNorm = (float) trigIdx / Math.max(1, WireScreenOscilloscope.CAPACITY - 1);
+                float trigX = plotX0 + 2.0f + tNorm * (plotW - 4.0f);
+                drawFlatRect(buffers, mat, trigX - 0.45f, plotY0 + 1.0f, trigX + 0.45f, plotY1 - 1.0f, Z_FRAME + 0.009f, 0xCCFBBF24);
+            }
+        }
+
         // Top-left compact Y-range readout
         String rangeTxt = String.format(Locale.ROOT, "[%.1f..%.1f]", range.min(), range.max());
         drawFittedLeft(font, rangeTxt, plotX0 + 2.5f, plotY0 + 2.0f, plotW * 0.55f, 0.58f, 0xCC94A3B8, poseStack, buffers, light);
 
-        // Top-right SignalClarity badge
-        if (sample.hasClarity()) {
+        // Top-right SignalClarity or Single-Shot Trigger / HOLD badge
+        if (scopeBuf != null && (scopeBuf.isFrozen() || scopeBuf.triggerMode() != WireScreenOscilloscope.TriggerMode.FREE_RUN)) {
+            String badgeTxt;
+            int badgeCol;
+            if (scopeBuf.isFrozen()) {
+                badgeTxt = "HOLD";
+                badgeCol = 0xFFFBBF24;
+            } else if (scopeBuf.triggerState() == WireScreenOscilloscope.TriggerState.CAPTURING) {
+                badgeTxt = "TRIG!";
+                badgeCol = 0xFF38BDF8;
+            } else {
+                badgeTxt = scopeBuf.triggerMode() == WireScreenOscilloscope.TriggerMode.FALLING ? "ARM ↓" : "ARM ↑";
+                badgeCol = 0xFFF59E0B;
+            }
+            drawStatusPill(font, badgeTxt, plotX1 - 2.0f, plotY0 + 1.8f, 0.52f,
+                    0xDD0B1220, badgeCol, badgeCol, poseStack, buffers, mat, light);
+        } else if (sample.hasClarity()) {
             int pct = (int) Math.round(sample.signalClarity() * 100.0);
             int cRgb = WireScreenOscilloscope.clarityColorRgb(sample.signalClarity());
             String cText = pct + "% " + WireScreenOscilloscope.clarityBadge(sample.signalClarity());

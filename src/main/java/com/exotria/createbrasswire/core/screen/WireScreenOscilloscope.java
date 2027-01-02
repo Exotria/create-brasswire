@@ -113,6 +113,52 @@ public final class WireScreenOscilloscope {
         }
     }
 
+    public static final int PRE_TRIGGER_SAMPLES = 16;
+
+    /** Single-shot trigger edge mode for capturing fast transients on the Oscilloscope. */
+    public enum TriggerMode {
+        FREE_RUN(0, "Free"),
+        RISING(1, "Rise"),
+        FALLING(2, "Fall");
+
+        private final int id;
+        private final String label;
+
+        TriggerMode(int id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        public int id() {
+            return id;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        public TriggerMode next() {
+            TriggerMode[] all = values();
+            return all[(ordinal() + 1) % all.length];
+        }
+
+        public static TriggerMode byId(int id) {
+            for (TriggerMode m : values()) {
+                if (m.id == id) {
+                    return m;
+                }
+            }
+            return FREE_RUN;
+        }
+    }
+
+    public enum TriggerState {
+        LIVE,
+        ARMED,
+        CAPTURING,
+        FROZEN
+    }
+
     public record YRange(double min, double max) {}
 
     // Zero-allocation client-side ring buffer
@@ -123,11 +169,24 @@ public final class WireScreenOscilloscope {
     private long lastSampleTick = Long.MIN_VALUE;
     private int lastTimebaseTicks = DEFAULT_TIMEBASE_TICKS;
 
+    // Single-shot trigger / freeze state
+    private TriggerMode lastTriggerMode = TriggerMode.FREE_RUN;
+    private double lastTriggerThreshold = 0.5;
+    private TriggerState triggerState = TriggerState.LIVE;
+    private double lastTriggerChannelSample = Double.NaN;
+    private int postTriggerRemaining = 0;
+    private int triggerSampleIndex = -1;
+    private int lastArmNonce = Integer.MIN_VALUE;
+
     public void clear() {
         writeIndex = 0;
         sampleCount = 0;
         activeChannels = 1;
         lastSampleTick = Long.MIN_VALUE;
+        lastTriggerChannelSample = Double.NaN;
+        postTriggerRemaining = 0;
+        triggerSampleIndex = -1;
+        triggerState = (lastTriggerMode == TriggerMode.FREE_RUN) ? TriggerState.LIVE : TriggerState.ARMED;
         for (int ch = 0; ch < MAX_CHANNELS; ch++) {
             for (int i = 0; i < CAPACITY; i++) {
                 ring[ch][i] = 0.0;
@@ -141,6 +200,53 @@ public final class WireScreenOscilloscope {
 
     public int activeChannels() {
         return activeChannels;
+    }
+
+    public TriggerMode triggerMode() {
+        return lastTriggerMode;
+    }
+
+    public double triggerThreshold() {
+        return lastTriggerThreshold;
+    }
+
+    public TriggerState triggerState() {
+        return triggerState;
+    }
+
+    public boolean isFrozen() {
+        return triggerState == TriggerState.FROZEN;
+    }
+
+    /** Returns chronological index of the captured trigger edge ({@code -1} if none). */
+    public int triggerSampleIndex() {
+        return triggerSampleIndex;
+    }
+
+    /** Re-arms single-shot trigger (or toggles manual freeze/live in FREE_RUN mode). */
+    public void rearmOrToggleFreeze(TriggerMode mode) {
+        TriggerMode safe = mode == null ? TriggerMode.FREE_RUN : mode;
+        lastTriggerMode = safe;
+        postTriggerRemaining = 0;
+        triggerSampleIndex = -1;
+        if (safe == TriggerMode.FREE_RUN) {
+            triggerState = (triggerState == TriggerState.FROZEN) ? TriggerState.LIVE : TriggerState.FROZEN;
+        } else {
+            triggerState = TriggerState.ARMED;
+            lastTriggerChannelSample = Double.NaN;
+        }
+    }
+
+    /** Applies an arm-nonce change synced from config without re-triggering on identical nonces. */
+    public void syncArmNonce(int nonce, TriggerMode mode) {
+        if (lastArmNonce == Integer.MIN_VALUE) {
+            lastArmNonce = nonce;
+            return;
+        }
+        if (nonce != lastArmNonce) {
+            lastArmNonce = nonce;
+            rearmOrToggleFreeze(mode);
+        }
     }
 
     /** Returns the chronological sample at {@code chronologicalIndex} ({@code 0} = oldest). */
@@ -168,23 +274,89 @@ public final class WireScreenOscilloscope {
      * capping catch-up pushes after frame drops or tab switches to {@link #MAX_CATCHUP_STEPS}.
      */
     public void sampleAtGameTick(long gameTime, int timebaseTicks, ScopeSample sample) {
+        sampleAtGameTick(gameTime, timebaseTicks, sample, TriggerMode.FREE_RUN, 0.0);
+    }
+
+    /**
+     * Advances the oscilloscope with optional single-shot rising/falling edge trigger capture.
+     */
+    public void sampleAtGameTick(
+            long gameTime,
+            int timebaseTicks,
+            ScopeSample sample,
+            TriggerMode triggerMode,
+            double triggerThreshold
+    ) {
+        TriggerMode mode = triggerMode == null ? TriggerMode.FREE_RUN : triggerMode;
+        double thresh = Double.isFinite(triggerThreshold) ? triggerThreshold : 0.0;
+        lastTriggerThreshold = thresh;
+
+        if (mode != lastTriggerMode) {
+            lastTriggerMode = mode;
+            postTriggerRemaining = 0;
+            triggerSampleIndex = -1;
+            lastTriggerChannelSample = Double.NaN;
+            triggerState = (mode == TriggerMode.FREE_RUN) ? TriggerState.LIVE : TriggerState.ARMED;
+        }
+
+        if (triggerState == TriggerState.FROZEN) {
+            lastSampleTick = gameTime;
+            return;
+        }
+
         ScopeSample s = sample == null ? ScopeSample.EMPTY : sample;
         int step = Math.max(1, Math.min(40, timebaseTicks));
         if (step != lastTimebaseTicks) {
             lastTimebaseTicks = step;
         }
         if (lastSampleTick == Long.MIN_VALUE || gameTime < lastSampleTick) {
-            pushRaw(s.channelCount(), s.ch1(), s.ch2(), s.ch3());
+            pushWithTrigger(s, mode, thresh);
             lastSampleTick = gameTime;
             return;
         }
         long elapsed = gameTime - lastSampleTick;
         if (elapsed >= step) {
             int steps = (int) Math.min(MAX_CATCHUP_STEPS, elapsed / step);
-            for (int i = 0; i < steps; i++) {
-                pushRaw(s.channelCount(), s.ch1(), s.ch2(), s.ch3());
+            for (int i = 0; i < steps && triggerState != TriggerState.FROZEN; i++) {
+                pushWithTrigger(s, mode, thresh);
             }
             lastSampleTick = gameTime - (elapsed % step);
+        }
+    }
+
+    private void pushWithTrigger(ScopeSample s, TriggerMode mode, double threshold) {
+        double ch1 = s.ch1();
+        pushRaw(s.channelCount(), ch1, s.ch2(), s.ch3());
+
+        if (mode == TriggerMode.FREE_RUN) {
+            lastTriggerChannelSample = ch1;
+            return;
+        }
+
+        if (triggerState == TriggerState.ARMED) {
+            boolean fired = false;
+            if (Double.isFinite(lastTriggerChannelSample)) {
+                if (mode == TriggerMode.RISING && lastTriggerChannelSample < threshold && ch1 >= threshold) {
+                    fired = true;
+                } else if (mode == TriggerMode.FALLING && lastTriggerChannelSample > threshold && ch1 <= threshold) {
+                    fired = true;
+                }
+            }
+            lastTriggerChannelSample = ch1;
+            if (fired) {
+                triggerState = TriggerState.CAPTURING;
+                postTriggerRemaining = CAPACITY - PRE_TRIGGER_SAMPLES;
+                triggerSampleIndex = Math.max(0, sampleCount - 1);
+            }
+        } else if (triggerState == TriggerState.CAPTURING) {
+            lastTriggerChannelSample = ch1;
+            if (sampleCount == CAPACITY && triggerSampleIndex > 0) {
+                triggerSampleIndex--;
+            }
+            postTriggerRemaining--;
+            if (postTriggerRemaining <= 0) {
+                triggerState = TriggerState.FROZEN;
+            }
         }
     }
 

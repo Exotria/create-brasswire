@@ -178,7 +178,10 @@ public final class WireScreenLayout {
             double critThreshold,
             boolean thresholdInvert,
             int scopeTimebaseTicks,
-            boolean scopeAutoRange
+            boolean scopeAutoRange,
+            WireScreenOscilloscope.TriggerMode scopeTriggerMode,
+            double scopeTriggerThreshold,
+            int scopeArmNonce
     ) {
         public static final ScreenConfig DEFAULT = new ScreenConfig(
                 ScreenMode.AUTO,
@@ -202,7 +205,10 @@ public final class WireScreenLayout {
                 90.0,
                 false,
                 WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS,
-                true
+                true,
+                WireScreenOscilloscope.TriggerMode.FREE_RUN,
+                0.5,
+                0
         );
 
         public ScreenConfig(
@@ -231,7 +237,40 @@ public final class WireScreenLayout {
                     autoBindMounted, autoBindPortIds, autoSpan, maxSpanW, maxSpanH,
                     scaleMode, formatPattern, quantizeStep, syncIntervalTicks,
                     thresholdEnabled, warnThreshold, critThreshold, thresholdInvert,
-                    WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS, true);
+                    WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS, true,
+                    WireScreenOscilloscope.TriggerMode.FREE_RUN, 0.5, 0);
+        }
+
+        public ScreenConfig(
+                ScreenMode mode,
+                PhosphorTheme theme,
+                String title,
+                List<String> channelLabels,
+                int decimals,
+                double barMin,
+                double barMax,
+                boolean autoBindMounted,
+                List<String> autoBindPortIds,
+                boolean autoSpan,
+                int maxSpanW,
+                int maxSpanH,
+                DisplayScaleMode scaleMode,
+                String formatPattern,
+                double quantizeStep,
+                int syncIntervalTicks,
+                boolean thresholdEnabled,
+                double warnThreshold,
+                double critThreshold,
+                boolean thresholdInvert,
+                int scopeTimebaseTicks,
+                boolean scopeAutoRange
+        ) {
+            this(mode, theme, title, channelLabels, decimals, barMin, barMax,
+                    autoBindMounted, autoBindPortIds, autoSpan, maxSpanW, maxSpanH,
+                    scaleMode, formatPattern, quantizeStep, syncIntervalTicks,
+                    thresholdEnabled, warnThreshold, critThreshold, thresholdInvert,
+                    scopeTimebaseTicks, scopeAutoRange,
+                    WireScreenOscilloscope.TriggerMode.FREE_RUN, 0.5, 0);
         }
 
         public ScreenConfig {
@@ -254,6 +293,11 @@ public final class WireScreenLayout {
             scopeTimebaseTicks = scopeTimebaseTicks <= 0
                     ? WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS
                     : Math.max(1, Math.min(40, scopeTimebaseTicks));
+            scopeTriggerMode = scopeTriggerMode == null
+                    ? WireScreenOscilloscope.TriggerMode.FREE_RUN
+                    : scopeTriggerMode;
+            scopeTriggerThreshold = Double.isFinite(scopeTriggerThreshold) ? scopeTriggerThreshold : 0.5;
+            scopeArmNonce = Math.max(0, scopeArmNonce);
         }
 
         public String channelLabel(int ch1Based) {
@@ -274,7 +318,8 @@ public final class WireScreenLayout {
                     || thresholdEnabled
                     || !autoBindPortIds.isEmpty()
                     || scopeTimebaseTicks != WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS
-                    || !scopeAutoRange;
+                    || !scopeAutoRange
+                    || scopeTriggerMode != WireScreenOscilloscope.TriggerMode.FREE_RUN;
         }
     }
 

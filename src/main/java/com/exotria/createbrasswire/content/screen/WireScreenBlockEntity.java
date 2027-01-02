@@ -92,7 +92,14 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         if (clientScopeBuffer == null) {
             clientScopeBuffer = new com.exotria.createbrasswire.core.screen.WireScreenOscilloscope();
         }
-        clientScopeBuffer.sampleAtGameTick(gameTime, config.scopeTimebaseTicks(), snapshot.scopeSample());
+        clientScopeBuffer.syncArmNonce(config.scopeArmNonce(), config.scopeTriggerMode());
+        clientScopeBuffer.sampleAtGameTick(
+                gameTime,
+                config.scopeTimebaseTicks(),
+                snapshot.scopeSample(),
+                config.scopeTriggerMode(),
+                config.scopeTriggerThreshold()
+        );
         return clientScopeBuffer;
     }
 
@@ -166,7 +173,10 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                 config.critThreshold(),
                 config.thresholdInvert(),
                 config.scopeTimebaseTicks(),
-                config.scopeAutoRange()
+                config.scopeAutoRange(),
+                config.scopeTriggerMode(),
+                config.scopeTriggerThreshold(),
+                config.scopeArmNonce()
         ));
     }
 
@@ -1072,6 +1082,13 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
         if (!cfg.scopeAutoRange()) {
             tag.putBoolean("ScopeAuto", false);
         }
+        if (cfg.scopeTriggerMode() != com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TriggerMode.FREE_RUN) {
+            tag.putInt("ScopeTrigMode", cfg.scopeTriggerMode().id());
+            tag.putDouble("ScopeTrigLvl", cfg.scopeTriggerThreshold());
+        }
+        if (cfg.scopeArmNonce() > 0) {
+            tag.putInt("ScopeArmNonce", cfg.scopeArmNonce());
+        }
     }
 
     public static WireScreenLayout.ScreenConfig readConfigTag(CompoundTag tag, String fallbackTitle) {
@@ -1125,12 +1142,17 @@ public class WireScreenBlockEntity extends AbstractWireBlockEntity implements Cl
                 ? tag.getInt("ScopeTb")
                 : com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.DEFAULT_TIMEBASE_TICKS;
         boolean scopeAuto = !tag.contains("ScopeAuto") || tag.getBoolean("ScopeAuto");
+        var scopeTrigMode = tag.contains("ScopeTrigMode")
+                ? com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TriggerMode.byId(tag.getInt("ScopeTrigMode"))
+                : com.exotria.createbrasswire.core.screen.WireScreenOscilloscope.TriggerMode.FREE_RUN;
+        double scopeTrigLvl = tag.contains("ScopeTrigLvl") ? tag.getDouble("ScopeTrigLvl") : 0.5;
+        int scopeArmNonce = tag.contains("ScopeArmNonce") ? tag.getInt("ScopeArmNonce") : 0;
 
         return new WireScreenLayout.ScreenConfig(
                 mode, theme, title, labels, decimals, barMin, barMax,
                 autoBind, autoBindPorts, autoSpan, maxSpanW, maxSpanH,
                 scaleMode, fmt, quant, syncTicks, thrOn, thrWarn, thrCrit, thrInv,
-                scopeTb, scopeAuto
+                scopeTb, scopeAuto, scopeTrigMode, scopeTrigLvl, scopeArmNonce
         );
     }
 
