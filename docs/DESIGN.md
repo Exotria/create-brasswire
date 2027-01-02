@@ -111,9 +111,10 @@ Sable Companion provides safe no-op defaults when Sable is not installed and aut
 
 | Mod | Minimum Target | Mod Presence Check | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Create Aeronautics / Sable** | Sable `2.0.x` (via Companion `1.6.0`) | `SableCompanion` active | Sublevel transforms, distances, Vehicle Sensor |
+| **Create Aeronautics / Sable** | Sable `2.0.x` (via Companion `1.6.0`) | `SableCompanion` active | Sublevel transforms, distances, Vehicle Sensor, Offroad Wheels/Suspension |
 | **Create: Radars** | `5.0+` (MC `1.21.1` NeoForge) | `ModList.get().isLoaded("create_radar")` | Radar Data Link endpoint bridge |
-| **Create Aeronautics: Gadgets & Gizmos** | `2.0+` (MC `1.21.1` NeoForge) | Verified mod ID in Phase 4 | Advanced Data Link adapter bridge |
+| **Create Aeronautics: Gadgets & Gizmos** | `2.0+` (MC `1.21.1` NeoForge) | Verified mod ID in Phase 4/5C | Advanced Data Link & Thrusters/Gimbals/Suspension bridge |
+| **Create Propulsion: Simulated** *(+ Simulated/Linked Thrusters, Calibrated)* | MC `1.21.1` NeoForge | `ModList.get().isLoaded(...)` | Direct writable `IWireNode` adapters for Linear, Ion, RCS & Vector Thrusters |
 
 > **Note:** Optional compat modules are never referenced directly from core classes. They are instantiated strictly behind `WireCompatModule` after verifying `ModList.get().isLoaded(...)` so missing addons never cause `ClassNotFoundException` or `NoClassDefFoundError`.
 
@@ -655,12 +656,18 @@ public interface WireCompatModule {
 
 - **Block:** `GadgetsDataBridgeBlock` (adapter for *Gadgets & Gizmos*' `Advanced Data Link` / `Set Data` & `Get Data` bridges, plus soft-compat adapters for *Create: Aeronautics*' built-in Offroad vehicle blocks).
 - **Inputs (Brasswire → Aeronautics / G&G Actuators):**
-  - Maps `NUMBER` / `VECTOR` channels (`Ch0`..`Ch3`, `Vec`) into G&G's ranged/clamped numeric control payloads (Thrusters, Servo Bearings, Vector Bearings, Aileron Bearings, Smart Gearbox, Physics Gantries, and **Wired Suspension Springs / Struts**).
+  - Maps `NUMBER` / `VECTOR` channels (`Ch0`..`Ch3`, `Vec`) into G&G's ranged/clamped numeric control payloads (Thrusters, ION Thrusters, RCS Thrusters, Thruster Bearings / Gimbals, Propulsion Boosters, Servo Bearings, Vector Bearings, Aileron Bearings, Smart Gearbox, Physics Gantries, and **Wired Suspension Springs / Struts**).
   - Bridges wired analog control into **Wheel Mounts & Tires** (steering angle, throttle/RPM drive, braking, and adjustable suspension height/stiffness) from *Create: Aeronautics* (Offroad module), plus optional soft-compat hooks for *Create: Mechanical Drive* (Suspension Struts, Torsion Bars, Tracks, Car Gearboxes) and *Create Aeronautics: Through Mud* (inflatable tires & adjustable suspension).
 - **Outputs (Aeronautics / G&G Sensors & Controls → Brasswire):**
   - Reads numeric outputs from Joystick, Basic/Advanced Control Computers, gimbal/servo sensors, wheel/suspension telemetry, and Redstone Magnets into typed Brasswire output ports.
 
 > **API Verification Note:** *Gadgets & Gizmos* `2.0+` updated its Advanced Data Link and Advanced Control Computer internals (including its own Display Link Input node). Exact mod IDs, class names, and Advanced Data Link / Offroad Wheel Mount API hooks will be verified directly against the NeoForge `1.21.1` JARs during Phase 4/5C.
+
+### 10.3 Aeronautics Propulsion & Thruster Addon Modules — `compat/propulsion`
+
+- **Direct Writable `IWireNode` Capability Adapters (Zero Mixins):** Registers writable `BrasswireCapabilities.WIRE_NODE` providers in `RegisterCapabilitiesEvent` (behind `ModList.get().isLoaded(...)` isolation) so players can wire Brasswire controllers (`Control Mixer`, PIDs, `Pod Controller`) directly onto third-party Aeronautics thruster blocks:
+  - ***Create Propulsion: Simulated***: Linear Thrusters (1×1 / 2×2×2 / 3×3×3 liquid, Ion FE, Creative), RCS Thrusters, and **Vector / Liquid Vector / Creative Vector Thrusters** (`Throttle`, `Vector (Vec3)`, `Pitch`, `Yaw` inputs → `FuelRatio`, `Oxidizer`, `Thrusting` telemetry), plus read-only `Lidar` & `Hydropump` adapters.
+  - ***Create: Simulated Thrusters***, ***Create: Linked Thrusters***, and ***Aeronautics: Calibrated***: Direct writable `IWireNode` adapters where public APIs expose thrust/power setters (falling back cleanly to Brasswire's native `Analog Redstone Bridge` / `Redstone Link Bridge` for strictly redstone-driven thruster blocks).
 
 ---
 
