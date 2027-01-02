@@ -546,6 +546,16 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.BRASS_RECALL_POD.get(), new Item.Properties()));
 
+    public static final DeferredItem<com.exotria.createbrasswire.content.drone.ClockworkDroneItem> CLOCKWORK_DRONE =
+            ITEMS.register("clockwork_drone", () ->
+                    new com.exotria.createbrasswire.content.drone.ClockworkDroneItem(
+                            new Item.Properties().stacksTo(1).fireResistant()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_DRONE_DOCK =
+            ITEMS.register("brass_drone_dock", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_DRONE_DOCK.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

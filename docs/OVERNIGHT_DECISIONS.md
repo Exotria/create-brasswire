@@ -258,6 +258,9 @@
 - **Zero-Chunk-Force-Load Delivery & Mid-Flight Unload Safety:** `BrassLaunchMortarBlockEntity` refuses to launch into unloaded chunks (`FAULT_TARGET_UNLOADED`) and, if a drop zone unloads while a capsule is descending, safely returns the items directly above the mortar base so supplies can never vanish into unloaded chunks. `BrassSignalFlareItem` broadcasts `TargetPos` (Ch 0) & `Launch=1` (Ch 1) onto `WirelessTransceiverRegistry` under `"supply_flare"` (or its Anvil custom name) so any existing `Keyed Wireless Transceiver` drives the mortar out of the box.
 - **Event-Driven Privacy-Safe Emergency Recall:** `BrassRecallPodBlockEntity` runs at `0` idle server ticks (100% rising-edge on `Recall`), accepts `Pristine Resonant Shards`, `Bottled Storm-Charges`, or `Phase Shards` via hand or Hopper (`IItemHandler`), respects muted `BrassTransponderItem`s as a multiplayer privacy kill-switch, and clears fire/fall distance with 3s of `Resistance II` on arrival.
 
+### Priority 5C — `Programmable Clockwork Drones` (`clockwork_drone`) & `Brass Drone Dock` (`brass_drone_dock`)
+- **Honest Wired Rotorcraft Bus & Fail-Safe Blueprint Recovery:** Built `ClockworkDroneEntity` with zero hardcoded cheat AI—it runs an honest bounded PD hover controller toward wired `TargetPos`/`FacePos`, samples 4 real raycast ultrasonic whiskers (`FrontDist`, `LeftDist`, `RightDist`, `UpDist`), feather-glides gently on `0%` charge or signal loss, and drops as a fire-resistant `ClockworkDroneItem` if damaged. `BrassDroneDockBlockEntity` caches its full blueprint (`droneKey`, `NoseAttachment`, `displayText`) so clicking the Dock or pulsing `Recall = 1` either recalls the live drone or re-stamps a fresh replacement in 1 click, with a distance-culled (`<= 28m`) `ClockworkDroneRenderer` faceplate.
+
 
 
 

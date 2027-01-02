@@ -130,6 +130,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRASS_SIGNAL_FLARE.get());
                         output.accept(ModItems.BRASS_LAUNCH_MORTAR.get());
                         output.accept(ModItems.BRASS_RECALL_POD.get());
+                        output.accept(ModItems.CLOCKWORK_DRONE.get());
+                        output.accept(ModItems.BRASS_DRONE_DOCK.get());
                     })
                     .build());
 

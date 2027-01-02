@@ -709,6 +709,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.drone.BrassDroneDockBlock> BRASS_DRONE_DOCK =
+            BLOCKS.register("brass_drone_dock", () ->
+                    new com.exotria.createbrasswire.content.drone.BrassDroneDockBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 8.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

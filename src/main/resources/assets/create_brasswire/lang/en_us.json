@@ -1250,5 +1250,16 @@
   "tooltip.create_brasswire.brass_recall_pod.summary": "Base-side Emergency Recall / Phase-Locked Ejector — yanks a bound pilot back across dimensions when triggered by a Dead Man's Switch.",
   "tooltip.create_brasswire.brass_recall_pod.usage": "Right-click bare-handed to bind yourself, insert a Pristine Resonant Shard / Bottled Storm-Charge / Phase Shard, and wire Recall=1 from a Player Telemetry Link or Subterranean Telegraph.",
   "tooltip.create_brasswire.brass_recall_pod.ports": "IN: Recall, [Adv] NetworkKey | OUT: Ready, CrystalCount, BoundPlayer, Status",
-  "tooltip.create_brasswire.brass_recall_pod.tip": "Clears fire & fall velocity with 3s of Resistance II on arrival; respects muted Brass Transponders."
+  "tooltip.create_brasswire.brass_recall_pod.tip": "Clears fire & fall velocity with 3s of Resistance II on arrival; respects muted Brass Transponders.",
+  "entity.create_brasswire.clockwork_drone": "Programmable Clockwork Drone",
+  "item.create_brasswire.clockwork_drone": "Programmable Clockwork Drone",
+  "block.create_brasswire.brass_drone_dock": "Brass Drone Dock",
+  "tooltip.create_brasswire.clockwork_drone.summary": "100% player-wired brass rotorcraft with ultrasonic obstacle whiskers, a live mounted WireTouchscreen faceplate, and fail-safe feather-gliding.",
+  "tooltip.create_brasswire.clockwork_drone.usage": "Right-click onto a Brass Drone Dock to bind & cache its blueprint, or right-click any block to deploy. Click the hovering drone to cycle [FOLLOW / HOLD / RECALL]; Shift+Right-Click to fold back into an item.",
+  "tooltip.create_brasswire.clockwork_drone.ports": "Streams MyPos, MyVel, Front/Left/Right/UpDist, ChargeRatio & TouchCmd via its bound Brass Drone Dock",
+  "tooltip.create_brasswire.clockwork_drone.tip": "Fire-resistant and lossless — even if lost, clicking Recall on its home Brass Drone Dock restores it in 1 click.",
+  "tooltip.create_brasswire.brass_drone_dock.summary": "1×1 brass drone landing pad, fast charger, wireless chassis-bus uplink, and 1-click fail-safe Recall / Respawn controller.",
+  "tooltip.create_brasswire.brass_drone_dock.usage": "Right-click with a Clockwork Drone to bind its blueprint; bare-hand click to launch, recall, or 1-click respawn a lost drone. Wire TargetPos, FacePos, and DisplayText from any Brasswire circuit.",
+  "tooltip.create_brasswire.brass_drone_dock.ports": "IN: TargetPos, FacePos, DisplayText, Launch, Recall, [Adv] DroneKey | OUT: MyPos, MyVel, FrontDist, LeftDist, RightDist, UpDist, ChargeRatio, Docked, TouchCmd",
+  "tooltip.create_brasswire.brass_drone_dock.tip": "Swap Punchcard caddies into your drone's brain room to completely reprogram its flight & screen behavior on the fly!"
 }

@@ -27,6 +27,16 @@ public final class ModEntities {
                             .fireImmune()
                             .build("brasswire_seat"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<com.exotria.createbrasswire.content.drone.ClockworkDroneEntity>> CLOCKWORK_DRONE =
+            ENTITY_TYPES.register("clockwork_drone", () ->
+                    EntityType.Builder.<com.exotria.createbrasswire.content.drone.ClockworkDroneEntity>of(
+                                    com.exotria.createbrasswire.content.drone.ClockworkDroneEntity::new, MobCategory.MISC)
+                            .sized(0.72f, 0.56f)
+                            .clientTrackingRange(8)
+                            .updateInterval(2)
+                            .fireImmune()
+                            .build("clockwork_drone"));
+
     public static void register(IEventBus modBus) {
         ENTITY_TYPES.register(modBus);
     }

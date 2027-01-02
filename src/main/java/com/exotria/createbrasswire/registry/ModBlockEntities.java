@@ -478,6 +478,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_RECALL_POD.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.drone.BrassDroneDockBlockEntity>> BRASS_DRONE_DOCK =
+            BLOCK_ENTITIES.register("brass_drone_dock", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.drone.BrassDroneDockBlockEntity::new,
+                            ModBlocks.BRASS_DRONE_DOCK.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

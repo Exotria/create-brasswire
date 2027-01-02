@@ -172,6 +172,10 @@ public final class BrasswireClient {
                     com.exotria.createbrasswire.registry.ModEntities.BRASSWIRE_SEAT.get(),
                     net.minecraft.client.renderer.entity.NoopRenderer::new
             );
+            event.registerEntityRenderer(
+                    com.exotria.createbrasswire.registry.ModEntities.CLOCKWORK_DRONE.get(),
+                    com.exotria.createbrasswire.client.render.ClockworkDroneRenderer::new
+            );
         }
 
         @SubscribeEvent
@@ -359,7 +363,8 @@ public final class BrasswireClient {
                         || "replica_automaton_head".equals(path)
                         || "phase_stabilizer".equals(path)
                         || "brass_launch_mortar".equals(path)
-                        || "brass_recall_pod".equals(path)) {
+                        || "brass_recall_pod".equals(path)
+                        || "brass_drone_dock".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

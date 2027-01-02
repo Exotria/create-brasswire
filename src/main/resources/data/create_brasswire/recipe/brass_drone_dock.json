@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "RER",
+    "CCC"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "R": {
+      "item": "create_brasswire:resonant_dust"
+    },
+    "E": {
+      "item": "create_brasswire:blank_electron_chip"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_drone_dock",
+    "count": 1
+  }
+}
