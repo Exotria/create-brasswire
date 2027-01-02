@@ -87,6 +87,9 @@ public final class BrasswireConfig {
         public final ModConfigSpec.IntValue maxActiveChunkloadersPerDimension;
         public final ModConfigSpec.DoubleValue maxCameraTetherRadius;
         public final ModConfigSpec.DoubleValue maxPeriscopeViewRange;
+        public final ModConfigSpec.BooleanValue enableResonanceExpansion;
+        public final ModConfigSpec.DoubleValue resonantDishMaxRange;
+        public final ModConfigSpec.IntValue seismicThumperRadius;
 
         Server(ModConfigSpec.Builder b) {
             b.push("wiring");
@@ -222,6 +225,18 @@ public final class BrasswireConfig {
             maxPeriscopeViewRange = b
                     .comment("Maximum distance (in blocks) from a Wire Camera at which a player can view its Periscope Viewport.")
                     .defineInRange("maxPeriscopeViewRange", 128.0, 16.0, 256.0);
+            b.pop();
+
+            b.push("resonance");
+            enableResonanceExpansion = b
+                    .comment("Master toggle for Priority 5B Narrative & Resonance Expansion (Resonant Dish beacons, Latent Resonant Veins, Makers Caches, Harmonic Vaults, and Echoes).")
+                    .define("enableResonanceExpansion", true);
+            resonantDishMaxRange = b
+                    .comment("Maximum sweep range (in blocks) for the Resonant Dish structure radar.")
+                    .defineInRange("resonantDishMaxRange", 512.0, 64.0, 2048.0);
+            seismicThumperRadius = b
+                    .comment("Subsurface scan radius (in blocks) for the Brass Seismic Thumper.")
+                    .defineInRange("seismicThumperRadius", 32, 8, 64);
             b.pop();
         }
     }

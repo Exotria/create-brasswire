@@ -591,6 +591,27 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 5B: Resonant Dish & Brass Seismic Thumper
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.ResonantDishBlock> RESONANT_DISH =
+            BLOCKS.register("resonant_dish", () ->
+                    new com.exotria.createbrasswire.content.resonance.ResonantDishBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.8f, 6.5f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.resonance.SeismicThumperBlock> SEISMIC_THUMPER =
+            BLOCKS.register("seismic_thumper", () ->
+                    new com.exotria.createbrasswire.content.resonance.SeismicThumperBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 7.0f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

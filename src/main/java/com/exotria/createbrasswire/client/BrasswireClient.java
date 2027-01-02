@@ -348,7 +348,9 @@ public final class BrasswireClient {
                         || "holo_projector".equals(path)
                         || "precision_etcher".equals(path)
                         || "lightning_harvester".equals(path)
-                        || "wired_articulated_arm".equals(path)) {
+                        || "wired_articulated_arm".equals(path)
+                        || "resonant_dish".equals(path)
+                        || "seismic_thumper".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

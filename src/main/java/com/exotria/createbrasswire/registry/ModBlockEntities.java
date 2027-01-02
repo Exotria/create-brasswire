@@ -407,6 +407,20 @@ public final class ModBlockEntities {
                             ModBlocks.WIRED_ARTICULATED_ARM.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.ResonantDishBlockEntity>> RESONANT_DISH =
+            BLOCK_ENTITIES.register("resonant_dish", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.ResonantDishBlockEntity::new,
+                            ModBlocks.RESONANT_DISH.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.resonance.SeismicThumperBlockEntity>> SEISMIC_THUMPER =
+            BLOCK_ENTITIES.register("seismic_thumper", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.resonance.SeismicThumperBlockEntity::new,
+                            ModBlocks.SEISMIC_THUMPER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

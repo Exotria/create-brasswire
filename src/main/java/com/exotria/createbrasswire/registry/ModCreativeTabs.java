@@ -108,6 +108,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.LIGHTNING_HARVESTER.get());
                         output.accept(ModItems.BOTTLED_STORM_CHARGE.get());
                         output.accept(ModItems.WIRED_ARTICULATED_ARM.get());
+                        output.accept(ModItems.RESONANT_DISH.get());
+                        output.accept(ModItems.SEISMIC_THUMPER.get());
                     })
                     .build());
 

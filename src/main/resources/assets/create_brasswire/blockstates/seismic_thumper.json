@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "vein_locked=false": {
+      "model": "create_brasswire:block/seismic_thumper"
+    },
+    "vein_locked=true": {
+      "model": "create_brasswire:block/seismic_thumper_locked"
+    }
+  }
+}

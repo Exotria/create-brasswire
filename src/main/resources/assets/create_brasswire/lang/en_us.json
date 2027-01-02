@@ -1132,5 +1132,22 @@
   "tooltip.create_brasswire.wired_articulated_arm.usage": "Wire TargetPos (Vec3) and toggle Grip (0/1) to pick up or place items (Mode=0) or entire NBT blocks (Mode=1). Right-click with a Calibrated Resonant Lens to upgrade to 8m High-Speed Mode.",
   "tooltip.create_brasswire.wired_articulated_arm.ports": "In: TargetPos, Grip, Mode, [Adv] Speed, Filter, WorldCoords | Out: AtTarget, Holding, HeldItem, Blocked, [Adv] ActualPos, PositionError, LoadStrain, PayloadMass",
   "tooltip.create_brasswire.wired_articulated_arm.tip": "Uses zero server CPU when parked at TargetPos and obeys FakePlayer BreakEvents and #create_brasswire:arm_immovable.",
-  "message.create_brasswire.arm_upgraded": "Wired Articulated Arm upgraded to High-Speed Mode (8m reach, 10m/s slew)."
+  "message.create_brasswire.arm_upgraded": "Wired Articulated Arm upgraded to High-Speed Mode (8m reach, 10m/s slew).",
+  "block.create_brasswire.resonant_dish": "Resonant Dish",
+  "tooltip.create_brasswire.resonant_dish.summary": "Dual-axis structure radar sweeping Azimuth and Elevation for buried Makers Caches, Harmonic Vaults, Open-Band Pirate Radio, and eerie Ghost Pings.",
+  "tooltip.create_brasswire.resonant_dish.usage": "Sweep Azimuth (0-360) and Elevation (-90..90) while plotting RawSignal on an Oscilloscope. Right-click with a blank Brass Punchcard when Locked to stamp the bearing, or install a Calibrated Resonant Lens for +50% range.",
+  "tooltip.create_brasswire.resonant_dish.ports": "In: Azimuth, Elevation, Active, [Adv] Mode | Out: SignalStrength, RawSignal, Locked, BearingVec, SignalType, DecodedMsg, [Adv] TargetFreqHz, GhostPing",
+  "tooltip.create_brasswire.resonant_dish.tip": "Respects the server config toggle resonance.enableResonanceExpansion.",
+  "block.create_brasswire.seismic_thumper": "Brass Seismic Thumper",
+  "tooltip.create_brasswire.seismic_thumper.summary": "Subsurface sonar thumper that maps nearby caves and Latent Resonant Veins onto your Holo-Table and crystallizes veins with a tuned Wire Speaker.",
+  "tooltip.create_brasswire.seismic_thumper.usage": "Right-click or wire Pulse=1 to thump the ground and read VeinPos and VeinFreqHz. Tune a nearby Wire Speaker to VeinFreqHz and pulse again to crystallize Raw Resonant Ore.",
+  "tooltip.create_brasswire.seismic_thumper.ports": "In: Pulse, [Adv] ScanRadius | Out: VeinDetected, VeinPos, VeinFreqHz, CaveVoidRatio, Crystallized",
+  "tooltip.create_brasswire.seismic_thumper.tip": "Pipe VeinPos straight into a Topographic Holo-Table Pin1 to visualize subsurface veins in 3D.",
+  "message.create_brasswire.dish_lens_installed": "Calibrated Resonant Lens installed: Dish range boosted by +50% with cleaner SNR.",
+  "message.create_brasswire.dish_need_blank_card": "Use a blank Brass Punchcard to record a Resonant Dish lock.",
+  "message.create_brasswire.dish_no_lock": "Resonant Dish has no signal lock yet—sweep Azimuth & Elevation first.",
+  "message.create_brasswire.dish_card_stamped": "Stamped %s bearing & frequency onto Brass Punchcard.",
+  "message.create_brasswire.thumper_no_vein": "Seismic Thumper: No active Latent Resonant Veins within scan radius.",
+  "message.create_brasswire.thumper_vein_found": "Seismic Thumper locked Latent Vein! Sustain %s Hz on a Wire Speaker and pulse again to crystallize.",
+  "message.create_brasswire.thumper_crystallized": "Resonant Vein crystallized into %d Raw Resonant Ore (cell permanently depleted)."
 }

@@ -704,7 +704,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 > **Server Config Toggle:** All Priority 5B worldgen structures (Makers Caches, Harmonic Vaults), custom phase entities (Harmonic Echoes, Harmonic Leviathan), and narrative companion mechanics are cleanly gated behind server config / datapack toggles (e.g., `enableResonanceExpansion`) so pure-wiring servers and modpacks can opt in or out without affecting Core Platform blocks.
 
-* [ ] **Resonant Structure Radar (*Voices of the Void* Signal Loop) & Brass Seismic Thumper** `[Orchestrator: Neon]`:
+* [x] **Resonant Structure Radar (*Voices of the Void* Signal Loop) & Brass Seismic Thumper** `[Orchestrator: Neon]`:
   * Dual-axis `Resonant Dish` (`Azimuth` + `Elevation`) outputting noisy locks cleaned in stages (`Smoother`, `Math Multiply`, `Drift Blocker`, `Wave Generator` + `Math Subtract`) into clean `Vec3` bearings/messages stampable onto Brass Punchcards. Includes eerie ambient "Ghost Pings".
   * **Brass Seismic Thumper & Deterministic 3D Resonance Cell Grid**: Plots subsurface caves and **Latent Resonant Veins** onto the `Holo-Table`; sustaining the matching `WireSpeaker` frequency crystallizes the vein once and logs the cell ID as depleted in a sparse `LongOpenHashSet`.
 

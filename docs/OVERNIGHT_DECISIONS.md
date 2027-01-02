@@ -232,6 +232,11 @@
 - **Atomic Claim-Safe Block Transfer & Zero-Idle-Cost Park:** `WiredArticulatedArmBlockEntity#serverTick` returns immediately when `atTarget && !pendingGripAction`. In Block Mode (`Mode = 1`), lifting checks `#create_brasswire:arm_immovable`, `destroySpeed < 0`, and posts a NeoForge `BlockEvent.BreakEvent` with `FakePlayerFactory.getMinecraft(sl)`, then saves `BlockEntity` NBT and invokes `Clearable.tryClear(be)` before replacing with air so chests/machines move atomically with zero duplication.
 - **Analytical 2-Segment IK & High-Speed Lens Upgrade:** Solved elbow-up 2-segment IK in pure Java (`WiredArmLogic#solveIk`) rendered in `WiredArmRenderer` with a `±9` block `getRenderBoundingBox`, and enabled right-clicking with a `Calibrated Resonant Lens` to upgrade reach from `6m` to `8m` and slew speed from `4.5m/s` to `10m/s`.
 
+### Priority 5B — `Resonant Dish` (`resonant_dish`) & `Brass Seismic Thumper` (`seismic_thumper`)
+- **Zero-Chunk-Load Deterministic 3D Resonance Cell Grid & Config Gate:** Gated all Priority 5B resonance beacons and Latent Resonant Veins cleanly behind Server Config `resonance.enableResonanceExpansion` (default `true`; when `false`, `Resonant Dish` still scans live Open-Band Pirate Radio broadcasts cleanly). Both 32-block Latent Resonant Veins and 128-block Cache/Vault beacons derive deterministically from `(worldSeed, cellCoord)` and track depletion in per-dimension `ResonanceSavedData` (`long[]` NBT) with zero chunk force-loading.
+- **Acoustic Crystallization Integration:** `SeismicThumperBlockEntity` checks `AcousticFieldRegistry#computeNetAmplitudeAt` for an active uncancelled `WireSpeaker` matching `VeinFreqHz` (`±250 Hz`); pulsing while matched crystallizes 2–4 `raw_resonant_ore` and permanently marks that vein cell depleted.
+
+
 
 
 

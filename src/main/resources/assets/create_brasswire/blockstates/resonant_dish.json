@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "locked=false": {
+      "model": "create_brasswire:block/resonant_dish"
+    },
+    "locked=true": {
+      "model": "create_brasswire:block/resonant_dish_locked"
+    }
+  }
+}
