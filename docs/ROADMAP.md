@@ -4,7 +4,7 @@
 >
 > **Implementation Note:** Audited against `v0.4.3-alpha.1` and updated with locked-in codebase decisions (pure relative-offset wiring + `notifyNodeMoved` hook, full-block-only 3D lugs, Tier 1–3 Blank Chip substrates with graceful pre-release migration, v17 `PortType` colors, and config-gated Priority 5B).
 >
-> **Design Inspirations & Clean-Room Lineage:** Primarily inspired by Garry's Mod *Wiremod* alongside Media Molecule's *LittleBigPlanet 2* / *Dreams*, *Create* / *Sable*, *Voices of the Void*, *Stormworks*, *From the Depths*, *Barotrauma*, *Stationeers*, *KSP*, *Main Assembly*, *Scrap Mechanic*, *Factorio*, *ONI*, *Logic World*, and classic Minecraft wiring mods (*GreenStone*, *I/O*)—all reimagined from scratch with 100% original diegetic Create/brass code and assets (`AGENTS.md` Pillar 8). See **`docs/INSPIRATIONS.md`** for the full feature-by-feature lineage ledger.
+> **Design Inspirations & Clean-Room Lineage:** Primarily inspired by Garry's Mod *Wiremod* (and GMod *Catmull-Rom Cameras*), *Create* / *Sable*, classic Minecraft wiring mods (*GreenStone*, *I/O*), and *Voices of the Void*, plus minor and comparative-audit inspirations—all reimagined from scratch with 100% original diegetic Create/brass code and assets (`AGENTS.md` Pillar 8). See **`docs/INSPIRATIONS.md`** for the full feature-by-feature lineage ledger.
 
 ---
 
@@ -629,7 +629,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [ ] **Wired HUD (Curios Visor / Aviator Monocle) & Camera / Full-Screen Periscope Viewport** `[Orchestrator: Neon / Carbon]` *(`Orchestrator: Neon` for screen-space `WireHUD`; `Orchestrator: Carbon` for remote `Camera Block` / PiP `Periscope Viewport` render pass)*:
   * 100% client-side screen-space HUD sharing the Wire Screen Widget Engine, with Tier 3 **Tactical `WireHUD` Lenses** (3D AR markers + PiP Periscope) and green/amber/red `NO LINK` status indicators.
-  * `Camera Block` (`CameraRef` `TARGET_REF`) + Full-Screen `Periscope Viewport` with separate numeric control loop (`Pitch`, `Yaw`, `Zoom`, `Active`) plus `[Adv]` **Spline Dolly & `LookAt` Cutscene Mode** (`DollyOffset (Vec3)` and `LookAtPos (Vec3)` pairing directly with `SplineTrack` + `CamSequencer` / `Ramp Timer` for *LittleBigPlanet 2*-style camera rails, clamped to a server-configurable `≤ 24–32` block tether radius with solid-block collision/line-of-sight clamping to prevent through-wall X-ray abuse).
+  * `Camera Block` (`CameraRef` `TARGET_REF`) + Full-Screen `Periscope Viewport` with separate numeric control loop (`Pitch`, `Yaw`, `Zoom`, `Active`) plus `[Adv]` **Spline Dolly & `LookAt` Cutscene Mode** (`DollyOffset (Vec3)` and `LookAtPos (Vec3)` pairing directly with `SplineTrack` + `CamSequencer` / `Ramp Timer` for classic GMod *Catmull-Rom Cameras* / Wiremod-style camera rails, clamped to a server-configurable `≤ 24–32` block tether radius with solid-block collision/line-of-sight clamping to prevent through-wall X-ray abuse).
 
 * [ ] **Brass Hologram Emitter (Holo-Projector) & Topographic Holo-Table** `[High FPS]` `[Orchestrator: Carbon]`:
   * **Standard Mode**: Client-side 3D primitives & 60 FPS animated block-model holograms (accepting `Pos / Offset (Vec3)` and `Pitch` / `Yaw` so holograms can glide smoothly along `SplineTrack` rails).
