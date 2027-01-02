@@ -623,7 +623,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
   * **5 Streamlined Outputs**: `Count (0..64)`, `Triggered (0/1)`, `ClosestTarget (Target)`, `[Adv] ClosestPos (Vec3)`, and `[Adv] ClosestDist (Number)`.
   * **Hard TPS & Multiplayer Fairness Guardrails**: Tighter **`8 × 5 × 8`** default box (clamped to **`16m` max radius**, no `32³` sweeps), **1 simple category selector** (*Hostiles*, *Passives/Animals*, *Players* [strictly excluding `Spectator` and `isInvisible()` players so through-wall sensors never defeat Invisibility Potions], *Loose Items* [fast raw `ItemEntity` count for Create belt-spill emergency stops with **zero** per-entity `ItemFilter`/tag/NBT matching], or *All Living*), **hard `64`-entity early exit** (capping worst-case 2,000-item belt explosions to microseconds), **`1–2 Hz` (`10–20` tick) staggered poll** (`ForeignPollTracker` sleeps at `0` cost when unwired), and shared per-tick spatial snapshot cache.
 
-* [ ] **Wired Sculk Acoustic Sensor (`WireSculkSensor`)** *(Deep Dark Sound Detector + Inaudible Spectrum)* `[High TPS]` `[Orchestrator: Neon]`:
+* [x] **Wired Sculk Acoustic Sensor (`WireSculkSensor`)** *(Deep Dark Sound Detector + Inaudible Spectrum)* `[High TPS]` `[Orchestrator: Neon]`:
   * Listens to Minecraft vibrations, audible sounds, and **inaudible Infrasound (`< 20 Hz`) / Ultrasound (`> 20,000 Hz`)** emissions, respecting Wool occlusion.
   * Multi-slot overlapping outputs (4 concurrent slots) with frequency/category filter (`Active`, `SoundName`, `Position`, `Distance`, `Frequency`, `Source`, plus Warden `HeartbeatFreq` / `Agitation`).
 

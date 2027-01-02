@@ -78,6 +78,7 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("wired_brass_rail", ModItems.WIRED_BRASS_RAIL.get());
         items.put("brass_ranger", ModItems.BRASS_RANGER.get());
         items.put("brass_gimbal_aimer", ModItems.BRASS_GIMBAL_AIMER.get());
+        items.put("wire_sculk_sensor", ModItems.WIRE_SCULK_SENSOR.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "create_brasswire:block/wire_sculk_sensor"
+    },
+    "powered=true": {
+      "model": "create_brasswire:block/wire_sculk_sensor_active"
+    }
+  }
+}

@@ -136,6 +136,11 @@
 - **Single-`BlockPos` Dynamic Socketed Ports + Create Schematic Parity:** Snapping a `Ranger + Laser 2.0` into `BrassGimbalAimerBlock` appends `RANGER_PORTS` onto the static baseplate's `IWireNode` schema and calls `level.invalidateCapabilities(pos)` so the Toolgun sees the combined ports immediately with zero extra entities, while implementing Create 6.0's `SpecialBlockItemRequirement` so Schematics tally both mount + socketed head.
 - **Mount-Local Aiming & Quaternion Teaching Anchor:** Deliberately consumes mount-local `Yaw`/`Pitch`/`Roll` (or 1-wire `AnglesIn (Vec3)`) + `Offset (Vec3)` (`[-0.45, +0.45]³` + `+0.5` open-face peek), while exposing `WorldOrigin` and `MountAngles` and calling out `world_to_local`, `quat_compose`, and `quat_angle_delta` in tooltips and Create Goggles.
 
+### Priority 4 — `Wired Sculk Acoustic Sensor` (`wire_sculk_sensor`)
+- **Zero-Idle Event-Driven Vibration Hook & Native Wool Occlusion:** Subscribes to NeoForge `VanillaGameEvent` behind an `O(1)` `SculkAcousticRegistry.hasListeners(dim)` early-out and tests `ServerLevel#isBlockInLine(..., BlockTags.OCCLUDES_VIBRATION_SIGNALS)` only for sensors actually within radius, matching Vanilla Sculk wool occlusion while costing `0` ticks when silent.
+- **Three-Band Physical Frequency Classifier & Warden Heartbeat Telemetry:** Classifies explosions/roars/heartbeats into Infrasound (`< 20 Hz`), footsteps/doors/instruments into Audible (`20..20,000 Hz`), and Sculk shrieks/ultrasonic pings/wing-flaps into Ultrasound (`> 20,000 Hz`), reading `Warden#getClientAngerLevel()` for `[Adv] HeartbeatFreq (0.8..3.2 Hz)` and `Agitation (0..1)` across 4 concurrent overlapping slots.
+
+
 
 
 

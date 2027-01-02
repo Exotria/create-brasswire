@@ -73,6 +73,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRED_BRASS_RAIL.get());
                         output.accept(ModItems.BRASS_RANGER.get());
                         output.accept(ModItems.BRASS_GIMBAL_AIMER.get());
+                        output.accept(ModItems.WIRE_SCULK_SENSOR.get());
                     })
                     .build());
 

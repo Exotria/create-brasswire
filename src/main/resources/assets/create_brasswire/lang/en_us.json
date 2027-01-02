@@ -966,5 +966,10 @@
   "tooltip.create_brasswire.brass_gimbal_aimer.ports": "In: Yaw (-180..180°), Pitch (-90..90°) [, Roll, AnglesIn (Vec3), Offset (Vec3)] + Socketed Payload | Out: WorldOrigin, MountAngles, CurrentAngles, OnTarget, HasPayload + Payload.",
   "tooltip.create_brasswire.brass_gimbal_aimer.tip": "Takes mount-local angles—pair WorldOrigin & MountAngles with Brasswire Quaternion Chips (world_to_local, quat_compose, quat_angle_delta) so airship roll & ±90° pitch never drift!",
   "message.create_brasswire.gimbal_payload_socketed": "Socketed %s into Brass Gimbal Aimer.",
-  "message.create_brasswire.gimbal_payload_removed": "Removed payload from Brass Gimbal Aimer."
+  "message.create_brasswire.gimbal_payload_removed": "Removed payload from Brass Gimbal Aimer.",
+  "block.create_brasswire.wire_sculk_sensor": "Wired Sculk Acoustic Sensor",
+  "tooltip.create_brasswire.wire_sculk_sensor.summary": "Deep Dark acoustic spectrum detector listening to audible sounds plus inaudible Infrasound (<20 Hz) and Ultrasound (>20 kHz) across 4 concurrent slots.",
+  "tooltip.create_brasswire.wire_sculk_sensor.usage": "Honors Wool occlusion just like vanilla Sculk Sensors. Filter by MinFreq / MaxFreq (Hz) or [Adv] FilterName, and monitor Warden HeartbeatFreq & Agitation.",
+  "tooltip.create_brasswire.wire_sculk_sensor.ports": "In: Radius (4-24), MinFreq, MaxFreq [, FilterName] | Out: Active, SoundName, Position, Distance, Frequency, Source [, HeartbeatFreq, Agitation, ActiveSlots, Slot2..4].",
+  "tooltip.create_brasswire.wire_sculk_sensor.tip": "Set MinFreq=20000 to build silent Ultrasound sonar alarms (pairs with Ultrasonic Rangefinders & Sculk Shriekers) or MaxFreq=20 for Warden heartbeat detectors!"
 }

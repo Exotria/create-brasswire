@@ -64,6 +64,7 @@ public class CreateBrasswire {
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(this::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(this::onExplosionDetonate);
+        NeoForge.EVENT_BUS.addListener(this::onVanillaGameEvent);
         NeoForge.EVENT_BUS.addListener(com.exotria.createbrasswire.content.seat.PodSeatManager::onEntityMount);
     }
 
@@ -112,7 +113,41 @@ public class CreateBrasswire {
             com.exotria.createbrasswire.core.sensor.ResonanceTagRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.wireless.WirelessTransceiverRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.core.sensor.SculkAcousticRegistry.clearDimension(dim);
         }
+    }
+
+    private void onVanillaGameEvent(net.neoforged.neoforge.event.VanillaGameEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel sl)) {
+            return;
+        }
+        String dim = sl.dimension().location().toString();
+        if (!com.exotria.createbrasswire.core.sensor.SculkAcousticRegistry.hasListeners(dim)) {
+            return;
+        }
+        String soundName = event.getVanillaEvent().getRegisteredName();
+        double freqHz = com.exotria.createbrasswire.core.sensor.SculkAcousticLogic.classifyFrequencyHz(soundName);
+        double hbHz = 0.0;
+        double agitation = 0.0;
+        var cause = event.getCause();
+        com.exotria.createbrasswire.core.value.TargetRef src = com.exotria.createbrasswire.core.value.TargetRef.EMPTY;
+        if (cause != null) {
+            src = com.exotria.createbrasswire.core.value.TargetRef.ofEntity(
+                    cause.getUUID(), dim, cause.getName().getString());
+            if (cause instanceof net.minecraft.world.entity.monster.warden.Warden warden) {
+                agitation = com.exotria.createbrasswire.core.sensor.SculkAcousticLogic
+                        .computeWardenAgitation(warden.getClientAngerLevel());
+                hbHz = com.exotria.createbrasswire.core.sensor.SculkAcousticLogic
+                        .computeWardenHeartbeatHz(agitation);
+            }
+        }
+        var global = com.exotria.createbrasswire.compat.sable.SableHelper.projectToGlobal(sl, event.getEventPosition());
+        com.exotria.createbrasswire.core.sensor.SculkAcousticRegistry.emitAcoustic(
+                dim, soundName,
+                new com.exotria.createbrasswire.core.value.Vec3d(global.x, global.y, global.z),
+                freqHz, src, hbHz, agitation,
+                (a, b) -> com.exotria.createbrasswire.content.sensor.WireSculkSensorBlockEntity.isWoolOccluded(sl, a, b)
+        );
     }
 
     private void onBlockBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {

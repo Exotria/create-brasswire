@@ -308,6 +308,16 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    public static final DeferredBlock<com.exotria.createbrasswire.content.sensor.WireSculkSensorBlock> WIRE_SCULK_SENSOR =
+            BLOCKS.register("wire_sculk_sensor", () ->
+                    new com.exotria.createbrasswire.content.sensor.WireSculkSensorBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_CYAN)
+                                    .strength(2.0f, 4.0f)
+                                    .sound(SoundType.SCULK_SENSOR)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

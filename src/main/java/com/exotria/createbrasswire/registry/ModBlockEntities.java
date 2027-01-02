@@ -232,6 +232,13 @@ public final class ModBlockEntities {
                             ModBlocks.BRASS_GIMBAL_AIMER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.sensor.WireSculkSensorBlockEntity>> WIRE_SCULK_SENSOR =
+            BLOCK_ENTITIES.register("wire_sculk_sensor", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.sensor.WireSculkSensorBlockEntity::new,
+                            ModBlocks.WIRE_SCULK_SENSOR.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -68,7 +68,8 @@ class ItemDocsCoverageTest {
             "spun_brass_wire",
             "wired_brass_rail",
             "brass_ranger",
-            "brass_gimbal_aimer"
+            "brass_gimbal_aimer",
+            "wire_sculk_sensor"
     );
 
     @Test
