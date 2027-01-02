@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "create_brasswire:block/brass_flywheel_gyro"
+    },
+    "facing=east": {
+      "model": "create_brasswire:block/brass_flywheel_gyro",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "create_brasswire:block/brass_flywheel_gyro",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "create_brasswire:block/brass_flywheel_gyro",
+      "y": 270
+    }
+  }
+}

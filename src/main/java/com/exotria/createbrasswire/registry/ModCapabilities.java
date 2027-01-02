@@ -53,6 +53,16 @@ public final class ModCapabilities {
                 ModBlockEntities.BRASS_PHONOGRAPH.get(),
                 (be, side) -> !be.isRemoved() ? be.getItemHandler() : null
         );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                ModBlockEntities.BRASS_LINEAR_THRUSTER.get(),
+                (be, side) -> !be.isRemoved() ? be.getFluidHandler() : null
+        );
+        event.registerBlockEntity(
+                Capabilities.FluidHandler.BLOCK,
+                ModBlockEntities.BRASS_VECTOR_THRUSTER.get(),
+                (be, side) -> !be.isRemoved() ? be.getFluidHandler() : null
+        );
     }
 
     private static <BE extends BlockEntity> void registerWireNodeType(

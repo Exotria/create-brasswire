@@ -157,3 +157,7 @@
 
 
 
+
+### Priority 4 — `Survival Linear Thruster`, `Survival Vector Thruster` & `Brass Flywheel Gyro`
+- **Data-Driven Fluid Tiers & Submerged Hydro-Jet Bonus:** `ThrusterAndGyroMath` maps piped Create fluids (`2,000 mB` internal tank, `Capabilities.FluidHandler.BLOCK` + right-click bucket fill via `FluidUtil`) into clean fuel profiles: Lava (`1.0×` thrust), Biofuel/Fuel (`1.25×` high-energy), Honey (`0.75×` gentle), and Water (`0.45×` dry / `1.35×` submerged hydro-jet bonus for survival submarines), with strictly proportional mB burn and **zero** overheat bookkeeping as specified.
+- **Streamlined Create SU/RPM Flywheel Gyro Visuals:** `BrassFlywheelGyroBlock` extends Create's `HorizontalKineticBlock` (`2 SU` lightweight onboard draw, rear shaft) and registers Create's native `OrientedRotatingVisual.backHorizontal(AllPartialModels.SHAFT_HALF)` + `ShaftRenderer` fallback so its rear drive shaft animates cleanly in both Flywheel GPU instancing and software-GL modes.

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "GLG",
+    " T "
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "G": {
+      "item": "create:precision_mechanism"
+    },
+    "L": {
+      "item": "create_brasswire:brass_linear_thruster"
+    },
+    "T": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "create_brasswire:brass_vector_thruster",
+    "count": 1
+  }
+}

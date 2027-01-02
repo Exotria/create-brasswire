@@ -81,6 +81,11 @@ public final class BrasswireClient {
                         .factory(com.exotria.createbrasswire.client.render.PunchcardCarouselVisual::new)
                         .skipVanillaRender(be -> true)
                         .apply();
+                SimpleBlockEntityVisualizer.builder(ModBlockEntities.BRASS_FLYWHEEL_GYRO.get())
+                        .factory(com.simibubi.create.content.kinetics.base.OrientedRotatingVisual.backHorizontal(
+                                com.simibubi.create.AllPartialModels.SHAFT_HALF))
+                        .skipVanillaRender(be -> true)
+                        .apply();
             });
         }
 
@@ -140,6 +145,10 @@ public final class BrasswireClient {
             event.registerBlockEntityRenderer(
                     ModBlockEntities.WIRED_BRASS_WINCH.get(),
                     com.exotria.createbrasswire.client.render.WiredBrassWinchRenderer::new
+            );
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.BRASS_FLYWHEEL_GYRO.get(),
+                    com.simibubi.create.content.kinetics.base.ShaftRenderer::new
             );
             event.registerBlockEntityRenderer(
                     com.exotria.createbrasswire.registry.ModBlockEntities.WIRE_TOUCHSCREEN.get(),
@@ -264,7 +273,10 @@ public final class BrasswireClient {
                         || "brass_gimbal_aimer".equals(path)
                         || "wire_sculk_sensor".equals(path)
                         || "electromagnetic_docking_coupler".equals(path)
-                        || "wired_brass_winch".equals(path)) {
+                        || "wired_brass_winch".equals(path)
+                        || "brass_linear_thruster".equals(path)
+                        || "brass_vector_thruster".equals(path)
+                        || "brass_flywheel_gyro".equals(path)) {
                     continue;
                 }
                 // Wrap all 3x3 micro-chip world blockstate variants (not item "inventory" models) in ChipGridBakedModel

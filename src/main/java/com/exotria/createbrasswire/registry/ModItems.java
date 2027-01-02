@@ -280,6 +280,21 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.WIRED_BRASS_WINCH.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_LINEAR_THRUSTER =
+            ITEMS.register("brass_linear_thruster", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_LINEAR_THRUSTER.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_VECTOR_THRUSTER =
+            ITEMS.register("brass_vector_thruster", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_VECTOR_THRUSTER.get(), new Item.Properties()));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRASS_FLYWHEEL_GYRO =
+            ITEMS.register("brass_flywheel_gyro", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.BRASS_FLYWHEEL_GYRO.get(), new Item.Properties()));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

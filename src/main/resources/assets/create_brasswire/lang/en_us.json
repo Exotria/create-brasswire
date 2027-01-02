@@ -38,77 +38,62 @@
   "jei.create_brasswire.header.ports": "Ports & Signals:",
   "jei.create_brasswire.header.tip": "Tips & Tricks:",
   "jei.create_brasswire.shared_quickstart": "3x3 Surface Grid: Click any empty cell on a compatible Brasswire face to pack up to 9 chips per block. Breaking removes only the single chip you aim at.",
-
   "tooltip.create_brasswire.wiring_tool.summary": "Multi-Mode Brass Toolgun with a Radial Mode Wheel, direct Configure mode, typed wiring, and cable routing.",
   "tooltip.create_brasswire.wiring_tool.usage": "Hold Shift+Right-click anywhere to open the Radial Mode Wheel (Wire / Configure). Quick-Tap Shift+Right-click opens Toolgun Settings. Plain Right-click executes the active mode and suppresses foreign block GUIs. In Wire mode: Shift+Scroll selects ports, Right-click links Input -> Output (or pins wall waypoints; Right-click air cancels), and Shift+Left-click unwires a port or pops the last waypoint.",
   "tooltip.create_brasswire.wiring_tool.ports": "Supports Number (brass), String (cyan), Vector3 (emerald), ItemFilter (amber), LogBuffer (crimson), and Target (violet) signals.",
   "tooltip.create_brasswire.wiring_tool.tip": "Switch to Configure mode on the Radial Wheel to Right-click any Brasswire block or 3x3 chip (including buttons) straight into its config GUI without putting the Toolgun away.",
-
   "tooltip.create_brasswire.wire_gate.summary": "Programmable micro-chip with 88 logic, math, timing, vector, string, and PID operations.",
   "tooltip.create_brasswire.wire_gate.usage": "Place up to 9 chips side-by-side on any 3x3 block face (freely mixed with Constants, Buttons, and Indicators). Right-click a chip with an empty hand to pick its gate function, set unwired constant input overrides, or add a label.",
   "tooltip.create_brasswire.wire_gate.ports": "Dynamic by gate type (e.g. Add, Compare, SR Latch, Selector, Randomizer, Ramp Timer, Axis Combiner, Counter, Timer, PID Controller, Smoother, Vector Math, String Format).",
   "tooltip.create_brasswire.wire_gate.tip": "The chip's surface icon updates live to match the chosen gate. Supports Create Clipboard copy/paste and runs live on moving Create contraptions.",
-
   "tooltip.create_brasswire.constant_value.summary": "4-channel typed constant emitter (Number, String, or Vector3) for feeding fixed setpoints.",
   "tooltip.create_brasswire.constant_value.usage": "Place on any block face or alongside Gates/Buttons/Indicators on a shared 3x3 circuit surface. Right-click to edit up to 4 independent constant slots with exact numeric, string, or (X, Y, Z) vector values.",
   "tooltip.create_brasswire.constant_value.ports": "Out: Out1, Out2, Out3, Out4 (each individually typed as Number, String, or Vector3).",
   "tooltip.create_brasswire.constant_value.tip": "Great for PID setpoints, thresholds, display labels, or vector offsets. Chip icon changes color/glyph based on the configured value types.",
-
   "tooltip.create_brasswire.wire_button.summary": "3D pushable input button with press animation, custom color, pulse duration, and On/Off values.",
   "tooltip.create_brasswire.wire_button.usage": "Right-click with an empty hand to press (momentary pulse) or flip (toggle). Shift+Right-click empty-handed to configure Mode, Pulse Duration (ticks), On/Off Values, Button Color, and Label.",
   "tooltip.create_brasswire.wire_button.ports": "Out: Out (Number: emits configured On Value when pressed, Off Value when released; default 1 / 0).",
   "tooltip.create_brasswire.wire_button.tip": "Works interactively while mounted on moving Create contraptions (trains, bearings, elevators) so you can build live cockpit control panels!",
-
   "tooltip.create_brasswire.wire_indicator.summary": "Compact status lamp chip that lights up on non-zero signals and supports native RGB tinting.",
   "tooltip.create_brasswire.wire_indicator.usage": "Wire any signal into Value to light the chip when truthy/non-zero. Optionally wire a Vector3 (0-255 RGB), 24-bit hex Number (0xRRGGBB), or hex/named String (#FF4500, crimson, amber) into Color.",
   "tooltip.create_brasswire.wire_indicator.ports": "In: Value (Any), Color (Any: Vector3 0-255, 24-bit hex Number, or #RRGGBB/named String; default green).",
   "tooltip.create_brasswire.wire_indicator.tip": "Wear Engineer's Goggles or use Jade to inspect the exact live value displayed on each indicator slot.",
-
   "tooltip.create_brasswire.chip_label_plate.summary": "Non-wireable decorative 3x3 nameplate & icon plaque with zero graph overhead.",
   "tooltip.create_brasswire.chip_label_plate.usage": "Place into any empty 3x3 cell alongside Gates, Buttons, Constants, or Indicators. Right-click empty-handed to set custom label text, pick from 8 warning/control icons, and choose a custom RGB tint.",
   "tooltip.create_brasswire.chip_label_plate.ports": "None (decorative only — zero wire ports and zero server tick cost).",
   "tooltip.create_brasswire.chip_label_plate.tip": "Supports Create Clipboard copy/paste and renders cleanly on moving Create contraptions for tidy cockpit dashboards!",
-
   "tooltip.create_brasswire.wire_rgb_lamp.summary": "Full-block riveted brass RGB Lamp & Navigation Beacon with live 24-bit color and rate-limited lighting.",
   "tooltip.create_brasswire.wire_rgb_lamp.usage": "Wire Active (or Light > 0) to illuminate the lamp, and feed Color with a Vector3 (0-255 RGB), 24-bit hex Number, or #RRGGBB/named String. Light level (0-15) updates are rate-limited to <= 2 Hz to protect chunk lighting TPS.",
   "tooltip.create_brasswire.wire_rgb_lamp.ports": "In: Active (Any), Color (Any: Vector3 0-255 / hex Number / String), Light (Number 0-15; default 15 when Active).",
   "tooltip.create_brasswire.wire_rgb_lamp.tip": "Ideal for airship port/starboard navigation beacons, factory status towers, and Master Caution alarm strobes.",
-
   "tooltip.create_brasswire.redstone_bridge.summary": "Analog (0-15) & digital bridge between vanilla Redstone and Brasswire with scaling and hysteresis.",
   "tooltip.create_brasswire.redstone_bridge.usage": "Right-click a chip to choose mode: Write (emits strong/weak power to all adjacent blocks & dust), Read (reads surrounding redstone or comparator levels), or Directional Split (reads rear, writes front/attached block without self-feedback).",
   "tooltip.create_brasswire.redstone_bridge.ports": "In: OutStrength (Number) | Out: InStrength (Number), InActive (Number 0/1).",
   "tooltip.create_brasswire.redstone_bridge.tip": "Supports exact 0-15 raw, 0.0-1.0 normalized, or custom [Min, Max] scaling with deadband/hysteresis anti-chatter and rate limiting.",
-
   "tooltip.create_brasswire.wire_display_target.summary": "Create Display Link receiver that turns Display Link text lines into typed String and Number signals.",
   "tooltip.create_brasswire.wire_display_target.usage": "Attach a Create Display Link pointing INTO this block (from a Stressometer, Speedometer, Tank, Train Station, etc.). Right-click a chip to select which line (0-3 or All), numeric token index, or optional regex capture to extract.",
   "tooltip.create_brasswire.wire_display_target.ports": "Out: Text (String), Number (parsed Number), Valid (0/1), Updated (1-tick pulse on change).",
   "tooltip.create_brasswire.wire_display_target.tip": "Pack up to 9 Display Target chips on one face to parse different lines or tokens from the same Display Link simultaneously!",
-
   "tooltip.create_brasswire.wire_display_source.summary": "Create Display Link transmitter that formats any Brasswire signal for Display Boards and Nixie Tubes.",
   "tooltip.create_brasswire.wire_display_source.usage": "Place a Create Display Link ON this block and connect it to a Display Board, Sign, or Nixie Tube. Wire any signal into In (and an optional String into Label), then Right-click to configure decimals, static prefix, and formatting template.",
   "tooltip.create_brasswire.wire_display_source.ports": "In: In (Any), Label (String, optional dynamic label).",
   "tooltip.create_brasswire.wire_display_source.tip": "Automatically rate-limits Display Link refreshes to prevent server lag while keeping live telemetry crisp.",
-
   "tooltip.create_brasswire.wire_redstone_link.summary": "Wireless Create Redstone Link bridge supporting full 0-15 analog signals and 2-item frequencies.",
   "tooltip.create_brasswire.wire_redstone_link.usage": "Right-click a chip while holding an item to set Frequency Slot 1 (Shift+Right-click with an item sets Slot 2). Right-click empty-handed to switch Receive/Transmit mode, clear frequencies, or configure analog scaling.",
   "tooltip.create_brasswire.wire_redstone_link.ports": "In: OutStrength (Number, TX mode) | Out: InStrength (Number), InActive (0/1, RX mode).",
   "tooltip.create_brasswire.wire_redstone_link.tip": "Interoperates directly with vanilla Create Redstone Links and keeps tracking its live position on moving Create contraptions and Sable sublevels!",
-
   "tooltip.create_brasswire.wire_logistics_bridge.summary": "Create 6.0 Stock Network monitor and automated package requester chip.",
   "tooltip.create_brasswire.wire_logistics_bridge.usage": "Before placing, Right-click a Create Stock Link or Stock Ticker with this item to bind it to your Stock Network. After placing, Right-click a chip with an item to set the filter, or empty-handed to set default address and request count.",
   "tooltip.create_brasswire.wire_logistics_bridge.ports": "In: RequestCount (Number), Address (String), Trigger (rising edge > 0) | Out: Count (Number), NetworkReady (0/1), ContributingLinks (Number).",
   "tooltip.create_brasswire.wire_logistics_bridge.tip": "Built-in chunk-load safety holds Count steady when ContributingLinks == 0 so unloaded vaults never trigger false restock floods!",
-
   "tooltip.create_brasswire.sable_vehicle_sensor.summary": "3D attitude, velocity, and global GPS telemetry sensor for Sable sublevels and moving contraptions.",
   "tooltip.create_brasswire.sable_vehicle_sensor.usage": "Place on any Create Aeronautics / Sable sublevel or Create contraption (bearing, train, minecart, elevator). Right-click to toggle velocity units between Blocks/sec (m/s) and Blocks/tick or add a custom label.",
   "tooltip.create_brasswire.sable_vehicle_sensor.ports": "Out: InSubLevel (0/1), Position (Vector3), Velocity (Vector3), Speed (Number), Pitch/Yaw/Roll (deg), Heading (0-360 deg), AngVel (Vector3 deg/s).",
   "tooltip.create_brasswire.sable_vehicle_sensor.tip": "Wire Pitch, Roll, and AngVel into PID Controller gates for automatic airship/vehicle stabilization! Chip horizon glows cyan when active.",
-
   "tooltip.create_brasswire.wire_screen.summary": "Auto-spanning flush telemetry screen with Auto-Layout, Oscilloscope, Manifest Board, Annunciator Grid, 16 progressive inputs, and Direct-Mount Auto-Read.",
   "tooltip.create_brasswire.wire_screen.usage": "Place flush on any wall, floor, ceiling, or wireable machine. Unwired screens auto-read mounted outputs (AUTO badge). Right-click or use Toolgun Configure for Oscilloscope, Manifest Board, Annunciator Grid, Auto-Layout, formats, thresholds, and span caps.",
   "tooltip.create_brasswire.wire_screen.ports": "In: In_1..In_16 (Any, progressive reveal; legacy ValA..D auto-migrated), Text (String override), Color (optional RGB); Oscilloscope adds TargetMin/TargetMax/SignalClarity; Annunciator adds Out: AnyAlarm (0/1).",
   "tooltip.create_brasswire.wire_screen.tip": "Engineered for high FPS & TPS: 0 idle ticks when unwired on walls, staggered Auto-Read polling, delta-only <= 5 Hz sync, distance/back-face culling, and frame caps. Auto-spans cleanly with adjacent screens!",
-
   "message.create_brasswire.chunk_node_limit": "Chunk Brasswire node limit reached (%s).",
   "message.create_brasswire.wire_cancelled": "Wire selection cancelled.",
   "message.create_brasswire.too_far": "Target node is out of range.",
@@ -179,7 +164,6 @@
   "tooltip.create_brasswire.fx_emitter.usage": "Place up to 9 FX Emitter chips on any block face. Right-click empty-handed to pick Particles, Trail, or Tesla Arc mode, browse curated survival-safe particles (or full modded registry in Creative/OP), pick RGB colors, and click Preview for a local-only test burst.",
   "tooltip.create_brasswire.fx_emitter.ports": "Particles: Active, Rate, Target, Pos, Velocity, Color, Size, Spread, ParticleId | Trail: Active, Target, Color, Width, Lifetime | Tesla Arc: Active, StartPos, EndPos, Target, Color, Intensity.",
   "tooltip.create_brasswire.fx_emitter.tip": "Spawns effects locally on clients with zero server packet spam and respects per-player fxRenderDistance and maxFxParticlesPerTick client budgets.",
-
   "item.create_brasswire.blank_brass_chip": "Blank Brass Chip",
   "item.create_brasswire.blank_electron_chip": "Blank Electron Chip",
   "item.create_brasswire.blank_precision_chip": "Blank Precision Chip",
@@ -187,17 +171,14 @@
   "tooltip.create_brasswire.blank_brass_chip.usage": "Keep in your inventory or load into the Brass Toolgun's internal magazine. Switch the Toolgun to Chip Placer mode, pick a Tier 1 chip in the Chip Browser, and Right-click any surface to flash and place it instantly.",
   "tooltip.create_brasswire.blank_brass_chip.ports": "Blank substrate (flashes into Tier 1 Logic/Math gates, Wave Generator, Rule/Fault/Rate gates, Constants, Buttons, Indicators, Label Plates, and Redstone Bridges).",
   "tooltip.create_brasswire.blank_brass_chip.tip": "Removing stateless Tier 1 chips with the Toolgun (Shift+Left-click in Chip Placer mode) auto-reclaims them right back into your magazine!",
-
   "tooltip.create_brasswire.blank_electron_chip.summary": "Tier 2 stackable blank chip substrate for stateful controllers, 3D transforms, FX Emitters, Create bridges, and sensors.",
   "tooltip.create_brasswire.blank_electron_chip.usage": "Load into the Brass Toolgun's internal magazine (or carry in inventory) to flash Tier 2 chips on demand in Chip Placer mode, or supply to a Create Schematicannon when printing circuits.",
   "tooltip.create_brasswire.blank_electron_chip.ports": "Blank substrate (flashes into PID Controller, Smoother, Drift Blocker, Timers/Latches, Quaternion/Coordinate gates, String Format, FX Emitter, Display/Redstone/Logistics Bridges, and Sable Vehicle Sensor).",
   "tooltip.create_brasswire.blank_electron_chip.tip": "Create's Schematicannon automatically requests Blank Brass, Electron, and Precision Chips matching every chip on a saved 3x3 board!",
-
   "tooltip.create_brasswire.blank_precision_chip.summary": "Tier 3 stackable high-density substrate for Formula Gates (E2-Lite) and precision programmable micro-modules.",
   "tooltip.create_brasswire.blank_precision_chip.usage": "Load into the Brass Toolgun's internal magazine to flash Tier 3 micro-modules such as the Formula Gate directly onto any 3x3 circuit surface.",
   "tooltip.create_brasswire.blank_precision_chip.ports": "Blank substrate (flashes into Tier 3 programmable modules starting with the Formula / Expression Gate).",
   "tooltip.create_brasswire.blank_precision_chip.tip": "Configured Formula Gates and labeled chips are automatically preserved intact when removed so you never lose custom expressions.",
-
   "toolgun.create_brasswire.mode.chip_placer": "Chip Placer",
   "toolgun.create_brasswire.mode.chip_placer.desc": "Flash & place 3x3 chips from Blank Substrates; Shift+LClick reclaims",
   "screen.create_brasswire.chip_browser": "Brass Toolgun — Chip Browser & Magazine",
@@ -235,7 +216,6 @@
   "tooltip.create_brasswire.chip_saved_config": "Configured: %s",
   "tooltip.create_brasswire.chip_tier_badge": "Substrate: %s (%s)",
   "tooltip.create_brasswire.wiring_tool.magazine_line": "Magazine: T1:%s | T2:%s | T3:%s",
-
   "toolgun.create_brasswire.mode.trace": "Trace",
   "toolgun.create_brasswire.mode.trace.desc": "Open interactive live network flowchart & ping nodes through walls",
   "screen.create_brasswire.trace_flowchart": "Live Network Flowchart",
@@ -247,7 +227,6 @@
   "ui.create_brasswire.trace.clear_force_btn": "Clear",
   "hud.create_brasswire.trace_title": "Trace / Inspect Mode",
   "hud.create_brasswire.trace_action": "Right-click: Flowchart • Shift: Chain",
-
   "toolgun.create_brasswire.mode.conceal": "Conceal",
   "toolgun.create_brasswire.mode.conceal.desc": "Hide/reveal wires (tool-only); Shift+Scroll scope, Shift+LClick bulk-clear",
   "toolgun.create_brasswire.mode.tidy": "Tidy",
@@ -276,7 +255,6 @@
   "message.create_brasswire.config_incompatible": "Copied settings do not match this chip type.",
   "message.create_brasswire.force_value_set": "Signal Override: %s forced to %s.",
   "message.create_brasswire.force_value_cleared": "Cleared Signal Override (live signal restored).",
-
   "toolgun.create_brasswire.mode.utility": "Utility",
   "toolgun.create_brasswire.mode.chip_browser": "Chip Browser",
   "toolgun.create_brasswire.mode.chip_browser.desc": "Browse, search, and pin Tier 1-3 chips into your Toolgun Favorites",
@@ -292,7 +270,6 @@
   "toolgun.create_brasswire.utility.ruler": "Ruler",
   "toolgun.create_brasswire.utility.mass_inspector": "Mass Inspector",
   "toolgun.create_brasswire.utility.linker": "Entity / Sublevel Linker",
-
   "hud.create_brasswire.utility_trace_hint": "RClick: Flowchart • Hold Shift: Chain Highlight • Shift+Scroll: Tool",
   "hud.create_brasswire.utility_tidy_hint": "RClick: Tidy Route • Shift+LClick: Restyle • Shift+Scroll: Tool",
   "hud.create_brasswire.utility_conceal_hint": "RClick: Hide/Show Wire • Shift+LClick: Clear • Shift+Scroll: Tool",
@@ -302,13 +279,11 @@
   "hud.create_brasswire.utility_ruler_hint": "RClick: Pin A/B (Air: Clear) • Shift+LClick Const: Paste • Shift+Scroll: Tool",
   "hud.create_brasswire.utility_mass_inspector_hint": "RClick: Inspect CoM & Mass (3D Crosshair) • Shift+Scroll: Tool",
   "hud.create_brasswire.utility_linker_hint": "RClick: Capture Entity/Seat/Sublevel, then RClick Chip • Shift+Scroll: Tool",
-
   "screen.create_brasswire.quick_label": "Quick Label",
   "ui.create_brasswire.quick_label.field": "Chip Label",
   "ui.create_brasswire.quick_label.hint": "Custom chip name (Enter to save)",
   "ui.create_brasswire.quick_label.apply": "Apply",
   "ui.create_brasswire.quick_label.clear": "Clear",
-
   "message.create_brasswire.utility_submode_switched": "Utility Tool: %s",
   "message.create_brasswire.duplicator_not_board": "Aim at a 3x3 Wire Gate board to copy.",
   "message.create_brasswire.duplicator_empty_board": "Target board has no occupied chips to copy.",
@@ -331,20 +306,17 @@
   "message.create_brasswire.linker_bound": "Bound [%s] -> %s",
   "message.create_brasswire.linker_none_selected": "No target captured yet (Right-click an entity, Seat, or Sable sublevel first).",
   "message.create_brasswire.linker_cleared": "Cleared linked target.",
-
   "item.create_brasswire.precision_lens": "Toolgun Precision Lens",
   "tooltip.create_brasswire.precision_lens.tier": "Tier 3 Toolgun Optical Upgrade",
   "tooltip.create_brasswire.precision_lens.summary": "Upgrades the Brass Toolgun with 2x wiring reach, X-Ray concealed-wire trace, and Pocket Oscilloscope.",
   "tooltip.create_brasswire.precision_lens.usage": "Right-click onto a Brass Toolgun in your inventory or click Install Precision Lens inside Toolgun Settings (Shift+Right-click).",
   "tooltip.create_brasswire.precision_lens.ports": "Upgrades: 2x tool & cable reach, through-walls X-Ray trace for concealed wires, and live Oscilloscope + Spectrum Sniffer screen view.",
   "tooltip.create_brasswire.precision_lens.tip": "Can be removed at any time from Toolgun Settings without losing your loaded chip magazine or settings.",
-
   "tooltip.create_brasswire.wiring_tool.lens_installed": "Upgrade: Precision Lens [2x Reach • X-Ray • Scope]",
   "toolgun.create_brasswire.screen_view.diagnostics": "Diagnostics",
   "toolgun.create_brasswire.screen_view.magazine": "Chip Magazine",
   "toolgun.create_brasswire.screen_view.telemetry": "Telemetry",
   "toolgun.create_brasswire.screen_view.oscilloscope": "Oscilloscope",
-
   "ui.create_brasswire.toolgun.screen_view_btn": "Screen: %s",
   "ui.create_brasswire.toolgun.mag_bars": "Magazine: Bar Graphs",
   "ui.create_brasswire.toolgun.mag_nums": "Magazine: Numbers",
@@ -353,17 +325,14 @@
   "ui.create_brasswire.toolgun.xray_off": "X-Ray Wires: OFF",
   "ui.create_brasswire.toolgun.lens_install_btn": "Install Precision Lens (Requires Lens in Inv)",
   "ui.create_brasswire.toolgun.lens_installed_btn": "Precision Lens: INSTALLED (Click to Remove)",
-
   "ui.create_brasswire.toolgun.anchor_smart": "Anchor: Smart Edge",
   "ui.create_brasswire.toolgun.anchor_exact": "Anchor: Exact Click",
   "ui.create_brasswire.toolgun.anchor_center": "Anchor: Center",
   "ui.create_brasswire.toolgun.hover_flow_on": "Hover Flow: ON",
   "ui.create_brasswire.toolgun.hover_flow_off": "Hover Flow: OFF",
-
   "message.create_brasswire.lens_installed": "Precision Lens installed! (2x Reach, X-Ray Trace & Oscilloscope unlocked)",
   "message.create_brasswire.lens_removed": "Precision Lens removed and returned to inventory.",
   "message.create_brasswire.lens_missing": "Craft a Toolgun Precision Lens first to install this upgrade.",
-
   "item.create_brasswire.black_box_logger": "Black-Box Logger",
   "tooltip.create_brasswire.black_box_logger.summary": "Flight-recorder ring buffer chip for timestamped event logs.",
   "tooltip.create_brasswire.black_box_logger.usage": "Mount on any 3x3 Brasswire panel or flash with a Tier 2 Blank Chip. Logs entries on rising Trigger (or optional Auto-Watch Fault_1..4) edges and retains its full ring buffer when wrenched or removed.",
@@ -387,7 +356,6 @@
   "ui.create_brasswire.black_box.autowatch_header": "Auto-Watch Fault Channels (rising-edge):",
   "ui.create_brasswire.black_box.apply": "Apply",
   "ui.create_brasswire.black_box.cancel": "Cancel",
-
   "screen.create_brasswire.analog_control_config": "Configure %s [#%s]",
   "ui.create_brasswire.analog_style.slider": "Slider",
   "ui.create_brasswire.analog_style.lever": "Lever",
@@ -410,7 +378,6 @@
   "ui.create_brasswire.analog_cfg.apply": "Apply",
   "ui.create_brasswire.analog_cfg.reset": "Reset",
   "ui.create_brasswire.analog_cfg.cancel": "Cancel",
-
   "item.create_brasswire.micro_slider": "Micro-Slider",
   "item.create_brasswire.micro_lever": "Micro-Lever",
   "item.create_brasswire.micro_rotary": "Micro-Rotary Selector",
@@ -436,7 +403,6 @@
   "ui.create_brasswire.hw_mod.desc_spring_btn": "Spring: Forces Momentary pulse behavior.",
   "ui.create_brasswire.hw_mod.desc_detents": "Detents: Tactile interior notches (3/5/7/9).",
   "ui.create_brasswire.hw_mod.desc_keyed": "Keyed: Right-click with matching key to lock/unlock.",
-
   "item.create_brasswire.terminal_post": "Brass Terminal Post",
   "item.create_brasswire.keypad": "Rotary Keypad",
   "message.create_brasswire.terminal_post_closed": "Terminal Post: CLOSED (Passing signal)",
@@ -467,7 +433,6 @@
   "ui.create_brasswire.keypad.pin_security_note": "PIN is verified server-side & never sent to clients.",
   "ui.create_brasswire.keypad.apply": "Apply",
   "ui.create_brasswire.keypad.cancel": "Cancel",
-
   "item.create_brasswire.mini_digits": "Mini 3-Digit Indicator",
   "item.create_brasswire.micro_dial": "Micro-Dial Gauge",
   "item.create_brasswire.micro_bargraph": "Micro-Bargraph",
@@ -476,49 +441,41 @@
   "item.create_brasswire.annunciator_chime": "Brass Annunciator Chime",
   "message.create_brasswire.annunciator_acked": "Annunciator acknowledged.",
   "message.create_brasswire.chime_tested": "Chime test: %s",
-
   "block.create_brasswire.brass_throttle_lever": "Brass Throttle Lever",
   "tooltip.create_brasswire.brass_throttle_lever.summary": "Full-block direct-drag brass throttle lever with 5 physical handle positions.",
   "tooltip.create_brasswire.brass_throttle_lever.usage": "Hold Right-click and drag to adjust smoothly (hold Shift for 20% fine control). Right-click with a Wrench or Toolgun Configure to set Min/Max/Step/Detents/Guard/Lock.",
   "tooltip.create_brasswire.brass_throttle_lever.ports": "Out: Value (Number), Normalized (0-1 Number, advanced).",
   "tooltip.create_brasswire.brass_throttle_lever.tip": "Mounts on floors, walls, or ceilings; supports Spring-Return, Safety Guard, and Keyed Lock in Advanced mode.",
-
   "block.create_brasswire.brass_panel_slider": "Brass Panel Slider",
   "tooltip.create_brasswire.brass_panel_slider.summary": "Full-block linear brass panel slider with calibrated track and direct-drag input.",
   "tooltip.create_brasswire.brass_panel_slider.usage": "Hold Right-click and drag to slide (hold Shift for 20% fine control). Right-click with a Wrench or Toolgun Configure to tune range, step, center detent, and hardware modifiers.",
   "tooltip.create_brasswire.brass_panel_slider.ports": "Out: Value (Number), Normalized (0-1 Number, advanced).",
   "tooltip.create_brasswire.brass_panel_slider.tip": "Pair with Micro-Bargraph or Wire Screen for clean cockpit trim and ballast controls.",
-
   "block.create_brasswire.cockpit_button": "Cockpit Wire Button",
   "tooltip.create_brasswire.cockpit_button.summary": "Full-block illuminated pushbutton with physical travel, RGB cap, and optional safety guard.",
   "tooltip.create_brasswire.cockpit_button.usage": "Right-click to press/toggle. Shift+Right-click or Toolgun Configure opens the configuration menu for Momentary/Toggle, Pulse, On/Off values, Color, Safety Guard, Spring-Return, and Keyed Lock.",
   "tooltip.create_brasswire.cockpit_button.ports": "In: Lamp (Any, advanced backlight override) | Out: Out (Number).",
   "tooltip.create_brasswire.cockpit_button.tip": "Flip on Safety Guard in Advanced mode for critical eject, reactor scram, or airlock controls.",
-
   "block.create_brasswire.clawfoot_bathtub": "Cast-Iron Clawfoot Bathtub",
   "tooltip.create_brasswire.clawfoot_bathtub.summary": "1x2 cast-iron & brass Victorian clawfoot soaking tub seat.",
   "tooltip.create_brasswire.clawfoot_bathtub.usage": "Right-click to sit low and relax. Use a Water Bucket to fill and an empty Bucket to drain. Place above a Blaze Burner, Campfire, Magma, or Fire for gentle steam wisps.",
   "tooltip.create_brasswire.clawfoot_bathtub.ports": "Create Seat compatible (contraptions, leashed mobs & Pod Controller).",
   "tooltip.create_brasswire.clawfoot_bathtub.tip": "Dismounts cleanly to the side so you never stand on the faucet.",
-
   "block.create_brasswire.brass_containment_pod": "Brass Containment Pod",
   "tooltip.create_brasswire.brass_containment_pod.summary": "1x2 vertical riveted containment pod with clamping brass ribcage bars.",
   "tooltip.create_brasswire.brass_containment_pod.usage": "Right-click to step inside upright; the articulated brass ribs clamp shut around you automatically. Sneak to dismount out the front.",
   "tooltip.create_brasswire.brass_containment_pod.ports": "Create Seat compatible & Phase-Locked Receiver ready for Emergency Recall Anchors.",
   "tooltip.create_brasswire.brass_containment_pod.tip": "Pairs dramatically with cockpit bulkheads, gantry cranes, and elevator shafts.",
-
   "block.create_brasswire.aviator_captain_chair": "Aviator's Captain Chair",
   "tooltip.create_brasswire.aviator_captain_chair.summary": "High-backed diamond-tufted leather & brass bridge command chair.",
   "tooltip.create_brasswire.aviator_captain_chair.usage": "Right-click to sit elevated at the helm; Sneak to dismount cleanly in front of the chair.",
   "tooltip.create_brasswire.aviator_captain_chair.ports": "Create Seat compatible (contraptions, leashed mobs & Pod Controller).",
   "tooltip.create_brasswire.aviator_captain_chair.tip": "Features mahogany armrests, brass wing rails, and riveted rear X-bracing.",
-
   "block.create_brasswire.bucket_seat": "Exposed-Frame Bucket Seat",
   "tooltip.create_brasswire.bucket_seat.summary": "Compact steel-frame cockpit bucket seat with burnished brass roll-bar hoop.",
   "tooltip.create_brasswire.bucket_seat.usage": "Right-click to strap into the low-profile racing bucket; Sneak to dismount in front.",
   "tooltip.create_brasswire.bucket_seat.ports": "Create Seat compatible (contraptions, leashed mobs & Pod Controller).",
   "tooltip.create_brasswire.bucket_seat.tip": "Built for tight airship noses, rail skiffs, and nimble rovers.",
-
   "item.create_brasswire.pod_controller": "Pod / Seat Controller",
   "screen.create_brasswire.pod_controller": "Pod / Seat Controller",
   "screen.create_brasswire.pod_controller_slot": "Pod Controller [#%s]",
@@ -536,7 +493,6 @@
   "message.create_brasswire.pod_mount_locked": "Seat is locked by Pod Controller.",
   "message.create_brasswire.pod_not_seat": "Target block is not a Create or Brasswire seat.",
   "message.create_brasswire.pod_too_far": "Seat is outside the 64-block link range (or different dimension).",
-
   "item.create_brasswire.packager_router": "Packager Route Writer",
   "item.create_brasswire.schematicannon_controller": "Schematicannon Controller",
   "message.create_brasswire.bridge_link_cleared": "Cleared remote link (reverted to adjacent mount target).",
@@ -545,55 +501,46 @@
   "message.create_brasswire.packager_status": "Packager [%s] | Addr: %s | %s",
   "message.create_brasswire.schematicannon_not_target": "Target block is not a Create Schematicannon.",
   "message.create_brasswire.schematicannon_status": "Schematicannon [%s] | %s%% | Fuel: %s",
-
   "block.create_brasswire.wired_speed_regulator": "Wired Speed Regulator",
   "tooltip.create_brasswire.wired_speed_regulator.summary": "Create-linked split-shaft speed governor with quantized 5 Hz updates and instant stop/reverse bypass.",
   "tooltip.create_brasswire.wired_speed_regulator.usage": "Place inline on any Create shaft line and wire TargetRPM (-256..256) and optional Enable (defaults to 1). Built as the primary actuator for Harmonic Dynamo PID loops.",
   "tooltip.create_brasswire.wired_speed_regulator.ports": "In: TargetRPM (Number), Enable (Number, default 1) | Out: ActualRPM (Number), Overstressed (Number), StressRatio (Number).",
   "tooltip.create_brasswire.wired_speed_regulator.tip": "Stop, start-from-zero, and direction reversals bypass the 4-tick cooldown immediately; smooth ramps throttle cleanly to protect TPS.",
-
   "block.create_brasswire.wired_stepper": "Wired Stepper / Angle Controller",
   "tooltip.create_brasswire.wired_stepper.summary": "Split-shaft indexing actuator that drives connected Create mechanisms to an exact TargetAngle.",
   "tooltip.create_brasswire.wired_stepper.usage": "Place inline on a shaft line and wire TargetAngle (degrees), optional MaxRPM (default 32), Enable (default 1), or Zero (resets current angle to 0).",
   "tooltip.create_brasswire.wired_stepper.ports": "In: TargetAngle, MaxRPM, Enable [, Zero] | Out: CurrentAngle, AtTarget, Moving [, ErrorAngle].",
   "tooltip.create_brasswire.wired_stepper.tip": "0.5-degree deadband with zero-overshoot target snapping; ideal for cranes, turrets, drawbridges, and dial pointers.",
-
   "block.create_brasswire.precision_servo": "Precision Servo / Torque-Limited Clutch",
   "tooltip.create_brasswire.precision_servo.summary": "Tier 3 high-precision split-shaft servo (0.1° deadband) with an integrated MaxSU torque-limiting clutch.",
   "tooltip.create_brasswire.precision_servo.usage": "Place inline on a shaft line and wire TargetAngle, MaxRPM (default 64), MaxSU (0 = unlimited), Enable, or Zero. Automatically slips and disengages when network stress exceeds MaxSU.",
   "tooltip.create_brasswire.precision_servo.ports": "In: TargetAngle, MaxRPM, MaxSU, Enable [, Zero] | Out: CurrentAngle, AtTarget, Moving [, Slipping, TorqueLoad].",
   "tooltip.create_brasswire.precision_servo.tip": "Wire Slipping to an Annunciator Lamp or Black-Box Logger to detect jams before your whole power train overstresses.",
-
   "block.create_brasswire.harmonic_dynamo": "Harmonic Dynamo",
   "tooltip.create_brasswire.harmonic_dynamo.summary": "Create-driven spinning electromagnet supplying a local magnetic field bus with Pure Field bonuses.",
   "tooltip.create_brasswire.harmonic_dynamo.usage": "Connect rotational power to the rear shaft. Wire TargetDelta (Setpoint 0) through a PID Controller into a Wired Speed Regulator to hold the narrow resonance sweet-spot for 3s and lock Pure Field. Right-click with a Resonant Capacitor to charge it.",
   "tooltip.create_brasswire.harmonic_dynamo.ports": "In: Polarity (-1 Repel / 0 Off / +1 Attract) [, Radius (2-16), ItemFilter] | Out: FieldStrength (0..1), TargetDelta, FieldNoise (0..1), PureField (0/1).",
   "tooltip.create_brasswire.harmonic_dynamo.tip": "Wire Polarity (+1/-1) to physically pull or repel items, minecarts, and mobs (FieldNoise makes objects shudder until your PID locks Pure Field!).",
-
   "item.create_brasswire.resonant_capacitor": "Resonant Capacitor",
   "tooltip.create_brasswire.resonant_capacitor.charge": "Charge: %s%% (%s / %s)",
   "tooltip.create_brasswire.resonant_capacitor.summary": "Portable magnetic-field cell charged inside a Harmonic Dynamo operating in Pure Field lock.",
   "tooltip.create_brasswire.resonant_capacitor.usage": "Insert into a Harmonic Dynamo by right-clicking (or via Create Funnels/Chutes/Arms). While charging it adds 1.0 load to the Dynamo's field bus.",
   "tooltip.create_brasswire.resonant_capacitor.ports": "Charges exclusively when the Dynamo's PureField output is locked at 1.",
   "tooltip.create_brasswire.resonant_capacitor.tip": "Expect the Dynamo's target RPM to jump when inserting an empty capacitor — tune your PID loop to absorb the step load!",
-
   "message.create_brasswire.dynamo_link_added": "Linked machine to Harmonic Dynamo field bus.",
   "message.create_brasswire.dynamo_link_removed": "Unlinked machine from Harmonic Dynamo field bus.",
   "message.create_brasswire.dynamo_link_out_of_range": "Target machine is outside the Dynamo's magnetic field bus radius.",
   "message.create_brasswire.dynamo_link_full": "Harmonic Dynamo has reached the maximum of 8 linked bus machines.",
-
   "block.create_brasswire.resonant_crystal_cluster": "Resonant Crystal Cluster",
   "tooltip.create_brasswire.resonant_crystal_cluster.summary": "Growing crystal node that yields Pristine Shards when harvested inside its modulo alignment window.",
   "tooltip.create_brasswire.resonant_crystal_cluster.usage": "Wait for age 3 (Mature = 1). Wire Brass Chronometer (WorldTime) → Modulo (2400) → Less or Equal (60) into Harvest. Manual breaking or mistimed pulses yield standard shards.",
   "tooltip.create_brasswire.resonant_crystal_cluster.ports": "In: Harvest (rising edge) | Out: Mature (0/1).",
   "tooltip.create_brasswire.resonant_crystal_cluster.tip": "Place next to an active Harmonic Dynamo to speed growth; Pure Field doubles Pristine Shard drops!",
-
   "block.create_brasswire.resonant_mill": "Resonant Mill",
   "tooltip.create_brasswire.resonant_mill.summary": "Create-driven millstone that reads per-chunk OreFreq and rewards RPM resonance matching with 3× Dust.",
   "tooltip.create_brasswire.resonant_mill.usage": "Drive from below (shaft) or side (cogwheel) via a Wired Speed Regulator. Wire OreFreq into Multiply(2) → Add(16) → Clamp(32, 128) → TargetRPM for guaranteed 3× dust and a 25% intact crystal chance.",
   "tooltip.create_brasswire.resonant_mill.ports": "Out: OreFreq (Hz), RPM (Number), Busy (0/1), Matched (0/1).",
   "tooltip.create_brasswire.resonant_mill.tip": "Hold at least 60% of the milling cycle within ±4 RPM of the target speed to lock the 3× bonus.",
-
   "item.create_brasswire.raw_resonant_ore": "Raw Resonant Ore",
   "tooltip.create_brasswire.raw_resonant_ore.freq": "Resonance: %s Hz (Target: %s RPM)",
   "tooltip.create_brasswire.raw_resonant_ore.unmeasured": "Resonance: Unmeasured",
@@ -601,57 +548,48 @@
   "tooltip.create_brasswire.raw_resonant_ore.usage": "Feed into a Resonant Mill, Create Millstone, or Crushing Wheel. Read its OreFreq pin and tune RPM to Clamp(OreFreq * 2 + 16, 32, 128).",
   "tooltip.create_brasswire.raw_resonant_ore.ports": "Data: ORE_FREQUENCY (8..56 Hz).",
   "tooltip.create_brasswire.raw_resonant_ore.tip": "Each chunk rolls its own frequency — a simple 2-gate formula automates perfect milling!",
-
   "item.create_brasswire.resonant_shard": "Resonant Shard",
   "tooltip.create_brasswire.resonant_shard.summary": "Standard harmonic crystal shard harvested outside the alignment window.",
   "tooltip.create_brasswire.resonant_shard.usage": "Craft directly into 2× Resonant Dust for Brasswire circuits and resonance crafting.",
   "tooltip.create_brasswire.resonant_shard.ports": "Material item (no wire ports).",
   "tooltip.create_brasswire.resonant_shard.tip": "Automate a Modulo-2400 harvest trigger to collect Pristine Resonant Shards instead (2× value).",
-
   "item.create_brasswire.pristine_resonant_shard": "Pristine Resonant Shard",
   "tooltip.create_brasswire.pristine_resonant_shard.summary": "High-purity shard harvested strictly inside a cluster's WorldTime % 2400 <= 60 window.",
   "tooltip.create_brasswire.pristine_resonant_shard.usage": "Splits into 2× standard shards, crushes into 4× Resonant Dust, or crafts directly into 2× Blank Electron Chips.",
   "tooltip.create_brasswire.pristine_resonant_shard.ports": "Material item (no wire ports).",
   "tooltip.create_brasswire.pristine_resonant_shard.tip": "Adjacent Pure Field Harmonic Dynamos double Pristine Shard drops per harvest cycle!",
-
   "item.create_brasswire.resonant_dust": "Resonant Dust",
   "tooltip.create_brasswire.resonant_dust.summary": "Conductive crystalline powder milled from Raw Resonant Ore or Resonant Shards.",
   "tooltip.create_brasswire.resonant_dust.usage": "Core reagent for upcoming Resonance, Punchcard, and Tier 2–3 Brasswire electronics.",
   "tooltip.create_brasswire.resonant_dust.ports": "Material item (no wire ports).",
   "tooltip.create_brasswire.resonant_dust.tip": "Matching your Resonant Mill's RPM triples dust yield from every Raw Resonant Ore chunk.",
-
   "item.create_brasswire.brass_punchcard": "Brass Punchcard",
   "tooltip.create_brasswire.brass_punchcard.summary": "Immutable 8-slot physical ROM card storing mixed Number, String, Vec3, and ItemFilter values.",
   "tooltip.create_brasswire.brass_punchcard.usage": "Insert into a Brass Card Deck to stamp manually or from live wires. Duplicate by crafting Punched + Blank cards together; dye the edge stripe with any dye.",
   "tooltip.create_brasswire.brass_punchcard.ports": "Up to 8 typed slots (Out_1..Out_8 when read in a Deck).",
   "tooltip.create_brasswire.brass_punchcard.tip": "Stamped cards are read-only master ROMs — keeping a master safe prevents accidental overwrites!",
-
   "item.create_brasswire.high_density_punchcard": "High-Density Punchcard",
   "tooltip.create_brasswire.high_density_punchcard.summary": "Tier 3 gold-inlaid 32-slot punchcard supporting stepped Macro sequences.",
   "tooltip.create_brasswire.high_density_punchcard.usage": "Insert into a Brass Card Deck and trigger Step (or AutoRun) to advance through stored step banks cleanly.",
   "tooltip.create_brasswire.high_density_punchcard.ports": "Up to 32 typed slots (stepped across Out_1..Out_8).",
   "tooltip.create_brasswire.high_density_punchcard.tip": "Ideal for multi-band acoustic sequences, coded handshakes, and preset banks.",
-
   "block.create_brasswire.brass_card_deck": "Brass Card Deck",
   "tooltip.create_brasswire.brass_card_deck.summary": "Bidirectional single-slot Reader / Writer console for Brass Punchcards.",
   "tooltip.create_brasswire.brass_card_deck.usage": "Right-click with a Punchcard to insert; Shift+Right-click empty-handed to extract; Right-click to open the stamping & inspection console. Supports Create Funnels, Chutes, and Mechanical Arms.",
   "tooltip.create_brasswire.brass_card_deck.ports": "In: Punch, Step, AutoRun, In_1..In_8 | Out: CardPresent, CardName, Out_1..Out_8, RawSignal, DriftKey, Multiplier, ActiveStep.",
   "tooltip.create_brasswire.brass_card_deck.tip": "Slot a Corrupted card to output drifting RawSignal and DriftKey/Multiplier — subtract or divide to decode!",
-
   "ui.create_brasswire.card_deck.name": "Card Name",
   "ui.create_brasswire.card_deck.stamp": "Stamp",
   "ui.create_brasswire.card_deck.stamp_live": "Live Stamp",
   "ui.create_brasswire.card_deck.extract": "Extract",
   "message.create_brasswire.card_deck_stamped": "Stamped %s slot(s) onto Punchcard.",
   "message.create_brasswire.card_deck_readonly": "This Punchcard is already stamped (read-only ROM).",
-
   "block.create_brasswire.brass_punchcard_carousel": "Brass Punchcard Carousel",
   "tooltip.create_brasswire.brass_punchcard_carousel.summary": "16-slot indexed rotary drum holding Brass Punchcards for speed-dialing and cyclic banks.",
   "tooltip.create_brasswire.brass_punchcard_carousel.usage": "Right-click with a Punchcard to load into the active/next empty slot; Shift+Right-click to extract; Right-click to open the 4×4 drum console. Wire SelectIndex, SelectName, Next, or Prev to index live.",
   "tooltip.create_brasswire.brass_punchcard_carousel.ports": "In: SelectIndex (0..15), SelectName (String), Next, Prev [, Step] | Out: CardPresent, ActiveIndex, CardName, Out_1..Out_8 [, LoadedCount].",
   "tooltip.create_brasswire.brass_punchcard_carousel.tip": "Wire a Timer into Next with Skip Empty ON to cycle a perimeter preset bank automatically, or use SelectName as a mechanical outpost speed-dial!",
   "message.create_brasswire.carousel_inserted": "Loaded Punchcard into Carousel slot #%s.",
-
   "block.create_brasswire.network_stock_link": "Network Stock Link",
   "tooltip.create_brasswire.network_stock_link.summary": "Read-only storage bridge (\"Anti-Level Emitter\") querying any linked inventory or storage network dynamically.",
   "tooltip.create_brasswire.network_stock_link.usage": "Mount directly on a Create Stock Link, Item Vault, chest, barrel, or modded storage interface (AE2/RS2). Right-click with an item to set a fallback filter, or right-click empty-handed to configure.",
@@ -673,7 +611,6 @@
   "screen.create_brasswire.network_stock_link.total_items": "Total Network Items: %s",
   "screen.create_brasswire.network_stock_link.hint_wire": "Wire Query (ItemFilter/String) to override fallback live.",
   "message.create_brasswire.stock_link_filter_set": "Stock Link fallback filter set to %s.",
-
   "item.create_brasswire.manifest_chip": "Manifest / Recipe Chip",
   "screen.create_brasswire.manifest_chip": "Manifest / Recipe Chip",
   "screen.create_brasswire.manifest_chip.edit": "Edit",
@@ -701,7 +638,6 @@
   "message.create_brasswire.manifest_linked": "Manifest Chip linked to Stock Link at (%s, %s, %s).",
   "message.create_brasswire.manifest_not_stock_link": "Target block is not a Network Stock Link.",
   "message.create_brasswire.manifest_seeded": "Seeded %s row(s) into Manifest draft.",
-
   "item.create_brasswire.block_reader": "Universal Block / NBT Reader",
   "screen.create_brasswire.block_reader": "Block / NBT Reader",
   "screen.create_brasswire.block_reader.target": "Target: %s %s",
@@ -718,7 +654,6 @@
   "screen.create_brasswire.block_reader.footer_hint": "Click a row to bind it to the selected Field channel (A-D).",
   "message.create_brasswire.block_reader_linked": "Block Reader linked to (%s, %s, %s).",
   "message.create_brasswire.block_reader_unlinked": "Block Reader reset to attached block.",
-
   "block.create_brasswire.wire_touchscreen": "Wire Touchscreen",
   "tooltip.create_brasswire.wire_touchscreen.summary": "Interactive 12x12 Bento touchscreen with 4 pages, Brass CRT or tintable HUD Glass, and 3 mounting depths.",
   "tooltip.create_brasswire.wire_touchscreen.usage": "Right-click widgets to interact in-world. Click [+] Focus or Camera Link for player-local cursor mode. Shift+Right-click or Toolgun Configure opens the Bento editor.",
@@ -809,7 +744,6 @@
   "screen.create_brasswire.wire_screen.scope_y_manual": "Y: Manual",
   "screen.create_brasswire.wire_screen.yaxis_label": "Y:",
   "screen.create_brasswire.wire_screen.annunciator_hint": "In_1..16 or bitmask -> fault tiles + Out: AnyAlarm (0/1)",
-
   "item.create_brasswire.cam_sequencer": "Cam-Drum Sequencer",
   "screen.create_brasswire.cam_sequencer": "Cam-Drum Sequencer",
   "screen.create_brasswire.cam_sequencer.play_tip": "Play / Pause inline preview",
@@ -984,5 +918,20 @@
   "tooltip.create_brasswire.wired_brass_winch.tip": "Cable shifts to glowing amber under heavy load, or cyan-brass in Elastic Spring mode!",
   "message.create_brasswire.winch_attached": "Winch hooked onto %s.",
   "message.create_brasswire.winch_released": "Winch cable released.",
-  "message.create_brasswire.winch_no_target": "No eligible minecart or mob near the winch drum."
+  "message.create_brasswire.winch_no_target": "No eligible minecart or mob near the winch drum.",
+  "block.create_brasswire.brass_linear_thruster": "Survival Linear Thruster",
+  "tooltip.create_brasswire.brass_linear_thruster.summary": "Fluid-fueled survival brass thruster delivering proportional axial thrust with zero overheat bookkeeping.",
+  "tooltip.create_brasswire.brass_linear_thruster.usage": "Pipe in Lava, Biofuel/Fuel, Honey, or Water (submerged hydro-jet) via Create Fluid Pipes or buckets, then wire Throttle (0..1) and Enable.",
+  "tooltip.create_brasswire.brass_linear_thruster.ports": "In: Throttle (0..1), Enable (0/1) | Out: ActiveThrust, FuelLevel (0..1), FuelType [, ThrustVec (Vec3), IsActive].",
+  "tooltip.create_brasswire.brass_linear_thruster.tip": "Water gives a 1.35x hydro-jet bonus while submerged—great for Brasswire submarines without burning lava!",
+  "block.create_brasswire.brass_vector_thruster": "Survival Vector Thruster",
+  "tooltip.create_brasswire.brass_vector_thruster.summary": "Articulated ±40° gimbaled survival thruster for agile airship yaw/pitch/roll vectoring and VTOL hover.",
+  "tooltip.create_brasswire.brass_vector_thruster.usage": "Supply piped fuel or water, wire Throttle (0..1), Enable, and GimbalYaw / GimbalPitch (±40°)—or enable [Adv] AimVec to point the exhaust nozzle directly.",
+  "tooltip.create_brasswire.brass_vector_thruster.ports": "In: Throttle (0..1), Enable (0/1), GimbalYaw, GimbalPitch [, AimVec (Vec3)] | Out: ActiveThrust, FuelLevel (0..1), FuelType [, ThrustVec (Vec3), IsActive].",
+  "tooltip.create_brasswire.brass_vector_thruster.tip": "Pair a Vector Thruster with a PID chip and Sable Vehicle Sensor for hands-free altitude & attitude hover!",
+  "block.create_brasswire.brass_flywheel_gyro": "Brass Flywheel Gyro",
+  "tooltip.create_brasswire.brass_flywheel_gyro.summary": "Create SU/RPM-powered reaction wheel storing rotational momentum for fuel-free attitude stabilization and smooth turning.",
+  "tooltip.create_brasswire.brass_flywheel_gyro.usage": "Spin its rear shaft with Create rotational power (2 SU load) to charge StoredMomentum (0..1). Wire StabilizeStrength or TorqueVec; once Saturated, bleed off spin with a brief thruster pulse.",
+  "tooltip.create_brasswire.brass_flywheel_gyro.ports": "In: TorqueVec (Vec3), StabilizeStrength (0..1) | Out: StoredMomentum (0..1), Saturated (0/1) [, AppliedTorque (Vec3), FlywheelRpm].",
+  "tooltip.create_brasswire.brass_flywheel_gyro.tip": "Higher shaft RPM charges momentum faster and raises peak stabilization torque—ideal for nimble airships and cruisers."
 }

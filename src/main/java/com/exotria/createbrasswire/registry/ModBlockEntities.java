@@ -253,6 +253,27 @@ public final class ModBlockEntities {
                             ModBlocks.WIRED_BRASS_WINCH.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.BrassThrusterBlockEntity>> BRASS_LINEAR_THRUSTER =
+            BLOCK_ENTITIES.register("brass_linear_thruster", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.BrassThrusterBlockEntity::createLinear,
+                            ModBlocks.BRASS_LINEAR_THRUSTER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.BrassThrusterBlockEntity>> BRASS_VECTOR_THRUSTER =
+            BLOCK_ENTITIES.register("brass_vector_thruster", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.BrassThrusterBlockEntity::createVector,
+                            ModBlocks.BRASS_VECTOR_THRUSTER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.BrassFlywheelGyroBlockEntity>> BRASS_FLYWHEEL_GYRO =
+            BLOCK_ENTITIES.register("brass_flywheel_gyro", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.BrassFlywheelGyroBlockEntity::new,
+                            ModBlocks.BRASS_FLYWHEEL_GYRO.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

@@ -71,7 +71,10 @@ class ItemDocsCoverageTest {
             "brass_gimbal_aimer",
             "wire_sculk_sensor",
             "electromagnetic_docking_coupler",
-            "wired_brass_winch"
+            "wired_brass_winch",
+            "brass_linear_thruster",
+            "brass_vector_thruster",
+            "brass_flywheel_gyro"
     );
 
     @Test

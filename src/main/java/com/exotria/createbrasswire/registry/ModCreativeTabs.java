@@ -76,6 +76,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.WIRE_SCULK_SENSOR.get());
                         output.accept(ModItems.ELECTROMAGNETIC_DOCKING_COUPLER.get());
                         output.accept(ModItems.WIRED_BRASS_WINCH.get());
+                        output.accept(ModItems.BRASS_LINEAR_THRUSTER.get());
+                        output.accept(ModItems.BRASS_VECTOR_THRUSTER.get());
+                        output.accept(ModItems.BRASS_FLYWHEEL_GYRO.get());
                     })
                     .build());
 

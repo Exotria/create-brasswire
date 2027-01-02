@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "create_brasswire:block/brass_flywheel_gyro_side",
+    "north": "create_brasswire:block/brass_flywheel_gyro_front",
+    "south": "create_brasswire:block/brass_flywheel_gyro_back",
+    "east": "create_brasswire:block/brass_flywheel_gyro_side",
+    "west": "create_brasswire:block/brass_flywheel_gyro_side",
+    "up": "create_brasswire:block/brass_flywheel_gyro_side",
+    "down": "create_brasswire:block/brass_flywheel_gyro_side"
+  }
+}

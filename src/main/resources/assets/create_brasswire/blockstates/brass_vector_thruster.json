@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,thrusting=false": {
+      "model": "create_brasswire:block/brass_vector_thruster"
+    },
+    "facing=north,thrusting=true": {
+      "model": "create_brasswire:block/brass_vector_thruster_lit"
+    },
+    "facing=east,thrusting=false": {
+      "model": "create_brasswire:block/brass_vector_thruster",
+      "y": 90
+    },
+    "facing=east,thrusting=true": {
+      "model": "create_brasswire:block/brass_vector_thruster_lit",
+      "y": 90
+    },
+    "facing=south,thrusting=false": {
+      "model": "create_brasswire:block/brass_vector_thruster",
+      "y": 180
+    },
+    "facing=south,thrusting=true": {
+      "model": "create_brasswire:block/brass_vector_thruster_lit",
+      "y": 180
+    },
+    "facing=west,thrusting=false": {
+      "model": "create_brasswire:block/brass_vector_thruster",
+      "y": 270
+    },
+    "facing=west,thrusting=true": {
+      "model": "create_brasswire:block/brass_vector_thruster_lit",
+      "y": 270
+    },
+    "facing=up,thrusting=false": {
+      "model": "create_brasswire:block/brass_vector_thruster",
+      "x": 270
+    },
+    "facing=up,thrusting=true": {
+      "model": "create_brasswire:block/brass_vector_thruster_lit",
+      "x": 270
+    },
+    "facing=down,thrusting=false": {
+      "model": "create_brasswire:block/brass_vector_thruster",
+      "x": 90
+    },
+    "facing=down,thrusting=true": {
+      "model": "create_brasswire:block/brass_vector_thruster_lit",
+      "x": 90
+    }
+  }
+}

@@ -338,6 +338,41 @@ public final class ModBlocks {
                                     .noOcclusion()
                     ));
 
+    // Priority 4: Survival-Balanced Wireable Thrusters & Brass Flywheel Gyro
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.BrassThrusterBlock> BRASS_LINEAR_THRUSTER =
+            BLOCKS.register("brass_linear_thruster", () ->
+                    new com.exotria.createbrasswire.content.physics.BrassThrusterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(2.8f, 6.0f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(com.exotria.createbrasswire.content.physics.BrassThrusterBlock::lightLevelForState)
+                                    .noOcclusion(),
+                            false
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.BrassThrusterBlock> BRASS_VECTOR_THRUSTER =
+            BLOCKS.register("brass_vector_thruster", () ->
+                    new com.exotria.createbrasswire.content.physics.BrassThrusterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.0f, 6.5f)
+                                    .sound(SoundType.COPPER)
+                                    .lightLevel(com.exotria.createbrasswire.content.physics.BrassThrusterBlock::lightLevelForState)
+                                    .noOcclusion(),
+                            true
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.BrassFlywheelGyroBlock> BRASS_FLYWHEEL_GYRO =
+            BLOCKS.register("brass_flywheel_gyro", () ->
+                    new com.exotria.createbrasswire.content.physics.BrassFlywheelGyroBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.GOLD)
+                                    .strength(3.2f, 6.5f)
+                                    .sound(SoundType.COPPER)
+                                    .noOcclusion()
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }
