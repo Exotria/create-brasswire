@@ -93,6 +93,8 @@ public class ChipBlockItem extends BlockItem {
                 case WIRELESS_TRANSCEIVER -> "item.create_brasswire.wireless_transceiver";
                 case BREACH_DETECTOR -> "item.create_brasswire.breach_detector";
                 case ZONE_CENSUS -> "item.create_brasswire.zone_census";
+                case SUBLEVEL_PROXIMITY -> "item.create_brasswire.sublevel_proximity";
+                case ULTRASONIC_RANGEFINDER -> "item.create_brasswire.ultrasonic_rangefinder";
             };
         }
         return super.getDescriptionId();

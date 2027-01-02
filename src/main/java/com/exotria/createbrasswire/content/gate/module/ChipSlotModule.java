@@ -72,6 +72,8 @@ public interface ChipSlotModule {
             case WIRELESS_TRANSCEIVER -> new WirelessTransceiverSlotModule();
             case BREACH_DETECTOR -> new BreachDetectorSlotModule();
             case ZONE_CENSUS -> new ZoneCensusSlotModule();
+            case SUBLEVEL_PROXIMITY -> new SublevelProximitySlotModule();
+            case ULTRASONIC_RANGEFINDER -> new UltrasonicRangefinderSlotModule();
         };
     }
 

@@ -317,6 +317,18 @@ public final class ChipCatalog {
                 ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
                 ChipCatalogEntry.BLOCK_WIRE_GATE, "zone_census", "", "zone_census_active"
         ));
+        register(new ChipCatalogEntry(
+                "chip:sublevel_proximity", "Sublevel / Contraption Sensor",
+                "Detects nearby Sable airships & Create contraptions (Detected, ClosestSubLevel, Distance, RelativePos, Count)",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "sublevel_proximity", "", "sublevel_proximity_active"
+        ));
+        register(new ChipCatalogEntry(
+                "chip:ultrasonic_rangefinder", "Ultrasonic Rangefinder",
+                "Compact 3x3 fixed-axis short-range (1-16m) acoustic raycast for drone obstacle avoidance & landing gear flare",
+                ChipCategory.BRIDGES_SENSORS, ChipTier.TIER_2,
+                ChipCatalogEntry.BLOCK_WIRE_GATE, "ultrasonic_rangefinder", "", "ultrasonic_hit"
+        ));
 
         // 3. All registered GateRegistry micro-gates
         for (WireGateOp op : GateRegistry.all()) {
@@ -437,7 +449,9 @@ public final class ChipCatalog {
                 || "accelerometer".equalsIgnoreCase(slotKindName)
                 || "tag_sensor".equalsIgnoreCase(slotKindName)
                 || "wireless_transceiver".equalsIgnoreCase(slotKindName)
-                || "zone_census".equalsIgnoreCase(slotKindName)) {
+                || "zone_census".equalsIgnoreCase(slotKindName)
+                || "sublevel_proximity".equalsIgnoreCase(slotKindName)
+                || "ultrasonic_rangefinder".equalsIgnoreCase(slotKindName)) {
             return ChipTier.TIER_2;
         }
         return ChipTier.TIER_1;

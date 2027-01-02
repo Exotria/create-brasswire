@@ -43,7 +43,9 @@ public enum ChipSlotKind {
     GPS_COMPASS("gps_compass"),
     WIRELESS_TRANSCEIVER("wireless_transceiver"),
     BREACH_DETECTOR("breach_detector"),
-    ZONE_CENSUS("zone_census");
+    ZONE_CENSUS("zone_census"),
+    SUBLEVEL_PROXIMITY("sublevel_proximity"),
+    ULTRASONIC_RANGEFINDER("ultrasonic_rangefinder");
 
     private final String serializedName;
 

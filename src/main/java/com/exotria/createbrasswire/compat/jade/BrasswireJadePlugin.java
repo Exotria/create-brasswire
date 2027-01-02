@@ -150,6 +150,8 @@ public class BrasswireJadePlugin implements IWailaPlugin {
                         case WIRELESS_TRANSCEIVER -> "wireless_transceiver";
                         case BREACH_DETECTOR -> "breach_detector";
                         case ZONE_CENSUS -> "zone_census";
+                        case SUBLEVEL_PROXIMITY -> "sublevel_proximity";
+                        case ULTRASONIC_RANGEFINDER -> "ultrasonic_rangefinder";
                     };
                 }
             }

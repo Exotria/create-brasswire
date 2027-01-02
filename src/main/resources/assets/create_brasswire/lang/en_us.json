@@ -929,5 +929,7 @@
   "item.create_brasswire.breach_detector": "Hull / Perimeter Breach Detector",
   "message.create_brasswire.breach_reset": "Breach Detector alarm reset.",
   "item.create_brasswire.zone_census": "Zone Census",
-  "message.create_brasswire.zone_census_mode": "Zone Census Filter: %s"
+  "message.create_brasswire.zone_census_mode": "Zone Census Filter: %s",
+  "item.create_brasswire.sublevel_proximity": "Sublevel / Contraption Sensor",
+  "item.create_brasswire.ultrasonic_rangefinder": "Ultrasonic Rangefinder"
 }

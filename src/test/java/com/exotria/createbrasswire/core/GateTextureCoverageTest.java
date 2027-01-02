@@ -75,7 +75,9 @@ class GateTextureCoverageTest {
                 "gps_compass_idle", "gps_compass_locked",
                 "wireless_transceiver_idle", "wireless_transceiver_linked", "wireless_transceiver_tx",
                 "breach_detector_armed", "breach_detector_alarm",
-                "zone_census_idle", "zone_census_active"
+                "zone_census_idle", "zone_census_active",
+                "sublevel_proximity_idle", "sublevel_proximity_active",
+                "ultrasonic_idle", "ultrasonic_hit"
         );
         for (String sprite : chipSprites) {
             assertHiResPng(chipDir.resolve(sprite + ".png"), sprite);

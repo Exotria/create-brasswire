@@ -116,4 +116,9 @@
 - **Single-Event Explosion Dispatch & `O(1)` Dimension Guard:** `CreateBrasswire#onExplosionDetonate` checks `BreachDetectorRegistry.hasListenersInDimension(dim)` first (`0` cost in dimensions without detectors) and dispatches once per explosion center when `affectedBlocks` is non-empty, avoiding 100× redundant graph evaluations during a single TNT blast while latching `Breached`, `BreachPos`, and `BreachCount` cleanly until wire `Reset` or right-click clear.
 - **Native 64-Entity Early Exit on `Zone Census`:** Uses `ServerLevel#getEntities(EntityTypeTest, AABB, Predicate, List, 64)` directly so a 2,000-item Create belt spill stops iteration after 64 entities in microseconds. Right-clicking the chip cycles its 1 category selector (`Hostiles` / `Passives` / `Players` / `Loose Items` / `All Living`) without requiring a modal screen, and `Players` / `All Living` strictly exclude Spectator and Invisible players.
 
+### Priority 4 — `Sublevel / Contraption Proximity Sensor` & `3×3 Compact Ultrasonic Rangefinder`
+- **Unified Sable SubLevel + Create Contraption Detection:** `SublevelProximitySlotModule` queries `SableCompanion.INSTANCE.getAllIntersecting(level, BoundingBox3d)` (filtering out its own containing sublevel via `SubLevelAccess#getUniqueId()`) alongside Create's `AbstractContraptionEntity` (hard-capped at `32`), outputting `RelativePos` transformed back into the sensor's local frame via `SableHelper.projectGlobalToLocal` for direct docking alignment.
+- **Zero-Self-Hit Ultrasonic Ray Origin:** `UltrasonicRangefinderSlotModule` starts its `1..16m` acoustic ray `0.52` blocks out along the board's mounting face normal (rotated by `SableHelper.localDirToGlobal`), guaranteeing it never clips its own circuit board while returning `Distance = MaxRange` when unobstructed so PID landing-gear flare curves stay continuous.
+
+
 
