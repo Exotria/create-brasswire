@@ -250,6 +250,9 @@ public final class VanillaBlockAdapters {
     }
 
     private static void registerCrafter(RegisterCapabilitiesEvent event) {
+        if (event.isBlockRegistered(BrasswireCapabilities.WIRE_NODE, Blocks.CRAFTER)) {
+            return;
+        }
         event.registerBlockEntity(
                 BrasswireCapabilities.WIRE_NODE,
                 BlockEntityType.CRAFTER,

@@ -36,6 +36,7 @@ public class CreateBrasswire {
         modContainer.registerConfig(ModConfig.Type.CLIENT, BrasswireConfig.CLIENT_SPEC);
 
         ModDataComponents.register(modEventBus);
+        com.exotria.createbrasswire.registry.ModAttachments.register(modEventBus);
         com.exotria.createbrasswire.registry.ModFluids.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);

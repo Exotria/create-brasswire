@@ -267,6 +267,9 @@
 ### Architecture — Fault-Tolerant Cross-Mod Compat Quarantine, Dormant Stubs & Join Notice
 - **Zero-Crash Circuit Breaker & Non-Pruning Dormant Stubs:** Built `CompatQuarantine` catching `LinkageError` and `RuntimeException` per optional mod ID (recording the first fault only so logs never spam at 20 Hz) alongside Server Config `compat.disabledCompatModules`. Whenever `LevelWireGraphHost#getNode` inspects a loaded non-air block belonging to a disabled or quarantined namespace, it returns `DormantCompatWireNode` (fail-safe `WireValue.ZERO` outputs, `COMPAT OFFLINE` Goggles/Inspect badge, zero false wire pruning so builds auto-heal when patched; mining to air still prunes cleanly). `CreateBrasswire#onPlayerLoggedIn` sends at most one 1-line chat summary per player session when any bridge is quarantined, pointing to the upgraded `/brasswire compat` health breakdown.
 
+### Architecture — Zero-Mixin Writable Foreign `DataAttachment` Spine & Curated Vanilla/Create Adapters
+- **NeoForge `INBTSerializable` `DataAttachment` Storage + Strict-Superset Crafter Upgrade:** Registered `ModAttachments.FOREIGN_WIRE_INPUTS` (`ForeignWireInputData`) so any writable Vanilla or third-party `BlockEntity` stores incoming `WireConnection`s, constants, and cached values in standard NeoForge attachment NBT with zero Mixins. Wired curated public-API writable adapters (`Sign`/`Hanging Sign` `Line_1..4`, `Bell` `Ring`, `Crafter` 9-bit `DisableMask` preserving all 4 read-only outputs as a strict superset, Create `Rotational Speed Controller` `TargetRPM` via `targetSpeed.setValue`, and Create `Nixie Tube` `Text` via `displayCustomText`/`clearCustomText`), guarded behind `CompatQuarantine`. Also added `BrasswireAPI.pushOutput(Level, BlockPos)` for external capability-based `IWireNode` providers.
+
 
 
 

@@ -128,9 +128,9 @@
 
 ## Public Modder API & Inter-Mod Compatibility Etiquette
 
-* [ ] **Isolated Stable `api` Package (`create_brasswire.api`)** `[Orchestrator: Carbon]`:
+* [x] **Isolated Stable `api` Package (`create_brasswire.api`)** `[Orchestrator: Carbon]`:
   * Public immutable `PortType` (`NUMBER`, `VECTOR3`, `STRING`, `TARGET`, `ITEM_FILTER`, `LOG_BUFFER`, `ANY`), `WireValue`, `MatchSpec` (exact `ItemStack` vs. `TagKey<Item>` / NeoForge `Ingredient`), and `PortSpec` (id, display name, direction, type, optional 3D wire anchor offset).
-* [ ] **NeoForge Capability-Based Wire Nodes (`IWireNode` / `BlockCapability`) & Writable Foreign `DataAttachment` Spine** `[Orchestrator: Carbon]` *(Core `BlockCapability`, `invalidateCapabilities` & `notifyNodeMoved` done; writable foreign `DataAttachment` + `onInputChanged` / `EntityCapability` hooks remain)*:
+* [x] **NeoForge Capability-Based Wire Nodes (`IWireNode` / `BlockCapability`) & Writable Foreign `DataAttachment` Spine** `[Orchestrator: Carbon]`:
   * Expose `BlockCapability<IWireNode, @Nullable Direction>` (and optional `EntityCapability`) so external mods and third-party compat addons can register wireable blocks in `RegisterCapabilitiesEvent` without extending `AbstractWireBlockEntity`.
   * **Zero-Mixin Writable Foreign `BlockEntity` Storage (`AttachmentType<ForeignWireInputData>`)**: Store incoming `WireConnection`s on writable third-party `BlockEntity`s (e.g., *Create Propulsion* Thrusters/Vector Thrusters, *Aeronautics* Wheel Mounts/Suspension, Create Funnels/Chutes/Deployers) via NeoForge `1.21.1` `DataAttachment`s + a lightweight chunk-watch S2C wire-render sync packet—enabling direct Toolgun wiring onto third-party machines with 3D surface lugs, full Create Contraption/Schematic & Sable portability, zero extra adapter blocks, and disk persistence that survives even while a compat module is quarantined. *(Stateless non-`BlockEntity` blocks fall back to adjacent coupler chips.)*
   * Respect `level.invalidateCapabilities(pos)` when ports change dynamically.

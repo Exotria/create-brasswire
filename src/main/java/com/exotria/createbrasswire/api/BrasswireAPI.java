@@ -85,6 +85,19 @@ public final class BrasswireAPI {
     }
 
     /**
+     * Notifies the Brasswire wire graph that an external capability-based {@link IWireNode} at
+     * {@code pos} updated one or more of its outputs so downstream subscribers re-evaluate immediately.
+     */
+    public static void pushOutput(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel sl) || pos == null) {
+            return;
+        }
+        LevelWireGraphHost.get(sl).engine().notifyOutputsChanged(
+                com.exotria.createbrasswire.core.port.NodeAddr.of(PosUtil.toGrid(pos), 0)
+        );
+    }
+
+    /**
      * Registers a pluggable read-only storage backend (e.g., AE2, Refined Storage 2) used by
      * {@code Network Stock Link} blocks. Higher-priority backends are probed first.
      */

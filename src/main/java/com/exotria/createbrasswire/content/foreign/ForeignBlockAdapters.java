@@ -32,8 +32,10 @@ public final class ForeignBlockAdapters {
      * native or third-party {@code WIRE_NODE} providers).
      */
     public static void registerDedicatedAdapters(RegisterCapabilitiesEvent event) {
+        WritableForeignAdapters.registerVanillaWritable(event);
         VanillaBlockAdapters.register(event);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            WritableForeignAdapters.registerCreateWritable(event);
             com.exotria.createbrasswire.compat.create.CreateBlockAdapters.register(event);
         }
     }
