@@ -288,6 +288,41 @@ public final class ModBlockEntities {
                             ModBlocks.PHASE_BLOCK.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.CreativeThrusterBlockEntity>> CREATIVE_LINEAR_THRUSTER =
+            BLOCK_ENTITIES.register("creative_linear_thruster", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.CreativeThrusterBlockEntity::createLinear,
+                            ModBlocks.CREATIVE_LINEAR_THRUSTER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.CreativeThrusterBlockEntity>> CREATIVE_VECTOR_THRUSTER =
+            BLOCK_ENTITIES.register("creative_vector_thruster", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.CreativeThrusterBlockEntity::createVector,
+                            ModBlocks.CREATIVE_VECTOR_THRUSTER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.CreativeHoverballBlockEntity>> CREATIVE_HOVERBALL =
+            BLOCK_ENTITIES.register("creative_hoverball", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.CreativeHoverballBlockEntity::new,
+                            ModBlocks.CREATIVE_HOVERBALL.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.WirePortalBlockEntity>> WIRE_PORTAL =
+            BLOCK_ENTITIES.register("wire_portal", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.WirePortalBlockEntity::new,
+                            ModBlocks.WIRE_PORTAL.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity>> WIRE_CHUNKLOADER =
+            BLOCK_ENTITIES.register("wire_chunkloader", () ->
+                    BlockEntityType.Builder.of(
+                            com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity::new,
+                            ModBlocks.WIRE_CHUNKLOADER.get()
+                    ).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
     }

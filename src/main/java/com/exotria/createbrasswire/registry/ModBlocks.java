@@ -405,6 +405,61 @@ public final class ModBlocks {
                                     .isSuffocating((state, lvl, pos) -> state.getValue(com.exotria.createbrasswire.content.physics.PhaseBlock.SOLID))
                     ));
 
+    // Priority 4: Admin / Creative-Only Physics, Teleport & Chunkloader Blocks (no survival recipes)
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.CreativeThrusterBlock> CREATIVE_LINEAR_THRUSTER =
+            BLOCKS.register("creative_linear_thruster", () ->
+                    new com.exotria.createbrasswire.content.physics.CreativeThrusterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(3.5f, 12.0f)
+                                    .sound(SoundType.AMETHYST)
+                                    .lightLevel(com.exotria.createbrasswire.content.physics.CreativeThrusterBlock::lightLevelForState)
+                                    .noOcclusion(),
+                            false
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.CreativeThrusterBlock> CREATIVE_VECTOR_THRUSTER =
+            BLOCKS.register("creative_vector_thruster", () ->
+                    new com.exotria.createbrasswire.content.physics.CreativeThrusterBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(3.5f, 12.0f)
+                                    .sound(SoundType.AMETHYST)
+                                    .lightLevel(com.exotria.createbrasswire.content.physics.CreativeThrusterBlock::lightLevelForState)
+                                    .noOcclusion(),
+                            true
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.CreativeHoverballBlock> CREATIVE_HOVERBALL =
+            BLOCKS.register("creative_hoverball", () ->
+                    new com.exotria.createbrasswire.content.physics.CreativeHoverballBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(3.5f, 12.0f)
+                                    .sound(SoundType.AMETHYST)
+                                    .noOcclusion()
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.WirePortalBlock> WIRE_PORTAL =
+            BLOCKS.register("wire_portal", () ->
+                    new com.exotria.createbrasswire.content.physics.WirePortalBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(4.0f, 15.0f)
+                                    .sound(SoundType.AMETHYST)
+                                    .lightLevel(s -> 7)
+                    ));
+
+    public static final DeferredBlock<com.exotria.createbrasswire.content.physics.WireChunkloaderBlock> WIRE_CHUNKLOADER =
+            BLOCKS.register("wire_chunkloader", () ->
+                    new com.exotria.createbrasswire.content.physics.WireChunkloaderBlock(
+                            BlockBehaviour.Properties.of()
+                                    .mapColor(MapColor.COLOR_PURPLE)
+                                    .strength(4.0f, 15.0f)
+                                    .sound(SoundType.AMETHYST)
+                                    .lightLevel(com.exotria.createbrasswire.content.physics.WireChunkloaderBlock::lightLevelForState)
+                    ));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
     }

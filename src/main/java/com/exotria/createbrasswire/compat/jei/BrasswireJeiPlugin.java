@@ -87,6 +87,11 @@ public final class BrasswireJeiPlugin implements IModPlugin {
         items.put("liquid_slime_bucket", ModItems.LIQUID_SLIME_BUCKET.get());
         items.put("wired_shipyard_nozzle", ModItems.WIRED_SHIPYARD_NOZZLE.get());
         items.put("phase_block", ModItems.PHASE_BLOCK.get());
+        items.put("creative_linear_thruster", ModItems.CREATIVE_LINEAR_THRUSTER.get());
+        items.put("creative_vector_thruster", ModItems.CREATIVE_VECTOR_THRUSTER.get());
+        items.put("creative_hoverball", ModItems.CREATIVE_HOVERBALL.get());
+        items.put("wire_portal", ModItems.WIRE_PORTAL.get());
+        items.put("wire_chunkloader", ModItems.WIRE_CHUNKLOADER.get());
 
         for (Map.Entry<String, Item> entry : items.entrySet()) {
             registration.addIngredientInfo(

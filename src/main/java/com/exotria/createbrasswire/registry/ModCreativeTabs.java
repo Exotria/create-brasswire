@@ -82,6 +82,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.LIQUID_SLIME_BUCKET.get());
                         output.accept(ModItems.WIRED_SHIPYARD_NOZZLE.get());
                         output.accept(ModItems.PHASE_BLOCK.get());
+                        output.accept(ModItems.CREATIVE_LINEAR_THRUSTER.get());
+                        output.accept(ModItems.CREATIVE_VECTOR_THRUSTER.get());
+                        output.accept(ModItems.CREATIVE_HOVERBALL.get());
+                        output.accept(ModItems.WIRE_PORTAL.get());
+                        output.accept(ModItems.WIRE_CHUNKLOADER.get());
                     })
                     .build());
 

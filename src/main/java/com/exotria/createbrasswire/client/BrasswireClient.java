@@ -317,7 +317,12 @@ public final class BrasswireClient {
                         || "brass_vector_thruster".equals(path)
                         || "brass_flywheel_gyro".equals(path)
                         || "liquid_slime".equals(path)
-                        || "wired_shipyard_nozzle".equals(path)) {
+                        || "wired_shipyard_nozzle".equals(path)
+                        || "creative_linear_thruster".equals(path)
+                        || "creative_vector_thruster".equals(path)
+                        || "creative_hoverball".equals(path)
+                        || "wire_portal".equals(path)
+                        || "wire_chunkloader".equals(path)) {
                     continue;
                 }
                 if ("phase_block".equals(path)) {

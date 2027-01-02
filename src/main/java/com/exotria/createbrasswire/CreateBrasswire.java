@@ -50,6 +50,8 @@ public class CreateBrasswire {
 
         modEventBus.addListener(ModNetworking::register);
         modEventBus.addListener(com.exotria.createbrasswire.registry.ModCapabilities::register);
+        modEventBus.addListener((net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent e) ->
+                e.register(com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity.TICKET_CONTROLLER));
         modEventBus.addListener(net.neoforged.bus.api.EventPriority.LOW,
                 com.exotria.createbrasswire.content.foreign.ForeignBlockAdapters::registerDedicatedAdapters);
         modEventBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
@@ -116,6 +118,7 @@ public class CreateBrasswire {
             com.exotria.createbrasswire.core.sensor.BreachDetectorRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.sensor.SculkAcousticRegistry.clearDimension(dim);
             com.exotria.createbrasswire.core.physics.DockingCouplerRegistry.clearDimension(dim);
+            com.exotria.createbrasswire.content.physics.WireChunkloaderBlockEntity.clearDimension(dim);
         }
     }
 

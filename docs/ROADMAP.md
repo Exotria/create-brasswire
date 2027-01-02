@@ -655,7 +655,7 @@ Tunnel-proof control scheme (zero custom keybinds): **Plain Right-click (on bloc
 
 * [x] **Phase / Fading Block** `[Orchestrator: Carbon]`: Chunk-baked wireable block with live `Solid (0/1)`, `Color`, static block-model mimic, and rate-limited `Light` (≤2 Hz).
 
-* [ ] **Admin / Creative-Only Physics, Teleport & Chunkloader Blocks** *(no survival recipe, Creative/OP-only, server clamps)* `[Orchestrator: Carbon]`:
+* [x] **Admin / Creative-Only Physics, Teleport & Chunkloader Blocks** *(no survival recipe, Creative/OP-only, server clamps)* `[Orchestrator: Carbon]`:
   * **`ApplyForce` & `ApplyAngForce` (3×3 micro-chips)**, **Creative Linear/Vector Thrusters**, **Hoverball**, **Keep Upright (Gyro)**, **Wired Admin Portal (`WirePortal`)**, **Sable Sublevel Directory Chip (`SableDirectory`)**, and **Wired Chunkloader (`WireChunkloader`)** `[High TPS]`.
 
 ---

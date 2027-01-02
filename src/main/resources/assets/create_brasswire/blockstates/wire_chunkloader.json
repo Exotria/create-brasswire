@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "create_brasswire:block/wire_chunkloader"
+    },
+    "active=true": {
+      "model": "create_brasswire:block/wire_chunkloader_active"
+    }
+  }
+}

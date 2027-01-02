@@ -311,6 +311,31 @@ public final class ModItems {
                     new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
                             ModBlocks.PHASE_BLOCK.get(), new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CREATIVE_LINEAR_THRUSTER =
+            ITEMS.register("creative_linear_thruster", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.CREATIVE_LINEAR_THRUSTER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CREATIVE_VECTOR_THRUSTER =
+            ITEMS.register("creative_vector_thruster", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.CREATIVE_VECTOR_THRUSTER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CREATIVE_HOVERBALL =
+            ITEMS.register("creative_hoverball", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.CREATIVE_HOVERBALL.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRE_PORTAL =
+            ITEMS.register("wire_portal", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRE_PORTAL.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> WIRE_CHUNKLOADER =
+            ITEMS.register("wire_chunkloader", () ->
+                    new com.exotria.createbrasswire.content.screen.WirePanelBlockItem(
+                            ModBlocks.WIRE_CHUNKLOADER.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
     }

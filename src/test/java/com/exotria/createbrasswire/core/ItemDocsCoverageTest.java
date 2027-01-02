@@ -80,6 +80,14 @@ class ItemDocsCoverageTest {
             "phase_block"
     );
 
+    private static final List<String> CREATIVE_ONLY_ITEMS = List.of(
+            "creative_linear_thruster",
+            "creative_vector_thruster",
+            "creative_hoverball",
+            "wire_portal",
+            "wire_chunkloader"
+    );
+
     @Test
     void everyBrasswireItemHasCompleteTooltipAndJeiDocumentation() throws Exception {
         Path langPath = Path.of("src/main/resources/assets/create_brasswire/lang/en_us.json");
@@ -116,6 +124,13 @@ class ItemDocsCoverageTest {
                 assertFalse(lang.get(key).isBlank(), "Blank item doc key: " + key);
             }
         }
+        for (String id : CREATIVE_ONLY_ITEMS) {
+            for (String suffix : suffixes) {
+                String key = "tooltip.create_brasswire." + id + suffix;
+                assertTrue(lang.containsKey(key), "Missing creative item doc key: " + key);
+                assertFalse(lang.get(key).isBlank(), "Blank creative item doc key: " + key);
+            }
+        }
     }
 
     @Test
@@ -125,6 +140,10 @@ class ItemDocsCoverageTest {
         for (String id : ALL_ITEMS) {
             Path recipe = recipeDir.resolve(id + ".json");
             assertTrue(Files.isRegularFile(recipe), "Missing survival crafting recipe: " + recipe);
+        }
+        for (String id : CREATIVE_ONLY_ITEMS) {
+            Path recipe = recipeDir.resolve(id + ".json");
+            assertFalse(Files.exists(recipe), "Creative/Admin item must NOT have a survival crafting recipe: " + recipe);
         }
     }
 }

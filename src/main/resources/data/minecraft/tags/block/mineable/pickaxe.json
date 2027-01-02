@@ -29,6 +29,11 @@
     "create_brasswire:brass_vector_thruster",
     "create_brasswire:brass_flywheel_gyro",
     "create_brasswire:wired_shipyard_nozzle",
-    "create_brasswire:phase_block"
+    "create_brasswire:phase_block",
+    "create_brasswire:creative_linear_thruster",
+    "create_brasswire:creative_vector_thruster",
+    "create_brasswire:creative_hoverball",
+    "create_brasswire:wire_portal",
+    "create_brasswire:wire_chunkloader"
   ]
 }
